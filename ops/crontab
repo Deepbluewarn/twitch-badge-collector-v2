@@ -29,6 +29,8 @@ RUN=sh /home/bluewarn/tbc/ops/run.sh
 */5 * * * * $RUN usage
 # GA 통계 (Discord)
 */30 * * * * $RUN spike
+# 유입 보고서: 오늘 스토어와 사이트, 시간별 몰림과 원인 후보(디시 검색, 방송 언급, 커뮤니티 감시, 인기 라이브)
+7,37 * * * * $RUN traffic
 0 10 * * * $RUN stats
 # 익명 문의 주간 묶음 (Discord)
 5 10 * * 1 $RUN contact

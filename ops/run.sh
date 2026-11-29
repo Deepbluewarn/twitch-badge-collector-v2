@@ -50,6 +50,7 @@ run() {
         stats) npx tsx ops/stats-report.ts ;;
         usage) npx tsx ops/watch/usage.ts ;;
         spike) npx tsx ops/spike-alert.ts ;;
+        traffic) npx tsx ops/watch/traffic.ts ;;
         contact) npx tsx ops/contact-digest.ts ;;
         *) echo "unknown job: $job" >&2; return 2 ;;
     esac
@@ -104,7 +105,7 @@ esac
 
 # 현황판. 1분마다 도는 deploy, 30분마다 도는 spike 뒤에는 그리지 않는다
 case "$job" in
-    canary|vod|socket|live|main|info|heartbeat|usage|badges)
+    canary|vod|socket|live|main|info|heartbeat|usage|badges|traffic)
         npx tsx ops/watch/render.ts 9>&- > "$LOGS/render.log" 2>&1 || echo "$(date '+%F %T') render 실패 (after $job)" >> "$STATE/ops.log"
         ;;
 esac

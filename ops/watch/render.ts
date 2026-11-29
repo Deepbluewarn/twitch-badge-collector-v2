@@ -16,6 +16,7 @@ import type { CanaryResult } from './canary.ts';
 import type { DeployState } from './deploy.ts';
 import type { Heartbeat } from './heartbeat.ts';
 import type { Ratio, UsageSummary } from '../usage-report.ts';
+import type { TrafficReport } from './traffic.ts';
 import { REPO, readJson } from './state.ts';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/index.html');
@@ -68,6 +69,7 @@ interface Extra {
     canaries: CanaryResult[];
     heartbeat?: Heartbeat;
     usage?: UsageSummary | Err;
+    traffic?: TrafficReport;
 }
 const CANARY_LABEL = { selector: '선택자 카나리', vod: '다시보기 선택자 카나리', socket: '소켓 카나리' } as const;
 
@@ -249,6 +251,88 @@ ${st ? `<div class="groups">${groups}</div>
     const sorted = [...u.features].sort((a, b) => b.avg - a.avg || b.now - a.now);
     const featureCols = `<div class="cols2">${ratioTable(sorted.slice(0, half), '어제', judgedDays, u.review)}${ratioTable(sorted.slice(half), '어제', judgedDays, u.review)}</div>`;
     return `${guide}<div class="grid two">${users}${settings}${features()}</div>`;
+}
+
+/** 시간별 막대. 몰림 칸은 주황 */
+function hourChart(hours: TrafficReport['store']['hours'], W = 1100, H = 200): string {
+    const L = 44, R = 20, T = 12, B = 28;
+    const max = Math.max(1, ...hours.map((d) => d.sessions));
+    const top = Math.ceil(max / 10) * 10;
+    const step = (W - L - R) / Math.max(1, hours.length);
+    const bw = Math.min(14, step * 0.62);
+    const y = (v: number) => T + (H - T - B) * (1 - v / top);
+    const grid = [0, top / 2, top].map((v) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+    const bars = hours.map((d, i) => {
+        const x = L + i * step + (step - bw) / 2;
+        const h = Math.max(d.sessions > 0 ? 2 : 0, y(0) - y(d.sessions));
+        return `<g class="bar${d.surge ? ' surge' : ''}"><rect class="hit" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}"/><rect x="${x}" y="${y(0) - h}" width="${bw}" height="${h}" rx="2"/><title>${esc(`${d.key.slice(5)}시 세션 ${d.sessions}, 설치 ${d.installs}${d.surge ? ', 몰림' : ''}`)}</title></g>`;
+    }).join('');
+    const labels = hours.map((d, i) => (d.key.endsWith(' 00') || d.key.endsWith(' 12') ? `<text class="axis" x="${L + i * step + step / 2}" y="${H - 8}" text-anchor="middle">${d.key.slice(5, 10)} ${d.key.slice(11)}시</text>` : '')).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 스토어 페이지 방문">${grid}${bars}${labels}</svg>`;
+}
+
+const CANDIDATE_LABEL = { dc: '디시', mention: '방송', archive: '커뮤니티' } as const;
+const link = (url: string | undefined, text: string) => (url ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
+
+/** "스토어와 유입" 탭 위쪽: 오늘 비교, 경로, 시간별, 몰림과 후보, 커뮤니티 언급 */
+function trafficStore(t: TrafficReport | undefined): string {
+    if (!t) return '<p class="meta">아직 유입 보고서 없음 (traffic 작업, 30분마다)</p>';
+    const s = t.store;
+    const until = s.until ? `${s.until.slice(11)}시` : '-';
+    const today = `<section class="panel"><div class="panel-head"><h2>오늘 스토어</h2><span class="meta">GA ${until}까지, ${ago(t.at)} 갱신</span></div>
+${desc('스토어 상세 페이지 세션과 설치. GA는 3~4시간 늦게 들어오므로 어제와 지난 7일도 같은 시각까지만 더했다.')}
+<table><thead><tr><th></th><th class="n">세션</th><th class="n">설치</th><th class="n">전환</th></tr></thead><tbody>
+${s.compare.map((c) => `<tr><td>${esc(c.label)}</td><td class="n">${c.sessions}</td><td class="n">${c.installs}</td><td class="n">${c.sessions ? pct(c.installs / c.sessions) : '-'}</td></tr>`).join('')}
+</tbody></table>
+<p class="figure-line" style="margin-top:12px"><span class="label">최근 30분 (실시간, 경로 없음)</span><span class="mono">세션 ${s.realtime.sessions}, 설치 ${s.realtime.installs}</span></p></section>`;
+
+    const sources = `<section class="panel"><div class="panel-head"><h2>스토어 유입 경로</h2><span class="meta">${until}까지</span></div>
+${desc('괄호는 설치. ext_sidebar, ext_app_menu는 크롬 확장 메뉴, item-share-cb는 스토어 공유 버튼.')}
+<table><thead><tr><th></th><th class="n">오늘</th><th class="n">어제</th><th class="n">7일 평균</th></tr></thead><tbody>
+${s.sources.map((r) => `<tr><td class="mono">${esc(r.source)}</td><td class="n">${r.today[0]} <span class="meta">(${r.today[1]})</span></td><td class="n">${r.yesterday[0]} <span class="meta">(${r.yesterday[1]})</span></td><td class="n">${r.avg7}</td></tr>`).join('')}
+</tbody></table></section>`;
+
+    const hours = `<section class="panel chart wide"><div class="panel-head"><h2>시간별 스토어 방문</h2><span class="meta">최근 48시간</span></div>
+${desc('한국 시각 한 시간마다의 세션. 주황은 몰림(6세션 이상이고 같은 시각 7일 평균과 시간 평균 중 큰 값의 3배 이상).')}
+${hourChart(s.hours)}</section>`;
+
+    const surgeItem = (g: TrafficReport['store']['surges'][number]) => `<li>${lamp('risk')}<div class="name">
+<div>${esc(`${g.key.slice(5, 10)} ${g.key.slice(11)}시`)} 세션 ${g.sessions}, 설치 ${g.installs} <span class="meta">기준 ${g.threshold}</span></div>
+<div class="meta mono">${esc(g.sources.map(([src, a, b]) => `${src} ${a}(${b})`).join(', '))}</div>
+${g.candidates.length ? `<ul class="cands">${g.candidates.map((c) => `<li><span class="tag">${CANDIDATE_LABEL[c.kind]}</span> <span class="meta mono">${time(c.at)}</span> ${link(c.link, c.title)}<div class="meta">${esc(c.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">후보 없음. 확장 이름이 나오지 않는 캡처 글일 수 있다.</p>'}
+${g.lives.length ? `<details><summary>그 시각 인기 라이브</summary><ul class="cands">${g.lives.map((l) => `<li>${esc(l.name)} <span class="meta">${l.viewers.toLocaleString()}명, ${esc(l.category)}</span><div class="meta">${esc(l.title)}</div></li>`).join('')}</ul></details>` : ''}
+</div></li>`;
+    const surges = `<section class="panel wide"><div class="panel-head"><h2>몰림과 원인 후보</h2><span class="meta">최근 48시간</span></div>
+${desc('몰린 시간마다 그 앞 3시간의 디시 글과 커뮤니티 감시 보관 글, 앞 1시간의 방송 채팅 언급, 그 시각 치지직 인기 라이브.')}
+${s.surges.length ? `<ul class="rows tall">${s.surges.map(surgeItem).join('')}</ul>` : '<p class="meta">몰림 없음</p>'}</section>`;
+
+    const c = t.community;
+    const community = `<section class="panel wide"><div class="panel-head"><h2>커뮤니티 언급</h2></div>
+${desc('확장 이름이 나온 글과 채팅. 디시는 통합 검색 최신순, 커뮤니티 감시는 최근 3일 보관분, 방송은 최근 24시간.')}
+<div class="split">
+<div><h3>디시</h3>${c.dc.length ? `<ul class="cands">${c.dc.map((p) => `<li><span class="meta mono">${time(p.at)}</span> ${link(p.link, p.title)}<div class="meta">${esc(p.gallery)}${p.body ? `: ${esc(p.body)}` : ''}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
+<div><h3>방송 채팅</h3>${c.mentions.length ? `<ul class="cands">${c.mentions.map((m) => `<li>${esc(m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}
+<h3 style="margin-top:16px">커뮤니티 감시</h3>${c.archive.length ? `<ul class="cands">${c.archive.map((a) => `<li><span class="meta mono">${time(a.at)}</span> ${link(a.link, a.title)}<div class="meta">${esc(a.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
+</div></section>`;
+    return `<div class="grid two" style="margin-bottom:16px">${today}${sources}${hours}${surges}${community}</div>`;
+}
+
+/** "badgecollector.dev" 탭 위쪽: 오늘 유입, 페이지, 검색어, 클릭 */
+function trafficSite(t: TrafficReport | undefined): string {
+    if (!t) return '';
+    const s = t.site;
+    if (isErr(s)) return `<section class="panel"><div class="panel-head"><h2>오늘 사이트</h2></div><p class="err">${esc(s.error)}</p></section>`;
+    const until = s.until ? `${s.until.slice(11)}시` : '-';
+    const two = (rows: { name: string; today: number; yesterday: number }[]) => `<table><thead><tr><th></th><th class="n">오늘</th><th class="n">어제</th></tr></thead><tbody>
+${rows.map((r) => `<tr><td class="mono">${esc(r.name)}</td><td class="n">${r.today}</td><td class="n">${r.yesterday}</td></tr>`).join('')}</tbody></table>`;
+    const list = (rows: { name: string; n: number }[]) => rows.length ? `<table><tbody>${rows.map((r) => `<tr><td class="mono" style="overflow-wrap:anywhere">${esc(r.name)}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">없음</p>';
+    return `<div class="grid two" style="margin-bottom:16px">
+<section class="panel"><div class="panel-head"><h2>오늘 사이트 유입</h2><span class="meta">GA ${until}까지, 어제도 같은 시각까지</span></div>
+${desc('세션. extension은 확장 팝업과 설정의 링크. /chat/ 시험 방문과 스캐너는 뺐다.')}${two(s.sources.map((r) => ({ name: r.source, today: r.today, yesterday: r.yesterday })))}</section>
+<section class="panel"><div class="panel-head"><h2>많이 본 페이지</h2><span class="meta">조회수</span></div>${two(s.pages.map((r) => ({ name: r.path, today: r.today, yesterday: r.yesterday })))}</section>
+<section class="panel"><div class="panel-head"><h2>사이트 검색어</h2><span class="meta">최근 3일</span></div>${list(s.searches.map((r) => ({ name: r.term, n: r.n })))}</section>
+<section class="panel"><div class="panel-head"><h2>나가는 링크 클릭</h2><span class="meta">최근 3일</span></div>${list(s.clicks.map((r) => ({ name: r.url.replace(/^https?:\/\/(www\.)?/, ''), n: r.n })))}</section>
+</div>`;
 }
 
 function render(live: LiveResult | undefined, bundle: BundleResult | undefined, info: Info | undefined, extra: Extra, reasons: Reason[]): string {
@@ -445,7 +529,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--ink2);font-size:13px}
 .chart svg{width:100%;height:auto;display:block}
 .chart .gl{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
 .chart .bar rect:not(.hit){fill:var(--lamp-off);transition:fill .15s cubic-bezier(.22,1,.36,1)}
-.chart .bar.today rect:not(.hit){fill:var(--accent)}
+.chart .bar.today rect:not(.hit){fill:var(--accent)}.chart .bar.surge rect:not(.hit){fill:var(--risk)}
+.cands{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:13px}.cands .meta{font-size:12px;overflow-wrap:anywhere}
 .chart .bar:hover rect:not(.hit){fill:var(--ink2)}.chart .hit{fill:transparent}
 /* 고정 띠와 탭 */
 .strip{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:12px;margin-bottom:8px}
@@ -509,10 +594,12 @@ ${usageTab(extra.usage, storeUsers)}
 </section>
 <section class="tab" id="tab-store" hidden>
 ${desc('스토어에서 얼마나 설치되고 어디서 들어오는지. 스토어별 사용자 수와 올라가 있는 버전도 여기 있다.')}
+${trafficStore(extra.traffic)}
 <div class="grid two">${chart}${withDesc(store, '스토어 공개 페이지에서 읽은 사용자, 평점, 버전. GitHub 릴리스보다 버전이 낮으면 아직 심사나 배포 중.')}</div>
 </section>
 <section class="tab" id="tab-site" hidden>
 ${desc('badgecollector.dev 사이트와 배지 수집. 확장과는 따로 돈다.')}
+${trafficSite(extra.traffic)}
 <div class="grid two">${siteSec}${withDesc(badges, '확장이 jsDelivr로 받는 치지직 배지 목록과, harvester가 채팅에서 본 배지를 견준다. 목록에 없는 배지는 추가 후보.')}</div>
 </section>
 <section class="tab" id="tab-ops" hidden>
@@ -550,6 +637,7 @@ async function main(): Promise<void> {
         canaries: (['selector', 'vod', 'socket'] as const).map((k) => readJson<CanaryResult>(`canary-${k}`)).filter((c): c is CanaryResult => !!c),
         heartbeat: readJson<Heartbeat>('heartbeat'),
         usage: readJson<UsageSummary | Err>('usage'),
+        traffic: readJson<TrafficReport>('traffic'),
     };
     const reasons = reasonsOf(readJson<Ledger>('incidents'));
 
