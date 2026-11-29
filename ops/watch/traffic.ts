@@ -21,7 +21,7 @@ import type { Finding } from './incidents.ts';
 import { matchMention, type Mention } from './mention-match.ts';
 import { attempt, fetchJson, fetchText, readJson, writeCheck, writeJson } from './state.ts';
 import {
-    addRow, dayUntil, findSurges, hourKey, hoursBack, keyToMs, parseDcSearch, shiftDay, sum, topSources,
+    addRow, dayUntil, decode, findSurges, hourKey, hoursBack, keyToMs, parseDcSearch, shiftDay, sum, topSources,
     type Cell, type DcPost, type HourKey, type Surge,
 } from './traffic-judge.ts';
 
@@ -46,6 +46,8 @@ interface LiveSnap {
 interface History {
     lives: LiveSnap[];
     dc: Record<string, DcPost & { firstSeen: number }>;
+    /** 나가는 링크 주소 → 페이지 제목 */
+    titles?: Record<string, string>;
 }
 
 export interface Candidate {
@@ -83,7 +85,7 @@ export interface TrafficReport {
         sources: { source: string; today: number; yesterday: number }[];
         pages: { path: string; today: number; yesterday: number }[];
         searches: { term: string; n: number }[];
-        clicks: { url: string; n: number }[];
+        clicks: { url: string; n: number; title?: string }[];
     } | { error: string };
     community: {
         dc: (DcPost & { firstSeen: number })[];
@@ -203,6 +205,19 @@ async function site(today: string): Promise<TrafficReport['site']> {
     };
 }
 
+/** 나가는 링크의 페이지 제목. 치지직 채널과 AMO는 화면이 스크립트로 그려지거나 막혀서 API로 읽는다 */
+async function pageTitle(url: string): Promise<string | undefined> {
+    const chzzk = url.match(/^https:\/\/chzzk\.naver\.com\/(?:live\/)?([0-9a-f]{32})/);
+    if (chzzk) return (await fetchJson<{ content: { channelName: string } }>(`https://api.chzzk.naver.com/service/v1/channels/${chzzk[1]}`)).content.channelName;
+    const amo = url.match(/^https:\/\/addons\.mozilla\.org\/[^/]+\/firefox\/addon\/([^/?#]+)/);
+    if (amo) {
+        const { name } = await fetchJson<{ name: Record<string, string> }>(`https://addons.mozilla.org/api/v5/addons/addon/${amo[1]}/?lang=ko`);
+        return `${Object.values(name)[0]} - Firefox Add-ons`;
+    }
+    const title = (await fetchText(url)).match(/<title[^>]*>([^<]*)<\/title>/i)?.[1];
+    return title ? decode(title) : undefined;
+}
+
 /** 몰린 시각 앞뒤의 원인 후보. 글은 몰림 3시간 전부터, 방송 언급은 1시간 전부터 그 시간 끝까지 */
 function candidatesFor(key: HourKey, dc: DcPost[], mentions: Mention[], archive: Candidate[]): Candidate[] {
     const start = keyToMs(key);
@@ -246,6 +261,16 @@ async function main(): Promise<void> {
         }
     }
     for (const [link, p] of Object.entries(history.dc)) if (p.at < now - DC_KEEP) delete history.dc[link];
+
+    // 제목은 한 번 읽으면 계속 쓴다. 지금 목록에 없는 주소는 버린다
+    const titles: Record<string, string> = {};
+    if (!('error' in siteReport)) {
+        for (const c of siteReport.clicks) {
+            const title = history.titles?.[c.url] ?? (await attempt(() => pageTitle(c.url)).then((t) => (typeof t === 'string' ? t : undefined)));
+            if (title) titles[c.url] = c.title = title;
+        }
+    }
+    history.titles = titles;
 
     // 집계가 들어온 마지막 시간까지 오늘과 어제, 지난 7일 같은 시간을 견준다
     const today = hourKey(now).slice(0, 10);

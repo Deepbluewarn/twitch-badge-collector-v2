@@ -125,7 +125,7 @@ export interface DcPost {
     link: string;
 }
 
-const decode = (s: string) =>
+export const decode = (s: string) =>
     s.replace(/<[^>]+>/g, '').replace(/&(lt|gt|amp|quot|#39|nbsp);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'", nbsp: ' ' })[e as string]!).trim();
 
 /** search.dcinside.com 최신순 결과 HTML에서 글 목록 */

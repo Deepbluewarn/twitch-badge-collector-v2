@@ -325,13 +325,13 @@ function trafficSite(t: TrafficReport | undefined): string {
     const until = s.until ? `${s.until.slice(11)}시` : '-';
     const two = (rows: { name: string; today: number; yesterday: number }[]) => `<table><thead><tr><th></th><th class="n">오늘</th><th class="n">어제</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td class="mono">${esc(r.name)}</td><td class="n">${r.today}</td><td class="n">${r.yesterday}</td></tr>`).join('')}</tbody></table>`;
-    const list = (rows: { name: string; n: number }[]) => rows.length ? `<table><tbody>${rows.map((r) => `<tr><td class="mono" style="overflow-wrap:anywhere">${esc(r.name)}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">없음</p>';
+    const list = (rows: { name: string; n: number; sub?: string }[]) => rows.length ? `<table><tbody>${rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${r.sub ? `${esc(r.sub)}<div class="meta mono">${esc(r.name)}</div>` : `<span class="mono">${esc(r.name)}</span>`}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">없음</p>';
     return `<div class="grid two" style="margin-bottom:16px">
 <section class="panel"><div class="panel-head"><h2>오늘 사이트 유입</h2><span class="meta">GA ${until}까지, 어제도 같은 시각까지</span></div>
 ${desc('세션. extension은 확장 팝업과 설정의 링크. /chat/ 시험 방문과 스캐너는 뺐다.')}${two(s.sources.map((r) => ({ name: r.source, today: r.today, yesterday: r.yesterday })))}</section>
 <section class="panel"><div class="panel-head"><h2>많이 본 페이지</h2><span class="meta">조회수</span></div>${two(s.pages.map((r) => ({ name: r.path, today: r.today, yesterday: r.yesterday })))}</section>
 <section class="panel"><div class="panel-head"><h2>사이트 검색어</h2><span class="meta">최근 3일</span></div>${list(s.searches.map((r) => ({ name: r.term, n: r.n })))}</section>
-<section class="panel"><div class="panel-head"><h2>나가는 링크 클릭</h2><span class="meta">최근 3일</span></div>${list(s.clicks.map((r) => ({ name: r.url.replace(/^https?:\/\/(www\.)?/, ''), n: r.n })))}</section>
+<section class="panel"><div class="panel-head"><h2>나가는 링크 클릭</h2><span class="meta">최근 3일</span></div>${list(s.clicks.map((r) => ({ name: r.url.replace(/^https?:\/\/(www\.)?/, ''), n: r.n, sub: r.title })))}</section>
 </div>`;
 }
 
