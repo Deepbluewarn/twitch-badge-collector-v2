@@ -86,6 +86,8 @@ export interface TrafficReport {
         pages: { path: string; today: number; yesterday: number }[];
         searches: { term: string; n: number }[];
         clicks: { url: string; n: number; title?: string }[];
+        /** 지난 7일 치지직 채널 링크 클릭을 채널 페이지에 오기 전 페이지별로 */
+        toChzzk: { from: string; clicks: number; channels: number }[];
     } | { error: string };
     community: {
         dc: (DcPost & { firstSeen: number })[];
@@ -160,14 +162,36 @@ function archived(): Candidate[] {
     return out.sort((a, b) => b.at - a.at);
 }
 
+function referrerLabel(referrer: string): string {
+    const m = referrer.match(/^https?:\/\/(?:www\.)?badgecollector\.dev(\/[^?#]*)?/);
+    if (!m) return '사이트 밖';
+    const path = m[1] || '/';
+    if (path === '/') return '홈';
+    if (path.startsWith('/subscription/recent/')) return '최근 바뀐 구독 배지';
+    if (path === '/subscription/') return '구독 배지 목록';
+    if (path.startsWith('/subscription/')) return '다른 채널 페이지';
+    return path;
+}
+
 async function site(today: string): Promise<TrafficReport['site']> {
     const yesterday = shiftDay(today, -1);
-    const [hourly, pages, searches, clicks] = await Promise.all([
+    const [hourly, pages, searches, clicks, chzzk] = await Promise.all([
         report(SITE, [yesterday, 'today'], ['dateHour', 'sessionSource', 'landingPage'], ['sessions']),
         report(SITE, [yesterday, 'today'], ['date', 'pagePath'], ['screenPageViews']),
         report(SITE, ['2daysAgo', 'today'], ['searchTerm'], ['eventCount']),
         report(SITE, ['2daysAgo', 'today'], ['eventName', 'linkUrl'], ['eventCount']),
+        report(SITE, ['6daysAgo', 'today'], ['eventName', 'pageReferrer', 'linkUrl'], ['eventCount']),
     ]);
+    // 클릭 이벤트의 pageReferrer는 채널 페이지에 오기 전 페이지다
+    const toChzzk = new Map<string, { clicks: number; channels: Set<string> }>();
+    for (const { dims: [event, referrer, url], mets: [n] } of chzzk) {
+        if (event !== 'click' || !url.includes('chzzk.naver.com/')) continue;
+        const from = referrerLabel(referrer);
+        const g = toChzzk.get(from) ?? { clicks: 0, channels: new Set<string>() };
+        g.clicks += n;
+        g.channels.add(url);
+        toChzzk.set(from, g);
+    }
     let until: HourKey | null = null;
     const byHour = new Map<HourKey, Map<string, number>>();
     for (const { dims: [dh, source, landing], mets: [n] } of hourly) {
@@ -201,6 +225,7 @@ async function site(today: string): Promise<TrafficReport['site']> {
             .sort((a, b) => b.today - a.today || b.yesterday - a.yesterday).slice(0, 10),
         pages: [...pageMap].map(([path, v]) => ({ path, ...v })).sort((a, b) => b.today - a.today || b.yesterday - a.yesterday).slice(0, 10),
         searches: searches.filter(({ dims: [term] }) => term && term !== '(not set)').map(({ dims: [term], mets: [n] }) => ({ term, n })).sort((a, b) => b.n - a.n).slice(0, 10),
+        toChzzk: [...toChzzk].map(([from, g]) => ({ from, clicks: g.clicks, channels: g.channels.size })).sort((a, b) => b.clicks - a.clicks),
         clicks: clicks.filter(({ dims: [event, url] }) => event === 'click' && url && url !== '(not set)').map(({ dims: [, url], mets: [n] }) => ({ url, n })).sort((a, b) => b.n - a.n).slice(0, 10),
     };
 }

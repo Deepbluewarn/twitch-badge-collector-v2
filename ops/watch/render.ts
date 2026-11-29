@@ -330,6 +330,9 @@ ${rows.map((r) => `<tr><td class="mono">${esc(r.name)}</td><td class="n">${r.tod
 <section class="panel"><div class="panel-head"><h2>오늘 사이트 유입</h2><span class="meta">GA ${until}까지, 어제도 같은 시각까지</span></div>
 ${desc('세션. extension은 확장 팝업과 설정의 링크. /chat/ 시험 방문과 스캐너는 뺐다.')}${two(s.sources.map((r) => ({ name: r.source, today: r.today, yesterday: r.yesterday })))}</section>
 <section class="panel"><div class="panel-head"><h2>많이 본 페이지</h2><span class="meta">조회수</span></div>${two(s.pages.map((r) => ({ name: r.path, today: r.today, yesterday: r.yesterday })))}</section>
+<section class="panel"><div class="panel-head"><h2>치지직 채널로 넘어간 클릭</h2><span class="meta">최근 7일</span></div>
+${desc('채널 페이지의 치지직 링크 클릭을 그 채널 페이지에 오기 전 페이지별로 나눴다. 홈에는 최근 바뀐 구독 배지 8개가 있다.')}
+${s.toChzzk.length ? `<table><thead><tr><th></th><th class="n">클릭</th><th class="n">채널</th></tr></thead><tbody>${s.toChzzk.map((r) => `<tr><td>${esc(r.from)}</td><td class="n">${r.clicks}</td><td class="n">${r.channels}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">없음</p>'}</section>
 <section class="panel"><div class="panel-head"><h2>사이트 검색어</h2><span class="meta">최근 3일</span></div>${list(s.searches.map((r) => ({ name: r.term, n: r.n })))}</section>
 <section class="panel"><div class="panel-head"><h2>나가는 링크 클릭</h2><span class="meta">최근 3일</span></div>${list(s.clicks.map((r) => ({ name: r.url.replace(/^https?:\/\/(www\.)?/, ''), n: r.n, sub: r.title })))}</section>
 </div>`;
