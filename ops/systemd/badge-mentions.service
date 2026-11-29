@@ -8,6 +8,8 @@ After=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/home/bluewarn/tbc
+# Jev(TYPESAFE_API_KEY): 약한 언급 판정. 없으면 판정 없이 남긴다
+EnvironmentFile=-/home/bluewarn/.config/badge-collector/community-watch.env
 ExecStart=/home/bluewarn/.nvm/versions/node/v24.22.0/bin/node --experimental-strip-types ops/watch/mentions.ts
 Restart=on-failure
 RestartSec=30

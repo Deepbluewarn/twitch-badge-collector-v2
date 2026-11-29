@@ -50,6 +50,11 @@ describe('mentionFindings', () => {
         expect(mentionFindings([m('뱃지 모아보기 확장'), m('뱃지 확장 뭐임')])).toHaveLength(0);
         expect(mentionFindings([m('뱃지 모아보기 확장'), m('뱃지 확장 뭐임'), m('배지 따로 보는 확장')])).toHaveLength(1);
     });
+    it('Jev가 무관하다고 본 약한 언급은 세지 않는다', () => {
+        const weak = [m('확프 쓰네', { jev: 0.9 }), m('확프 깔아', { jev: 0.85 }), m('확프 뭐임', { jev: 0.2 })];
+        expect(mentionFindings(weak)).toHaveLength(0);
+        expect(mentionFindings([...weak, m('확프 있지')])).toHaveLength(1);
+    });
     it('방송과 시간이 다르면 다른 사건', () => {
         const f = mentionFindings([
             m('뱃지 콜렉터'),

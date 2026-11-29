@@ -18,7 +18,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { SITE, STORE, dateHourToKstTime, realtime, report } from '../common.ts';
 import type { Finding } from './incidents.ts';
-import { matchMention, type Mention } from './mention-match.ts';
+import { matchMention, relevant, type Mention } from './mention-match.ts';
 import { attempt, fetchJson, fetchText, readJson, writeCheck, writeJson } from './state.ts';
 import {
     addRow, dayUntil, decode, findSurges, hourKey, hoursBack, keyToMs, parseDcSearch, shiftDay, sum, topSources,
@@ -251,7 +251,7 @@ function candidatesFor(key: HourKey, dc: DcPost[], mentions: Mention[], archive:
     return [
         ...dc.filter((p) => within(p.at, 3 * HOUR)).map((p): Candidate => ({ kind: 'dc', at: p.at, title: p.title, detail: `디시 ${p.gallery}: ${p.body}`, link: p.link })),
         ...archive.filter((a) => within(a.at, 3 * HOUR)),
-        ...mentions.filter((m) => within(m.at, HOUR)).map((m): Candidate => ({ kind: 'mention', at: m.at, title: `${m.channelName} 방송 채팅 (${m.strength === 'strong' ? '이름' : '확프'})`, detail: m.text, link: `https://chzzk.naver.com/${m.channelId}` })),
+        ...mentions.filter((m) => within(m.at, HOUR) && relevant(m)).map((m): Candidate => ({ kind: 'mention', at: m.at, title: `${m.channelName} 방송 채팅 (${m.strength === 'strong' ? '이름' : `확프${m.jev === undefined ? '' : `, Jev ${m.jev.toFixed(2)}`}`})`, detail: m.text, link: `https://chzzk.naver.com/${m.channelId}` })),
     ].sort((a, b) => a.at - b.at);
 }
 
@@ -322,7 +322,7 @@ async function main(): Promise<void> {
     }));
 
     const byChannel = new Map<string, TrafficReport['community']['mentions'][number]>();
-    for (const m of mentions.filter((x) => x.at >= now - 24 * HOUR)) {
+    for (const m of mentions.filter((x) => x.at >= now - 24 * HOUR && relevant(x))) {
         const c = byChannel.get(m.channelName) ?? { channel: m.channelName, link: `https://chzzk.naver.com/${m.channelId}`, strong: 0, weak: 0, last: 0, text: '' };
         c[m.strength]++;
         if (m.at > c.last) Object.assign(c, { last: m.at, text: m.text });

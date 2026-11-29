@@ -303,7 +303,7 @@ ${g.candidates.length ? `<ul class="cands">${g.candidates.map((c) => `<li><span 
 ${g.lives.length ? `<details><summary>그 시각 인기 라이브</summary><ul class="cands">${g.lives.map((l) => `<li>${esc(l.name)} <span class="meta">${l.viewers.toLocaleString()}명, ${esc(l.category)}</span><div class="meta">${esc(l.title)}</div></li>`).join('')}</ul></details>` : ''}
 </div></li>`;
     const surges = `<section class="panel wide"><div class="panel-head"><h2>몰림과 원인 후보</h2><span class="meta">최근 48시간</span></div>
-${desc('몰린 시간마다 그 앞 3시간의 디시 글과 커뮤니티 감시 보관 글, 앞 1시간의 방송 채팅 언급, 그 시각 치지직 인기 라이브.')}
+${desc('몰린 시간마다 그 앞 3시간의 디시 글과 커뮤니티 감시 보관 글, 앞 1시간의 방송 채팅 언급(약한 언급은 Jev가 채팅 수집 확장 얘기로 본 것만), 그 시각 치지직 인기 라이브.')}
 ${s.surges.length ? `<ul class="rows tall">${s.surges.map(surgeItem).join('')}</ul>` : '<p class="meta">몰림 없음</p>'}</section>`;
 
     const c = t.community;

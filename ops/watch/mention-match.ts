@@ -14,7 +14,15 @@ export interface Mention {
     strength: Strength;
     /** 언급된 채팅 본문만. 닉네임, 사용자 ID는 남기지 않는다 */
     text: string;
+    /** 약한 언급만. 앞뒤 채팅으로 Jev가 본 채팅 수집 확장 얘기일 확률 (mention-context.ts). Jev 없이 남긴 것은 없음 */
+    jev?: number;
 }
+
+// 2026-11-29 시험: 실제 소개였던 시즈키 토아 방송 26건은 0.83-0.91, 무관한 약한 언급 35건은 대부분 0.35 아래
+export const RELEVANT_AT = 0.7;
+
+/** 강한 언급이거나, Jev가 채팅 수집 확장 얘기로 본(또는 아직 못 본) 약한 언급 */
+export const relevant = (m: Mention) => m.strength === 'strong' || m.jev === undefined || m.jev >= RELEVANT_AT;
 
 // 띄어쓰기, 문장 부호를 지운 소문자에서 찾는다 ("뱃지 콜렉터", "Badge-Collector")
 const STRONG = /(뱃|배|벳)지(콜|컬)렉터|badgecollector|gbcdobpip/;
@@ -44,7 +52,7 @@ export function kstHour(at: number): string {
  */
 export function mentionFindings(mentions: Mention[]): Finding[] {
     const groups = new Map<string, Mention[]>();
-    for (const m of mentions) {
+    for (const m of mentions.filter(relevant)) {
         const key = `mention:${m.channelId}:${kstHour(m.at)}`;
         groups.set(key, [...(groups.get(key) ?? []), m]);
     }
