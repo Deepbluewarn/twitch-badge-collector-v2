@@ -311,7 +311,7 @@ ${s.surges.length ? `<ul class="rows tall">${s.surges.map(surgeItem).join('')}</
 ${desc('확장 이름이 나온 글과 채팅. 디시는 통합 검색 최신순, 커뮤니티 감시는 최근 3일 보관분, 방송은 최근 24시간.')}
 <div class="split">
 <div><h3>디시</h3>${c.dc.length ? `<ul class="cands">${c.dc.map((p) => `<li><span class="meta mono">${time(p.at)}</span> ${link(p.link, p.title)}<div class="meta">${esc(p.gallery)}${p.body ? `: ${esc(p.body)}` : ''}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
-<div><h3>방송 채팅</h3>${c.mentions.length ? `<ul class="cands">${c.mentions.map((m) => `<li>${esc(m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}
+<div><h3>방송 채팅</h3>${c.mentions.length ? `<ul class="cands">${c.mentions.map((m) => `<li>${link(m.link, m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}
 <h3 style="margin-top:16px">커뮤니티 감시</h3>${c.archive.length ? `<ul class="cands">${c.archive.map((a) => `<li><span class="meta mono">${time(a.at)}</span> ${link(a.link, a.title)}<div class="meta">${esc(a.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
 </div></section>`;
     return `<div class="grid two" style="margin-bottom:16px">${today}${sources}${hours}${surges}${community}</div>`;
@@ -533,7 +533,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--ink2);font-size:13px}
 .chart .gl{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
 .chart .bar rect:not(.hit){fill:var(--lamp-off);transition:fill .15s cubic-bezier(.22,1,.36,1)}
 .chart .bar.today rect:not(.hit){fill:var(--accent)}.chart .bar.surge rect:not(.hit){fill:var(--risk)}
-.cands{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:13px}.cands .meta{font-size:12px;overflow-wrap:anywhere}
+.cands{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:13px}.cands li,.rows.tall .cands li{display:block;min-height:0;border-top:0;padding:0;min-width:0;overflow-wrap:anywhere}.cands .meta{font-size:12px}
 .chart .bar:hover rect:not(.hit){fill:var(--ink2)}.chart .hit{fill:transparent}
 /* 고정 띠와 탭 */
 .strip{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:12px;margin-bottom:8px}
