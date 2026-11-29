@@ -210,6 +210,18 @@ export function parseVodChatResponse(body: unknown): ChzzkSocketChat[] {
  */
 export const BLOCK_LIST_URL = /\/privateUserBlocks\/allUserIdHash(?:\?|$)/;
 
+/** 로그인 상태 `nng_main/v1/user/getUserStatus` — 페이지를 열 때 치지직이 부른다. 로그인하지 않았으면 userIdHash가 null */
+export const USER_STATUS_URL = /\/nng_main\/v1\/user\/getUserStatus(?:\?|$)/;
+
+/** 로그인한 시청자의 userIdHash. 로그인하지 않았으면 null, 모양이 다르면 undefined */
+export function parseUserStatusResponse(body: unknown): string | null | undefined {
+    const content = (body as Json | null)?.content;
+    if (!content || typeof content !== 'object') return undefined;
+    const uid = (content as Json).userIdHash;
+    if (typeof uid === 'string' && uid.length > 0 && (content as Json).loggedIn !== false) return uid;
+    return null;
+}
+
 export function parseBlockListResponse(body: unknown): string[] | null {
     const content = (body as Json | null)?.content;
     if (!Array.isArray(content)) return null;

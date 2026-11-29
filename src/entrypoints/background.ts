@@ -9,7 +9,7 @@ import { installChzzkApiOriginRule } from "@/api/chzzk-channel";
 import { CHANNEL_OFF_BADGE_MESSAGE } from "@/utils/channel-off";
 import { clearAllChatHistory } from "@/utils/chat-history-store";
 import { migrateBadgeLook, migrateLargeLook, migrateLegacyTemplates } from "@/render/chzzk-style";
-import { ARCHIVE_HIDE_MESSAGE, ARCHIVE_PUT_MESSAGE, hideArchivedChats, loadArchiveSetting, purgeArchive, putArchivedChats, sanitizeArchivedChat } from "@/archive/chat-archive";
+import { archiveStore, myChatStore, sanitizeArchivedChat } from "@/archive/chat-archive";
 import { ANONYMOUS_STATS_KEY, clearUsage, flushUsage, recordUsage, statsEnabled } from "@/telemetry/usage-stats";
 import { USAGE_MARK_MESSAGE, isUsageFlag } from "@/telemetry/usage-mark";
 
@@ -140,12 +140,15 @@ export default defineBackground(() => {
     await browser.storage.local.set({ filter: updatedFilter });
   }
 
-  // 보관함 기간 만료 — 시작할 때와, 쓰는 중에는 한 시간에 한 번
+  // 보관함·내 채팅 기간 만료 — 시작할 때와, 쓰는 중에는 한 시간에 한 번
+  const chatStores = [archiveStore, myChatStore];
   let lastArchivePurge = 0;
   function purgeArchiveIfDue() {
     if (Date.now() - lastArchivePurge < 3_600_000) return;
     lastArchivePurge = Date.now();
-    loadArchiveSetting().then(s => purgeArchive(s.days)).catch(e => console.warn('[tbcv2 bg] archive purge failed', e));
+    for (const store of chatStores) {
+      store.loadSetting().then(s => store.purge(s.days)).catch(e => console.warn('[tbcv2 bg] archive purge failed', store.dbName, e));
+    }
   }
   purgeArchiveIfDue();
 
@@ -276,16 +279,18 @@ export default defineBackground(() => {
       setChannelOffBadge(_sender.tab.id, !!msg.off);
       return false;
     }
-    // 보관함 (src/archive) — 콘텐츠 스크립트가 2초마다 묶어 보낸다. 실패하면 ok:false로 알려 다시 보내게 한다.
-    if (msg?.type === ARCHIVE_PUT_MESSAGE && Array.isArray(msg.chats) && _sender.id === browser.runtime.id) {
+    // 보관함·내 채팅 (src/archive) — 콘텐츠 스크립트가 2초마다 묶어 보낸다. 실패하면 ok:false로 알려 다시 보내게 한다.
+    const putStore = chatStores.find(st => st.putMessage === msg?.type);
+    if (putStore && Array.isArray(msg.chats) && _sender.id === browser.runtime.id) {
       const chats = msg.chats.map(sanitizeArchivedChat).filter((c: unknown) => c !== null);
-      putArchivedChats(chats)
+      putStore.put(chats)
         .then(() => { sendResponse({ ok: true }); purgeArchiveIfDue(); })
         .catch(e => { console.warn('[tbcv2 bg] archive put failed', e); sendResponse({ ok: false }); });
       return true;
     }
-    if (msg?.type === ARCHIVE_HIDE_MESSAGE && Array.isArray(msg.ids) && _sender.id === browser.runtime.id) {
-      hideArchivedChats(msg.ids.filter((id: unknown) => typeof id === 'string'))
+    const hideStore = chatStores.find(st => st.hideMessage === msg?.type);
+    if (hideStore && Array.isArray(msg.ids) && _sender.id === browser.runtime.id) {
+      hideStore.hide(msg.ids.filter((id: unknown) => typeof id === 'string'))
         .then(() => sendResponse({ ok: true }))
         .catch(e => { console.warn('[tbcv2 bg] archive hide failed', e); sendResponse({ ok: false }); });
       return true;

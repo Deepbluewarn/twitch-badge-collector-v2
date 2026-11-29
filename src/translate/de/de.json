@@ -390,6 +390,19 @@
         "section_setting": "Archiv-Einstellungen",
         "section_chats": "Archivierte Chats"
     },
+    "my_chats": {
+        "title": "Meine Chats",
+        "enabled": "Eigene Chats aufzeichnen",
+        "empty": "Keine aufgezeichneten Chats",
+        "intro": "Chats, die du in CHZZK-Livestreams mit deinem angemeldeten Konto sendest, werden unabhängig von Filtern pro Kanal gespeichert. Chats, die älter als {{days}} Tage sind, werden gelöscht.",
+        "responsibility": "Aufgezeichnete Chats werden nur in diesem Browser gespeichert und nicht an einen Server gesendet.",
+        "disclaimer": "Aufgezeichnete Chats werden nur lokal in deinem Browser gespeichert und nie an einen Server gesendet oder dort gespeichert.",
+        "section_setting": "Aufzeichnung",
+        "section_chats": "Aufgezeichnete Chats",
+        "delete_all": "Alle eigenen Chats löschen",
+        "confirm_delete_all": "Alle aufgezeichneten eigenen Chats werden gelöscht.",
+        "confirm_delete_channel": "Alle aufgezeichneten eigenen Chats im Kanal '{{name}}' werden gelöscht."
+    },
     "nav": {
         "label": "Einstellungsmenü",
         "filter": "Filter",
@@ -400,7 +413,8 @@
         "search": "Einstellungen durchsuchen",
         "search_results": "Ergebnisse für „{{q}}“",
         "no_results": "Keine passenden Einstellungen",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "Meine Chats"
     },
     "general": {
         "group_look": "Anzeige",

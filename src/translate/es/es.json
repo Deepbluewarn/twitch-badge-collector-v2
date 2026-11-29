@@ -390,6 +390,19 @@
         "section_setting": "Ajustes del archivo",
         "section_chats": "Chats archivados"
     },
+    "my_chats": {
+        "title": "Mis chats",
+        "enabled": "Registrar mis chats",
+        "empty": "No hay chats registrados",
+        "intro": "Los chats que envías en directos de CHZZK con tu cuenta iniciada se guardan por canal, sin importar los filtros. Los chats con más de {{days}} días se eliminan.",
+        "responsibility": "Los chats registrados se guardan solo en este navegador y no se envían a ningún servidor.",
+        "disclaimer": "Los chats registrados se guardan solo localmente en tu navegador y nunca se envían ni se guardan en ningún servidor.",
+        "section_setting": "Registro",
+        "section_chats": "Chats registrados",
+        "delete_all": "Eliminar todos mis chats",
+        "confirm_delete_all": "Se eliminarán todos tus chats registrados.",
+        "confirm_delete_channel": "Se eliminarán todos tus chats registrados en '{{name}}'."
+    },
     "nav": {
         "label": "Menú de ajustes",
         "filter": "Filtros",
@@ -400,7 +413,8 @@
         "search": "Buscar ajustes",
         "search_results": "Resultados de «{{q}}»",
         "no_results": "No hay ajustes que coincidan",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "Mis chats"
     },
     "general": {
         "group_look": "Pantalla",

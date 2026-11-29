@@ -94,3 +94,27 @@ describe('createArchiveRecorder', () => {
         r.stop();
     });
 });
+
+describe('createArchiveRecorder — 내 채팅 저장소', () => {
+    beforeEach(() => { fakeBrowser.reset(); vi.useFakeTimers(); });
+    afterEach(() => vi.useRealTimers());
+
+    it('자기 설정을 따르고 자기 메시지로 보낸다', async () => {
+        const { myChatStore, MY_CHATS_PUT_MESSAGE } = await import('./chat-archive');
+        // 보관함만 켜져 있으면 기록하지 않는다
+        await fakeBrowser.storage.local.set({ chatArchive: { enabled: true, days: 30 } });
+        const send = vi.fn(async (_msg: unknown) => ({ ok: true }));
+        const r = createArchiveRecorder('chzzk', channel, send, myChatStore);
+        await tick(0);
+        r.record(passed('k1'));
+        await tick();
+        expect(send).not.toHaveBeenCalled();
+
+        await fakeBrowser.storage.local.set({ myChats: { enabled: true, days: 365 } });
+        r.record(passed('k2'));
+        await tick();
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(send.mock.calls[0][0]).toMatchObject({ type: MY_CHATS_PUT_MESSAGE, chats: [{ id: 'chzzk:abc:live|k2' }] });
+        r.stop();
+    });
+});

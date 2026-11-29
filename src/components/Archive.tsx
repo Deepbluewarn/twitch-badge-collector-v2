@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { markUsage } from '@/telemetry/usage-mark';
 import { Button, Icon, IconButton, Select, Spinner, Switch, TextInput } from '@/ui';
 import {
-    ARCHIVE_DAYS, ARCHIVE_SETTING_KEY, archiveTextParts, DEFAULT_ARCHIVE_SETTING, clearArchive, csvHead, csvRow, deleteArchiveChannel, eachArchivedChat,
-    archiveCap, CHAT_DISK_BYTES, expiresSoon, formatArchiveTime, listArchiveChannels, loadArchiveSetting, queryArchivedChats, sanitizeArchiveSetting, saveArchiveSetting,
-    textHead, textRow, type ArchiveChannel, type ArchiveSetting, type ArchivedChat,
+    ARCHIVE_DAYS, archiveStore, archiveTextParts, csvHead, csvRow, myChatStore,
+    archiveCap, CHAT_DISK_BYTES, expiresSoon, formatArchiveTime,
+    textHead, textRow, type ArchiveChannel, type ArchiveSetting, type ArchivedChat, type ChatStore,
 } from '@/archive/chat-archive';
 import { canReachChzzkApi, fetchChzzkChannel } from '@/api/chzzk-channel';
 import { ChannelAvatar } from './filter/ChannelSearch';
@@ -28,17 +28,17 @@ const PAGE = 100;
 /** 채널 목록 한 페이지 */
 const CHANNEL_PAGE = 20;
 
-function useArchiveSetting(): [ArchiveSetting, (s: ArchiveSetting) => void] {
-    const [setting, setSetting] = useState(DEFAULT_ARCHIVE_SETTING);
+function useArchiveSetting(store: ChatStore): [ArchiveSetting, (s: ArchiveSetting) => void] {
+    const [setting, setSetting] = useState(store.defaults);
     useEffect(() => {
-        loadArchiveSetting().then(setSetting);
+        store.loadSetting().then(setSetting);
         const listener = (changes: Record<string, { newValue?: unknown }>) => {
-            if (ARCHIVE_SETTING_KEY in changes) setSetting(sanitizeArchiveSetting(changes[ARCHIVE_SETTING_KEY].newValue));
+            if (store.settingKey in changes) setSetting(store.sanitizeSetting(changes[store.settingKey].newValue));
         };
         browser.storage.local.onChanged.addListener(listener);
         return () => browser.storage.local.onChanged.removeListener(listener);
-    }, []);
-    return [setting, next => { setSetting(next); void saveArchiveSetting(next); }];
+    }, [store]);
+    return [setting, next => { setSetting(next); void store.saveSetting(next); }];
 }
 
 /** 채널 이름·사진 저장 — 채널이 수백 개여도 보관함을 열 때마다 다시 부르지 않게. 이름이 바뀔 수 있어 오래되면 다시. */
@@ -189,10 +189,17 @@ function download(name: string, lines: string[], sep: string, type: string) {
 /** 검색어 입력이 멈춘 뒤에 찾는다 — 거를 때는 채널을 훑는다 */
 const SEARCH_DELAY = 250;
 
-export default function Archive() {
-    const { t } = useTranslation();
-    useEffect(() => { markUsage('archiveOpen'); }, []);
-    const [setting, setSetting] = useArchiveSetting();
+/**
+ * 보관함과 내 채팅이 같은 화면을 쓴다. mine이면 저장소가 내 채팅이고, my_chats에 있는 문구는 그쪽을 쓴다.
+ */
+export default function Archive({ mine = false }: { mine?: boolean }) {
+    const { t: tt } = useTranslation();
+    const store = mine ? myChatStore : archiveStore;
+    // 키를 여러 개 주면 i18next가 있는 것 중 앞의 것을 쓴다
+    const t = ((key: string, opts?: Record<string, unknown>) =>
+        tt(mine && key.startsWith('archive.') ? [`my_chats.${key.slice(8)}`, key] : key, opts as never)) as typeof tt;
+    useEffect(() => { if (!mine) markUsage('archiveOpen'); }, []);
+    const [setting, setSetting] = useArchiveSetting(store);
     const [rows, setRows] = useState<ChannelRow[] | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const [items, setItems] = useState<ArchivedChat[]>([]);
@@ -232,7 +239,7 @@ export default function Archive() {
     useEffect(() => { document.title = `${t('archive.title')} - TBC`; }, []);
 
     const reload = async () => {
-        const list = await listArchiveChannels();
+        const list = await store.listChannels();
         setRows(list);
         // 목록 화면에서 시작한다(채널을 누르면 하위 페이지). 보던 채널이 사라졌으면 목록으로
         setSelected(sel => sel && list.some(r => r.channel === sel) ? sel : null);
@@ -271,7 +278,7 @@ export default function Archive() {
         const m = new Map<string, number>();
         // 첫 페이지가 먼저 뜨게 조금 뒤에 센다
         const timer = setTimeout(() => {
-            eachArchivedChat(selected, c => { for (const b of new Set(c.badges.filter(isBadgeUrl))) m.set(b, (m.get(b) ?? 0) + 1); })
+            store.each(selected, c => { for (const b of new Set(c.badges.filter(isBadgeUrl))) m.set(b, (m.get(b) ?? 0) + 1); })
                 .then(() => { if (alive) setBadgeCounts([...m].sort((a, b) => b[1] - a[1]).slice(0, BADGE_LIMIT)); });
         }, 300);
         return () => { alive = false; clearTimeout(timer); };
@@ -279,7 +286,7 @@ export default function Archive() {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (query.trim()) markUsage('archiveSearch');
+            if (query.trim() && !mine) markUsage('archiveSearch');
             setSearch(query.trim().toLowerCase()); setPage(0);
         }, SEARCH_DELAY);
         return () => clearTimeout(timer);
@@ -294,7 +301,7 @@ export default function Archive() {
             ? (c: ArchivedChat) => (!search || c.nickname.toLowerCase().includes(search) || c.text.toLowerCase().includes(search))
                 && (badgeFilter.size === 0 || c.badges.some(b => badgeFilter.has(b)))
             : undefined;
-        queryArchivedChats(selected, { offset: page * PAGE, limit: PAGE, match }).then(r => {
+        store.query(selected, { offset: page * PAGE, limit: PAGE, match }).then(r => {
             if (!alive) return;
             setItems(r.items);
             setTotal(r.total);
@@ -345,7 +352,7 @@ export default function Archive() {
                     container: el,
                     selectedKeys: new Set(capturing.map(c => c.id)),
                     keyAttr: CAPTURE_KEY_ATTR,
-                    filename: `tbcv2-archive-${Date.now()}.png`,
+                    filename: `tbcv2-${mine ? 'my-chats' : 'archive'}-${Date.now()}.png`,
                     backgroundColor: getComputedStyle(el).backgroundColor,
                 });
                 endSelect();
@@ -358,7 +365,7 @@ export default function Archive() {
     // 내보내기도 한 줄씩 읽어 쓴다 — 채널 전체를 한꺼번에 메모리에 올리지 않는다
     const exportAs = async (kind: 'txt' | 'csv') => {
         if (!row) return;
-        markUsage('archiveExport');
+        if (!mine) markUsage('archiveExport');
         const base = `${nameOf(row)}-${new Date().toISOString().slice(0, 10)}`.replace(/[\\/:*?"<>|]/g, '_');
         const notice = t('archive.disclaimer');
         const hidden = t('archive.hidden');
@@ -366,7 +373,7 @@ export default function Archive() {
         const lines = kind === 'csv' ? csvHead(notice) : textHead(notice);
         setExporting(true);
         try {
-            await eachArchivedChat(row.channel, c => { lines.push(kind === 'csv' ? csvRow(c, row.mode) : textRow(c, row.mode, hidden, gap)); });
+            await store.each(row.channel, c => { lines.push(kind === 'csv' ? csvRow(c, row.mode) : textRow(c, row.mode, hidden, gap)); });
         } finally {
             setExporting(false);
         }
@@ -377,13 +384,13 @@ export default function Archive() {
     const removeChannel = async () => {
         if (!row) return;
         if (!await confirm({ title: t('archive.confirm_delete_channel', { name: nameOf(row) }), confirmLabel: t('common.remove'), cancelLabel: t('common.cancel') })) return;
-        await deleteArchiveChannel(row.channel);
+        await store.deleteChannel(row.channel);
         await reload();
     };
 
     const removeAll = async () => {
         if (!await confirm({ title: t('archive.confirm_delete_all'), confirmLabel: t('common.remove'), cancelLabel: t('common.cancel') })) return;
-        await clearArchive();
+        await store.clear();
         await reload();
     };
 

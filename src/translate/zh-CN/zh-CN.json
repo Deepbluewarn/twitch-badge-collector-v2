@@ -390,6 +390,19 @@
         "section_setting": "保存设置",
         "section_chats": "已保存的聊天"
     },
+    "my_chats": {
+        "title": "我的聊天",
+        "enabled": "记录",
+        "empty": "没有记录的聊天",
+        "intro": "在 CHZZK 直播中以登录账号发送的聊天，不受过滤器影响，按频道保存。超过 {{days}} 天的聊天将被删除。",
+        "responsibility": "记录的聊天仅保存在此浏览器中，不会发送到服务器。",
+        "disclaimer": "记录的聊天仅保存在浏览器本地，不会发送或保存到任何服务器。",
+        "section_setting": "记录设置",
+        "section_chats": "已记录的聊天",
+        "delete_all": "删除我的全部聊天",
+        "confirm_delete_all": "将删除所有已记录的我的聊天。",
+        "confirm_delete_channel": "将删除频道“{{name}}”中所有已记录的我的聊天。"
+    },
     "nav": {
         "label": "设置菜单",
         "filter": "筛选器设置",
@@ -400,7 +413,8 @@
         "search": "搜索设置",
         "search_results": "“{{q}}”的搜索结果",
         "no_results": "没有找到设置",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "我的聊天"
     },
     "general": {
         "group_look": "画面",

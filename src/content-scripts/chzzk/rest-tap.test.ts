@@ -154,3 +154,28 @@ describe('installChzzkRestTap — 차단 목록', () => {
         await vi.waitFor(() => expect(post).toHaveBeenCalledWith({ action: TBC_SOCKET_CHAT_ACTION, kind: 'block-list', uids: ['u9'] }));
     });
 });
+
+describe('installChzzkRestTap — 로그인 상태', () => {
+    const URL_STATUS = 'https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus';
+    const open = (body: unknown) => {
+        const { target, post } = setup();
+        const xhr = new target.XMLHttpRequest() as unknown as FakeXHR;
+        xhr.open('GET', URL_STATUS);
+        xhr.finish(200, JSON.stringify(body));
+        return post;
+    };
+
+    it('로그인했으면 내 userIdHash를 user-status로 post', () => {
+        const post = open({ code: 200, content: { userIdHash: 'me', nickname: '나', loggedIn: true } });
+        expect(post).toHaveBeenCalledWith({ action: TBC_SOCKET_CHAT_ACTION, kind: 'user-status', uid: 'me' });
+    });
+
+    it('로그인하지 않았으면 uid null', () => {
+        const post = open({ code: 200, content: { userIdHash: null, nickname: null, loggedIn: false } });
+        expect(post).toHaveBeenCalledWith({ action: TBC_SOCKET_CHAT_ACTION, kind: 'user-status', uid: null });
+    });
+
+    it('모양이 다르면 보내지 않는다', () => {
+        expect(open({ code: 500, content: null })).not.toHaveBeenCalled();
+    });
+});

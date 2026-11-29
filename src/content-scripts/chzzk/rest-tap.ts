@@ -1,4 +1,4 @@
-import { BLOCK_LIST_URL, VOD_CHATS_URL, parseBlockListResponse, parseVodChatResponse } from "@/platform/chzzk-socket";
+import { BLOCK_LIST_URL, USER_STATUS_URL, VOD_CHATS_URL, parseBlockListResponse, parseUserStatusResponse, parseVodChatResponse } from "@/platform/chzzk-socket";
 import { isChannelOffNow } from '../base/channel-off-flag';
 import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 
@@ -9,22 +9,26 @@ import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } 
  *
  *  - 다시보기 채팅 `/service/v1/videos/{no}/chats` — ~45초 분량씩 미리 온다.
  *  - 차단 목록 `privateUserBlocks/allUserIdHash` — 차단한 사용자의 채팅을 직접 그리지 않으려고.
+ *  - 로그인 상태 `user/getUserStatus` — 내 채팅 기록에서 내 채팅을 알아보려고.
  */
 
 type Post = (msg: TbcSocketChatMessage) => void;
-/** 마지막으로 받은 차단 목록 — 늦게 뜬 콘텐츠 스크립트가 달라고 하면 다시 보낸다 */
+/** 마지막으로 받은 차단 목록·로그인 상태 — 늦게 뜬 콘텐츠 스크립트가 달라고 하면 다시 보낸다 */
 let lastBlockList: TbcSocketChatMessage | null = null;
+let lastUserStatus: TbcSocketChatMessage | null = null;
 // 꺼진 채널에서는 아무것도 넘기지 않는다
 const defaultPost: Post = (msg) => {
     if (msg.kind === 'block-list') lastBlockList = msg;
+    if (msg.kind === 'user-status') lastUserStatus = msg;
     if (!isChannelOffNow()) window.postMessage(msg, '*');
 };
 
-/** 모아보기나 보관함이 차단 목록을 달라고 하면(TBC_BLOCK_LIST_REQUEST) 마지막 목록을 다시 보낸다. */
+/** 모아보기나 보관함이 차단 목록을 달라고 하면(TBC_BLOCK_LIST_REQUEST) 마지막 목록과 로그인 상태를 다시 보낸다. */
 export function installChzzkBlockListReplay() {
     window.addEventListener('message', e => {
         if (e.source !== window || e.data?.action !== TBC_BLOCK_LIST_REQUEST || isChannelOffNow()) return;
         if (lastBlockList) window.postMessage(lastBlockList, '*');
+        if (lastUserStatus) window.postMessage(lastUserStatus, '*');
     });
 }
 const TAPPED = Symbol.for('tbc.chzzkRestTap');
@@ -43,6 +47,13 @@ const ROUTES: { url: RegExp; toMessage: (body: unknown) => TbcSocketChatMessage 
         toMessage: body => {
             const uids = parseBlockListResponse(body);
             return uids ? { action: TBC_SOCKET_CHAT_ACTION, kind: 'block-list', uids } : null;
+        },
+    },
+    {
+        url: USER_STATUS_URL,
+        toMessage: body => {
+            const uid = parseUserStatusResponse(body);
+            return uid === undefined ? null : { action: TBC_SOCKET_CHAT_ACTION, kind: 'user-status', uid };
         },
     },
 ];

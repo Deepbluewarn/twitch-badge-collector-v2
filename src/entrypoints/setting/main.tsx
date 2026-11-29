@@ -87,6 +87,7 @@ function Router() {
             <Route path="/general" element={<GeneralSetting />} />
             <Route path="/template" element={<TemplateSetting />} />
             <Route path="/archive" element={<Archive />} />
+            <Route path="/my-chats" element={<Archive key="mine" mine />} />
             <Route path="*" element={<Navigate to="/filter" replace />} />
           </Route>
         </Routes>

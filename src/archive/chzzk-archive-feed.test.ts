@@ -120,3 +120,55 @@ describe('createChzzkArchiveFeed', () => {
         });
     });
 });
+
+describe('createChzzkArchiveFeed — 내 채팅', () => {
+    function setupMine(filters = [keyword('ㅋ')]) {
+        const recorder = { record: vi.fn(), hide: vi.fn(), gap: vi.fn() };
+        const mine = { record: vi.fn(), hide: vi.fn() };
+        const feed = createChzzkArchiveFeed(recorder, () => filters, () => 'ch1', mine);
+        const chats = (list: ChzzkSocketChat[]) => feed.handle({ action: 'tbc-socket-chat', kind: 'chats', recent: false, chats: list });
+        const status = (uid: string | null) => feed.handle({ action: 'tbc-socket-chat', kind: 'user-status', uid });
+        return { recorder, mine, feed, chats, status };
+    }
+
+    it('내 채팅은 필터에 걸리지 않아도 기록하고, 남의 채팅은 기록하지 않는다', () => {
+        const { recorder, mine, chats, status } = setupMine();
+        status('me');
+        chats([chat(1, { uid: 'me', message: '안녕' }), chat(2, { message: '안녕' })]);
+        expect(recorder.record).not.toHaveBeenCalled();
+        expect(mine.record).toHaveBeenCalledTimes(1);
+        expect(mine.record.mock.calls[0][0]).toMatchObject({ time: 1, text: '안녕', kind: 'chat' });
+        expect(mine.record.mock.calls[0][0].marker).toBeUndefined();
+    });
+
+    it('필터에도 걸리면 보관함과 내 채팅 둘 다 기록한다', () => {
+        const { recorder, mine, chats, status } = setupMine();
+        status('me');
+        chats([chat(1, { uid: 'me' })]);
+        expect(recorder.record).toHaveBeenCalledTimes(1);
+        expect(mine.record).toHaveBeenCalledTimes(1);
+    });
+
+    it('로그인 상태가 오기 전 채팅은 들고 있다가 상태가 오면 기록한다', () => {
+        const { mine, chats, status } = setupMine();
+        chats([chat(1, { uid: 'me' }), chat(2)]);
+        expect(mine.record).not.toHaveBeenCalled();
+        status('me');
+        expect(mine.record).toHaveBeenCalledTimes(1);
+        expect(mine.record.mock.calls[0][0]).toMatchObject({ time: 1 });
+    });
+
+    it('로그인하지 않았으면 아무것도 기록하지 않는다', () => {
+        const { mine, chats, status } = setupMine();
+        status(null);
+        chats([chat(1, { uid: 'me' })]);
+        expect(mine.record).not.toHaveBeenCalled();
+    });
+
+    it('블라인드되면 내 채팅에서도 가린다', () => {
+        const { mine, feed, status } = setupMine();
+        status('me');
+        feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id: 'me_1', blindType: 'BLIND' } });
+        expect(mine.hide).toHaveBeenCalledWith('me_1');
+    });
+});

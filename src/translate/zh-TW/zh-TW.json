@@ -390,6 +390,19 @@
         "section_setting": "保存設定",
         "section_chats": "已保存的聊天"
     },
+    "my_chats": {
+        "title": "我的聊天",
+        "enabled": "記錄",
+        "empty": "沒有記錄的聊天",
+        "intro": "在 CHZZK 直播中以登入帳號傳送的聊天，不受篩選器影響，依頻道儲存。超過 {{days}} 天的聊天將被刪除。",
+        "responsibility": "記錄的聊天僅儲存在此瀏覽器中，不會傳送到伺服器。",
+        "disclaimer": "記錄的聊天僅儲存在瀏覽器本機，不會傳送或儲存到任何伺服器。",
+        "section_setting": "記錄設定",
+        "section_chats": "已記錄的聊天",
+        "delete_all": "刪除我的全部聊天",
+        "confirm_delete_all": "將刪除所有已記錄的我的聊天。",
+        "confirm_delete_channel": "將刪除頻道「{{name}}」中所有已記錄的我的聊天。"
+    },
     "nav": {
         "label": "設定選單",
         "filter": "篩選器設定",
@@ -400,7 +413,8 @@
         "search": "搜尋設定",
         "search_results": "「{{q}}」的搜尋結果",
         "no_results": "找不到設定",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "我的聊天"
     },
     "general": {
         "group_look": "畫面",

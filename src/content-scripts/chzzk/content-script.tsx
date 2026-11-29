@@ -16,6 +16,7 @@ import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { onTeardown, startInstance } from "../base/lifecycle";
 import { createArchiveRecorder } from "@/archive/archive-recorder";
+import { myChatStore } from "@/archive/chat-archive";
 import { startChzzkArchiveFeed } from "@/archive/chzzk-archive-feed";
 import { setupProfileActions } from "./profile-actions";
 
@@ -54,14 +55,16 @@ async function bootstrap() {
     });
 
     const adapter = new ChzzkAdapter();
-    // 보관함(라이브) — 모아보기 창과 따로, 소켓 채팅을 바로 받아 기록한다. 꺼진 채널은 소켓 탭이 넘기지 않는다.
+    // 보관함(라이브)과 내 채팅 — 모아보기 창과 따로, 소켓 채팅을 바로 받아 기록한다. 꺼진 채널은 소켓 탭이 넘기지 않는다.
     // 채팅 소켓은 맨 위 창에만 있다.
+    const liveChannel = () => {
+        const id = adapter.getCurrentChannelId();
+        return id && adapter.getPageMode() === 'live' ? { channelId: id, mode: 'live' as const } : null;
+    };
     if (window === window.top) onTeardown(startChzzkArchiveFeed(
-        createArchiveRecorder('chzzk', () => {
-            const id = adapter.getCurrentChannelId();
-            return id && adapter.getPageMode() === 'live' ? { channelId: id, mode: 'live' } : null;
-        }),
+        createArchiveRecorder('chzzk', liveChannel),
         () => adapter.getCurrentChannelId(),
+        createArchiveRecorder('chzzk', liveChannel, undefined, myChatStore),
     ));
     // 이 채널에서 끄기 — 끄면 창을 걷어 수집·보관까지 멈추고 화면 조정도 원래대로, 다시 켜면 창을 새로 만든다
     // (채팅 유지가 켜져 있으면 끄기 전 채팅을 다시 불러온다).

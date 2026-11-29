@@ -389,6 +389,19 @@
         "section_setting": "보관 설정",
         "section_chats": "보관된 채팅"
     },
+    "my_chats": {
+        "title": "내 채팅",
+        "enabled": "기록하기",
+        "empty": "기록된 채팅이 없습니다",
+        "intro": "치지직 라이브 방송에서 로그인한 계정으로 입력한 채팅을 필터와 관계없이 채널별로 저장합니다. {{days}}일이 지난 채팅은 지워집니다.",
+        "responsibility": "기록된 채팅은 이 브라우저에만 저장되며 서버로 전송되지 않습니다.",
+        "disclaimer": "기록된 채팅은 사용자의 브라우저 로컬에만 저장되며 별도 서버에 전송되거나 저장되지 않습니다.",
+        "section_setting": "기록 설정",
+        "section_chats": "기록된 채팅",
+        "delete_all": "내 채팅 모두 지우기",
+        "confirm_delete_all": "기록된 내 채팅을 모두 지웁니다.",
+        "confirm_delete_channel": "채널 '{{name}}'에 기록된 내 채팅을 모두 지웁니다."
+    },
     "nav": {
         "label": "설정 메뉴",
         "filter": "필터 설정",
@@ -400,7 +413,8 @@
         "search_results": "'{{q}}' 검색 결과",
         "no_results": "찾은 설정이 없습니다",
         "donate": "후원",
-        "mongle": "몽글"
+        "mongle": "몽글",
+        "my_chats": "내 채팅"
     },
     "general": {
         "group_look": "화면",

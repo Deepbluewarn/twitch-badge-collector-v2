@@ -390,6 +390,19 @@
         "section_setting": "Configurações do arquivo",
         "section_chats": "Chats arquivados"
     },
+    "my_chats": {
+        "title": "Meus chats",
+        "enabled": "Registrar meus chats",
+        "empty": "Nenhum chat registrado",
+        "intro": "Os chats que você envia em lives do CHZZK com sua conta conectada são salvos por canal, independentemente dos filtros. Chats com mais de {{days}} dias são excluídos.",
+        "responsibility": "Os chats registrados ficam apenas neste navegador e nunca são enviados a um servidor.",
+        "disclaimer": "Os chats registrados ficam apenas localmente no seu navegador e nunca são enviados nem armazenados em nenhum servidor.",
+        "section_setting": "Registro",
+        "section_chats": "Chats registrados",
+        "delete_all": "Excluir todos os meus chats",
+        "confirm_delete_all": "Todos os seus chats registrados serão excluídos.",
+        "confirm_delete_channel": "Todos os seus chats registrados em '{{name}}' serão excluídos."
+    },
     "nav": {
         "label": "Menu de configurações",
         "filter": "Filtros",
@@ -400,7 +413,8 @@
         "search": "Buscar configurações",
         "search_results": "Resultados para \"{{q}}\"",
         "no_results": "Nenhuma configuração encontrada",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "Meus chats"
     },
     "general": {
         "group_look": "Tela",

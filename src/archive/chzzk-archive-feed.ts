@@ -21,6 +21,9 @@ import { usedEmojis } from './chat-archive';
  *
  * 뜰 때 소켓 탭에 지난 메시지를 다시 달라고 한다(TBC_SOCKET_REPLAY_REQUEST) — 페이지보다 늦게 떠서 놓친
  * 접속 직후 최근 채팅, 확장 업데이트 때 옛 스크립트가 받고 못 보낸 채팅을 메운다. 이미 본 채팅은 건너뛴다.
+ *
+ * 내 채팅: mine을 주면 로그인한 시청자(user-status)가 쓴 채팅을 필터와 상관없이 따로 기록한다.
+ * 로그인 상태가 오기 전에 받은 채팅은 조금 들고 있다가 상태가 오면 다시 본다.
  */
 
 /** 필터를 다시 볼 필요 없는 값 */
@@ -34,6 +37,19 @@ export function archiveFieldsOf(chat: ChzzkSocketChat): Pick<ArchiveEntry, 'badg
 const SEEN_LIMIT = 5000;
 /** 필터 그룹에 색이 없을 때 모아보기와 같은 기본 표시 색 */
 const DEFAULT_MARKER = '#FFC107';
+/** 로그인 상태를 기다리며 들고 있을 채팅 수 — 접속 직후 최근 채팅(50개)을 덮는다 */
+const PENDING_MINE_LIMIT = 200;
+
+/** 보관할 본문 — 필터는 이모티콘을 뺀 글자로 보지만, 보관은 토큰째. 이모티콘만 보낸 채팅도 비지 않게 */
+function entryOf(chat: ChzzkSocketChat, nickname: string): ArchiveEntry {
+    const normal = chat.status === 'NORMAL';
+    const text = normal ? chat.message.trim() : '';
+    return {
+        key: chat.id, time: chat.time, nickname, text,
+        ...(normal ? { emojis: usedEmojis(text, chat.emojis) } : {}),
+        ...archiveFieldsOf(chat),
+    };
+}
 
 export interface ChzzkArchiveFeed {
     handle(msg: TbcSocketChatMessage): void;
@@ -43,8 +59,12 @@ export function createChzzkArchiveFeed(
     recorder: Pick<ArchiveRecorder, 'record' | 'hide' | 'gap'>,
     getFilters: () => CompositeFilterElement[],
     getChannelId: () => string | null,
+    mine?: Pick<ArchiveRecorder, 'record' | 'hide'>,
 ): ChzzkArchiveFeed {
     const seen = new Set<string>();
+    /** 로그인한 시청자. undefined = 아직 모름, null = 로그인하지 않음 */
+    let myUid: string | null | undefined;
+    let pendingMine: ChzzkSocketChat[] = [];
     /** 지금 소켓의 채팅 채널 — 다른 채널로 옮겨 붙은 건 끊김이 아니다 */
     let cid = '';
     /** 지금 채널에서 받은 가장 늦은 채팅 시각 */
@@ -71,18 +91,21 @@ export function createChzzkArchiveFeed(
             seen.add(chat.id);
             if (blocked.has(chat.uid)) continue;
             if (seen.size > SEEN_LIMIT) seen.delete(seen.values().next().value!);
+            recordMine(chat);
             const info = toChatInfo(chat);
             const r = evaluateFilterGroup(info, filters, channelId);
             if (!r.pass) continue;
-            // 필터는 이모티콘을 뺀 글자로 보지만, 보관은 토큰째 — 이모티콘만 보낸 채팅도 비지 않게
-            const normal = chat.status === 'NORMAL';
-            const text = normal ? chat.message.trim() : '';
-            recorder.record({
-                key: chat.id, time: chat.time, nickname: info.nickName, text,
-                ...(normal ? { emojis: usedEmojis(text, chat.emojis) } : {}),
-                marker: r.markerColor ?? DEFAULT_MARKER,
-                ...archiveFieldsOf(chat),
-            });
+            recorder.record({ ...entryOf(chat, info.nickName), marker: r.markerColor ?? DEFAULT_MARKER });
+        }
+    }
+
+    function recordMine(chat: ChzzkSocketChat) {
+        if (!mine || chat.anonymous) return;
+        if (myUid === undefined) {
+            pendingMine.push(chat);
+            if (pendingMine.length > PENDING_MINE_LIMIT) pendingMine.shift();
+        } else if (myUid && chat.uid === myUid) {
+            mine.record(entryOf(chat, chat.nickname));
         }
     }
 
@@ -96,9 +119,17 @@ export function createChzzkArchiveFeed(
                 chats(msg.chats);
             } else if (msg.kind === 'block-list') {
                 blocked = new Set(msg.uids);
+            } else if (msg.kind === 'user-status') {
+                myUid = msg.uid;
+                const q = pendingMine;
+                pendingMine = [];
+                q.forEach(recordMine);
             } else if (msg.kind === 'blind') {
                 // 해제(CANCEL)는 무시한다 — 보관함은 한 번 가린 본문을 되살리지 않는다
-                if (msg.event.blindType !== 'CANCEL') recorder.hide(msg.event.id);
+                if (msg.event.blindType !== 'CANCEL') {
+                    recorder.hide(msg.event.id);
+                    mine?.hide(msg.event.id);
+                }
             }
         },
     };
@@ -111,6 +142,7 @@ export function createChzzkArchiveFeed(
 export function startChzzkArchiveFeed(
     recorder: ArchiveRecorder,
     getChannelId: () => string | null,
+    mine?: ArchiveRecorder,
 ): () => void {
     let filters: CompositeFilterElement[] = [];
     const set = (v: unknown) => {
@@ -121,7 +153,7 @@ export function startChzzkArchiveFeed(
     };
     browser.storage.local.onChanged.addListener(onStorage);
 
-    const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId);
+    const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId, mine);
     let waiting: TbcSocketChatMessage[] | null = [];
     const onMessage = (e: MessageEvent) => {
         const action = e.data?.action;
@@ -146,7 +178,10 @@ export function startChzzkArchiveFeed(
     return () => {
         window.removeEventListener('message', onMessage);
         browser.storage.local.onChanged.removeListener(onStorage);
-        void recorder.flush();
-        recorder.stop();
+        for (const r of [recorder, mine]) {
+            if (!r) continue;
+            void r.flush();
+            r.stop();
+        }
     };
 }

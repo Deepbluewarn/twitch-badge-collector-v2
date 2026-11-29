@@ -390,6 +390,19 @@
         "section_setting": "Archive settings",
         "section_chats": "Archived chats"
     },
+    "my_chats": {
+        "title": "My chats",
+        "enabled": "Record my chats",
+        "empty": "No recorded chats",
+        "intro": "Chats you send on Chzzk live streams while logged in are saved per channel, regardless of filters. Chats older than {{days}} days are deleted.",
+        "responsibility": "Recorded chats are stored only in this browser and are never sent to a server.",
+        "disclaimer": "Recorded chats are stored only locally in your browser and are never sent to or stored on any server.",
+        "section_setting": "Recording",
+        "section_chats": "Recorded chats",
+        "delete_all": "Delete all my chats",
+        "confirm_delete_all": "All recorded chats of yours will be deleted.",
+        "confirm_delete_channel": "All of your recorded chats in '{{name}}' will be deleted."
+    },
     "nav": {
         "label": "Settings menu",
         "filter": "Filters",
@@ -401,7 +414,8 @@
         "search_results": "Results for '{{q}}'",
         "no_results": "No matching settings",
         "donate": "Donate",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "My chats"
     },
     "general": {
         "group_look": "Display",

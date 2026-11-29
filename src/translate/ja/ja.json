@@ -390,6 +390,19 @@
         "section_setting": "保管設定",
         "section_chats": "保管されたチャット"
     },
+    "my_chats": {
+        "title": "自分のチャット",
+        "enabled": "記録する",
+        "empty": "記録されたチャットはありません",
+        "intro": "CHZZKのライブ配信でログイン中のアカウントから送信したチャットを、フィルターに関係なくチャンネル別に保存します。{{days}}日を過ぎたチャットは削除されます。",
+        "responsibility": "記録されたチャットはこのブラウザにのみ保存され、サーバーには送信されません。",
+        "disclaimer": "記録されたチャットはブラウザのローカルにのみ保存され、サーバーに送信または保存されることはありません。",
+        "section_setting": "記録設定",
+        "section_chats": "記録されたチャット",
+        "delete_all": "自分のチャットをすべて削除",
+        "confirm_delete_all": "記録された自分のチャットをすべて削除します。",
+        "confirm_delete_channel": "チャンネル「{{name}}」に記録された自分のチャットをすべて削除します。"
+    },
     "nav": {
         "label": "設定メニュー",
         "filter": "フィルター設定",
@@ -400,7 +413,8 @@
         "search": "設定を検索",
         "search_results": "「{{q}}」の検索結果",
         "no_results": "該当する設定がありません",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "自分のチャット"
     },
     "general": {
         "group_look": "画面",

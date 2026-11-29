@@ -1,12 +1,10 @@
-import {
-    ARCHIVE_HIDE_MESSAGE, ARCHIVE_PUT_MESSAGE, ARCHIVE_SETTING_KEY, DEFAULT_ARCHIVE_SETTING, channelOf, loadArchiveSetting,
-    sanitizeArchiveSetting, type ArchiveMode, type ArchivePlatform, type ArchivedChat,
-} from './chat-archive';
+import { archiveStore, channelOf, type ArchiveMode, type ArchivePlatform, type ArchivedChat, type ChatStore } from './chat-archive';
 
 /**
  * 콘텐츠 스크립트 쪽 보관함 기록기 — 필터를 통과한 채팅을 모아 FLUSH_MS마다 백그라운드로 보낸다.
  * 무엇을 넣을지는 부르는 쪽이 정한다(치지직 라이브: chzzk-archive-feed, 트위치·다시보기: 모아보기 창).
  * 보내기에 실패하면(백그라운드 깨는 중) 다음에 다시 보낸다. 확장과 끊기면 남은 건 버린다.
+ * store는 어느 저장소에 넣을지 — 설정(켜짐)을 따르고, 그 저장소의 메시지로 보낸다.
  */
 const FLUSH_MS = 2000;
 /** 보내지 못하고 쌓아 둘 최대 개수 — 백그라운드가 계속 안 받을 때 메모리를 묶어 둔다 */
@@ -35,17 +33,18 @@ export function createArchiveRecorder(
     platform: ArchivePlatform,
     getChannel: () => { channelId: string; mode: ArchiveMode } | null,
     send: (msg: unknown) => Promise<unknown> = msg => browser.runtime.sendMessage(msg),
+    store: Pick<ChatStore, 'settingKey' | 'defaults' | 'loadSetting' | 'sanitizeSetting' | 'putMessage' | 'hideMessage'> = archiveStore,
 ): ArchiveRecorder {
-    let enabled = DEFAULT_ARCHIVE_SETTING.enabled;
+    let enabled = store.defaults.enabled;
     let puts: ArchivedChat[] = [];
     let hides: string[] = [];
     /** 채팅 key → 보관함 id (블라인드 때 찾으려고) */
     const idByKey = new Map<string, string>();
     let sending = false;
 
-    loadArchiveSetting().then(s => { enabled = s.enabled; }).catch(() => { /* 기본값 */ });
+    store.loadSetting().then(s => { enabled = s.enabled; }).catch(() => { /* 기본값 */ });
     const onStorage = (changes: Record<string, { newValue?: unknown }>) => {
-        if (ARCHIVE_SETTING_KEY in changes) enabled = sanitizeArchiveSetting(changes[ARCHIVE_SETTING_KEY].newValue).enabled;
+        if (store.settingKey in changes) enabled = store.sanitizeSetting(changes[store.settingKey].newValue).enabled;
     };
     browser.storage.local.onChanged.addListener(onStorage);
 
@@ -56,8 +55,8 @@ export function createArchiveRecorder(
         puts = [];
         hides = [];
         try {
-            if (p.length) ok(await send({ type: ARCHIVE_PUT_MESSAGE, chats: p }));
-            if (h.length) ok(await send({ type: ARCHIVE_HIDE_MESSAGE, ids: h }));
+            if (p.length) ok(await send({ type: store.putMessage, chats: p }));
+            if (h.length) ok(await send({ type: store.hideMessage, ids: h }));
         } catch {
             // 다음 차례에 다시 — 순서는 상관없다(id로 덮어쓴다)
             puts = [...p, ...puts].slice(-QUEUE_LIMIT);

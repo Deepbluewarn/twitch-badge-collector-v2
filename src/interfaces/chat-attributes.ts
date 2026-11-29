@@ -60,6 +60,7 @@ export interface TbcChatPassedMessage {
  *  - `blind`: 이미 올라온 채팅의 블라인드/해제(94008).
  *  - `vod-chats`: 다시보기 채팅 REST 응답(미리 받은 ~45초 분량). 표시는 host가 재생에 맞춰 그릴 때.
  *  - `block-list`: 로그인 시청자의 차단 목록(userIdHash). host는 이 사용자들의 채팅을 그리지 않는다.
+ *  - `user-status`: 로그인 시청자 자신의 userIdHash(로그인하지 않았으면 null). 내 채팅 기록에 쓴다.
  */
 export const TBC_SOCKET_CHAT_ACTION = 'tbc-socket-chat';
 /**
@@ -72,6 +73,7 @@ export const TBC_SOCKET_REPLAY_ACTION = 'tbc-socket-replay';
 /**
  * 차단 목록을 다시 달라고 한다. 치지직은 차단 목록을 페이지를 열 때 한 번만 받아 오는데, 콘텐츠 스크립트는
  * 대개 그 뒤에 떠서 놓친다. REST 탭이 마지막 목록을 기억했다가 보통 메시지(TBC_SOCKET_CHAT_ACTION)로 다시 보낸다.
+ * 로그인 상태(user-status)도 같은 때 한 번만 받아 와서 함께 다시 보낸다.
  */
 export const TBC_BLOCK_LIST_REQUEST = 'tbc-block-list-request';
 
@@ -80,4 +82,5 @@ export type TbcSocketChatMessage =
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'chats'; recent: boolean; chats: import('@/platform/chzzk-socket').ChzzkSocketChat[] }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'blind'; event: import('@/platform/chzzk-socket').ChzzkBlindEvent }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'vod-chats'; chats: import('@/platform/chzzk-socket').ChzzkSocketChat[] }
-    | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'block-list'; uids: string[] };
+    | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'block-list'; uids: string[] }
+    | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'user-status'; uid: string | null };

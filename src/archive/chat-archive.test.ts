@@ -181,3 +181,17 @@ describe('상한과 페이지 단위 읽기', () => {
         expect(seen).toEqual([1, 2]);
     });
 });
+
+describe('저장소 분리', () => {
+    it('내 채팅과 보관함은 서로 다른 DB에 쌓인다', async () => {
+        const { myChatStore } = await import('./chat-archive');
+        await clearArchive();
+        await myChatStore.clear();
+        await myChatStore.put([chat(1)]);
+        expect(await getArchivedChats(CH)).toEqual([]);
+        expect((await myChatStore.getChats(CH)).map(c => c.time)).toEqual([1]);
+        await clearArchive();
+        expect(await myChatStore.count(CH)).toBe(1);
+        await myChatStore.clear();
+    });
+});

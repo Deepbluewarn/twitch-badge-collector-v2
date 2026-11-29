@@ -390,6 +390,19 @@
         "section_setting": "Paramètres d'archive",
         "section_chats": "Chats archivés"
     },
+    "my_chats": {
+        "title": "Mes chats",
+        "enabled": "Enregistrer mes chats",
+        "empty": "Aucun chat enregistré",
+        "intro": "Les chats que vous envoyez sur les lives CHZZK avec votre compte connecté sont enregistrés par chaîne, quels que soient les filtres. Les chats de plus de {{days}} jours sont supprimés.",
+        "responsibility": "Les chats enregistrés sont stockés uniquement dans ce navigateur et ne sont jamais envoyés à un serveur.",
+        "disclaimer": "Les chats enregistrés sont stockés uniquement en local dans votre navigateur et ne sont jamais envoyés ni stockés sur un serveur.",
+        "section_setting": "Enregistrement",
+        "section_chats": "Chats enregistrés",
+        "delete_all": "Supprimer tous mes chats",
+        "confirm_delete_all": "Tous vos chats enregistrés seront supprimés.",
+        "confirm_delete_channel": "Tous vos chats enregistrés sur '{{name}}' seront supprimés."
+    },
     "nav": {
         "label": "Menu des réglages",
         "filter": "Filtres",
@@ -400,7 +413,8 @@
         "search": "Rechercher dans les paramètres",
         "search_results": "Résultats pour « {{q}} »",
         "no_results": "Aucun paramètre trouvé",
-        "mongle": "Mongle"
+        "mongle": "Mongle",
+        "my_chats": "Mes chats"
     },
     "general": {
         "group_look": "Affichage",

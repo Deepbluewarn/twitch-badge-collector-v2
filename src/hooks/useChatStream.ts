@@ -380,6 +380,7 @@ export default function useChatStream(
         function processSocketMessage(msg: TbcSocketChatMessage) {
             if (msg.kind === 'vod-chats') { rememberVodChats(msg.chats); return; }
             if (msg.kind === 'block-list') { blockedUids = new Set(msg.uids); return; }
+            if (msg.kind === 'user-status') return;
             socketActive = true;
             if (msg.kind === 'blind') {
                 const prev = passedSocketChats.get(msg.event.id);
