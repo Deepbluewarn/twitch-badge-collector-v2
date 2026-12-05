@@ -26,7 +26,8 @@
     min-height: 0;
     min-width: 0;
     padding: 16px;
-    overflow: hidden;
+    /* 스크롤은 왼쪽 칸 전체가 맡는다. 조건 목록에 따로 스크롤을 두지 않는다 */
+    overflow: auto;
     border-right: 1px solid var(--ui-hair);
 }
 
@@ -63,8 +64,8 @@
     flex-shrink: 0;
 }
 .advancedCard {
-    flex: 1;
-    min-height: 0;
+    /* 짧으면 남는 높이를 채우고, 길면 내용만큼 자라 왼쪽 칸이 스크롤된다 */
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
 }
@@ -73,9 +74,7 @@
 }
 .advancedCard .cardContent {
     display: flex;
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
+    flex: 1 0 auto;
 }
 .cardActions {
     display: flex;
@@ -191,7 +190,8 @@
 .bodyCapped.bodyCapped {
     /* 키트 .dialogBody가 flex: 1이라 높이만 주면 내용(배지 목록)만큼 늘어난다. 늘지 않게 막는다 */
     flex: none;
-    height: min(70vh, 640px);
+    /* 제목 줄과 아래 버튼 줄(약 130px)에 여백을 더해 화면 높이에서 뺀다 */
+    height: min(calc(100vh - 200px), 800px);
 }
 .leftGap {
     gap: 12px;
