@@ -27,11 +27,12 @@
         "add_selected": "Add Selected",
         "search": "Search",
         "add_filter": "Add Filter",
+        "add_filter_n": "Add {{count}} filters",
         "add_filter_element": "Add Filter Element",
         "filter_export": "Export Filter",
         "filter_import": "Import Filter",
         "category": "Category",
-        "add_filter_elements": "Add Filter Elements",
+        "add_filter_elements": "No filter elements",
         "nickname": "Nickname",
         "keyword": "Keyword",
         "value": "Value",
@@ -41,14 +42,15 @@
         "add": "Add",
         "edit": "Edit",
         "close": "Close",
-        "details": "Details",
         "reset": "Reset",
         "delete_selected": "Delete selected",
         "color": "Color",
         "content": "Content",
         "channel_id": "Channel ID",
-        "note_optional": "Note (optional)",
-        "channel_only": "Apply only on a specific channel (optional)",
+        "channel_id_placeholder": "Channel URL or ID",
+        "channel_name_placeholder": "Name shown in the list",
+        "note_optional": "Note",
+        "channel_only": "Channel",
         "no_badge": "No badge",
         "no_name": "No name",
         "no_value": "No value",
@@ -56,9 +58,15 @@
         "dismiss": "Got it"
     },
     "filter": {
-        "category": {
-            "include": "Include",
+        "keyword_placeholder": "Partial match",
+        "action": {
+            "include": "Collect",
             "exclude": "Exclude",
+            "sleep": "Sleep"
+        },
+        "category": {
+            "include": "Matches",
+            "exclude": "Doesn't match",
             "sleep": "Sleep"
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "Filter List",
             "filter_add": "Add New Filter",
             "select_badges": "Select Badges",
-            "empty_hint": "Click <b>+ Add Filter Element</b> below or a badge to get started.",
+            "empty_hint": "You can also add a badge from the list on the right.",
             "badge_catalog": "Badge catalog",
             "platform": "Platform"
         },
@@ -283,25 +291,19 @@
         "chzzk": "Chzzk"
     },
     "filter_dialog": {
-        "add_filter": "Add sub-filter",
-        "edit_filter": "Edit sub-filter",
+        "all_must_match": "Applies to chats that match everything in the list below.",
+        "add_filter": "Add condition",
+        "edit_filter": "Edit condition",
         "add_channel": "Add channel",
         "edit_channel": "Edit channel",
         "add_note": "Add note",
         "edit_note": "Edit note",
-        "nothing_selected": "Nothing is selected.",
-        "per_channel_hint": "Filters can be set per channel."
+        "nothing_selected": "Nothing is selected."
     },
     "badge_list": {
         "multi_select_hint": "You can select multiple badges",
         "search_hint": "Enter a channel name and search",
         "empty": "No badges to show"
-    },
-    "channel_guide": {
-        "title": "Finding the channel ID",
-        "twitch": "A Twitch channel ID is the last part of the channel URL.",
-        "chzzk": "A Chzzk channel ID is the letters-and-numbers ID after <b>/live/</b> in the live stream URL.",
-        "example": "Example:"
     },
     "translation_notice": "Badge Collector is made in Korean, so some translations may be awkward.",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "No filters",
         "per_page": "Per page",
         "condition": "Condition",
+        "and": "and",
         "marker_color": "Marker color",
+        "color": "Color",
         "custom_color": "Custom color",
+        "default_color": "Default color",
         "prev_page": "Previous page",
         "next_page": "Next page",
         "channel_all": "All filters",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "Allow access and search",
-        "hint": "Search a nickname or enter an ID"
+        "placeholder": "Search a nickname or enter an ID"
     },
     "archive": {
         "title": "Chat archive",

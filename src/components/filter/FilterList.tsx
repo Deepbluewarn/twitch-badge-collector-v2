@@ -28,6 +28,7 @@ export interface FilterListActions {
     removeNote: (row: Row) => void;
     rotateType: (row: Row) => void;
     setColor: (row: Row, color: string) => void;
+    removeColor: (row: Row) => void;
     deleteMany: (ids: Set<string>) => void;
     /** '범위 넓음' 표시를 눌렀을 때 */
     explainBroad?: (row: Row) => void;
@@ -38,7 +39,8 @@ export interface FilterListActions {
 const PAGE_SIZES = [10, 20, 50, 100] as const;
 const PAGE_SIZE_KEY = 'filterListPageSize';
 export const DEFAULT_MARKER_COLOR = '#FFC107';
-const SWATCHES = ['#FFC107', '#FF7A45', '#FF5C8A', '#B46BFF', '#4C8DFF', '#20B2AA', '#3DD6A3', '#8BC34A', '#9E9E9E'];
+// 기본 색(DEFAULT_MARKER_COLOR)은 팔레트 아래 "기본 색" 버튼이 맡는다
+const SWATCHES = ['#FF7A45', '#FF5C8A', '#B46BFF', '#4C8DFF', '#20B2AA', '#3DD6A3', '#8BC34A', '#9E9E9E'];
 const TONE: Record<FilterType, string> = { include: s.ok, exclude: s.bad, sleep: s.off };
 
 /** 페이지당 개수 — 기본 10, 고른 값은 storage.local에 둔다. */
@@ -159,12 +161,11 @@ function FilterRow({ row, adapter, actions, selected, onToggle, test, duplicate 
     return (
         <div className={`${s.row} ${selected ? s.selected : ''} ${test ? TEST_ROW[test.state] : ''}`}>
             <input type="checkbox" className={s.check} checked={selected} onChange={onToggle} aria-label={t('filter_list.select')} />
-            <MarkerColor row={row} onChange={c => actions.setColor(row, c)} />
             <div className={s.main}>
                 <div className={s.atoms}>
                     {row.filters.map((a, i) => (
                         <React.Fragment key={a.id}>
-                            {i > 0 && <span className={s.plus}>+</span>}
+                            {i > 0 && <span className={s.plus}>{t('filter_list.and')}</span>}
                             <AtomChip atom={a} adapter={adapter} onEdit={() => actions.editAtom(row, a.id)} onRemove={() => actions.removeAtom(row, a.id)}
                                 mark={test && test.state !== 'miss' && test.state !== 'inactive' ? test.atoms.get(a.id) : undefined} />
                         </React.Fragment>
@@ -174,13 +175,26 @@ function FilterRow({ row, adapter, actions, selected, onToggle, test, duplicate 
                 <div className={s.meta}>
                     <ChannelMeta row={row} onEdit={() => actions.editChannel(row)} onRemove={() => actions.removeChannel(row)} />
                     <Meta label={t('common.note')} value={row.filterNote} onEdit={() => actions.editNote(row)} onRemove={() => actions.removeNote(row)} />
+                    {/* 표시 색: 고른 사람이 적어(약 1%) 올렸을 때만 나오는 칩 하나에서 정하고 바꾼다. 고른 색은 "수집" 표시 안 점으로 보인다 */}
+                    {row.filterType === 'include' && (
+                        <MarkerColor row={row} onChange={c => actions.setColor(row, c)} onRemove={() => actions.removeColor(row)} />
+                    )}
                 </div>
             </div>
             {duplicate && <button type="button" className={`${s.broad} ${s.dup}`} onClick={() => actions.explainDuplicate?.(row)}><Icon name="content_copy" />{t('filter_list.duplicate')}</button>}
             {isBroadFilter(row) && <button type="button" className={s.broad} onClick={() => actions.explainBroad?.(row)}><Icon name="warning" />{t('filter_list.broad')}</button>}
-            <button type="button" className={`${s.tag} ${TONE[row.filterType] ?? s.ok}`} onClick={() => actions.rotateType(row)}>
-                {t(`filter.category.${row.filterType}`)}
-            </button>
+            {row.markerColor && row.filterType === 'include' ? (
+                <span className={`${s.tagGroup} ${s.ok}`}>
+                    <span className={s.markerDot} style={{ background: row.markerColor }} aria-hidden="true" />
+                    <button type="button" className={`${s.tag} ${s.tagBare}`} onClick={() => actions.rotateType(row)}>
+                        {t(`filter.action.${row.filterType}`)}
+                    </button>
+                </span>
+            ) : (
+                <button type="button" className={`${s.tag} ${TONE[row.filterType] ?? s.ok}`} onClick={() => actions.rotateType(row)}>
+                    {t(`filter.action.${row.filterType}`)}
+                </button>
+            )}
         </div>
     );
 }
@@ -214,11 +228,12 @@ function AtomChip({ atom, adapter, onEdit, onRemove, mark }: {
 
 /** 필터의 조건들을 보기 전용 칩으로 (필터 시험 결과 등). */
 export function FilterChips({ row, adapter }: { row: Row; adapter: PlatformAdapter }) {
+    const { t } = useTranslation();
     return (
         <span className={s.root} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
             {row.filters.map((a, i) => (
                 <React.Fragment key={a.id}>
-                    {i > 0 && <span className={s.plus}>+</span>}
+                    {i > 0 && <span className={s.plus}>{t('filter_list.and')}</span>}
                     <AtomChip atom={a} adapter={adapter} />
                 </React.Fragment>
             ))}
@@ -269,8 +284,9 @@ function Meta({ label, value, onEdit, onRemove }: { label: string; value?: strin
 /**
  * 수집 표시 색 — 원본 채팅창에서 이 필터에 걸린 채팅에 붙는 띠의 색. 포함 필터에만 쓰인다.
  * 팔레트 + 직접 고르기(OS 색 고르기는 'input'이 연속으로 와서 닫힐 때 오는 'change'로 한 번만 저장).
+ * 여는 곳은 줄에 올렸을 때 나오는 칩 하나: 안 고른 줄은 "+ 색", 고른 줄은 "● 색". 되돌리기는 팔레트의 "기본 색".
  */
-function MarkerColor({ row, onChange }: { row: Row; onChange: (c: string) => void }) {
+function MarkerColor({ row, onChange, onRemove }: { row: Row; onChange: (c: string) => void; onRemove: () => void }) {
     const { t } = useTranslation();
     // 열려 있으면 팔레트 위치(화면 기준). 표가 안에서 스크롤해서 팔레트는 body에 띄운다.
     const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -282,7 +298,7 @@ function MarkerColor({ row, onChange }: { row: Row; onChange: (c: string) => voi
     /** 색 칸 아래에, 화면 아래가 모자라면 위에. */
     const place = () => {
         const r = slot.current!.getBoundingClientRect();
-        const PANEL_H = 140;
+        const PANEL_H = 180;
         const below = r.bottom + 8;
         return { top: below + PANEL_H > window.innerHeight ? r.top - 8 - PANEL_H : below, left: Math.max(8, r.left - 6) };
     };
@@ -315,12 +331,13 @@ function MarkerColor({ row, onChange }: { row: Row; onChange: (c: string) => voi
         };
     }, [open]);
 
-    if (row.filterType !== 'include') return <div className={s.swatchSlot} />;
     const pick = (c: string) => { onChange(c); setOpen(false); };
     return (
-        <div className={s.swatchSlot} ref={slot}>
-            <button type="button" className={s.swatch} style={{ background: color }} onClick={() => setOpen(!open)}
-                aria-label={t('filter_list.marker_color')} aria-expanded={open} />
+        <div className={s.markerInline} ref={slot}>
+            <button type="button" className={`${s.link} ${s.reveal} ${s.colorChip}`} onClick={() => setOpen(!open)}
+                aria-label={t('filter_list.marker_color')} aria-expanded={open}>
+                {row.markerColor ? <span className={s.markerDot} style={{ background: color }} /> : '+'} {t('filter_list.color')}
+            </button>
             {pos && createPortal(
                 <div ref={panel} className={`${s.root} ${s.palette}`} style={{ top: pos.top, left: pos.left }} role="dialog" aria-label={t('filter_list.marker_color')}>
                     <span className={s.paletteTitle}>{t('filter_list.marker_color')}</span>
@@ -331,6 +348,11 @@ function MarkerColor({ row, onChange }: { row: Row; onChange: (c: string) => voi
                         ))}
                         <button type="button" className={`${s.swatch} ${s.custom}`} onClick={() => picker.current?.click()} aria-label={t('filter_list.custom_color')} />
                     </div>
+                    {/* 고른 색을 지워 기본으로. 색은 지워도 없어지지 않고 기본 색이 되므로 ×가 아니라 여기 */}
+                    <button type="button" className={`${s.defaultColor} ${row.markerColor ? '' : s.current}`}
+                        onClick={() => { if (row.markerColor) onRemove(); setOpen(false); }}>
+                        <span className={s.markerDot} style={{ background: DEFAULT_MARKER_COLOR }} />{t('filter_list.default_color')}
+                    </button>
                     <input ref={picker} type="color" defaultValue={color} tabIndex={-1} style={{ position: 'absolute', visibility: 'hidden', width: 0, height: 0 }} />
                 </div>,
                 document.body,

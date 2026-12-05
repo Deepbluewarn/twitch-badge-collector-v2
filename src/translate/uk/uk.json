@@ -27,11 +27,12 @@
         "add_selected": "Додати вибрані",
         "search": "Пошук",
         "add_filter": "Додати фільтр",
+        "add_filter_n": "Додати фільтри: {{count}}",
         "add_filter_element": "Додати елемент фільтра",
         "filter_export": "Експорт фільтрів",
         "filter_import": "Імпорт фільтрів",
         "category": "Категорія",
-        "add_filter_elements": "Додайте елементи фільтра.",
+        "add_filter_elements": "Немає елементів фільтра",
         "nickname": "Нікнейм",
         "keyword": "Ключове слово",
         "value": "Значення",
@@ -41,14 +42,15 @@
         "add": "Додати",
         "edit": "Змінити",
         "close": "Закрити",
-        "details": "Докладніше",
         "reset": "Скинути",
         "delete_selected": "Видалити вибрані",
         "color": "Колір",
         "content": "Вміст",
         "channel_id": "ID каналу",
-        "note_optional": "Нотатка (необов'язково)",
-        "channel_only": "Застосовувати лише на певному каналі (необов'язково)",
+        "channel_id_placeholder": "Посилання або ID каналу",
+        "channel_name_placeholder": "Назва у списку",
+        "note_optional": "Нотатка",
+        "channel_only": "Канал",
         "no_badge": "Немає значка",
         "no_name": "Немає імені",
         "no_value": "Немає значення",
@@ -56,9 +58,15 @@
         "dismiss": "Зрозуміло"
     },
     "filter": {
-        "category": {
-            "include": "Включати",
+        "keyword_placeholder": "Частковий збіг",
+        "action": {
+            "include": "Збирати",
             "exclude": "Виключати",
+            "sleep": "Вимк."
+        },
+        "category": {
+            "include": "Збігається",
+            "exclude": "Не збігається",
             "sleep": "Вимк."
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "Список фільтрів",
             "filter_add": "Новий фільтр",
             "select_badges": "Вибір значків",
-            "empty_hint": "Щоб почати, натисніть <b>+ Додати елемент фільтра</b> нижче або виберіть значок.",
+            "empty_hint": "Також можна вибрати значок у списку праворуч.",
             "badge_catalog": "Каталог значків",
             "platform": "Платформа"
         },
@@ -283,25 +291,19 @@
         "chzzk": "CHZZK"
     },
     "filter_dialog": {
-        "add_filter": "Додати підфільтр",
-        "edit_filter": "Змінити підфільтр",
+        "all_must_match": "Застосовується до повідомлень, що відповідають усьому в списку нижче.",
+        "add_filter": "Додати умову",
+        "edit_filter": "Змінити умову",
         "add_channel": "Додати канал",
         "edit_channel": "Змінити канал",
         "add_note": "Додати нотатку",
         "edit_note": "Змінити нотатку",
-        "nothing_selected": "Нічого не вибрано.",
-        "per_channel_hint": "Фільтри можна налаштовувати для кожного каналу."
+        "nothing_selected": "Нічого не вибрано."
     },
     "badge_list": {
         "multi_select_hint": "Можна вибрати кілька значків",
         "search_hint": "Введіть назву каналу й натисніть пошук",
         "empty": "Немає значків для показу"
-    },
-    "channel_guide": {
-        "title": "Як знайти ID каналу",
-        "twitch": "ID каналу Twitch: остання частина адреси каналу.",
-        "chzzk": "ID каналу CHZZK: ID з літер і цифр після <b>/live/</b> в адресі трансляції.",
-        "example": "Приклад:"
     },
     "translation_notice": "Badge Collector створено корейською мовою, тож деякі переклади можуть звучати незграбно.",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "Немає фільтрів",
         "per_page": "На сторінці",
         "condition": "Умова",
+        "and": "і",
         "marker_color": "Колір позначки",
+        "color": "Колір",
         "custom_color": "Свій колір",
+        "default_color": "Колір за замовчуванням",
         "prev_page": "Попередня сторінка",
         "next_page": "Наступна сторінка",
         "channel_all": "Усі фільтри",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "Дозволити доступ і шукати",
-        "hint": "Можна знайти нікнейм або ввести ID"
+        "placeholder": "Пошук нікнейму або ID"
     },
     "archive": {
         "title": "Архів чату",

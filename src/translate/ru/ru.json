@@ -27,11 +27,12 @@
         "add_selected": "Добавить выбранные",
         "search": "Поиск",
         "add_filter": "Добавить фильтр",
+        "add_filter_n": "Добавить фильтры: {{count}}",
         "add_filter_element": "Добавить элемент фильтра",
         "filter_export": "Экспорт фильтров",
         "filter_import": "Импорт фильтров",
         "category": "Категория",
-        "add_filter_elements": "Добавьте элементы фильтра.",
+        "add_filter_elements": "Нет элементов фильтра",
         "nickname": "Ник",
         "keyword": "Ключевое слово",
         "value": "Значение",
@@ -41,14 +42,15 @@
         "add": "Добавить",
         "edit": "Изменить",
         "close": "Закрыть",
-        "details": "Подробнее",
         "reset": "Сбросить",
         "delete_selected": "Удалить выбранные",
         "color": "Цвет",
         "content": "Содержимое",
         "channel_id": "ID канала",
-        "note_optional": "Заметка (необязательно)",
-        "channel_only": "Применять только на определённом канале (необязательно)",
+        "channel_id_placeholder": "Ссылка или ID канала",
+        "channel_name_placeholder": "Имя в списке",
+        "note_optional": "Заметка",
+        "channel_only": "Канал",
         "no_badge": "Нет значка",
         "no_name": "Нет имени",
         "no_value": "Нет значения",
@@ -56,9 +58,15 @@
         "dismiss": "Понятно"
     },
     "filter": {
-        "category": {
-            "include": "Включать",
+        "keyword_placeholder": "Частичное совпадение",
+        "action": {
+            "include": "Собирать",
             "exclude": "Исключать",
+            "sleep": "Выкл."
+        },
+        "category": {
+            "include": "Совпадает",
+            "exclude": "Не совпадает",
             "sleep": "Выкл."
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "Список фильтров",
             "filter_add": "Новый фильтр",
             "select_badges": "Выбор значков",
-            "empty_hint": "Чтобы начать, нажмите <b>+ Добавить элемент фильтра</b> ниже или выберите значок.",
+            "empty_hint": "Можно также выбрать значок в списке справа.",
             "badge_catalog": "Каталог значков",
             "platform": "Платформа"
         },
@@ -283,25 +291,19 @@
         "chzzk": "CHZZK"
     },
     "filter_dialog": {
-        "add_filter": "Добавить подфильтр",
-        "edit_filter": "Изменить подфильтр",
+        "all_must_match": "Применяется к сообщениям, подходящим под всё в списке ниже.",
+        "add_filter": "Добавить условие",
+        "edit_filter": "Изменить условие",
         "add_channel": "Добавить канал",
         "edit_channel": "Изменить канал",
         "add_note": "Добавить заметку",
         "edit_note": "Изменить заметку",
-        "nothing_selected": "Ничего не выбрано.",
-        "per_channel_hint": "Фильтры можно настраивать для каждого канала."
+        "nothing_selected": "Ничего не выбрано."
     },
     "badge_list": {
         "multi_select_hint": "Можно выбрать несколько значков",
         "search_hint": "Введите название канала и нажмите поиск",
         "empty": "Нет значков для отображения"
-    },
-    "channel_guide": {
-        "title": "Как найти ID канала",
-        "twitch": "ID канала Twitch: последняя часть адреса канала.",
-        "chzzk": "ID канала CHZZK: ID из букв и цифр после <b>/live/</b> в адресе трансляции.",
-        "example": "Пример:"
     },
     "translation_notice": "Badge Collector создан на корейском языке, поэтому некоторые переводы могут звучать неестественно.",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "Нет фильтров",
         "per_page": "На странице",
         "condition": "Условие",
+        "and": "и",
         "marker_color": "Цвет метки",
+        "color": "Цвет",
         "custom_color": "Свой цвет",
+        "default_color": "Цвет по умолчанию",
         "prev_page": "Предыдущая страница",
         "next_page": "Следующая страница",
         "channel_all": "Все фильтры",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "Разрешить доступ и искать",
-        "hint": "Можно найти ник или ввести ID"
+        "placeholder": "Поиск ника или ID"
     },
     "archive": {
         "title": "Архив чата",

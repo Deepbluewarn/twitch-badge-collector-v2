@@ -1,4 +1,4 @@
-/* 새 필터 추가 대화상자 (FilterAddDialog · FilterInputForm · FilterInputFormList · ChannelIdGuideDialog) */
+/* 새 필터 추가 대화상자 (FilterAddDialog, FilterInputForm, FilterInputFormList) */
 
 /* 대화상자 본문 — 안쪽 칸이 따로 스크롤하려면 높이가 정해져 있어야 한다.
    클래스를 두 번 써서 키트 .dialogBody보다 앞서게 한다. */
@@ -52,19 +52,6 @@
     }
 }
 
-.hintRow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 16px;
-    flex-shrink: 0;
-}
-.hintText {
-    flex: 1;
-    font-size: 13px;
-    color: var(--ui-muted);
-}
-
 .sectionTitle {
     margin: 0 0 12px;
     font-size: 15px;
@@ -103,7 +90,7 @@
     gap: 2px;
     font-size: 13px;
     font-weight: 800;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
 }
 .badgeBox {
     display: flex;
@@ -165,37 +152,6 @@
     color: var(--ui-off-fg);
 }
 
-/* 채널 ID 안내 */
-.guide {
-    padding: 16px;
-}
-.guideName {
-    margin: 0 0 4px;
-    font-size: 15px;
-    font-weight: 800;
-}
-.guideDesc {
-    margin: 0 0 8px;
-    font-size: 14px;
-}
-.guideExample {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--ui-muted);
-}
-.guideExample code {
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--ui-off-bg);
-    font-family: monospace;
-    font-size: 13px;
-}
-.guideExample b {
-    color: var(--ui-ink);
-}
 
 .grow {
     flex: 1;
@@ -224,4 +180,84 @@
     text-decoration-color: var(--ui-yellow);
     text-decoration-thickness: 3px;
     text-underline-offset: 3px;
+}
+
+/* 폼에서 떼어 왼쪽 아래에 둔 적용 채널 카드, 정해진 높이의 대화상자 */
+.channelCard {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 16px;
+}
+.bodyCapped.bodyCapped {
+    /* 키트 .dialogBody가 flex: 1이라 높이만 주면 내용(배지 목록)만큼 늘어난다. 늘지 않게 막는다 */
+    flex: none;
+    height: min(70vh, 640px);
+}
+.leftGap {
+    gap: 12px;
+}
+
+/* 필수 칸 표시. 선택 칸에는 아무것도 붙이지 않는다 */
+.req {
+    margin-left: 2px;
+    color: var(--ui-danger);
+}
+
+/* 고급 조건의 둘째 줄부터 — 이름표는 화면에서만 숨기고 읽기 도구에는 남긴다 */
+.unlabeled label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* 고급 조건 목록 위 한 줄 — 요소끼리 AND */
+.allMatch {
+    margin: 0 0 4px;
+    color: var(--ui-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+/* 줄 삭제 — 이름표와 같은 무게로 읽히지 않게 흐리게, 입력칸 높이 가운데에 */
+.removeRow {
+    align-self: flex-end;
+    margin-bottom: 6px;
+    color: var(--ui-muted);
+}
+
+/* 고급 화면 맨 위 포함/제외 — 카드 폭 가득 */
+.cardTop {
+    padding: 16px 16px 0;
+}
+.typeSegBlock {
+    display: flex;
+    width: 100%;
+}
+.typeSegBlock button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 12px;
+}
+
+/* 기본 모드에서 고른 배지 여러 개 */
+.badgeChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.badgeChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 2px 2px 8px;
+    border: 2px solid var(--ui-line);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.badgeChip img {
+    width: 18px;
+    height: 18px;
 }

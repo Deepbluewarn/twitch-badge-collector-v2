@@ -21,11 +21,10 @@ export function FilterTypeSelector({ value, onChange }: SelectorProps<FilterType
             <Select<FilterType>
                 value={value}
                 onChange={onChange}
-                style={{ minWidth: 120 }}
+                style={{ minWidth: 96 }}
                 options={[
                     { value: 'include', label: t('filter.category.include') },
                     { value: 'exclude', label: t('filter.category.exclude') },
-                    { value: 'sleep', label: t('filter.category.sleep') },
                 ]}
             />
         </Field>
@@ -41,7 +40,7 @@ export function FilterCategorySelector({ value, onChange }: SelectorProps<Filter
                 className="filter-category"
                 value={value}
                 onChange={onChange}
-                style={{ minWidth: 120 }}
+                style={{ minWidth: 104 }}
                 options={[
                     { value: 'name', label: t('common.nickname') },
                     { value: 'keyword', label: t('common.keyword') },
@@ -67,30 +66,28 @@ export function AdvancedFilterCategorySelector({ value, onChange, nameFilterAvai
                 className="filter-category"
                 value={value}
                 onChange={onChange}
-                style={{ minWidth: 120 }}
+                style={{ minWidth: 104 }}
                 options={options}
             />
         </Field>
     )
 }
 
-/** 포함 / 제외 / 꺼짐 토글 묶음 — 고른 칸은 상태 색. */
-export function FilterTypeSegmented({ value, onChange }: SelectorProps<FilterType>) {
+/** 포함 / 제외 토글 묶음 (필터 추가) — 고른 칸은 상태 색. 꺼짐은 목록에서 켜고 끄므로 추가할 때는 고르지 않는다. */
+export function FilterTypeSegmented({ value, onChange, block }: SelectorProps<FilterType> & { block?: boolean }) {
     const { t } = useTranslation();
-
-    return (
-        <Field label={t('common.condition')}>
-            <Segmented<FilterType>
-                className={s.typeSeg}
-                label={t('common.condition')}
-                value={value}
-                onChange={onChange}
-                options={[
-                    { value: 'include', icon: 'check', label: t('filter.category.include') },
-                    { value: 'exclude', icon: 'block', label: t('filter.category.exclude') },
-                    { value: 'sleep', icon: 'visibility_off', label: t('filter.category.sleep') },
-                ]}
-            />
-        </Field>
-    )
+    const seg = (
+        <Segmented<FilterType>
+            className={block ? `${s.typeSeg} ${s.typeSegBlock}` : s.typeSeg}
+            label={t('common.condition')}
+            value={value}
+            onChange={onChange}
+            options={[
+                { value: 'include', icon: 'check', label: t('filter.action.include') },
+                { value: 'exclude', icon: 'block', label: t('filter.action.exclude') },
+            ]}
+        />
+    );
+    // 카드 맨 위에 폭 가득 놓을 때는 이름표 없이 — 바로 아래 문장과 목록이 뜻을 설명한다
+    return block ? seg : <Field label={t('common.condition')}>{seg}</Field>;
 }

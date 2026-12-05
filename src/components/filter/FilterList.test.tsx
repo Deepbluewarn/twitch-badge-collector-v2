@@ -21,7 +21,7 @@ function rows(n: number): CompositeFilterElement[] {
 function actions() {
     return {
         editAtom: vi.fn(), addAtom: vi.fn(), removeAtom: vi.fn(), editChannel: vi.fn(), removeChannel: vi.fn(),
-        editNote: vi.fn(), removeNote: vi.fn(), rotateType: vi.fn(), setColor: vi.fn(), deleteMany: vi.fn(),
+        editNote: vi.fn(), removeNote: vi.fn(), rotateType: vi.fn(), setColor: vi.fn(), removeColor: vi.fn(), deleteMany: vi.fn(),
     };
 }
 
@@ -67,13 +67,13 @@ describe('FilterList', () => {
         const a = actions();
         const data = rows(1);
         render(<FilterList rows={data} adapter={adapter} actions={a} />);
-        fireEvent.click(screen.getByRole('button', { name: /^포함$|^Include$/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^수집$|^Collect$/ }));
         expect(a.rotateType).toHaveBeenCalledWith(data[0]);
         fireEvent.click(screen.getByText('“키워드0”'));
         expect(a.editAtom).toHaveBeenCalledWith(data[0], 'a0');
     });
 
-    it('포함 필터만 색 칸이 있고, 팔레트에서 고르면 저장한다', () => {
+    it('수집 필터만 색 칸이 있고, 팔레트에서 고르면 저장한다', () => {
         const a = actions();
         const data = [...rows(1), { ...rows(2)[1], filterType: 'exclude' as const }];
         render(<FilterList rows={data} adapter={adapter} actions={a} />);

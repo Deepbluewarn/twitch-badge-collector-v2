@@ -86,6 +86,7 @@ export function FilterGroupList() {
         removeNote: (row) => removeFilterField(row.id, 'filterNote'),
         rotateType: (row) => setFilterGroup(rows => rows.map(r => (r.id === row.id ? { ...r, filterType: rotateFilterType(r.filterType) } : r))),
         setColor: (row, color) => upsertCompositeFilter({ ...row, markerColor: color }),
+        removeColor: (row) => removeFilterField(row.id, 'markerColor'),
         // 선택 삭제는 몇 초 동안 되돌릴 수 있다 — 전체 선택으로 수백 개를 잘못 지우면 복구할 길이 없어서.
         deleteMany: (ids) => {
             const removed = filterGroup.map((r, i) => [i, r] as const).filter(([, r]) => ids.has(r.id));

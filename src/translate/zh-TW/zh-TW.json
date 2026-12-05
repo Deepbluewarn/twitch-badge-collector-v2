@@ -27,11 +27,12 @@
         "add_selected": "新增所選項目",
         "search": "搜尋",
         "add_filter": "新增篩選器",
+        "add_filter_n": "新增 {{count}} 個篩選器",
         "add_filter_element": "新增篩選元素",
         "filter_export": "匯出篩選器",
         "filter_import": "匯入篩選器",
         "category": "類別",
-        "add_filter_elements": "新增篩選元素",
+        "add_filter_elements": "沒有篩選元素",
         "nickname": "暱稱",
         "keyword": "關鍵字",
         "value": "值",
@@ -41,14 +42,15 @@
         "add": "新增",
         "edit": "編輯",
         "close": "關閉",
-        "details": "詳細資料",
         "reset": "重設",
         "delete_selected": "刪除所選項目",
         "color": "顏色",
         "content": "內容",
         "channel_id": "頻道 ID",
-        "note_optional": "備註（選填）",
-        "channel_only": "僅套用於特定頻道（選填）",
+        "channel_id_placeholder": "頻道網址或 ID",
+        "channel_name_placeholder": "清單中顯示的名稱",
+        "note_optional": "備註",
+        "channel_only": "套用頻道",
         "no_badge": "無徽章",
         "no_name": "無名稱",
         "no_value": "無值",
@@ -56,9 +58,15 @@
         "dismiss": "知道了"
     },
     "filter": {
-        "category": {
-            "include": "包含",
+        "keyword_placeholder": "部分符合",
+        "action": {
+            "include": "收集",
             "exclude": "排除",
+            "sleep": "停用"
+        },
+        "category": {
+            "include": "符合",
+            "exclude": "不符合",
             "sleep": "停用"
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "篩選器清單",
             "filter_add": "新增篩選器",
             "select_badges": "選擇徽章",
-            "empty_hint": "點選下方的 <b>+ 新增篩選元素</b> 或徽章即可開始。",
+            "empty_hint": "也可以從右側清單選擇徽章新增。",
             "badge_catalog": "徽章一覽",
             "platform": "平台"
         },
@@ -283,25 +291,19 @@
         "chzzk": "CHZZK"
     },
     "filter_dialog": {
-        "add_filter": "新增子篩選器",
-        "edit_filter": "編輯子篩選器",
+        "all_must_match": "套用於符合下方清單全部條件的聊天。",
+        "add_filter": "新增條件",
+        "edit_filter": "編輯條件",
         "add_channel": "新增頻道",
         "edit_channel": "編輯頻道",
         "add_note": "新增備註",
         "edit_note": "編輯備註",
-        "nothing_selected": "未選取任何項目。",
-        "per_channel_hint": "可以依頻道設定篩選器。"
+        "nothing_selected": "未選取任何項目。"
     },
     "badge_list": {
         "multi_select_hint": "可以選取多個徽章",
         "search_hint": "輸入頻道名稱進行搜尋",
         "empty": "沒有可顯示的徽章"
-    },
-    "channel_guide": {
-        "title": "尋找頻道 ID",
-        "twitch": "Twitch 頻道 ID 是頻道網址的最後一段。",
-        "chzzk": "CHZZK 頻道 ID 是直播網址中 <b>/live/</b> 後面由英文字母和數字組成的 ID。",
-        "example": "範例："
     },
     "translation_notice": "Badge Collector 以韓文開發，部分翻譯可能不太自然。",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "沒有篩選器",
         "per_page": "每頁",
         "condition": "條件",
+        "and": "並且",
         "marker_color": "標記顏色",
+        "color": "顏色",
         "custom_color": "自訂顏色",
+        "default_color": "預設顏色",
         "prev_page": "上一頁",
         "next_page": "下一頁",
         "channel_all": "所有篩選器",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "允許存取並搜尋",
-        "hint": "可搜尋暱稱或輸入 ID"
+        "placeholder": "搜尋暱稱或輸入 ID"
     },
     "archive": {
         "title": "聊天存檔",

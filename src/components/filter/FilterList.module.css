@@ -143,6 +143,18 @@
     opacity: 0;
     transition: opacity 0.12s;
 }
+/* 비어 있는 칸을 채우는 버튼(+ 조건, + 채널 ...) — 흐린 글자만으로는 눈에 안 띄어 점선 칩으로 */
+.link.reveal {
+    padding: 2px 10px;
+    border: 1.5px dashed var(--ui-line);
+    border-radius: 999px;
+    color: var(--ui-ink);
+    font-size: 12px;
+}
+.link.reveal:hover {
+    border-style: solid;
+    background: var(--ui-soft);
+}
 .row:hover .reveal,
 .row:focus-within .reveal {
     opacity: 1;
@@ -337,12 +349,6 @@
 }
 
 /* ── 수집 표시 색 ─────────────────────────────── */
-.swatchSlot {
-    position: relative;
-    flex: none;
-    width: 20px;
-    height: 20px;
-}
 .swatch {
     display: block;
     width: 20px;
@@ -443,9 +449,9 @@
 .row.testInclude { background: var(--ui-ok-bg); }
 .row.testExclude { background: var(--ui-bad-bg); }
 .row.testDim { opacity: 0.45; }
-/* 조건 일부만 맞은 줄 — 걸린 줄로 보이지 않게 태그·색 칸·채널/메모는 흐리게, ✓/✕ 칩만 선명하게 */
+/* 조건 일부만 맞은 줄 — 걸린 줄로 보이지 않게 태그, 채널/메모는 흐리게, ✓/✕ 칩만 선명하게 */
 .row.testPartial .tag,
-.row.testPartial .swatchSlot,
+.row.testPartial .tagGroup,
 .row.testPartial .meta {
     opacity: 0.45;
 }
@@ -465,3 +471,62 @@
 .markOk { background: var(--ui-ok-fg); }
 .markBad { background: var(--ui-bad-fg); }
 :global([data-theme='dark']) .mark { color: var(--ui-paper); }
+
+/* 표시 색을 고른 줄: "수집" 표시 안에 색 점 */
+.tagGroup {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 4px;
+}
+.tagGroup.ok {
+    padding-left: 6px;
+}
+.tagBare {
+    background: transparent;
+    color: inherit;
+    padding-left: 4px;
+}
+.markerInline {
+    display: inline-flex;
+    position: relative;
+}
+.markerDot {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ui-hair);
+}
+.colorChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.defaultColor {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 6px 8px;
+    border: 2px solid var(--ui-line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ui-ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.defaultColor:hover {
+    background: var(--ui-soft);
+}
+.defaultColor.current {
+    border-color: var(--ui-ink);
+    box-shadow: none;
+}

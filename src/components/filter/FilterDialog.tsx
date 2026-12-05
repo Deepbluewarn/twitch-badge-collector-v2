@@ -182,8 +182,7 @@ export default function FilterDialog(props: FilterDialogProps) {
                             </div>
                         ) : filterGroup.category === 'name' ? (
                             <div style={{ flex: 1, minWidth: 0 }}>
-                                <Field label={t('common.content')}
-                                    hint={globalSetting.platform === 'chzzk' ? t('user_search.hint') : undefined}>
+                                <Field label={t('common.content')}>
                                     <NicknameInput platform={globalSetting.platform} value={filterGroup}
                                         onChange={v => handleFilterObjectChange(v, filterId!)} />
                                 </Field>
@@ -196,6 +195,7 @@ export default function FilterDialog(props: FilterDialogProps) {
                                         onChange={e => {
                                             handleFilterObjectChange({ value: e.target.value }, filterId!);
                                         }}
+                                        placeholder={t('filter.keyword_placeholder')}
                                     />
                                 </Field>
                             </div>

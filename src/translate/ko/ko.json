@@ -27,11 +27,12 @@
         "add_selected": "선택 추가",
         "search": "검색",
         "add_filter": "필터 추가",
+        "add_filter_n": "필터 {{count}}개 추가",
         "add_filter_element": "필터 요소 추가",
         "filter_export": "필터 내보내기",
         "filter_import": "필터 가져오기",
         "category": "카테고리",
-        "add_filter_elements": "필터 요소를 추가하세요.",
+        "add_filter_elements": "필터 요소 없음",
         "nickname": "닉네임",
         "keyword": "키워드",
         "value": "내용",
@@ -41,14 +42,15 @@
         "add": "추가",
         "edit": "수정",
         "close": "닫기",
-        "details": "자세히",
         "reset": "초기화",
         "delete_selected": "선택 삭제",
         "color": "색상",
         "content": "내용",
         "channel_id": "채널 ID",
-        "note_optional": "메모 (선택)",
-        "channel_only": "특정 채널에서만 적용 (선택)",
+        "channel_id_placeholder": "채널 주소 또는 ID",
+        "channel_name_placeholder": "목록에 표시할 이름",
+        "note_optional": "메모",
+        "channel_only": "적용 채널",
         "no_badge": "배지 없음",
         "no_name": "이름 없음",
         "no_value": "값 없음",
@@ -56,9 +58,15 @@
         "dismiss": "확인"
     },
     "filter": {
-        "category": {
-            "include": "포함",
+        "keyword_placeholder": "부분 일치",
+        "action": {
+            "include": "수집",
             "exclude": "제외",
+            "sleep": "꺼짐"
+        },
+        "category": {
+            "include": "일치",
+            "exclude": "불일치",
             "sleep": "꺼짐"
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "필터 목록",
             "filter_add": "새 필터 추가",
             "select_badges": "배지 선택",
-            "empty_hint": "아래 <b>+ 필터 요소 추가</b> 또는 배지를 클릭해서 시작하세요.",
+            "empty_hint": "오른쪽에서 배지를 골라 추가할 수도 있습니다.",
             "badge_catalog": "배지 모음",
             "platform": "플랫폼"
         },
@@ -283,25 +291,19 @@
         "chzzk": "치지직"
     },
     "filter_dialog": {
-        "add_filter": "하위 필터 추가",
-        "edit_filter": "하위 필터 수정",
+        "all_must_match": "아래 목록을 모두 만족하는 채팅에 적용됩니다.",
+        "add_filter": "조건 추가",
+        "edit_filter": "조건 수정",
         "add_channel": "채널 추가",
         "edit_channel": "채널 수정",
         "add_note": "메모 추가",
         "edit_note": "메모 수정",
-        "nothing_selected": "선택된 항목이 없습니다.",
-        "per_channel_hint": "채널 별 필터 설정이 가능합니다."
+        "nothing_selected": "선택된 항목이 없습니다."
     },
     "badge_list": {
         "multi_select_hint": "여러 배지를 선택할 수 있습니다",
         "search_hint": "채널 이름을 입력하고 검색하세요",
         "empty": "표시할 배지가 없습니다"
-    },
-    "channel_guide": {
-        "title": "채널 ID 입력 안내",
-        "twitch": "트위치 채널 ID는 채널 주소의 마지막 부분입니다.",
-        "chzzk": "치지직 채널 ID는 라이브 방송 주소에서 <b>/live/</b> 다음에 나오는 영문/숫자 ID입니다.",
-        "example": "예시:"
     },
     "filter_list": {
         "select_all": "전체 선택",
@@ -313,8 +315,11 @@
         "empty": "필터 없음",
         "per_page": "페이지당",
         "condition": "조건",
+        "and": "그리고",
         "marker_color": "수집 표시 색",
+        "color": "색",
         "custom_color": "직접 고르기",
+        "default_color": "기본 색",
         "prev_page": "이전 페이지",
         "next_page": "다음 페이지",
         "channel_all": "모든 필터",
@@ -354,7 +359,7 @@
     },
     "user_search": {
         "allow": "권한 허용하고 검색",
-        "hint": "닉네임 검색 또는 ID 입력이 가능합니다"
+        "placeholder": "닉네임 검색 또는 ID 입력"
     },
     "archive": {
         "title": "채팅 보관함",

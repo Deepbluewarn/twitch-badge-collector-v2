@@ -30,12 +30,15 @@ export interface SelectedBadgeCallbacks {
     onBadgeSelect?: (badge: BadgeInterface) => void;
     onMultiBadgesSelect?: (badges: BadgeInterface[]) => void;
     multiple?: boolean;
+    /** 기본 모드에서 고른 배지(배지 식별자). 카드에 선택 표시만 하고 포함/제외 칩은 없다 */
+    picked?: string[];
 }
 
 export default function BadgeList({
     onBadgeSelect,
     onMultiBadgesSelect,
     multiple = false,
+    picked,
 }: SelectedBadgeCallbacks) {
     const { t } = useTranslation();
     const { globalSetting } = useGlobalSettingContext();
@@ -201,7 +204,8 @@ export default function BadgeList({
                         <BadgeCard
                             key={badge.id}
                             badge={badge}
-                            selected={selectedIds.has(badge.id)}
+                            selected={multiple ? selectedIds.has(badge.id) : !!picked?.includes(adapter.getBadgeIdentity(badge.badgeImage.badge_img_url_1x))}
+                            marked={!!picked}
                             multiple={multiple}
                             onClick={() => onCardClick(badge)}
                             onTypeRotate={() => onTypeRotate(badge)}
@@ -217,12 +221,15 @@ function BadgeCard({
     badge,
     selected,
     multiple,
+    marked,
     onClick,
     onTypeRotate,
 }: {
     badge: BadgeInterface;
     selected: boolean;
     multiple: boolean;
+    /** 기본 모드에서도 선택 표시를 한다 */
+    marked?: boolean;
     onClick: () => void;
     onTypeRotate: () => void;
 }) {
@@ -230,11 +237,12 @@ function BadgeCard({
     const { globalSetting } = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
     const showTypeChip = multiple && selected;
+    const showSelected = selected && (multiple || marked);
     const identity = adapter.getBadgeIdentity(badge.badgeImage.badge_img_url_1x);
 
     return (
-        <Card className={selected && multiple ? `${s.tile} ${s.selected}` : s.tile}>
-            <button type="button" className={s.tileBtn} onClick={onClick} aria-pressed={multiple ? selected : undefined}>
+        <Card className={showSelected ? `${s.tile} ${s.selected}` : s.tile}>
+            <button type="button" className={s.tileBtn} onClick={onClick} aria-pressed={multiple || marked ? selected : undefined}>
                 <span className={s.img}>
                     <img
                         src={adapter.getBadgeImageUrl(identity, '2x')}
@@ -246,7 +254,7 @@ function BadgeCard({
                 <span className={s.channel} title={badge.channel}>{badge.channel}</span>
             </button>
             {/* 선택 표시 + filterType chip (multi 모드 + 선택됨) */}
-            {selected && multiple && (
+            {showSelected && (
                 <Icon name="check_circle" size={18} className={s.check} />
             )}
             {showTypeChip && (

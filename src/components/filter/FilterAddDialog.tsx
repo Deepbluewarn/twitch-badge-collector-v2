@@ -5,7 +5,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, Icon, IconButton, Stack, Switch } from '@/ui';
+import { Button, Card, Dialog, IconButton, Stack, Switch } from '@/ui';
 import { AtomicFilterElement } from '@/interfaces/filter';
 import { defaultAtomicFilter } from '@/utils/utils-common';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
@@ -13,9 +13,9 @@ import { setAdvancedFilter } from '@/reducer/setting';
 import FilterInputForm from './FilterInputForm';
 import FilterInputFormList from './FilterInputFormList';
 import BadgeList from './BadgeList';
-import ChannelIdGuideDialog from './dialog/ChannelIdGuideDialog';
+import { ChannelInput, EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { siteUrl } from '@/utils/site-link';
-import { setBadgeInSimpleFilter, setMultipleBadgesInFilterArray } from './utils/badge-utils';
+import { badgeToFilter, setBadgeInSimpleFilter, setMultipleBadgesInFilterArray } from './utils/badge-utils';
 import s from './FilterAddDialog.module.css';
 
 interface Props {
@@ -37,7 +37,12 @@ export default function FilterAddDialog({ open, onClose }: Props) {
     const [filterInput, setFilterInput] = useState<AtomicFilterElement | undefined>(defaultAtomicFilter());
     const [filterInputList, setFilterInputList] = useState<AtomicFilterElement[]>([]);
     const filterInputListRef = useRef<AtomicFilterElement[]>([]);
-    const [guideOpen, setGuideOpen] = useState(false);
+    // 채널은 필터 내용이 아니라 적용 범위라 두 폼 밖에서 들고, 모드를 바꿔도 그대로 둔다.
+    const channelState = useState<ChannelValue>(EMPTY_CHANNEL);
+    // 기본 모드에서는 배지를 여러 개 고를 수 있다. 누를 때마다 쌓이고, 다시 누르면 빠진다. 저장은 배지마다 필터 하나.
+    const pickedState = useState<AtomicFilterElement[]>([]);
+    const [picked, setPicked] = pickedState;
+    const multiBadge = advancedFilter !== 'on';
 
     return (
         <Dialog
@@ -45,7 +50,7 @@ export default function FilterAddDialog({ open, onClose }: Props) {
             onClose={close}
             width="lg"
             title={t('setting.filter.filter_add')}
-            bodyClassName={s.body}
+            bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>
                     <Switch
@@ -59,13 +64,8 @@ export default function FilterAddDialog({ open, onClose }: Props) {
             actions={<Button onClick={close}>{t('common.close')}</Button>}
         >
             <div className={s.split}>
-                {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 메모/채널/필터 추가는 아래에 고정. */}
-                <div className={s.left}>
-                    <div className={s.hintRow}>
-                        <Icon name="info" />
-                        <span className={s.hintText}>{t('filter_dialog.per_channel_hint')}</span>
-                        <Button variant="text" size="sm" onClick={() => setGuideOpen(true)}>{t('common.details')}</Button>
-                    </div>
+                {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
+                <div className={`${s.left} ${s.leftGap}`}>
 
                     {advancedFilter === 'on' ? (
                         <FilterInputFormList
@@ -73,14 +73,22 @@ export default function FilterAddDialog({ open, onClose }: Props) {
                             setAfInputRow={setFilterInputList}
                             filterInputListRef={filterInputListRef}
                             onAddSuccess={close}
+                            channelState={channelState}
                         />
                     ) : (
                         <FilterInputForm
                             filterInput={filterInput}
                             setFilterInput={setFilterInput}
                             onAddSuccess={close}
+                            channelState={channelState}
+                            picked={pickedState}
                         />
                     )}
+
+                    <Card className={s.channelCard}>
+                        <div className={s.channelLabel}>{t('common.channel_only')}</div>
+                        <ChannelInput platform={globalSetting.platform} value={channelState[0]} onChange={channelState[1]} row />
+                    </Card>
                 </div>
 
                 {/* 우측: 배지 picker */}
@@ -97,7 +105,13 @@ export default function FilterAddDialog({ open, onClose }: Props) {
                     <div style={{ flex: 1, minHeight: 0 }}>
                         <BadgeList
                             multiple={advancedFilter === 'on'}
+                            picked={multiBadge ? picked.map(b => b.value) : undefined}
                             onBadgeSelect={(badge) => {
+                                if (multiBadge) {
+                                    const f = badgeToFilter(badge, globalSetting.platform);
+                                    setPicked(list => list.some(b => b.value === f.value) ? list.filter(b => b.value !== f.value) : [...list, f]);
+                                    return;
+                                }
                                 setBadgeInSimpleFilter(badge, globalSetting.platform, setFilterInput);
                             }}
                             onMultiBadgesSelect={(badges) => {
@@ -107,7 +121,6 @@ export default function FilterAddDialog({ open, onClose }: Props) {
                     </div>
                 </div>
             </div>
-            <ChannelIdGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
         </Dialog>
     );
 }

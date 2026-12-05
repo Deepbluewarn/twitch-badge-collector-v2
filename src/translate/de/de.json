@@ -27,11 +27,12 @@
         "add_selected": "Auswahl hinzufügen",
         "search": "Suchen",
         "add_filter": "Filter hinzufügen",
+        "add_filter_n": "{{count}} Filter hinzufügen",
         "add_filter_element": "Element hinzufügen",
         "filter_export": "Filter exportieren",
         "filter_import": "Filter importieren",
         "category": "Kategorie",
-        "add_filter_elements": "Filterelemente hinzufügen",
+        "add_filter_elements": "Keine Filterelemente",
         "nickname": "Nickname",
         "keyword": "Stichwort",
         "value": "Wert",
@@ -41,14 +42,15 @@
         "add": "Hinzufügen",
         "edit": "Bearbeiten",
         "close": "Schließen",
-        "details": "Details",
         "reset": "Zurücksetzen",
         "delete_selected": "Auswahl löschen",
         "color": "Farbe",
         "content": "Inhalt",
         "channel_id": "Kanal-ID",
-        "note_optional": "Notiz (optional)",
-        "channel_only": "Nur in einem bestimmten Kanal anwenden (optional)",
+        "channel_id_placeholder": "Kanal-URL oder ID",
+        "channel_name_placeholder": "Name in der Liste",
+        "note_optional": "Notiz",
+        "channel_only": "Kanal",
         "no_badge": "Kein Badge",
         "no_name": "Kein Name",
         "no_value": "Kein Wert",
@@ -56,9 +58,15 @@
         "dismiss": "Verstanden"
     },
     "filter": {
-        "category": {
-            "include": "Einschließen",
+        "keyword_placeholder": "Teilübereinstimmung",
+        "action": {
+            "include": "Sammeln",
             "exclude": "Ausschließen",
+            "sleep": "Aus"
+        },
+        "category": {
+            "include": "Trifft zu",
+            "exclude": "Trifft nicht zu",
             "sleep": "Aus"
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "Filterliste",
             "filter_add": "Neuen Filter hinzufügen",
             "select_badges": "Badges auswählen",
-            "empty_hint": "Klicke unten auf <b>+ Element hinzufügen</b> oder auf ein Badge, um loszulegen.",
+            "empty_hint": "Du kannst auch rechts ein Badge auswählen.",
             "badge_catalog": "Abzeichen-Katalog",
             "platform": "Plattform"
         },
@@ -283,25 +291,19 @@
         "chzzk": "CHZZK"
     },
     "filter_dialog": {
-        "add_filter": "Unterfilter hinzufügen",
-        "edit_filter": "Unterfilter bearbeiten",
+        "all_must_match": "Gilt für Chats, die alles in der Liste unten erfüllen.",
+        "add_filter": "Bedingung hinzufügen",
+        "edit_filter": "Bedingung bearbeiten",
         "add_channel": "Kanal hinzufügen",
         "edit_channel": "Kanal bearbeiten",
         "add_note": "Notiz hinzufügen",
         "edit_note": "Notiz bearbeiten",
-        "nothing_selected": "Nichts ausgewählt.",
-        "per_channel_hint": "Filter lassen sich pro Kanal festlegen."
+        "nothing_selected": "Nichts ausgewählt."
     },
     "badge_list": {
         "multi_select_hint": "Du kannst mehrere Badges auswählen",
         "search_hint": "Kanalnamen eingeben und suchen",
         "empty": "Keine Badges vorhanden"
-    },
-    "channel_guide": {
-        "title": "Kanal-ID finden",
-        "twitch": "Die Kanal-ID bei Twitch ist der letzte Teil der Kanal-URL.",
-        "chzzk": "Die Kanal-ID bei CHZZK ist die Kombination aus Buchstaben und Zahlen nach <b>/live/</b> in der URL des Livestreams.",
-        "example": "Beispiel:"
     },
     "translation_notice": "Badge Collector wurde auf Koreanisch entwickelt, daher klingen manche Übersetzungen vielleicht holprig.",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "Keine Filter",
         "per_page": "Pro Seite",
         "condition": "Bedingung",
+        "and": "und",
         "marker_color": "Markierungsfarbe",
+        "color": "Farbe",
         "custom_color": "Eigene Farbe",
+        "default_color": "Standardfarbe",
         "prev_page": "Vorherige Seite",
         "next_page": "Nächste Seite",
         "channel_all": "Alle Filter",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "Zugriff erlauben und suchen",
-        "hint": "Nickname suchen oder ID eingeben"
+        "placeholder": "Nickname suchen oder ID eingeben"
     },
     "archive": {
         "title": "Chat-Archiv",

@@ -2,10 +2,9 @@
  * 필터 고급 모드를 위한 컴포넌트입니다.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { Button, Card, Divider, Field, Icon, IconButton, TextInput } from '@/ui';
-import ChannelIdGuideDialog from './dialog/ChannelIdGuideDialog';
-import { ChannelInput, EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
+import { EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { NicknameInput } from './NicknameInput';
 import {
     AtomicFilterElement,
@@ -26,6 +25,8 @@ export default function FilterInputFormList(
         setAfInputRow: React.Dispatch<React.SetStateAction<AtomicFilterElement[]>>,
         filterInputListRef: React.MutableRefObject<AtomicFilterElement[]>,
         onAddSuccess?: () => void,
+        /** 적용 채널. 칸은 대화상자가 폼 밖에 그리고, 폼은 저장과 초기화에만 쓴다 */
+        channelState: [ChannelValue, React.Dispatch<React.SetStateAction<ChannelValue>>],
     }
 ) {
     const { globalSetting } = useGlobalSettingContext();
@@ -34,8 +35,7 @@ export default function FilterInputFormList(
     const [filterGroupType, setFilterGroupType] = React.useState<FilterType>('include');
     const [filterGroupNote, setFilterGroupNote] = useState('');
     const [nameFilterAvail, setNameFilterAvail] = React.useState(false);
-    const [channel, setChannel] = useState<ChannelValue>(EMPTY_CHANNEL);
-    const [guideOpen, setGuideOpen] = useState(false);
+    const [channel, setChannel] = props.channelState;
 
     const { t } = useTranslation();
 
@@ -79,6 +79,14 @@ export default function FilterInputFormList(
         props.setAfInputRow([]);
     }
 
+    // 초기화 버튼 — 포함/제외, 목록, 메모, 채널까지 처음 상태로
+    const resetAll = () => {
+        resetFilterGroupInputList();
+        setFilterGroupType('include');
+        setFilterGroupNote('');
+        setChannel(EMPTY_CHANNEL);
+    }
+
     React.useEffect(() => {
         const rows = props.afInputRow;
         
@@ -93,12 +101,18 @@ export default function FilterInputFormList(
 
     return (
         <Card className={s.advancedCard}>
+            {/* 동작을 먼저 정하고 그 아래에 대상 목록 — "제외 / 아래 목록을 모두 만족하는 채팅" 순서로 읽힌다 */}
+            <div className={s.cardTop}>
+                <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block />
+            </div>
             <div className={s.cardContent}>
                 {
                     props.afInputRow.length > 0 ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+                            {/* 요소끼리는 AND — 여러 개를 넣으면 "그중 하나"로 오해하기 쉬워 목록 위에 적는다 */}
+                            <p className={s.allMatch}>{t('filter_dialog.all_must_match')}</p>
                             {
-                                props.afInputRow.map(input => {
+                                props.afInputRow.map((input, i) => {
                                     return (
                                         <AdvancedFilterInputForm
                                             key={input.id}
@@ -106,10 +120,14 @@ export default function FilterInputFormList(
                                             setInputList={props.setAfInputRow}
                                             afInputListRef={props.filterInputListRef}
                                             nameFilterAvail={nameFilterAvail}
+                                            labeled={i === 0}
                                         ></AdvancedFilterInputForm>
                                     )
                                 })
                             }
+                            <Button onClick={addFilterInputForm} size="sm" icon="add" style={{ alignSelf: 'flex-start' }}>
+                                {t('common.add_filter_element')}
+                            </Button>
                         </div>
 
                     ) : (
@@ -121,8 +139,11 @@ export default function FilterInputFormList(
                                 {t('common.add_filter_elements')}
                             </p>
                             <p className={s.emptyHint}>
-                                <Trans i18nKey='setting.filter.empty_hint' components={{ b: <b /> }} />
+                                {t('setting.filter.empty_hint')}
                             </p>
+                            <Button onClick={addFilterInputForm} size="sm" icon="add">
+                                {t('common.add_filter_element')}
+                            </Button>
                         </div>
                     )
                 }
@@ -130,23 +151,6 @@ export default function FilterInputFormList(
 
             <Divider />
             <div className={s.cardActions}>
-                {/* 조건(filterType) toggle + "필터 요소 추가" 버튼을 같은 행에 — 같이 폼 영역
-                    편집 액션이라 시각적으로 가까이. */}
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-                    <FilterTypeSegmented
-                        value={filterGroupType}
-                        onChange={onFilterTypeChanged}
-                    />
-                    <Button
-                        onClick={addFilterInputForm}
-                        size="sm"
-                        icon="add"
-                        style={{ marginLeft: 'auto' }}
-                    >
-                        {t('common.add_filter_element')}
-                    </Button>
-                </div>
-
                 <Field label={t('common.note_optional')}>
                     <TextInput
                         value={filterGroupNote}
@@ -154,22 +158,12 @@ export default function FilterInputFormList(
                     />
                 </Field>
 
-                {/* 채널 섹션: optional + 모르는 사람 위해 inline help icon */}
-                <div>
-                    <div className={s.channelLabel}>
-                        <span>{t('common.channel_only')}</span>
-                        <IconButton
-                            icon="help_outline"
-                            size="sm"
-                            onClick={() => setGuideOpen(true)}
-                            label={t('channel_guide.title')}
-                        />
-                    </div>
-                    <ChannelInput platform={globalSetting.platform} value={channel} onChange={setChannel} row />
-                </div>
 
                 {/* primary CTA: 우측 하단에 명확하게 */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <Button onClick={resetAll} variant="text">
+                        {t('common.reset')}
+                    </Button>
                     <Button
                         disabled={props.afInputRow.length === 0}
                         onClick={addFilter}
@@ -179,7 +173,6 @@ export default function FilterInputFormList(
                     </Button>
                 </div>
             </div>
-            <ChannelIdGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
         </Card>
     )
 }
@@ -189,6 +182,8 @@ function AdvancedFilterInputForm(props: {
     setInputList: React.Dispatch<React.SetStateAction<AtomicFilterElement[]>>,
     afInputListRef: React.MutableRefObject<AtomicFilterElement[]>,
     nameFilterAvail: boolean
+    /** 이름표는 첫 줄에만 보인다 — 아래 줄은 같은 열이라 머리글 하나로 충분하다. */
+    labeled: boolean
 }) {
     const {globalSetting} = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
@@ -234,19 +229,22 @@ function AdvancedFilterInputForm(props: {
     }
 
     return (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+        <div className={props.labeled ? undefined : s.unlabeled} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             {
                 props.value.category === 'badge' ? (
                     <>
-                        <div className={s.badgeBox} style={{ minWidth: 120 }}>
-                            <img
-                                style={{ width: '18px', height: '18px' }}
-                                src={adapter.getBadgeImageUrl(props.value.value, '1x')}
-                                srcSet={getBadgeSrcSet(adapter, props.value.value)}
-                            />
-                        </div>
+                        {/* 다른 줄과 열을 맞춘다: 배지 그림은 카테고리 칸, 배지 이름은 내용 칸 */}
+                        <Field label={t('common.category')}>
+                            <div className={s.badgeBox} style={{ minWidth: 104 }}>
+                                <img
+                                    style={{ width: '18px', height: '18px' }}
+                                    src={adapter.getBadgeImageUrl(props.value.value, '1x')}
+                                    srcSet={getBadgeSrcSet(adapter, props.value.value)}
+                                />
+                            </div>
+                        </Field>
 
-                        <Field label={t('common.badge_name')} className={s.grow}>
+                        <Field label={t('common.value')} className={s.grow}>
                             <TextInput
                                 defaultValue={props.value.badgeName}
                                 onChange={inputChanged}
@@ -261,8 +259,7 @@ function AdvancedFilterInputForm(props: {
                             nameFilterAvail={props.nameFilterAvail}
                         />
 
-                        <Field label={t('common.value')} className={s.grow}
-                            hint={globalSetting.platform === 'chzzk' && props.value.category === 'name' ? t('user_search.hint') : undefined}>
+                        <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
                             {props.value.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}
@@ -273,6 +270,7 @@ function AdvancedFilterInputForm(props: {
                                 <TextInput
                                     defaultValue={props.value.value}
                                     onChange={inputChanged}
+                                    placeholder={t('filter.keyword_placeholder')}
                                 />
                             )}
                         </Field>
@@ -285,7 +283,7 @@ function AdvancedFilterInputForm(props: {
                 onChange={(v) => selectorChanged(v, 'type')}
             />
 
-            <Button variant="text" onClick={() => removeList(props.value.id)}>{t('common.remove')}</Button>
+            <IconButton icon="close" size="sm" className={s.removeRow} label={t('common.remove')} onClick={() => removeList(props.value.id)} />
         </div>
     )
 }

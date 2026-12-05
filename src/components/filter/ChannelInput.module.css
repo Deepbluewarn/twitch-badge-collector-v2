@@ -66,3 +66,9 @@
     background: var(--ui-soft);
     color: var(--ui-ink);
 }
+
+/* 권한 거절 뒤 다시 요청하는 버튼 — 가로 배치에서는 칸과 한 줄, 아래 끝을 칸에 맞춘다 */
+.row > .retry {
+    flex: none;
+    align-self: flex-end;
+}

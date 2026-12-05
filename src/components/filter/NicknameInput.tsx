@@ -125,6 +125,7 @@ export function NicknameInput({ platform, value, onChange }: {
     return (
         <>
             <TextInput ref={inputRef} value={value.value} trail={trail}
+                placeholder={chzzk ? t('user_search.placeholder') : undefined}
                 role="combobox" aria-expanded={shown} aria-autocomplete="list"
                 onChange={e => { type(e.target.value); setOpen(true); setActive(-1); }}
                 onFocus={() => setOpen(true)}
@@ -158,9 +159,12 @@ export function NicknameInput({ platform, value, onChange }: {
 
 /**
  * 검색 결과 자리 — 입력 칸 바로 아래에 띄운다. 필터 추가 카드와 대화상자 본문이 넘치면 잘라내므로(overflow)
- * body에 붙이고 칸의 화면 위치를 따라간다.
+ * body에 붙이고 칸의 화면 위치를 따라간다. 아래 공간이 목록 높이보다 좁으면 칸 위로 펼친다. 채널 검색도 같이 쓴다.
  */
-function Dropdown({ anchor, children }: {
+/** .menu의 max-height와 같다. */
+const MENU_MAX = 232;
+
+export function Dropdown({ anchor, children }: {
     anchor: React.RefObject<HTMLInputElement | null>;
     children: React.ReactNode;
 }) {
@@ -177,7 +181,9 @@ function Dropdown({ anchor, children }: {
     }, [anchor]);
     if (!rect) return null;
     return createPortal(
-        <ul className={s.menu} role="listbox" style={{ top: rect.bottom + 4, left: rect.left, width: rect.width }}>
+        <ul className={s.menu} role="listbox" style={{ left: rect.left, width: rect.width,
+            ...(window.innerHeight - rect.bottom < MENU_MAX + 8 && rect.top > window.innerHeight - rect.bottom
+                ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }) }}>
             {children}
         </ul>,
         document.body,

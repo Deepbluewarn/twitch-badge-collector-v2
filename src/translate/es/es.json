@@ -27,11 +27,12 @@
         "add_selected": "Añadir seleccionados",
         "search": "Buscar",
         "add_filter": "Añadir filtro",
+        "add_filter_n": "Añadir {{count}} filtros",
         "add_filter_element": "Añadir elemento",
         "filter_export": "Exportar filtros",
         "filter_import": "Importar filtros",
         "category": "Categoría",
-        "add_filter_elements": "Añadir elementos de filtro",
+        "add_filter_elements": "Sin elementos de filtro",
         "nickname": "Apodo",
         "keyword": "Palabra clave",
         "value": "Valor",
@@ -41,14 +42,15 @@
         "add": "Añadir",
         "edit": "Editar",
         "close": "Cerrar",
-        "details": "Detalles",
         "reset": "Restablecer",
         "delete_selected": "Eliminar seleccionados",
         "color": "Color",
         "content": "Contenido",
         "channel_id": "ID del canal",
-        "note_optional": "Nota (opcional)",
-        "channel_only": "Aplicar solo en un canal concreto (opcional)",
+        "channel_id_placeholder": "URL o ID del canal",
+        "channel_name_placeholder": "Nombre que se muestra en la lista",
+        "note_optional": "Nota",
+        "channel_only": "Canal",
         "no_badge": "Sin insignia",
         "no_name": "Sin nombre",
         "no_value": "Sin valor",
@@ -56,9 +58,15 @@
         "dismiss": "Entendido"
     },
     "filter": {
-        "category": {
-            "include": "Incluir",
+        "keyword_placeholder": "Coincidencia parcial",
+        "action": {
+            "include": "Recopilar",
             "exclude": "Excluir",
+            "sleep": "Desactivado"
+        },
+        "category": {
+            "include": "Coincide",
+            "exclude": "No coincide",
             "sleep": "Desactivado"
         },
         "type": {
@@ -73,7 +81,7 @@
             "filter_list": "Lista de filtros",
             "filter_add": "Añadir nuevo filtro",
             "select_badges": "Seleccionar insignias",
-            "empty_hint": "Haz clic en <b>+ Añadir elemento</b> abajo o en una insignia para empezar.",
+            "empty_hint": "También puedes añadir una insignia desde la lista de la derecha.",
             "badge_catalog": "Catálogo de insignias",
             "platform": "Plataforma"
         },
@@ -283,25 +291,19 @@
         "chzzk": "CHZZK"
     },
     "filter_dialog": {
-        "add_filter": "Añadir subfiltro",
-        "edit_filter": "Editar subfiltro",
+        "all_must_match": "Se aplica a los chats que cumplen todo lo de la lista de abajo.",
+        "add_filter": "Añadir condición",
+        "edit_filter": "Editar condición",
         "add_channel": "Añadir canal",
         "edit_channel": "Editar canal",
         "add_note": "Añadir nota",
         "edit_note": "Editar nota",
-        "nothing_selected": "No hay nada seleccionado.",
-        "per_channel_hint": "Puedes configurar filtros por canal."
+        "nothing_selected": "No hay nada seleccionado."
     },
     "badge_list": {
         "multi_select_hint": "Puedes seleccionar varias insignias",
         "search_hint": "Escribe el nombre de un canal y busca",
         "empty": "No hay insignias para mostrar"
-    },
-    "channel_guide": {
-        "title": "Cómo encontrar el ID del canal",
-        "twitch": "El ID de un canal de Twitch es la última parte de la URL del canal.",
-        "chzzk": "El ID de un canal de CHZZK es el código de letras y números que va después de <b>/live/</b> en la URL del directo.",
-        "example": "Ejemplo:"
     },
     "translation_notice": "Badge Collector se creó en coreano, así que algunas traducciones pueden sonar poco naturales.",
     "filter_list": {
@@ -314,8 +316,11 @@
         "empty": "Sin filtros",
         "per_page": "Por página",
         "condition": "Condición",
+        "and": "y",
         "marker_color": "Color de marca",
+        "color": "Color",
         "custom_color": "Color personalizado",
+        "default_color": "Color predeterminado",
         "prev_page": "Página anterior",
         "next_page": "Página siguiente",
         "channel_all": "Todos los filtros",
@@ -355,7 +360,7 @@
     },
     "user_search": {
         "allow": "Permitir acceso y buscar",
-        "hint": "Busca un apodo o introduce un ID"
+        "placeholder": "Busca un apodo o introduce un ID"
     },
     "archive": {
         "title": "Archivo de chat",
