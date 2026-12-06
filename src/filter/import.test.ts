@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseFilterImport, replacePlatformFilters } from './import';
+import { exportFilters, importTabs, parseFilterImport, replacePlatformFilters } from './import';
 import { CompositeFilterElement } from '@/interfaces/filter';
 
 const composite = (id: string, value: unknown, over: Record<string, unknown> = {}) => ({
@@ -57,5 +57,34 @@ describe('replacePlatformFilters', () => {
         const dup = [composite('c2', 'same'), composite('c3', 'same')] as CompositeFilterElement[];
         dup[1].filters[0].id = dup[0].filters[0].id;
         expect(replacePlatformFilters(cur, dup, 'chzzk').map(f => f.id)).toEqual(['t1', 'c2']);
+    });
+});
+
+describe('수집 창 탭 내보내기와 가져오기', () => {
+    const tabs = [{ id: 'default', name: '' }, { id: 'don', name: '후원', color: '#f00' }];
+    const f = (id: string, tabId?: string) => ({ ...composite(id, 'ㅋ'), ...(tabId ? { tabId } : {}) }) as CompositeFilterElement;
+
+    it('필터마다 탭 id와 이름, 색을 적는다. 탭이 없거나 지워진 탭이면 첫 탭', () => {
+        const out = exportFilters([f('a'), f('b', 'don'), f('c', 'gone')], tabs);
+        expect(out.map(x => [x.tabId, x.tabName, x.tabColor])).toEqual([['default', undefined, undefined], ['don', '후원', '#f00'], ['default', undefined, undefined]]);
+    });
+
+    it('없는 탭은 적힌 이름과 색으로 만들고, 탭 이름과 색은 필터에서 뗀다', () => {
+        const exported = exportFilters([f('a'), f('b', 'don')], tabs);
+        const r = importTabs([{ id: 'default', name: '' }], exported);
+        expect(r.tabs).toEqual(tabs);
+        expect(r.list[1]).not.toHaveProperty('tabName');
+        expect(r.list.map(x => x.tabId)).toEqual(['default', 'don']);
+    });
+
+    it('예전 백업(탭 없음)은 첫 탭으로', () => {
+        const r = importTabs(tabs, [f('a')]);
+        expect(r.tabs).toEqual(tabs);
+        expect(r.list[0].tabId).toBeUndefined();
+    });
+
+    it('탭이 다르면 같은 필터도 중복이 아니다', () => {
+        const merged = replacePlatformFilters([], [f('a'), f('b', 'don')], 'chzzk');
+        expect(merged).toHaveLength(2);
     });
 });

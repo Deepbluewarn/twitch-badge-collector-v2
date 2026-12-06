@@ -7,11 +7,13 @@ import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import { useCallback, useRef } from "react";
 import { useAlertContext } from "@/context/Alert";
 import { Button, LabelButton } from "@/ui";
-import { parseFilterImport, replacePlatformFilters } from "@/filter/import";
+import { exportFilters, importTabs, parseFilterImport, replacePlatformFilters } from "@/filter/import";
+import useCollectTabs from "@/hooks/useCollectTabs";
 
 export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
     const {globalSetting} = useGlobalSettingContext();
     const { setFilterGroup } = useFilterGroupContext();
+    const { tabs, setTabs } = useCollectTabs();
     const { t } = useTranslation();
     const { addAlert } = useAlertContext();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -30,9 +32,12 @@ export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
             addAlert({ serverity: 'info', message: t('alert.no_platform_filters') });
             return;
         }
+        // 백업에 적힌 수집 창 탭 중 없는 것은 만든다
+        const { tabs: nextTabs, list } = importTabs(tabs, parsed.list);
+        if (nextTabs.length !== tabs.length) setTabs(nextTabs);
         // 비우고 하나씩 넣으면 중간에 멈췄을 때 지운 필터가 그대로 사라진다. 한 번에 바꾼다.
-        setFilterGroup(prev => replacePlatformFilters(prev, parsed.list, platform));
-    }, [globalSetting.platform]);
+        setFilterGroup(prev => replacePlatformFilters(prev, list, platform));
+    }, [globalSetting.platform, tabs, setTabs]);
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const fileReader = new FileReader();
@@ -61,6 +66,7 @@ export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
 export function ExportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
     const { globalSetting } = useGlobalSettingContext();
     const { filterGroup } = useFilterGroupContext();
+    const { tabs } = useCollectTabs();
     const { t } = useTranslation();
 
     const today = new Date();
@@ -72,8 +78,8 @@ export function ExportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
     const clickHandler = useCallback(() => {
         const platform = globalSetting.platform;
         const platformFilter = filterGroup.filter((filter) => filter.platform === platform);
-        downloadFile(JSON.stringify(platformFilter), `${dateString}_${platform}_filter_backup.tbc`, 'text/json');
-    }, [filterGroup, globalSetting.platform])
+        downloadFile(JSON.stringify(exportFilters(platformFilter, tabs)), `${dateString}_${platform}_filter_backup.tbc`, 'text/json');
+    }, [filterGroup, globalSetting.platform, tabs])
 
     return (
         <Button icon="file_download" size={size} onClick={clickHandler}>

@@ -70,11 +70,19 @@ selector가 깨져도 동작하므로 판정이 필요 없고, `keyword`는 판�
 _Avoid_: missing, empty, null 필드.
 
 **Filter Category**:
-Which chat property an atomic Filter Element checks. One of `badge`, `name`, `keyword`.
+Which chat property an atomic Filter Element checks. One of `badge`, `name`, `keyword`, `kind`.
+`kind`(채팅 종류)는 후원, 구독 알림(선물 포함), 비트, 이모티콘만이다. 플랫폼마다 쓰는 값이 다르고(치지직은 비트 없음, 트위치는 후원 없음), 값을 못 읽으면 `unavailable`에 `kind`를 싣는다.
 치지직 `name`은 사람으로 고를 수 있다(`userId` = userIdHash = 그 사람의 채널 ID). 그러면 `value`는 고른 때의 닉네임(표시용)이고 판정은 ID로 하므로 닉네임을 바꿔도 맞는다. 채팅에서 ID를 못 꺼내면(`ChatInfo.userId` 없음) 닉네임으로 맞춘다.
 
 **Channel Scope**:
 An optional restriction on a composite Filter Element making it fire only when the chat originates from a specific channel (Twitch `channelLogin` / `channelId`, Chzzk `channelId`). Unscoped composites apply across all channels.
+
+**Collect Tab**:
+A named partition of the **Filter Group** that splits the **Container** into tabs ([src/filter/tabs.ts](src/filter/tabs.ts)). Each composite Filter Element belongs to one tab via `tabId`; a missing or deleted `tabId` means the first tab, so filters made before tabs existed need no migration. Tabs are shared by both **Platforms**.
+Each chat is evaluated **per tab, in isolation**: a tab's `exclude` only affects that tab. The chat is collected if any tab passes, and remembers which tabs it passed. Every tab always collects; choosing a tab (popup, or the in-Container button when enabled) only changes which chats the **Container** shows. The chat cap is counted per tab.
+Marker color: the first passing tab that has a color, else the composite's marker color, else the default yellow.
+In Korean UI copy the feature is **수집 창 탭**; inside the screen just **탭**.
+_Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Group**); 수집 탭.
 
 ## Relationships
 
