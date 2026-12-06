@@ -46,7 +46,6 @@ export function ChannelInput({ platform, value, onChange, row }: {
                 <ChannelAvatar src={value.image} size={28} />
                 <span className={s.text}>
                     <span className={s.name}>{value.name || value.id}</span>
-                    <span className={s.id}>{value.id}</span>
                 </span>
                 <button type="button" className={s.clear} onClick={() => onChange(EMPTY_CHANNEL)} aria-label={t('common.remove')}>×</button>
             </div>

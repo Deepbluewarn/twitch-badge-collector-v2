@@ -42,14 +42,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.id {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ui-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 .clear {
     flex: none;
     width: 28px;
