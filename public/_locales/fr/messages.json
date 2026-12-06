@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "Aucun onglet correspondant."
+  },
+  "collectTabPicker": {
+    "message": "Choisir les onglets dans la fenêtre de collecte"
   }
 }

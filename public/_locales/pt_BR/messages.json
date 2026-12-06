@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "Nenhuma aba encontrada."
+  },
+  "collectTabPicker": {
+    "message": "Escolher abas na janela de coleta"
   }
 }

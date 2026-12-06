@@ -47,6 +47,7 @@ export const initialState: SettingInterface = {
     chzzkProfileCopyId: 'on',
     chzzkCustomTemplate: 'off',
     anonymousStats: 'on',
+    collectTabPicker: 'off',
 }
 
 // 액션 타입 정의
@@ -67,6 +68,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID",
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE",
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS",
+    SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER",
     SET_MULTIPLE: "SET_MULTIPLE"
 };
 
@@ -109,6 +111,9 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
         case actionTypes.SET_ANONYMOUS_STATS:
             // 'off'만 명시적으로 받는다. 끈 사람만 안 보낸다.
             return { ...state, anonymousStats: action.payload === 'off' ? 'off' : 'on' };
+        case actionTypes.SET_COLLECT_TAB_PICKER:
+            // 'on'만 명시적으로 받는다. 켠 사람만 수집 창에 버튼을 둔다.
+            return { ...state, collectTabPicker: action.payload === 'on' ? 'on' : 'off' };
         case actionTypes.SET_MULTIPLE: // 새로운 액션 타입 처리
             return { ...state, ...action.payload };
         default:
@@ -133,10 +138,12 @@ const setChzzkChatSide = (chzzkChatSide: SettingInterface['chzzkChatSide']) => (
 const setChzzkProfileCopyId = (v: SettingInterface['chzzkProfileCopyId']) => ({ type: actionTypes.SET_CHZZK_PROFILE_COPY_ID, payload: v });
 const setChzzkCustomTemplate = (v: SettingInterface['chzzkCustomTemplate']) => ({ type: actionTypes.SET_CHZZK_CUSTOM_TEMPLATE, payload: v });
 const setAnonymousStats = (v: SettingInterface['anonymousStats']) => ({ type: actionTypes.SET_ANONYMOUS_STATS, payload: v });
+const setCollectTabPicker = (v: SettingInterface['collectTabPicker']) => ({ type: actionTypes.SET_COLLECT_TAB_PICKER, payload: v });
 const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes.SET_MULTIPLE, payload: settings });
 
 export {
     settingsReducer,
+    setCollectTabPicker,
     setPosition,
     setPointBoxAuto,
     setDarkTheme,

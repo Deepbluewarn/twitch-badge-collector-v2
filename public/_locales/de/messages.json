@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "Keine passenden Tabs."
+  },
+  "collectTabPicker": {
+    "message": "Tabs im Sammelfenster auswählen"
   }
 }

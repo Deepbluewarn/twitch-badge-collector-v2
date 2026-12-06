@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "Немає відповідних вкладок."
+  },
+  "collectTabPicker": {
+    "message": "Вибір вкладок у вікні збору"
   }
 }

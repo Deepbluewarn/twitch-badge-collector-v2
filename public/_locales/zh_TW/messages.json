@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "沒有符合的分頁。"
+  },
+  "collectTabPicker": {
+    "message": "在收集視窗中選擇分頁"
   }
 }

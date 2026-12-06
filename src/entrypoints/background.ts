@@ -66,6 +66,7 @@ export default defineBackground(() => {
       chzzkProfileCopyId: "on",
       chzzkCustomTemplate: "off",
       anonymousStats: "on",
+      collectTabPicker: "off",
     };
 
     const keys = Object.keys(DEFAULTS);

@@ -18,6 +18,7 @@ import { markUsage } from "@/telemetry/usage-mark";
 
 import useCollectTabs from "@/hooks/useCollectTabs";
 import { activeTabOf, visibleTabs } from "@/filter/tabs";
+import { CollectTabPicker } from "./CollectTabPicker";
 
 import "./Local.css";
 
@@ -34,7 +35,7 @@ export default function Local({
 }) {
     const { globalSetting } = useGlobalSettingContext();
     const { checkFilter, filterGroup } = useFilterGroup(type, true);
-    const { tabs, active } = useCollectTabs();
+    const { tabs, active, setActive } = useCollectTabs();
     const containerRef = useRef<HTMLDivElement>(null);
     const currentTimeRef = useRef<number>(0);
     const maxNumChats = maxChatsOf(globalSetting.maximumNumberChats);
@@ -79,9 +80,9 @@ export default function Local({
     const captureView = useMemo(() => ({ captureMode, selectedKeys }), [captureMode, selectedKeys]);
 
     // 수집 창 탭: 팝업에서 고른 탭의 채팅만 보인다. 이 채널에 쓰이지 않는 탭은 고를 수 없어 첫 탭으로.
-    const tabView = useMemo(() => tabs.length > 1
-        ? { active: activeTabOf(visibleTabs(tabs, filterGroup, type, channelId), active).id, first: tabs[0].id }
-        : undefined, [tabs, filterGroup, type, channelId, active]);
+    const shownTabs = useMemo(() => visibleTabs(tabs, filterGroup, type, channelId), [tabs, filterGroup, type, channelId]);
+    const activeTab = activeTabOf(shownTabs, active);
+    const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
     const { chats, addChat, updateChat, clear, savedChats } = useFilteredChatBuffer(
         adapter, maxNumChats, channelId, persistenceKey, captureView, tabView,
@@ -461,6 +462,9 @@ export default function Local({
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
         >
+            {globalSetting.collectTabPicker === 'on' && shownTabs.length > 1 && (
+                <CollectTabPicker type={type} tabs={shownTabs} value={activeTab} onPick={setActive} />
+            )}
             <style>{`
                 .tbcv2-capture-mode { cursor: pointer; user-select: none; -webkit-user-select: none; }
                 .tbcv2-capture-mode:hover { outline: 1px dashed rgba(255,193,7,0.6); outline-offset: -1px; }

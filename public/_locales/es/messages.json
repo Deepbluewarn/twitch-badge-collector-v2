@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "No hay pestañas que coincidan."
+  },
+  "collectTabPicker": {
+    "message": "Elegir pestañas en la ventana de recolección"
   }
 }

@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "没有匹配的标签页。"
+  },
+  "collectTabPicker": {
+    "message": "在收集窗口中选择标签页"
   }
 }

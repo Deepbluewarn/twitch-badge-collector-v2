@@ -184,5 +184,8 @@
   },
   "collectTabNoMatch": {
     "message": "一致するタブがありません。"
+  },
+  "collectTabPicker": {
+    "message": "収集ウィンドウでタブを選ぶ"
   }
 }

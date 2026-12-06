@@ -28,6 +28,8 @@ export interface SettingInterface {
     chzzkCustomTemplate: 'on' | 'off';
     /** 익명 사용 통계(src/telemetry). default 'on'. Firefox 빌드에선 쓰지 않는다. */
     anonymousStats: 'on' | 'off';
+    /** 수집 창에서 바로 탭 고르기(손잡이 막대, 팝오버 창 머리 줄). default 'off' — 기본은 팝업에서 고른다. */
+    collectTabPicker: 'on' | 'off';
 }
 
 export interface SettingReducerActionTypes {
@@ -47,6 +49,7 @@ export interface SettingReducerActionTypes {
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID";
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE";
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS";
+    SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER";
     SET_MULTIPLE: "SET_MULTIPLE";
 }
 

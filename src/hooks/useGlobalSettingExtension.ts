@@ -19,6 +19,7 @@ const SETTING_KEYS = [
     "chzzkProfileCopyId",
     "chzzkCustomTemplate",
     "anonymousStats",
+    "collectTabPicker",
 ] as const;
 
 /**

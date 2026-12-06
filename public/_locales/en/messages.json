@@ -196,5 +196,8 @@
   },
   "collectTabNoMatch": {
     "message": "No matching tabs."
+  },
+  "collectTabPicker": {
+    "message": "Pick tabs in the collection window"
   }
 }
