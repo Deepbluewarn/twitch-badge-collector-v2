@@ -2,7 +2,7 @@ import {
     TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, type TbcSocketChatMessage,
 } from '@/interfaces/chat-attributes';
 import type { CompositeFilterElement } from '@/interfaces/filter';
-import { evaluateFilterGroup } from '@/filter/evaluate';
+import { COLLECT_TABS_KEY, CollectTab, DEFAULT_TABS, evaluateTabs, normalizeTabs } from '@/filter/tabs';
 import { toChatInfo, type ChzzkSocketChat } from '@/platform/chzzk-socket';
 import { kindOf } from '@/render/chzzk-chat-view';
 import type { ArchiveEntry, ArchiveRecorder } from './archive-recorder';
@@ -60,6 +60,7 @@ export function createChzzkArchiveFeed(
     getFilters: () => CompositeFilterElement[],
     getChannelId: () => string | null,
     mine?: Pick<ArchiveRecorder, 'record' | 'hide'>,
+    getTabs: () => CollectTab[] = () => DEFAULT_TABS,
 ): ChzzkArchiveFeed {
     const seen = new Set<string>();
     /** 로그인한 시청자. undefined = 아직 모름, null = 로그인하지 않음 */
@@ -85,6 +86,7 @@ export function createChzzkArchiveFeed(
         lastTime = Math.max(lastTime, ...times);
 
         const filters = getFilters();
+        const tabs = getTabs();
         const channelId = getChannelId();
         for (const chat of list) {
             if (seen.has(chat.id)) continue;
@@ -93,7 +95,7 @@ export function createChzzkArchiveFeed(
             if (seen.size > SEEN_LIMIT) seen.delete(seen.values().next().value!);
             recordMine(chat);
             const info = toChatInfo(chat);
-            const r = evaluateFilterGroup(info, filters, channelId);
+            const r = evaluateTabs(info, filters, tabs, channelId);
             if (!r.pass) continue;
             recorder.record({ ...entryOf(chat, info.nickName), marker: r.markerColor ?? DEFAULT_MARKER });
         }
@@ -148,12 +150,14 @@ export function startChzzkArchiveFeed(
     const set = (v: unknown) => {
         filters = Array.isArray(v) ? (v as CompositeFilterElement[]).filter(f => f.platform === 'chzzk') : [];
     };
+    let tabs = DEFAULT_TABS;
     const onStorage = (changes: Record<string, { newValue?: unknown }>) => {
         if ('filter' in changes) set(changes.filter.newValue);
+        if (COLLECT_TABS_KEY in changes) tabs = normalizeTabs(changes[COLLECT_TABS_KEY].newValue);
     };
     browser.storage.local.onChanged.addListener(onStorage);
 
-    const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId, mine);
+    const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId, mine, () => tabs);
     let waiting: TbcSocketChatMessage[] | null = [];
     const onMessage = (e: MessageEvent) => {
         const action = e.data?.action;
@@ -166,8 +170,8 @@ export function startChzzkArchiveFeed(
     window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
     window.postMessage({ action: TBC_SOCKET_REPLAY_REQUEST }, '*');
 
-    browser.storage.local.get('filter')
-        .then(r => set(r.filter))
+    browser.storage.local.get(['filter', COLLECT_TABS_KEY])
+        .then(r => { set(r.filter); tabs = normalizeTabs(r[COLLECT_TABS_KEY]); })
         .catch(() => { /* 필터 없음 = 아무것도 안 걸림 */ })
         .finally(() => {
             const q = waiting ?? [];

@@ -5,7 +5,8 @@ import { ChatInfo } from "../interfaces/chat";
 import { CompositeFilterElement } from "../interfaces/filter";
 import { SettingInterface } from "@/interfaces/setting";
 import { atomicFiltersEqual } from "@/utils/utils-common";
-import { evaluateFilterGroup } from "@/filter/evaluate";
+import { evaluateTabs } from "@/filter/tabs";
+import useCollectTabs from "./useCollectTabs";
 import { validateFilterList } from "@/filter/validate";
 import { markUsage } from "@/telemetry/usage-mark";
 
@@ -17,6 +18,7 @@ import { markUsage } from "@/telemetry/usage-mark";
  * - `filterGroupRef`는 *현재 platform*으로 필터링된 부분집합만 보유.
  *   `evaluateFilterGroup`이 React 외부의 MutationObserver 콜백에서 호출되어
  *   render 사이의 closure가 stale state를 잡지 않도록 하기 위함.
+ * - 판정은 수집 창 탭마다 따로 한다(useCollectTabs).
  *
  * @param platform 현재 Host page의 platform. ref에 담길 필터를 이 platform으로 한정.
  * @param extStorageReadOnly true면 mutation을 storage에 다시 쓰지 않음.
@@ -33,6 +35,7 @@ export default function useFilterGroup(
     const savedJson = useRef<string | null>(null);
     const { addAlert } = useAlertContext();
     const { t } = useTranslation();
+    const { tabsRef } = useCollectTabs();
 
     // 마운트 시 storage에서 초기 로드.
     // 외부 변경 구독은 read-only 모드(예: content script)에만 — write 모드(setting 페이지)는
@@ -148,8 +151,9 @@ export default function useFilterGroup(
         );
     };
 
+    /** 탭마다 따로 판정한다(src/filter/tabs.ts). 탭이 하나면 예전 판정과 같다 */
     const checkFilter = (chat: ChatInfo, channelId?: string | null) =>
-        evaluateFilterGroup(chat, filterGroupRef.current, channelId);
+        evaluateTabs(chat, filterGroupRef.current, tabsRef.current, channelId);
 
     return {
         filterGroup, filterGroupRef, setFilterGroup, addCompositeFilters,

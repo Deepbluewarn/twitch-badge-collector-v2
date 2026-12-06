@@ -50,6 +50,19 @@ describe('createChzzkArchiveFeed', () => {
         expect(recorder.record.mock.calls[0][0].time).toBe(2);
     });
 
+    it('수집 창 탭마다 따로 판정한다 — 한 탭의 제외가 다른 탭 채팅을 막지 않는다', () => {
+        const recorder = { record: vi.fn(), hide: vi.fn(), gap: vi.fn() };
+        const filters = [
+            { ...keyword('광고'), filterType: 'exclude' },
+            { ...keyword('ㅋ'), tabId: 'laugh' },
+        ] as CompositeFilterElement[];
+        const tabs = [{ id: 'default', name: '' }, { id: 'laugh', name: '웃음', color: '#0f0' }];
+        const feed = createChzzkArchiveFeed(recorder, () => filters, () => 'ch1', undefined, () => tabs);
+        feed.handle({ action: 'tbc-socket-chat', kind: 'chats', recent: false, chats: [chat(1, { message: 'ㅋ 광고' })] });
+        expect(recorder.record).toHaveBeenCalledTimes(1);
+        expect(recorder.record.mock.calls[0][0].marker).toBe('#0f0');
+    });
+
     it('같은 채팅은 한 번만 — 최근 채팅·다시 받은 메시지와 겹쳐도', () => {
         const { recorder, chats } = setup();
         const c = chat(1);
