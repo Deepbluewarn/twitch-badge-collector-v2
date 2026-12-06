@@ -345,6 +345,8 @@
         "search": "查找过滤器",
         "search_clear": "清除",
         "deleted": "已删除 {{count}} 个过滤器。",
+        "move_tab": "移至标签页",
+        "moved": "已将 {{count}} 个过滤器移至“{{name}}”标签页。",
         "undo": "撤销",
         "duplicate": "重复",
         "duplicate_count": "重复的过滤器 {{count}} 个",

@@ -344,6 +344,8 @@
         "search": "필터 찾기",
         "search_clear": "지우기",
         "deleted": "필터 {{count}}개를 삭제했습니다.",
+        "move_tab": "탭 이동",
+        "moved": "'{{name}}' 탭으로 필터 {{count}}개를 옮겼습니다.",
         "undo": "되돌리기",
         "duplicate": "중복",
         "duplicate_count": "중복 필터 {{count}}개",

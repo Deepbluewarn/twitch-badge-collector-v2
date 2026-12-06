@@ -180,6 +180,29 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
                 },
             });
         },
+        // 옮긴 필터는 이 탭에서 사라진다. 몇 초 동안 되돌릴 수 있다(원래 tabId가 없던 필터는 없는 채로)
+        moveMany: (ids, to) => {
+            const moved = filterGroup.filter(r => ids.has(r.id)).map(r => [r.id, r.tabId] as const);
+            if (!moved.length) return;
+            const target = tabs.find(x => x.id === to);
+            if (!target) return;
+            setFilterGroup(rows => rows.map(r => ids.has(r.id) ? { ...r, tabId: to } : r));
+            const before = new Map(moved);
+            addAlert({
+                serverity: 'info',
+                message: t('filter_list.moved', { name: tabName(target, t('collect_tab.default_name')), count: moved.length }),
+                ttl: 8000,
+                action: {
+                    label: t('filter_list.undo'),
+                    onClick: () => setFilterGroup(rows => rows.map(r => {
+                        if (!before.has(r.id)) return r;
+                        const { tabId: _, ...rest } = r;
+                        const prev = before.get(r.id);
+                        return prev ? { ...rest, tabId: prev } : rest;
+                    })),
+                },
+            });
+        },
         explainBroad: () => addAlert({ serverity: 'warning', message: t('filter_list.broad_explain') }),
         explainDuplicate: () => addAlert({ serverity: 'info', message: t('filter_list.duplicate_explain') }),
     };
@@ -195,6 +218,7 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
                     if (v !== VIEW_ALL && v !== VIEW_COMMON) setTestInput(i => ({ ...i, channelId: v }));
                 }} />}
                 <FilterList rows={visibleFilters} adapter={adapter} actions={actions} duplicates={duplicates}
+                    moveTargets={multiTab ? tabs.filter(x => x.id !== tabId).map(x => ({ id: x.id, name: tabName(x, t('collect_tab.default_name')) })) : undefined}
                     test={testerOpen ? testResult.rows : undefined}
                     toolbarExtra={<>
                         <FilterSearch value={search} onChange={setSearch} />

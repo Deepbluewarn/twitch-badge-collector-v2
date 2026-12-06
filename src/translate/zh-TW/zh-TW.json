@@ -345,6 +345,8 @@
         "search": "尋找篩選器",
         "search_clear": "清除",
         "deleted": "已刪除 {{count}} 個篩選器。",
+        "move_tab": "移至分頁",
+        "moved": "已將 {{count}} 個篩選器移至「{{name}}」分頁。",
         "undo": "復原",
         "duplicate": "重複",
         "duplicate_count": "重複的篩選器 {{count}} 個",

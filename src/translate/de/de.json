@@ -345,6 +345,8 @@
         "search": "Filter suchen",
         "search_clear": "Löschen",
         "deleted": "{{count}} Filter gelöscht.",
+        "move_tab": "In Tab verschieben",
+        "moved": "{{count}} Filter in den Tab '{{name}}' verschoben.",
         "undo": "Rückgängig",
         "duplicate": "Doppelt",
         "duplicate_count": "{{count}} doppelte Filter",

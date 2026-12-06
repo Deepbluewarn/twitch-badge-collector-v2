@@ -345,6 +345,8 @@
         "search": "フィルターを検索",
         "search_clear": "クリア",
         "deleted": "フィルターを{{count}}件削除しました。",
+        "move_tab": "タブに移動",
+        "moved": "フィルター {{count}} 件を「{{name}}」タブに移動しました。",
         "undo": "元に戻す",
         "duplicate": "重複",
         "duplicate_count": "重複フィルター {{count}}件",

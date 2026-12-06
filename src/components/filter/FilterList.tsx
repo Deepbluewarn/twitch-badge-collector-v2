@@ -5,7 +5,7 @@ import type { PlatformAdapter } from '@/platform';
 import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import type { RowTest } from './FilterTester';
 import { ChannelAvatar } from './ChannelSearch';
-import { Icon } from '@/ui';
+import { Icon, Select } from '@/ui';
 import { isBroadFilter } from '@/filter/broad';
 import { KIND_ICON, kindChipLabel } from './KindInput';
 import s from './FilterList.module.css';
@@ -31,6 +31,8 @@ export interface FilterListActions {
     setColor: (row: Row, color: string) => void;
     removeColor: (row: Row) => void;
     deleteMany: (ids: Set<string>) => void;
+    /** 고른 필터를 다른 탭으로 */
+    moveMany?: (ids: Set<string>, tabId: string) => void;
     /** '범위 넓음' 표시를 눌렀을 때 */
     explainBroad?: (row: Row) => void;
     /** '중복' 표시를 눌렀을 때 */
@@ -60,7 +62,7 @@ function usePageSize(): [number, (n: number) => void] {
     return [size, set];
 }
 
-export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplicates }: {
+export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplicates, moveTargets }: {
     rows: Row[];
     adapter: PlatformAdapter;
     actions: FilterListActions;
@@ -70,6 +72,8 @@ export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplica
     test?: Map<string, RowTest>;
     /** 다른 필터와 조건이 같은 필터 id (src/filter/duplicate.ts) — 줄에 '중복' 표시 */
     duplicates?: Set<string>;
+    /** 고른 필터를 옮길 수 있는 탭(지금 탭 빼고). 비어 있으면 탭 이동을 두지 않는다 */
+    moveTargets?: { id: string; name: string }[];
 }) {
     const { t } = useTranslation();
     const [size, setSize] = usePageSize();
@@ -116,6 +120,10 @@ export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplica
                             </button>
                         )}
                         <button type="button" className={s.danger} onClick={() => actions.deleteMany(selected)}>{t('common.delete_selected')}</button>
+                        {!!moveTargets?.length && actions.moveMany && (
+                            <Select size="sm" value="" className={s.move} aria-label={t('filter_list.move_tab')} onChange={id => actions.moveMany!(selected, id)}
+                                options={[{ value: '', label: t('filter_list.move_tab') }, ...moveTargets.map(x => ({ value: x.id, label: x.name }))]} />
+                        )}
                         <button type="button" className={`${s.link} ${s.spacer}`} onClick={() => setSelected(new Set())}>{t('filter_list.clear_selection')}</button>
                     </>
                 ) : (

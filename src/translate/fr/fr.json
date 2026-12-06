@@ -345,6 +345,8 @@
         "search": "Rechercher des filtres",
         "search_clear": "Effacer",
         "deleted": "{{count}} filtre(s) supprimé(s).",
+        "move_tab": "Déplacer vers l'onglet",
+        "moved": "{{count}} filtre(s) déplacé(s) vers l'onglet « {{name}} ».",
         "undo": "Annuler",
         "duplicate": "Doublon",
         "duplicate_count": "{{count}} filtre(s) en double",

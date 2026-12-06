@@ -105,6 +105,12 @@
     background: var(--ui-danger);
     color: #fff;
 }
+/* 선택 막대 안이라 글자 폭만큼, 높이는 선택 삭제와 같게(.select.sm보다 구체적으로) */
+.toolbar .move.move {
+    width: auto;
+    flex: none;
+    height: 30px;
+}
 .spacer {
     display: inline-flex;
     align-items: center;

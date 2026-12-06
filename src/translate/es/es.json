@@ -345,6 +345,8 @@
         "search": "Buscar filtros",
         "search_clear": "Borrar",
         "deleted": "Se eliminaron {{count}} filtro(s).",
+        "move_tab": "Mover a pestaña",
+        "moved": "Se movieron {{count}} filtro(s) a la pestaña '{{name}}'.",
         "undo": "Deshacer",
         "duplicate": "Duplicado",
         "duplicate_count": "{{count}} filtro(s) duplicado(s)",

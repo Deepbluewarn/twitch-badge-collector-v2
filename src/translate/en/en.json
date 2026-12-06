@@ -345,6 +345,8 @@
         "search": "Find filters",
         "search_clear": "Clear",
         "deleted": "Deleted {{count}} filter(s).",
+        "move_tab": "Move to tab",
+        "moved": "Moved {{count}} filter(s) to the '{{name}}' tab.",
         "undo": "Undo",
         "duplicate": "Duplicate",
         "duplicate_count": "{{count}} duplicate filter(s)",
