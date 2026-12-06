@@ -16,7 +16,7 @@ import type { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/f
 import { badgeToFilter } from '@/components/filter/utils/badge-utils';
 import type { FilterDraft } from '../ai-json';
 import type { CollectTab } from '../tabs';
-import { NO, cutPoints, type JevContext, type Polarity, type QuestionSpec } from './questions';
+import { KIND_TEXT, NO, cutPoints, type JevContext, type Polarity, type QuestionSpec } from './questions';
 
 export interface JevAnswer { noul?: number; choice?: string; probabilities?: Record<string, number> }
 export type JevAnswers = Record<string, JevAnswer | undefined>;
@@ -142,6 +142,12 @@ export async function planFilters(input: PlanInput, ask: Ask, flags = { edit: fa
     const conds: Cond[] = [];
     let keyword = yes(a.hasKeyword) ? picked(a.keyword) : undefined;
     let name = yes(a.hasName) ? picked(a.name) : undefined;
+    // "Streamlabs 채팅 빼": 닉네임 값은 확실히 고르면서 "닉네임 조건이 있나"는 낮게 답한다. 다른 조건이 없고 아이디 꼴이면 살린다
+    // VIP, MOD 같은 대문자 약어는 역할이라 소문자나 숫자가 든 것만
+    if (!name && !yes(a.hasKeyword) && !picked(a.kind) && !(hasBadges && yes(a.hasBadge))) {
+        const id = picked(a.name);
+        if (id && /^(?=.*[a-z0-9_])[A-Za-z0-9_]{3,}$/.test(id) && (a.name?.probabilities?.[id] ?? 0) >= 0.7) name = id;
+    }
     // 역할 이름은 닉네임이 아니고, 동작이나 "채팅"이 든 말은 키워드가 아니다
     if (name && ROLE_WORDS.test(name)) name = undefined;
     if (keyword && NOT_KEYWORD.test(keyword)) keyword = undefined;
@@ -150,6 +156,8 @@ export async function planFilters(input: PlanInput, ask: Ask, flags = { edit: fa
         if ((a.hasName?.noul ?? 0) > (a.hasKeyword?.noul ?? 0)) keyword = undefined; else name = undefined;
     }
     const kind = picked(a.kind);
+    // "이모티콘만 있는 건 빼"의 이모티콘, "후원 메시지"는 종류 조건이지 키워드가 아니다
+    if (keyword && kind && keyword.split(' ').some(w => KIND_TEXT[kind]?.includes(w))) keyword = undefined;
     if (keyword) conds.push({ cat: 'keyword', value: keyword });
     if (name) conds.push({ cat: 'name', value: name });
     if (kind && ctx.kinds.includes(kind)) conds.push({ cat: 'kind', value: kind });

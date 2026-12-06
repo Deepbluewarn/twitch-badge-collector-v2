@@ -109,6 +109,14 @@ describe('planFilters', () => {
         expect(Object.keys(f.asked[0])).not.toContain('tab');
         expect(d[0].rows.map(r => [r.category, r.value])).toEqual([['name', 'nightbot']]);
     });
+    it('닉네임 조건이 없다고 해도 다른 조건이 없고 아이디 꼴을 확실히 골랐으면 닉네임으로', async () => {
+        const req = input('Streamlabs 채팅 빼', { platform: 'twitch', badges: [], kinds: ['bits', 'subscription', 'emote_only'], tabs: [{ id: 'default', name: '' }] });
+        const name = (choice: string, p: number) => ({ name: { choice, probabilities: { [choice]: p, [NO]: 1 - p } } });
+        const f = fake([r1({ action: { choice: 'exclude' }, hasName: { noul: 0.05 }, ...name('Streamlabs', 0.85) }), { p0: { choice: 'has' } }], req);
+        expect((await planFilters(req, f.ask))[0].rows.map(r => [r.category, r.value])).toEqual([['name', 'Streamlabs']]);
+        const g = fake([r1({ action: { choice: 'exclude' }, hasName: { noul: 0.05 }, ...name('홍길동', 0.85) })], req);
+        expect(await planFilters(req, g.ask)).toEqual([]);
+    });
 });
 
 describe('takeTab', () => {
@@ -213,6 +221,11 @@ describe('questions', () => {
     });
     it('붙은 자를 자리는 하나만', () => {
         expect(cutPoints('매니저 채팅 모으고, 후원 채팅도')).toHaveLength(1);
+    });
+    it('낱말 묶음은 "채팅"과 동작 말을 넘지 않는다', () => {
+        expect(spans('후원 메시지 빼줘')).toEqual(['후원', '후원 메시지', '메시지']);
+        expect(spans('ㅋㅋ 채팅 없애줘')).toEqual(['ㅋㅋ']);
+        expect(spans('hide donation messages')).not.toContain('hide donation messages');
     });
     it('배지 보기는 목록 그대로, 별칭 설명 포함', () => {
         const q = buildQuestions({ b: { t: 'badge' } }, ctx).b;

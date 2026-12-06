@@ -3,9 +3,9 @@
  *
  *   TYPESAFE_API_KEY=... npx tsx scripts/jev/filter-eval.ts [out.json]
  *   TRACE=1 ONLY='스트리머가 친|3위' ...   예문 몇 개만, Jev 답까지 찍기
- *   SET=odd ...                            묶음 하나만(tuned, holdout, more, odd)
+ *   SET=odd ...                            묶음 하나만(tuned, holdout, more, odd, fresh)
  *
- * 예문: 2026-10-31 시험(cases.ts)의 필터 예문 + 채팅 종류와 필터 여럿 예문(아래 MORE) + 엉뚱한 입력(odd-cases.ts).
+ * 예문: 2026-10-31 시험(cases.ts)의 필터 예문 + 채팅 종류와 필터 여럿 예문(아래 MORE) + 엉뚱한 입력(odd-cases.ts) + 다듬지 않은 새 예문(fresh-cases.ts).
  * 결과 필터 전체가 기대와 같아야 맞음(순서는 보지 않는다). out.json에는 예문마다 Jev에 물은 질문과 답도 남긴다.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +13,7 @@ import { contextOf, planRequest, type JevAnswers, type PlanInput } from '../../s
 import { buildQuestions, type QuestionSpec } from '../../src/filter/jev/questions';
 import type { BadgeInterface } from '../../src/interfaces/chat';
 import { FILTER_CASES, HOLDOUT_FILTER } from './cases';
+import { FRESH_CASES } from './fresh-cases';
 import { ODD_CASES } from './odd-cases';
 
 const KEY = process.env.TYPESAFE_API_KEY;
@@ -66,7 +67,7 @@ const old = (set: string) => (c: (typeof FILTER_CASES)[number]): Case => ({
 });
 const ALL: Case[] = [
     ...FILTER_CASES.map(old('tuned')), ...HOLDOUT_FILTER.map(old('holdout')),
-    ...MORE.map(c => ({ ...c, set: 'more' })), ...ODD_CASES.map(c => ({ ...c, set: 'odd' })),
+    ...MORE.map(c => ({ ...c, set: 'more' })), ...ODD_CASES.map(c => ({ ...c, set: 'odd' })), ...FRESH_CASES.map(c => ({ ...c, set: 'fresh' })),
 ];
 const CASES = ALL.filter(c => (!process.env.SET || c.set === process.env.SET)
     && (!process.env.ONLY || process.env.ONLY.split('|').some(o => c.text.includes(o))));
@@ -130,7 +131,7 @@ async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promi
 }
 
 const results = await pool(CASES, 4, run);
-for (const set of ['tuned', 'holdout', 'more', 'odd']) {
+for (const set of ['tuned', 'holdout', 'more', 'odd', 'fresh']) {
     const rs = results.filter(r => r.set === set);
     if (rs.length) console.log(`${set}: ${rs.filter(r => r.ok).length}/${rs.length}`);
 }

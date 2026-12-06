@@ -55,7 +55,7 @@ const INTRO = '사용자가 채팅 수집 필터를 말로 설명했다(`request
 /** 배지 이름 대신 흔히 부르는 말. 배지 목록에 없는 상식이라 붙여 준다 */
 const ALIAS: Record<string, string> = { '채널 관리자': '매니저, 관리자로 부름', '스트리머': '방송인, 방장으로 부름' };
 
-const KIND_TEXT: Record<string, string> = {
+export const KIND_TEXT: Record<string, string> = {
     donation: '후원(치즈) 채팅',
     subscription: '구독 알림 채팅(구독, 구독 선물)',
     bits: '비트 응원 채팅',
@@ -64,12 +64,16 @@ const KIND_TEXT: Record<string, string> = {
 
 const JOSA = /(이라는|라는|이랑|에서|으로|이면|인데|이나|은|는|이|가|을|를|에|의|도|만|로|랑|과|와|인|나)$/;
 
-/** 키워드, 닉네임 보기. 따옴표 안 글, 그리고 1~3 낱말 묶음(끝 조사를 뗀 것도) */
+/** 묶음에 넣지 않는 낱말: "채팅", 동작 말. "후원 메시지 빼줘" 전체를 키워드로 고르곤 했다 */
+const NOT_SPAN = /^(채팅|(빼|모아|모으|보여|없애|숨겨|숨기|지워|가려)(줘|고|주세요|요)?$|(hide|show|remove|collect|exclude)$)/i;
+
+/** 키워드, 닉네임 보기. 따옴표 안 글, 그리고 1~3 낱말 묶음(끝 조사를 뗀 것도). 묶음은 NOT_SPAN 낱말을 넘지 않는다 */
 export function spans(text: string): string[] {
     const out = new Set<string>();
     for (const m of text.matchAll(/['"“‘「]([^'"”’」]+)['"”’」]/g)) out.add(m[1].trim());
     const words = text.replace(/['"“”‘’「」,.!?]/g, ' ').split(/\s+/).filter(Boolean);
     for (let i = 0; i < words.length; i++) for (let n = 1; n <= 3 && i + n <= words.length; n++) {
+        if (NOT_SPAN.test(words[i + n - 1])) break;
         const s = words.slice(i, i + n).join(' ');
         out.add(s);
         const bare = s.replace(JOSA, '');
@@ -149,7 +153,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 criteria: {
                     collect: '조건에 맞는 채팅을 수집 창에 모은다 (…만 보기, 모아줘, 보고 싶어)',
                     exclude: '조건에 맞는 채팅을 수집 창에 들어오지 못하게 뺀다 (빼줘, 안 보이게, 무시)',
-                    edit: '이미 있는 필터를 고치거나 지우려는 요청이다 ("ㅋㅋ 필터 지워줘", "매니저 필터를 제외로 바꿔줘"). 채팅을 빼 달라는 요청("ㅋㅋ 빼줘")은 해당하지 않는다',
+                    edit: '이미 있는 필터를 고치거나 끄거나 지우려는 요청이다 ("ㅋㅋ 필터 지워줘", "매니저 필터 꺼줘", "매니저 필터를 제외로 바꿔줘"). 채팅을 빼 달라는 요청("ㅋㅋ 빼줘")은 해당하지 않는다',
                     none: '채팅 필터와 관계없는 요청이다 (화면 위치나 크기 같은 설정, 질문, 잡담). "매니저 채팅", "후원 3위 배지"처럼 이름만 말해도 그 채팅을 모으려는 뜻이다',
                 },
             };
@@ -167,7 +171,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 criteria: { any: '하나라도 가진 사람 (A와 B 채팅, A나 B)', all: '모두 가진 사람 (A이면서 B, 둘 다인 사람)' },
             };
         case 'hasKeyword':
-            return { type: 'noul', instructions: `${INTRO} 요청에 "채팅 본문에 어떤 글자가 들어 있는지"를 보는 조건이 있는가? 배지, 역할, 후원 같은 작성자 조건은 해당하지 않는다.` };
+            return { type: 'noul', instructions: `${INTRO} 요청에 "채팅 본문에 어떤 글자가 들어 있는지"를 보는 조건이 있는가? 배지, 역할, 후원 같은 작성자 조건은 해당하지 않는다. "ㅋㅋ 채팅", "ㅠㅠ 빼줘"처럼 글자를 앞에 두고 말해도 해당한다.` };
         case 'hasName':
             return { type: 'noul', instructions: `${INTRO} 요청에 특정 닉네임이나 아이디를 가진 작성자를 가리키는 조건이 있는가? 매니저, 스트리머 같은 역할 이름은 닉네임이 아니다.` };
         case 'keyword':
