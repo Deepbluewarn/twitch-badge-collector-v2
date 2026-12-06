@@ -6,8 +6,9 @@ const cheer = { type: 6, content: { cheerAmount: 1000, alt: 'Corgo' } };
 const text = (s: string) => ({ type: 0, content: s });
 
 describe('twitchKinds', () => {
-    it('구독은 type 15', () => {
-        expect(twitchKinds({ type: 15, messageParts: [text('6개월째')] })).toEqual(['subscription']);
+    it('구독 알림은 첫 구독 14, 연속 15, 선물 21, 선물 묶음 35', () => {
+        for (const type of [14, 15, 21, 35]) expect(twitchKinds({ type, messageParts: [text('6개월째')] })).toEqual(['subscription']);
+        expect(twitchKinds({ type: 51, messageParts: [text('연속 시청')] })).toEqual([]);
         expect(twitchKinds({ type: 0, messageParts: [text('hi')] })).toEqual([]);
     });
     it('비트는 bits가 0보다 클 때', () => {
