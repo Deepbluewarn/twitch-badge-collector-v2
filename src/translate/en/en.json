@@ -484,8 +484,15 @@
         "seconds": "{{n}}s",
         "remaining": "{{n}} left today",
         "failed": "The request failed.",
-        "unclear": "No conditions were recognized.",
-        "edit_only": "Editing and deleting filters is not supported. You can edit or delete them in the filter list.",
+        "unclear": "No filter condition was found. Wrap nicknames and text in quotes.",
+        "hint_edit": "Editing and deleting filters is not supported. You can edit or delete them in the filter list.",
+        "hint_quote": "Wrap nicknames and text in quotes. Example: Exclude chats containing \"lol\"",
+        "hint_unsure": "It is unclear whether the quoted value is a nickname or text. Write it like nickname \"john\" or chats containing \"lol\".",
+        "hint_action": "It is unclear whether to collect or exclude. Include \"collect\" or \"exclude\".",
+        "hint_badge": "This badge is not in the badge list. Enter the badge name as it appears in the list.",
+        "hint_tab": "The tab does not exist, so no tab was set.",
+        "hint_parts": "Up to 4 filters are made from one sentence. Enter the rest again.",
+        "hint_channel": "Channels cannot be set from a sentence. Select them under Applied channels below.",
         "notice_add_only": "This feature adds new filters. It does not edit or delete existing filters.",
         "notice_check": "Results may be wrong. Check the filled-in fields before adding.",
         "notice_send": "The text you enter is sent to Jev, an AI model by TypeSafe (United States).",
@@ -497,9 +504,8 @@
         "get_key": "Get a Jev API key"
     },
     "nickname_pick": {
-        "title": "Confirm nickname",
-        "lead": "Search results for '{{name}}'. If you pick a person, the filter keeps matching even after they change their nickname.",
-        "keep_text": "Keep as nickname text",
+        "title": "Confirm nickname '{{name}}'",
+        "keep_text": "Use nickname as is",
         "no_result": "No results for '{{name}}'."
     }
 }

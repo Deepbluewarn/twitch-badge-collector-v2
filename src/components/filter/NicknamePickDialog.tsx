@@ -43,13 +43,19 @@ export function NicknamePickDialog({ names, onDone }: { names: string[]; onDone:
 
     return (
         <Dialog open onClose={close} width="sm"
-            title={names.length > 1 ? `${t('nickname_pick.title')} ${index + 1}/${names.length}` : t('nickname_pick.title')}
+            title={names.length > 1 ? `${t('nickname_pick.title', { name })} ${index + 1}/${names.length}` : t('nickname_pick.title', { name })}
             actions={<Button onClick={() => choose(null)}>{t('nickname_pick.keep_text')}</Button>}>
-            {results?.length !== 0 && <p className={s.lead}>{t('nickname_pick.lead', { name })}</p>}
             {access === false ? (
-                <Button variant="primary" icon="lock_open" onClick={async () => { if (await requestChzzkApiAccess()) setAccess(true); }}>
-                    {t('user_search.allow')}
-                </Button>
+                // 목록이 뜰 자리를 흐린 빈 목록으로 보여 주고 그 위에 검색 버튼. 누르면 이 자리에 목록이 뜬다
+                <div className={s.locked}>
+                    <ul className={s.ghost} aria-hidden>
+                        {[0, 1, 2].map(i => <li key={i}><span className={s.ghostAvatar} /><span className={s.ghostName} /></li>)}
+                    </ul>
+                    <Button variant="primary" icon="search" className={s.allow}
+                        onClick={async () => { if (await requestChzzkApiAccess()) setAccess(true); }}>
+                        {t('user_search.allow')}
+                    </Button>
+                </div>
             ) : results === null ? (
                 <Spinner />
             ) : results.length === 0 ? (

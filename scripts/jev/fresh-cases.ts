@@ -56,6 +56,41 @@ export const FRESH_CASES: OddCase[] = [
     // 탭
     { group: '탭', text: '공지 탭에 매니저 채팅 모아', why: '탭 이름이 키워드처럼 보임', tabs: ['공지'], filters: [{ ...mgr, tab: '공지' }] },
 
+    {
+        group: '키워드와 닉네임', text: "'나나양', '홍길동' 닉네임을 가진 채팅을 모아줘", why: '닉네임 둘. 한 사람이 두 닉네임일 수 없어 필터 둘(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['name', '나나양', 'has']] }, { action: 'collect', atoms: [['name', '홍길동', 'has']] }],
+    },
+
+    {
+        group: '키워드와 닉네임', text: "닉네임 '나나양'은 모으고 '홍길동'은 빼.", why: '"닉네임"은 앞에만. 뒤 값도 닉네임(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['name', '나나양', 'has']] }, { action: 'exclude', atoms: [['name', '홍길동', 'has']] }],
+        alt: [[{ action: 'collect', atoms: [['name', '나나양', 'has'], ['name', '홍길동', 'lacks']] }]],
+    },
+
+    { group: '키워드와 닉네임', text: "'nightbot' 빼", why: '따옴표는 있지만 닉네임인지 글자인지 애매하다. 만들지 않고 안내', filters: NONE },
+    { group: '키워드와 닉네임', text: "'abc123' 모아줘", why: '따옴표는 있지만 닉네임인지 글자인지 애매하다. 만들지 않고 안내', filters: NONE },
+
+    {
+        group: '채널', text: '챌린저 마크가 있는 채팅만 모아줘. 근데 이 필터는 나나양 채널에서만 동작했으면 좋겠어.', why: '적용 채널은 문장으로 정하지 않는다. 필터는 만들고 안내(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['badge', '챌린저 마크', 'has']] }], hint: 'channel',
+    },
+    { group: '채널', text: '풍월량 방송에서는 매니저 채팅만 모아줘', why: '채널 이름이 배지 이름(팝업스토어 풍월량)과 같다', filters: [mgr], hint: 'channel' },
+
+    // 처음 쓰는 사람이 쓸 만한 기본 문장(한때 입력칸 예시였다)
+    { group: '입력 예시', text: '매니저 채팅만 모아줘', why: '배지', filters: [mgr] },
+    { group: '입력 예시', text: '"ㅋㅋ" 들어간 채팅은 제외', why: '따옴표 키워드', filters: [{ action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }] },
+    { group: '입력 예시', text: '"홍길동" 닉네임 채팅 모아줘', why: '따옴표 닉네임', filters: [{ action: 'collect', atoms: [['name', '홍길동', 'has']] }] },
+    {
+        group: '입력 예시', text: '후원 채팅 모으고, 이모티콘만 있는 채팅은 제외', why: '종류와 필터 둘',
+        filters: [{ action: 'collect', atoms: [['kind', 'donation', 'has']] }, { action: 'exclude', atoms: [['kind', 'emote_only', 'has']] }],
+    },
+    { group: '입력 예시', text: '"ㅋㅋ" 들어간 채팅은 제외', why: '따옴표 키워드', platform: 'twitch', filters: [{ action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }] },
+    { group: '입력 예시', text: '"홍길동" 닉네임 채팅 모아줘', why: '따옴표 닉네임', platform: 'twitch', filters: [{ action: 'collect', atoms: [['name', '홍길동', 'has']] }] },
+    {
+        group: '입력 예시', text: '비트 응원 채팅 모으고, 이모티콘만 있는 채팅은 제외', why: '종류와 필터 둘', platform: 'twitch',
+        filters: [{ action: 'collect', atoms: [['kind', 'bits', 'has']] }, { action: 'exclude', atoms: [['kind', 'emote_only', 'has']] }],
+    },
+
     // 트위치
     { group: '트위치', text: 'Streamlabs 채팅 빼', why: '봇 닉네임', platform: 'twitch', filters: [{ action: 'exclude', atoms: [['name', 'Streamlabs', 'has']] }] },
     { group: '트위치', text: '구독 알림만', why: '트위치 종류', platform: 'twitch', filters: [{ action: 'collect', atoms: [['kind', 'subscription', 'has']] }] },

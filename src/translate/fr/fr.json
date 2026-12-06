@@ -483,8 +483,15 @@
         "seconds": "{{n}} s",
         "remaining": "Encore {{n}} aujourd'hui",
         "failed": "La requête a échoué.",
-        "unclear": "Aucune condition reconnue.",
-        "edit_only": "La modification et la suppression de filtres ne sont pas prises en charge. Vous pouvez le faire directement dans la liste des filtres.",
+        "unclear": "Aucune condition de filtre trouvée. Mettez les pseudos et le texte entre guillemets.",
+        "hint_edit": "La modification et la suppression de filtres ne sont pas prises en charge. Vous pouvez le faire directement dans la liste des filtres.",
+        "hint_quote": "Mettez les pseudos et le texte entre guillemets. Exemple : Exclure les chats contenant \"mdr\"",
+        "hint_unsure": "Impossible de savoir si la valeur entre guillemets est un pseudo ou du texte. Écrivez par exemple pseudo \"jean\" ou chats contenant \"mdr\".",
+        "hint_action": "Impossible de savoir s'il faut collecter ou exclure. Ajoutez \"collecter\" ou \"exclure\".",
+        "hint_badge": "Ce badge ne figure pas dans la liste des badges. Saisissez le nom tel qu'il apparaît dans la liste.",
+        "hint_tab": "L'onglet n'existe pas, aucun onglet n'a donc été défini.",
+        "hint_parts": "Une phrase crée jusqu'à 4 filtres. Saisissez le reste à nouveau.",
+        "hint_channel": "Les chaînes ne peuvent pas être définies par une phrase. Sélectionnez-les ci-dessous, dans les chaînes appliquées.",
         "notice_add_only": "Cette fonction ajoute de nouveaux filtres. Elle ne modifie ni ne supprime les filtres existants.",
         "notice_check": "Les résultats peuvent être erronés. Vérifiez les champs remplis avant d’ajouter.",
         "notice_send": "Le texte saisi est envoyé à Jev, un modèle d’IA de TypeSafe (États-Unis).",
@@ -496,9 +503,8 @@
         "get_key": "Obtenir une clé d'API Jev"
     },
     "nickname_pick": {
-        "title": "Confirmer le pseudo",
-        "lead": "Résultats de recherche pour « {{name}} ». Si vous choisissez une personne, le filtre continue de correspondre même après un changement de pseudo.",
-        "keep_text": "Garder le texte du pseudo",
+        "title": "Confirmer le pseudo '{{name}}'",
+        "keep_text": "Utiliser le pseudo tel quel",
         "no_result": "Aucun résultat pour « {{name}} »."
     }
 }

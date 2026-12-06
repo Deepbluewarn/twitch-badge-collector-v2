@@ -483,8 +483,15 @@
         "seconds": "{{n}} s",
         "remaining": "Quedan {{n}} hoy",
         "failed": "La solicitud falló.",
-        "unclear": "No se reconoció ninguna condición.",
-        "edit_only": "No se pueden editar ni eliminar filtros. Puedes hacerlo directamente en la lista de filtros.",
+        "unclear": "No se encontró ninguna condición de filtro. Escribe los apodos y el texto entre comillas.",
+        "hint_edit": "No se pueden editar ni eliminar filtros. Puedes hacerlo directamente en la lista de filtros.",
+        "hint_quote": "Escribe los apodos y el texto entre comillas. Ejemplo: Excluir los chats que contengan \"jaja\"",
+        "hint_unsure": "No está claro si el valor entre comillas es un apodo o texto. Escríbelo como apodo \"juan\" o chats que contengan \"jaja\".",
+        "hint_action": "No está claro si recopilar o excluir. Incluye \"recopilar\" o \"excluir\".",
+        "hint_badge": "Esta insignia no está en la lista de insignias. Escribe el nombre tal como aparece en la lista.",
+        "hint_tab": "La pestaña no existe, por lo que no se asignó ninguna pestaña.",
+        "hint_parts": "Se crean hasta 4 filtros por frase. Escribe el resto de nuevo.",
+        "hint_channel": "Los canales no se pueden indicar con una frase. Selecciónalos abajo, en los canales aplicados.",
         "notice_add_only": "Esta función añade filtros nuevos. No edita ni elimina los filtros existentes.",
         "notice_check": "Los resultados pueden ser incorrectos. Revisa los campos rellenados antes de añadir.",
         "notice_send": "El texto que escribes se envía a Jev, un modelo de IA de TypeSafe (Estados Unidos).",
@@ -496,9 +503,8 @@
         "get_key": "Obtener una clave de API de Jev"
     },
     "nickname_pick": {
-        "title": "Confirmar apodo",
-        "lead": "Resultados de búsqueda para '{{name}}'. Si eliges a una persona, el filtro seguirá coincidiendo aunque cambie de apodo.",
-        "keep_text": "Dejar como texto del apodo",
+        "title": "Confirmar el apodo '{{name}}'",
+        "keep_text": "Usar el apodo tal cual",
         "no_result": "No hay resultados para '{{name}}'."
     }
 }

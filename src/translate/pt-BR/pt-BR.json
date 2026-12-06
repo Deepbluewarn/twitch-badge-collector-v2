@@ -483,8 +483,15 @@
         "seconds": "{{n}} s",
         "remaining": "Restam {{n}} hoje",
         "failed": "A solicitação falhou.",
-        "unclear": "Nenhuma condição foi reconhecida.",
-        "edit_only": "Não é possível editar ou excluir filtros. Você pode fazer isso diretamente na lista de filtros.",
+        "unclear": "Nenhuma condição de filtro foi encontrada. Coloque apelidos e textos entre aspas.",
+        "hint_edit": "Não é possível editar ou excluir filtros. Você pode fazer isso diretamente na lista de filtros.",
+        "hint_quote": "Coloque apelidos e textos entre aspas. Exemplo: Excluir chats que contêm \"kkk\"",
+        "hint_unsure": "Não está claro se o valor entre aspas é um apelido ou texto. Escreva como apelido \"joao\" ou chats que contêm \"kkk\".",
+        "hint_action": "Não está claro se é para coletar ou excluir. Inclua \"coletar\" ou \"excluir\".",
+        "hint_badge": "Este emblema não está na lista de emblemas. Digite o nome como aparece na lista.",
+        "hint_tab": "A aba não existe, então nenhuma aba foi definida.",
+        "hint_parts": "Uma frase cria até 4 filtros. Digite o restante novamente.",
+        "hint_channel": "Os canais não podem ser definidos por uma frase. Selecione-os abaixo, em canais aplicados.",
         "notice_add_only": "Este recurso adiciona novos filtros. Ele não edita nem exclui filtros existentes.",
         "notice_check": "Os resultados podem estar errados. Confira os campos preenchidos antes de adicionar.",
         "notice_send": "O texto digitado é enviado ao Jev, um modelo de IA da TypeSafe (Estados Unidos).",
@@ -496,9 +503,8 @@
         "get_key": "Obter uma chave de API do Jev"
     },
     "nickname_pick": {
-        "title": "Confirmar apelido",
-        "lead": "Resultados da busca por '{{name}}'. Se você escolher uma pessoa, o filtro continua valendo mesmo se ela mudar de apelido.",
-        "keep_text": "Manter como texto do apelido",
+        "title": "Confirmar o apelido '{{name}}'",
+        "keep_text": "Usar o apelido como está",
         "no_result": "Nenhum resultado para '{{name}}'."
     }
 }

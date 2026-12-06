@@ -3,13 +3,13 @@
  * AI는 입력을 덜어 줄 뿐이라 채운 칸은 보라로 표시되고, 사용자가 확인한 뒤 추가한다.
  * 호출과 한도는 src/filter/jev/client.ts, 질문 순서는 plan.ts.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Icon, Tag, TextInput } from '@/ui';
 import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
-import { contextOf, planRequest } from '@/filter/jev/plan';
+import { contextOf, planRequest, type Hint } from '@/filter/jev/plan';
 import { MAX_REQUEST } from '@/filter/jev/questions';
 import {
     FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, updateJevState, type JevFailure, type JevState,
@@ -23,10 +23,17 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const [st, setSt] = useState<JevState | null>(null);
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState<Exclude<JevFailure, 'limit'> | 'unclear' | 'edit_only' | null>(null);
+    const [messages, setMessages] = useState<(Exclude<JevFailure, 'limit'> | 'unclear' | `hint_${Hint}`)[]>([]);
     const [keyOpen, setKeyOpen] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [confirm, confirmDialog] = useConfirm();
+    const inputRef = useRef<HTMLInputElement>(null);
+    // 따옴표로 감싼 뒤 고른 범위. 값이 바뀌어 다시 그리면 커서가 끝으로 가므로 그린 뒤에 되돌린다
+    const keepSelection = useRef<[number, number] | null>(null);
+    useLayoutEffect(() => {
+        if (keepSelection.current) inputRef.current?.setSelectionRange(...keepSelection.current);
+        keepSelection.current = null;
+    }, [text]);
     useEffect(() => {
         getJevState().then(setSt);
         const onChange = (changes: Record<string, unknown>, area: string) => {
@@ -61,29 +68,40 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             await updateJevState(x => ({ ...x, noticeSeen: true }));
         }
         setBusy(true);
-        setMessage(null);
+        setMessages([]);
         try {
             const ai = await aiContext();
             const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
             const ctx = contextOf(input);
             const ask = st.apiKey ? directAsk(ctx, st.apiKey)
                 : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const { drafts, edit } = await planRequest(input, ask);
+            const { drafts, hints } = await planRequest(input, ask);
             if (drafts.length) onResult(drafts);
-            // 수정, 삭제 요청은 만든 필터가 있어도 알린다(그 부분은 하지 않았으므로)
-            if (edit) setMessage('edit_only'); else if (!drafts.length) setMessage('unclear');
+            // 만든 필터가 있어도 알린다(그 부분은 만들지 않았으므로)
+            setMessages(hints.length ? hints.map(h => `hint_${h}` as const) : drafts.length ? [] : ['unclear']);
         } catch (e) {
             if (e instanceof JevError) {
                 if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
-                else setMessage(e.reason);
+                else setMessages([e.reason]);
             } else {
                 console.warn('[tbcv2] jev failed', e);
-                setMessage('failed');
+                setMessages(['failed']);
             }
         } finally {
             setBusy(false);
             setNow(Date.now());
         }
+    };
+
+    // 글자를 고른 채 따옴표를 누르면 고른 부분을 감싼다. 키워드와 닉네임은 따옴표 안 값만 쓰므로
+    const wrapQuote = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        const el = e.currentTarget;
+        const [from, to] = [el.selectionStart ?? 0, el.selectionEnd ?? 0];
+        if ((e.key !== '"' && e.key !== "'") || from === to || e.nativeEvent.isComposing) return false;
+        e.preventDefault();
+        setText(text.slice(0, from) + e.key + text.slice(from, to) + e.key + text.slice(to));
+        keepSelection.current = [from + 1, to + 1];
+        return true;
     };
 
     const resetAt = limit && new Date(limit.resetAt).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
@@ -97,8 +115,9 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                 </button>
             </div>
             <div className={s.row}>
-                <TextInput value={text} maxLength={MAX_REQUEST} placeholder={t('jev_filter.placeholder')} disabled={!!limit}
-                    onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) run(); }} />
+                <TextInput ref={inputRef} value={text} maxLength={MAX_REQUEST} placeholder={t('jev_filter.placeholder')} disabled={!!limit}
+                    onChange={e => setText(e.target.value)}
+                    onKeyDown={e => { if (wrapQuote(e)) return; if (e.key === 'Enter' && !e.nativeEvent.isComposing) run(); }} />
                 <Button variant="primary" icon={busy || cooldown ? 'hourglass_top' : 'auto_awesome'} disabled={busy || !!cooldown || !!limit || !text.trim()} onClick={run}>
                     {busy ? t('jev_filter.making') : cooldown ? t('jev_filter.seconds', { n: cooldown }) : t('jev_filter.make')}
                 </Button>
@@ -107,7 +126,9 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                 <span>{t('jev_filter.note')}</span>
                 {!limit && quota.remaining != null && <span>{t('jev_filter.remaining', { n: quota.remaining })}</span>}
             </div>
-            {message && <span className={s.message}>{t(`jev_filter.${message}`)}</span>}
+            {messages.map(m => (
+                <div key={m} className={s.message}><Icon name="info" size={18} /><span>{t(`jev_filter.${m}`)}</span></div>
+            ))}
             {limit && (
                 <div className={s.limit}>
                     <Icon name="error" size={18} />

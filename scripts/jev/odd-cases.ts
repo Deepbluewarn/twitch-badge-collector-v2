@@ -20,6 +20,8 @@ export interface OddCase {
     tabs?: string[];
     /** 기존 필터를 고치거나 지우려는 요청으로 알아봐야 한다 */
     edit?: boolean;
+    /** 이 안내가 떠야 한다(plan.ts Hint) */
+    hint?: string;
 }
 
 const MGR = '채널 관리자';

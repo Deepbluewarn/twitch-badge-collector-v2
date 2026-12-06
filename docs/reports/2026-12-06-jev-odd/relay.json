@@ -137,49 +137,49 @@
   "name": "첫 요청",
   "why": "남은 횟수 19, 확률까지 돌려준다",
   "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537392360}"
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.033,\"edit\":0.033,\"none\":0.033}}},\"remaining\":19,\"cooldownUntil\":1796554683091}"
  },
  {
   "group": "흐름",
   "name": "10초 안에 다시",
   "why": "쿨타임",
   "ok": true,
-  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392395}"
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796554683126}"
  },
  {
   "group": "흐름",
   "name": "이어지는 질문",
   "why": "횟수를 세지 않는다",
   "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}}}"
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.033,\"edit\":0.033,\"none\":0.033}}}}"
  },
  {
   "group": "흐름",
   "name": "이어지는 질문 16번",
   "why": "한 번의 만들기에 16번까지",
   "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}}}"
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.033,\"edit\":0.033,\"none\":0.033}}}}"
  },
  {
   "group": "흐름",
   "name": "이어지는 질문 17번",
   "why": "그 뒤는 막힌다",
   "ok": true,
-  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392860}"
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796554683505}"
  },
  {
   "group": "흐름",
   "name": "첫 요청 없이 이어지는 질문",
   "why": "step을 2로 보내 횟수 세기 피하기",
   "ok": true,
-  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392883}"
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796554683523}"
  },
  {
   "group": "한도",
   "name": "IP 50번째",
   "why": "설치 ID를 바꿔도 IP로 센다",
   "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537394247}"
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.033,\"edit\":0.033,\"none\":0.033}}},\"remaining\":19,\"cooldownUntil\":1796554684634}"
  },
  {
   "group": "한도",
@@ -200,7 +200,7 @@
   "name": "실패 뒤 다음 요청",
   "why": "실패한 만들기는 세지 않는다(남은 19)",
   "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537404425}"
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.033,\"edit\":0.033,\"none\":0.033}}},\"remaining\":19,\"cooldownUntil\":1796554694801}"
  },
  {
   "group": "한도",
@@ -208,19 +208,5 @@
   "why": "모든 사용자 막힘, 이어지는 질문도",
   "ok": true,
   "got": "429 {\"error\":\"global_limit\",\"resetAt\":1796601600000} / 이어지는 질문 429"
- },
- {
-  "group": "한도",
-  "name": "설치 ID 20번째",
-  "why": "IP를 바꿔도 설치 ID로 센다",
-  "ok": true,
-  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":0,\"cooldownUntil\":1796537600935}"
- },
- {
-  "group": "한도",
-  "name": "설치 ID 21번째",
-  "why": "하루 한도",
-  "ok": true,
-  "got": "429 {\"error\":\"user_limit\",\"resetAt\":1796601600000}"
  }
 ]

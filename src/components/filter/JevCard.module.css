@@ -55,8 +55,15 @@
 }
 
 .message {
-    color: var(--ui-muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
     font-size: 13px;
+}
+
+.message > :first-child {
+    flex: none;
+    color: var(--ui-muted);
 }
 
 .limit {

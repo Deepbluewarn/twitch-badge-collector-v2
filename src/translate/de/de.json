@@ -483,8 +483,15 @@
         "seconds": "{{n}} s",
         "remaining": "Heute noch {{n}}",
         "failed": "Die Anfrage ist fehlgeschlagen.",
-        "unclear": "Es wurden keine Bedingungen erkannt.",
-        "edit_only": "Filter können hier nicht bearbeitet oder gelöscht werden. Das ist direkt in der Filterliste möglich.",
+        "unclear": "Keine Filterbedingung gefunden. Nicknames und Text in Anführungszeichen setzen.",
+        "hint_edit": "Filter können hier nicht bearbeitet oder gelöscht werden. Das ist direkt in der Filterliste möglich.",
+        "hint_quote": "Nicknames und Text in Anführungszeichen setzen. Beispiel: Chats mit \"lol\" ausschließen",
+        "hint_unsure": "Unklar, ob der Wert in Anführungszeichen ein Nickname oder Text ist. So eingeben: Nickname \"max\" oder Chats mit \"lol\".",
+        "hint_action": "Unklar, ob gesammelt oder ausgeschlossen werden soll. \"sammeln\" oder \"ausschließen\" mit angeben.",
+        "hint_badge": "Dieses Abzeichen ist nicht in der Abzeichenliste. Den Namen wie in der Liste eingeben.",
+        "hint_tab": "Den Tab gibt es nicht, daher wurde kein Tab festgelegt.",
+        "hint_parts": "Aus einem Satz werden bis zu 4 Filter erstellt. Den Rest erneut eingeben.",
+        "hint_channel": "Kanäle lassen sich nicht per Satz festlegen. Unten bei den Kanälen auswählen.",
         "notice_add_only": "Diese Funktion fügt neue Filter hinzu. Bestehende Filter werden nicht bearbeitet oder gelöscht.",
         "notice_check": "Ergebnisse können falsch sein. Prüfe die ausgefüllten Felder vor dem Hinzufügen.",
         "notice_send": "Der eingegebene Text wird an Jev, ein KI-Modell von TypeSafe (USA), gesendet.",
@@ -496,9 +503,8 @@
         "get_key": "Jev-API-Schlüssel holen"
     },
     "nickname_pick": {
-        "title": "Nickname bestätigen",
-        "lead": "Suchergebnisse für „{{name}}“. Wenn du eine Person auswählst, passt der Filter auch nach einer Namensänderung.",
-        "keep_text": "Als Nickname-Text behalten",
+        "title": "Nickname '{{name}}' bestätigen",
+        "keep_text": "Nickname unverändert verwenden",
         "no_result": "Keine Ergebnisse für „{{name}}“."
     }
 }

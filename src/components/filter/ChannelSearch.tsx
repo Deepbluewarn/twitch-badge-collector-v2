@@ -76,10 +76,20 @@ export function ChannelSearch({ platform, onPick, onDenied }: { platform: string
 }
 
 /** 채널 프로필 사진. 없으면 빈 동그라미. */
+/**
+ * 치지직 프로필 이미지는 원본이 커서(수백 px) 24px로 줄이면 가장자리가 깨진다. 이미지 서버가 줄여 주는 크기로 받는다.
+ * 서버는 정해진 크기만 준다(40, 60, 120 확인, 48과 64는 404). 화면 크기의 2배를 담는 것으로
+ */
+export function avatarUrl(src: string, size: number) {
+    if (!/^https:\/\/nng-phinf\.pstatic\.net\/[^?]+$/.test(src)) return src;
+    const px = size * 2 <= 60 ? 60 : 120;
+    return `${src}?type=f${px}_${px}_na`;
+}
+
 export function ChannelAvatar({ src, size = 16 }: { src?: string; size?: number }) {
     const [broken, setBroken] = useState(false);
     useEffect(() => setBroken(false), [src]);
     return src && !broken
-        ? <img className={s.avatar} src={src} alt="" width={size} height={size} onError={() => setBroken(true)} />
+        ? <img className={s.avatar} src={avatarUrl(src, size)} alt="" width={size} height={size} onError={() => setBroken(true)} />
         : <span className={`${s.avatar} ${s.blank}`} style={{ width: size, height: size }} aria-hidden="true" />;
 }
