@@ -41,6 +41,10 @@
     font-weight: 700;
     outline: none;
 }
+/* 바깥 칸 테두리가 포커스 표시를 맡는다. 전역 :focus-visible 외곽선과 겹치지 않게 */
+.input:focus-visible {
+    outline: none;
+}
 .input::placeholder {
     color: var(--ui-muted);
 }

@@ -106,6 +106,10 @@
     font: inherit;
     outline: none;
 }
+/* 전역 :focus-visible 외곽선과 순서 다툼이 없게(같은 구체도라 CSS 순서에 따라 겹쳐 보였다) */
+.blank:focus-visible {
+    outline: none;
+}
 .blank::placeholder {
     color: var(--ui-muted);
     font-weight: 700;

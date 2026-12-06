@@ -26,6 +26,10 @@
     font-size: 14px;
     outline: none;
 }
+/* 전역 :focus-visible 외곽선과 순서 다툼이 없게(같은 구체도라 CSS 순서에 따라 겹쳐 보였다) */
+.search:focus-visible {
+    outline: none;
+}
 .search:focus {
     border-color: var(--ui-ink, currentColor);
 }
