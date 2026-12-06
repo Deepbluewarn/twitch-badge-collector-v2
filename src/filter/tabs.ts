@@ -78,3 +78,25 @@ export function evaluateTabs(
     }
     return { pass: tabIds.length > 0, tabIds, markerColor: tabColor ?? filterColor };
 }
+
+/** 수집 창에 보이는 탭(팝업, 수집 창에서 고른 것). 플랫폼과 상관없이 하나 */
+export const ACTIVE_TAB_KEY = 'collectTabActive';
+
+/**
+ * 이 채널에서 고를 수 있는 탭: 이 플랫폼 필터 중 채널 지정이 없거나 이 채널인 것이 하나라도 있는 탭.
+ * 다른 채널 전용 필터만 든 탭은 숨긴다(채널마다 탭을 만든 사람). 하나도 없으면 첫 탭.
+ */
+export function visibleTabs(tabs: CollectTab[], filters: CompositeFilterElement[], platform: string, channelId?: string | null): CollectTab[] {
+    const used = new Set<string>();
+    for (const f of filters) {
+        if (f.platform !== platform) continue;
+        if (f.filterChannelId && f.filterChannelId !== channelId) continue;
+        used.add(tabIdOf(f, tabs));
+    }
+    const shown = tabs.filter(t => used.has(t.id));
+    return shown.length > 0 ? shown : [tabs[0]];
+}
+
+/** 고른 탭이 보이는 탭 중에 없으면 첫 탭 */
+export const activeTabOf = (visible: CollectTab[], active: string | undefined): CollectTab =>
+    visible.find(t => t.id === active) ?? visible[0];

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import useFilteredChatBuffer from './useFilteredChatBuffer';
+import useFilteredChatBuffer, { SavedChat, trimChats } from './useFilteredChatBuffer';
 import { PlatformAdapter } from '@/platform';
 import { PassedChat } from './useChatStream';
 
@@ -217,5 +217,23 @@ describe('useFilteredChatBuffer 캡처 선택', () => {
         const props = (result.current.chats[0] as React.ReactElement<{ children: React.ReactElement<Record<string, string>> }>).props.children.props;
         expect(props['data-tbc-chat-key']).toBe('uid_1');
         expect(props.className).toContain('tbcv2-capture-selected');
+    });
+});
+
+describe('trimChats — 수집 창 탭마다 센다', () => {
+    const c = (key: string, tabs?: string[]): SavedChat => ({ key, time: 0, html: '', restored: false, nickname: '', text: '', ...(tabs ? { tabs } : {}) });
+    it('탭이 하나면 전체에서 오래된 쪽부터', () => {
+        const list = [c('1'), c('2'), c('3')];
+        expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['2', '3']);
+        expect(trimChats(list, 2, 'newest-top', 'd').map(x => x.key)).toEqual(['1', '2']);
+        expect(trimChats(list, 3, 'newest-top', 'd')).toBe(list);
+    });
+    it('많은 탭이 적은 탭 채팅을 밀어내지 않는다', () => {
+        const list = [c('don', ['don']), c('1', ['d']), c('2', ['d']), c('3', ['d'])];
+        expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['don', '2', '3']);
+    });
+    it('tabs가 없으면 첫 탭, 여러 탭이면 한 탭이라도 남을 자리가 있으면 남는다', () => {
+        const list = [c('both', ['d', 'don']), c('1'), c('2')];
+        expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['both', '1', '2']);
     });
 });

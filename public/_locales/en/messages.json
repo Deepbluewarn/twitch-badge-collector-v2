@@ -184,5 +184,17 @@
   },
   "privacyPolicy": {
     "message": "Privacy policy"
+  },
+  "collectTab": {
+    "message": "Collection tab"
+  },
+  "collectTabDefault": {
+    "message": "Default"
+  },
+  "collectTabSearch": {
+    "message": "Search"
+  },
+  "collectTabNoMatch": {
+    "message": "No matching tabs."
   }
 }

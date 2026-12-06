@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "Політика конфіденційності"
+  },
+  "collectTab": {
+    "message": "Вкладка вікна збору"
+  },
+  "collectTabDefault": {
+    "message": "За замовчуванням"
+  },
+  "collectTabSearch": {
+    "message": "Пошук"
+  },
+  "collectTabNoMatch": {
+    "message": "Немає відповідних вкладок."
   }
 }

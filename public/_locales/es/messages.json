@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "Política de privacidad"
+  },
+  "collectTab": {
+    "message": "Pestaña de recolección"
+  },
+  "collectTabDefault": {
+    "message": "Predeterminada"
+  },
+  "collectTabSearch": {
+    "message": "Buscar"
+  },
+  "collectTabNoMatch": {
+    "message": "No hay pestañas que coincidan."
   }
 }

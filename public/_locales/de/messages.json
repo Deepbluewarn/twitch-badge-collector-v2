@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "Datenschutzerklärung"
+  },
+  "collectTab": {
+    "message": "Tab im Sammelfenster"
+  },
+  "collectTabDefault": {
+    "message": "Standard"
+  },
+  "collectTabSearch": {
+    "message": "Suchen"
+  },
+  "collectTabNoMatch": {
+    "message": "Keine passenden Tabs."
   }
 }

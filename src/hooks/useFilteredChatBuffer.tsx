@@ -42,11 +42,47 @@ export interface SavedChat {
     badges?: string[];
     /** 디버그용 — 이 chat이 어느 채널(persistenceKey)에서 수집됐는지. hover tooltip. */
     channel?: string;
+    /** 걸린 수집 창 탭 id. 없으면(탭이 생기기 전 채팅, 업데이트 때 옛 창에서 떠 온 채팅) 첫 탭 */
+    tabs?: string[];
 }
 
 interface PersistedPayload {
     version: 1;
-    chats: Pick<SavedChat, 'key' | 'time' | 'html' | 'nickname' | 'text' | 'badges' | 'channel'>[];
+    chats: Pick<SavedChat, 'key' | 'time' | 'html' | 'nickname' | 'text' | 'badges' | 'channel' | 'tabs'>[];
+}
+
+/** 수집 창 탭 보기. 없으면 탭 구분 없이 모두 보인다 */
+export interface TabView {
+    /** 보이는 탭 */
+    active: string;
+    /** tabs가 없는 채팅이 속한 탭 */
+    first: string;
+}
+
+const tabsOf = (c: SavedChat, first: string) => c.tabs ?? [first];
+
+/**
+ * 탭마다 최근 cap개를 남기고 오래된 채팅을 덜어 낸다. 채팅이 많은 탭이 적은 탭의 채팅을 밀어내지 않게
+ * 전체가 아니라 탭마다 센다(후원 탭이 기본 탭 채팅에 밀려 비지 않게). 여러 탭에 걸린 채팅은 한 탭이라도
+ * cap 안에 들면 남는다. 탭이 하나면 전체 cap개. 덜어 낼 것이 없으면 같은 배열을 돌려준다.
+ */
+export function trimChats(list: SavedChat[], cap: number, order: PlatformAdapter['chatOrder'], first: string): SavedChat[] {
+    if (list.length <= cap) return list;
+    const counts = new Map<string, number>();
+    const keep = new Array<boolean>(list.length).fill(false);
+    let dropped = false;
+    for (let n = 0; n < list.length; n++) {
+        const i = order === 'newest-top' ? n : list.length - 1 - n;
+        let kept = false;
+        for (const tab of tabsOf(list[i], first)) {
+            const k = counts.get(tab) ?? 0;
+            if (k < cap) kept = true;
+            counts.set(tab, k + 1);
+        }
+        keep[i] = kept;
+        if (!kept) dropped = true;
+    }
+    return dropped ? list.filter((_, i) => keep[i]) : list;
 }
 
 /**
@@ -131,6 +167,7 @@ export default function useFilteredChatBuffer(
     channelId?: string | null,
     persistenceKey?: string,
     capture?: CaptureViewState,
+    tabView?: TabView,
 ) {
     const [savedChats, setSavedChats] = useState<SavedChat[]>([]);
     const persistTimerRef = useRef<number | null>(null);
@@ -144,19 +181,16 @@ export default function useFilteredChatBuffer(
     // ref로 최신값 읽어서 우회.
     const maxChatsRef = useRef(maxChats);
     useEffect(() => { maxChatsRef.current = maxChats; }, [maxChats]);
+    const firstTab = tabView?.first ?? '';
+    const firstTabRef = useRef(firstTab);
+    firstTabRef.current = firstTab;
 
     // capture 모드 해제될 때 누적된 초과분을 한 번에 trim. 모드 동안 maxChats 넘게
     // 쌓일 수 있어 (사용자가 선택 중인 채팅 보존 위해) 해제 시점에 정리.
     useEffect(() => {
         if (capture?.captureMode) return;
-        setSavedChats(prev => {
-            if (prev.length <= maxChats) return prev;
-            const overflow = prev.length - maxChats;
-            return adapter.chatOrder === 'newest-top'
-                ? prev.slice(0, maxChats)
-                : prev.slice(overflow);
-        });
-    }, [capture?.captureMode, maxChats, adapter.chatOrder]);
+        setSavedChats(prev => trimChats(prev, maxChats, adapter.chatOrder, firstTab));
+    }, [capture?.captureMode, maxChats, adapter.chatOrder, firstTab]);
 
     // 채널 이동 감지는 channelId 기준. persistenceKey로 감지하면 안 됨 — 이 key는
     // chatPersistence 설정이 off거나 pageMode가 live가 아니면 undefined라서:
@@ -190,7 +224,7 @@ export default function useFilteredChatBuffer(
             ...c, restored: true, nickname: '', text: '', channel: persistenceKey,
         }));
         if (leftover.length > 0) {
-            const kept = adapter.chatOrder === 'newest-top' ? leftover.slice(0, maxChats) : leftover.slice(-maxChats);
+            const kept = trimChats(leftover, maxChats, adapter.chatOrder, firstTabRef.current);
             setSavedChats(prev => prev.length === 0 ? kept : prev);
         }
         if (!persistenceKey) {
@@ -201,9 +235,7 @@ export default function useFilteredChatBuffer(
         loadPersisted(persistenceKey).then(loaded => {
             if (cancelled) return;
             setSavedChats(prev => {
-                const trimmed = loaded.length > maxChats
-                    ? loaded.slice(loaded.length - maxChats)
-                    : loaded;
+                const trimmed = trimChats(loaded, maxChats, adapter.chatOrder, firstTabRef.current);
                 if (prev.length === 0) return trimmed;
                 const loadedKeys = new Set(trimmed.map(c => c.key));
                 // 시각으로도 맞춘다(addChat과 같다) — 소켓 모드에선 옛 창에서 떠 온 채팅의 key가 화면 key라
@@ -227,11 +259,16 @@ export default function useFilteredChatBuffer(
     // 항상 배열 최신단으로 발행. 이벤트 발화 지점 개별로 관리 안 함.
     // 첫 렌더에 배열이 빈 채로 시작하지만, 이땐 굳이 cleared 발행 안 함 — clear()나
     // channel switch 경로가 명시적으로 cleared 발행 담당.
+    // 탭을 쓰면 보이는 탭의 채팅만 — 막대 미리보기도 수집 창과 같은 것을 보인다
+    const activeTab = tabView?.active;
+    const viewChats = useMemo(() => activeTab === undefined
+        ? savedChats
+        : savedChats.filter(c => tabsOf(c, firstTab).includes(activeTab)), [savedChats, activeTab, firstTab]);
     const prevLatestKeyRef = useRef<string | null>(null);
     useEffect(() => {
         const latest = adapter.chatOrder === 'newest-top'
-            ? savedChats[0]
-            : savedChats[savedChats.length - 1];
+            ? viewChats[0]
+            : viewChats[viewChats.length - 1];
         if (!latest) {
             prevLatestKeyRef.current = null;
             return;
@@ -239,7 +276,7 @@ export default function useFilteredChatBuffer(
         if (prevLatestKeyRef.current === latest.key) return;
         prevLatestKeyRef.current = latest.key;
         emitPreview({ nickname: latest.nickname, text: latest.text, badges: latest.badges ?? [], time: latest.time });
-    }, [savedChats, adapter.chatOrder]);
+    }, [viewChats, adapter.chatOrder]);
 
     // savedChats 변경 시: persistenceKey 있으면 저장 — 많아야 PERSIST_INTERVAL_MS마다 한 번.
     // 예전엔 바뀔 때마다 타이머를 다시 걸어(debounce), 채팅이 쉬지 않고 들어오는 방송에선 저장이 계속 밀려
@@ -256,7 +293,7 @@ export default function useFilteredChatBuffer(
             if (adapter.getCurrentChannelId() !== persistenceKey.split(':')[2]) return;
             const payload: PersistedPayload = {
                 version: 1,
-                chats: latestChatsRef.current.map(({ key, time, html, nickname, text, badges, channel }) => ({ key, time, html, nickname, text, badges, channel })),
+                chats: latestChatsRef.current.map(({ key, time, html, nickname, text, badges, channel, tabs }) => ({ key, time, html, nickname, text, badges, channel, tabs })),
             };
             void saveWithEviction(persistenceKey, payload, adapter.chatOrder);
         }, PERSIST_INTERVAL_MS);
@@ -269,7 +306,7 @@ export default function useFilteredChatBuffer(
         }
     }, [persistenceKey]);
 
-    const addChat = useCallback(({ clone, key, time, prevKey, nickname, text, badges }: PassedChat) => {
+    const addChat = useCallback(({ clone, key, time, prevKey, nickname, text, badges, tabs }: PassedChat) => {
         // 확장과 끊긴 뒤(업데이트로 새 스크립트가 오는 중)엔 창을 건드리지 않는다. 다시 그리다 확장 API가
         // 던지면 React가 창을 통째로 내리고, 새 스크립트가 넘겨받을 채팅(salvage.ts)이 사라진다.
         if (!contextAlive()) return;
@@ -291,7 +328,7 @@ export default function useFilteredChatBuffer(
             // time/sort 안 씀. chzzk의 time이 도착 순서와 어긋나는 경우 있어 신뢰 불가.
             // host DOM 순서는 항상 진실이므로 그걸 미러링.
             // 기존 buffer 요소의 순서는 절대 변경 안 함 — 새 chat의 자리만 찾아 splice.
-            const newEntry: SavedChat = { key, time, html: clone.outerHTML, restored: false, nickname, text, badges, channel: persistenceKey };
+            const newEntry: SavedChat = { key, time, html: clone.outerHTML, restored: false, nickname, text, badges, channel: persistenceKey, ...(tabs ? { tabs } : {}) };
             let next: SavedChat[];
             if (prevKey === null) {
                 // newest-bottom(twitch)에서 null은 "앞에 key 달린 형제가 없음"이다 — 처음 들어온
@@ -318,17 +355,8 @@ export default function useFilteredChatBuffer(
 
             // capture 모드 동안엔 trim 일시 정지 — 사용자가 보고 있는 채팅이 사라지지
             // 않도록. capture 모드 해제 시 별도 useEffect에서 한 번에 trim.
-            const cap = maxChatsRef.current;
-            if (next.length >= cap && !captureRef.current?.captureMode) {
-                const overflow = next.length - cap;
-                if (adapter.chatOrder === 'newest-top') {
-                    next.splice(next.length - overflow, overflow);
-                } else {
-                    next.splice(0, overflow);
-                }
-            }
-
-            return next;
+            if (captureRef.current?.captureMode) return next;
+            return trimChats(next, maxChatsRef.current, adapter.chatOrder, firstTabRef.current);
         });
     }, [adapter]);
 
@@ -367,7 +395,7 @@ export default function useFilteredChatBuffer(
         const prevCache = renderCacheRef.current;
         const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; el: React.ReactElement }>();
         const mode = !!capture?.captureMode;
-        const out = savedChats.map(c => {
+        const out = viewChats.map(c => {
             const selected = !!capture?.selectedKeys.has(c.key);
             const hit = prevCache.get(c.key);
             if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected) {
@@ -382,6 +410,7 @@ export default function useFilteredChatBuffer(
                 // 클릭 선택과 캡처는 이 속성으로 채팅을 찾는다. 소켓 채팅을 치지직 원본 모양으로 그리면
                 // 원본의 key(끝에 UUID가 붙는다)가 남아 c.key와 달랐다 — 선택 표시가 안 붙고 전체 선택은 캡처되지 않았다.
                 node.setAttribute(CHAT_ATTR.KEY, c.key);
+                if (c.tabs) node.setAttribute(CHAT_ATTR.TABS, JSON.stringify(c.tabs));
                 if (mode) node.classList.add(CAPTURE_MODE_CLASS);
                 if (selected) node.classList.add(CAPTURE_SELECTED_CLASS);
                 // 디버그: hover 시 이 chat이 수집된 채널 표시. channel = persistenceKey
@@ -406,7 +435,8 @@ export default function useFilteredChatBuffer(
         });
         renderCacheRef.current = nextCache;
         return out;
-    }, [savedChats, capture?.captureMode, capture?.selectedKeys]);
+    }, [viewChats, capture?.captureMode, capture?.selectedKeys]);
 
-    return { chats, addChat, updateChat, clear, savedChats };
+    // 밖(캡처 선택 등)에는 보이는 채팅만 — 다른 탭 채팅이 '전체 선택'에 끼지 않게
+    return { chats, addChat, updateChat, clear, savedChats: viewChats };
 }

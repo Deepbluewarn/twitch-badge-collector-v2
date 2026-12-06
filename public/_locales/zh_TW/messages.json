@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "隱私權政策"
+  },
+  "collectTab": {
+    "message": "收集視窗分頁"
+  },
+  "collectTabDefault": {
+    "message": "預設"
+  },
+  "collectTabSearch": {
+    "message": "搜尋"
+  },
+  "collectTabNoMatch": {
+    "message": "沒有符合的分頁。"
   }
 }

@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "隐私政策"
+  },
+  "collectTab": {
+    "message": "收集窗口标签页"
+  },
+  "collectTabDefault": {
+    "message": "默认"
+  },
+  "collectTabSearch": {
+    "message": "搜索"
+  },
+  "collectTabNoMatch": {
+    "message": "没有匹配的标签页。"
   }
 }

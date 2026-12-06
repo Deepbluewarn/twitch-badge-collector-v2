@@ -112,7 +112,7 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
     // 수집 결과가 말없이 바뀐다. 몇 초 동안 되돌릴 수 있다.
     const deleteTab = async (tab: CollectTab) => {
         const inTab = filterGroup.map((r, i) => [i, r] as const).filter(([, r]) => tabIdOf(r, tabs) === tab.id);
-        const name = tabName(t, tab);
+        const name = tabName(tab, t('collect_tab.default_name'));
         const ok = await confirm({
             title: t('collect_tab.delete_title', { name }),
             message: inTab.length ? t('collect_tab.delete_message', { count: inTab.length }) : undefined,

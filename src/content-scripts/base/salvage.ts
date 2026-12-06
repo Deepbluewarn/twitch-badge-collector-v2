@@ -19,6 +19,15 @@ export interface LeftoverChat {
     html: string;
     /** 옛 창이 붙인 채널 표시(title). 다른 채널 채팅을 거르는 데만 쓴다. */
     title: string;
+    /** 걸린 수집 창 탭. 탭이 생기기 전 버전의 창이면 없다(첫 탭) */
+    tabs?: string[];
+}
+
+function tabsAttr(el: HTMLElement): string[] | undefined {
+    try {
+        const v = JSON.parse(el.getAttribute(CHAT_ATTR.TABS) ?? 'null');
+        return Array.isArray(v) && v.every(x => typeof x === 'string') ? v : undefined;
+    } catch { return undefined; }
 }
 
 let leftovers: LeftoverChat[] = [];
@@ -35,8 +44,10 @@ export function snapshotLeftoverChats(type: Platform) {
             seen.add(key);
             const clone = el.cloneNode(true) as HTMLElement;
             const title = clone.getAttribute('title') ?? '';
+            const tabs = tabsAttr(clone);
             clone.removeAttribute('title');
-            return [{ key, time: Number(el.getAttribute(CHAT_ATTR.TIME)) || 0, html: clone.outerHTML, title }];
+            clone.removeAttribute(CHAT_ATTR.TABS);
+            return [{ key, time: Number(el.getAttribute(CHAT_ATTR.TIME)) || 0, html: clone.outerHTML, title, ...(tabs ? { tabs } : {}) }];
         });
 }
 

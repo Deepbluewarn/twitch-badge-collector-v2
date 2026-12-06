@@ -39,6 +39,8 @@ export interface PassedChat {
     badges: string[];
     /** 보관함(src/archive)에 넣을 나머지 값 — 화면용 clone과 별개로 데이터에서 바로 뽑는다. 보관함엔 트위치 라이브만 쓴다(치지직 라이브는 chzzk-archive-feed가 따로 기록, 다시보기는 보관하지 않는다). */
     archive?: { badges: string[]; kind: ArchiveKind; amount?: number; marker?: string; hidden?: boolean };
+    /** 걸린 수집 창 탭 id(src/filter/tabs.ts). 수집 창은 고른 탭이 든 채팅만 보인다 */
+    tabs?: string[];
 }
 
 /**
@@ -58,6 +60,8 @@ export interface ChatPredicateResult {
     pass: boolean;
     /** marker on이면 highlight 색. 없으면 highlight 자체 안 함. */
     markerColor?: string;
+    /** 통과한 수집 창 탭 id */
+    tabIds?: string[];
 }
 
 /**
@@ -94,6 +98,8 @@ export default function useChatStream(
         // chzzk가 virtual scroll로 chat element를 destroy/recreate하면 우리 class가
         // 사라지므로 재출현 시 캐시된 색으로 다시 부여 — 추출/필터는 재실행 X.
         const processedColors = new Map<string, string | undefined>();
+        // 판정 때 걸린 탭. 소켓 채팅은 판정과 넘기기 사이에 원본을 기다려서 id로 기억해 둔다.
+        const processedTabs = new Map<string, string[] | undefined>();
 
         function applyHighlight(key: string, color: string | undefined) {
             if (!color) return;
@@ -131,6 +137,7 @@ export default function useChatStream(
             adapter.prepareChatClone(element);
             seenKeys.add(key);
             processedColors.set(key, result.markerColor);
+            processedTabs.set(key, result.tabIds);
 
             // 원본 호스트 DOM에 highlight 클래스 부여 — 사용자가 채팅창에서 "수집됐구나"
             // 시각 확인. CSS는 content style.css의 `.tbcv2-highlight`, 색은 CSS 변수 override.
@@ -141,7 +148,7 @@ export default function useChatStream(
             const nickname = chat.nickName;
             const text = chat.textContents.filter(Boolean).join(' ').trim();
             const badges = archiveBadgesOf(adapter.type, element, chat);
-            onChatPassed({ clone: element, key, time, prevKey, nickname, text, badges: previewBadgesOf(badges), archive: { badges, kind: 'chat', marker: result.markerColor } });
+            onChatPassed({ clone: element, key, time, prevKey, nickname, text, badges: previewBadgesOf(badges), archive: { badges, kind: 'chat', marker: result.markerColor }, tabs: result.tabIds });
         }
 
         // Phase 1: mount 시점에 이미 chzzk DOM에 있는 chats를 retroactive 스캔.
@@ -241,6 +248,7 @@ export default function useChatStream(
                 nickname: toChatInfo(chat).nickName,
                 text: previewText(chat),
                 badges: chat.badges,
+                tabs: processedTabs.get(chat.id),
             };
         }
 
@@ -356,6 +364,7 @@ export default function useChatStream(
             if (!result.pass) return;
             seenKeys.add(chat.id);
             processedColors.set(chat.id, result.markerColor);
+            processedTabs.set(chat.id, result.tabIds);
 
             let clone: HTMLElement | null = null;
             if (!getTemplateMode().custom) {
@@ -373,6 +382,7 @@ export default function useChatStream(
                 nickname: info.nickName,
                 text: previewText(chat),
                 badges: chat.badges,
+                tabs: result.tabIds,
             });
             applyHighlight(msg.key, result.markerColor);
         }
@@ -414,6 +424,7 @@ export default function useChatStream(
                 const result = predicate(info);
                 if (!result.pass) continue;
                 processedColors.set(chat.id, result.markerColor);
+                processedTabs.set(chat.id, result.tabIds);
                 passedSocketChats.set(chat.id, chat);
                 if (passedSocketChats.size > PASSED_SOCKET_CHAT_LIMIT) {
                     passedSocketChats.delete(passedSocketChats.keys().next().value!);
@@ -483,6 +494,7 @@ export default function useChatStream(
         const onRewound = () => {
             seenKeys.clear();
             processedColors.clear();
+            processedTabs.clear();
         };
         window.addEventListener(TBC_VOD_REWOUND_EVENT, onRewound);
         // 차단 목록은 페이지를 열 때 한 번만 오고 우리는 대개 그 뒤에 뜬다 — 기억해 둔 목록을 달라고 한다

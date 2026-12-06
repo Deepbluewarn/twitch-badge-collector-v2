@@ -28,6 +28,15 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['a', 'b']);
     });
 
+    it('걸린 수집 창 탭을 함께 넘기고 html에서는 뺀다', () => {
+        document.body.innerHTML = pane('chzzk-container',
+            chat('a', 1).replace('<div class="_item"', `<div class="_item" data-tbc-chat-tabs='["don"]'`), chat('b', 2));
+        snapshotLeftoverChats('chzzk');
+        const taken = takeLeftoverChats('ch1');
+        expect(taken.map(c => c.tabs)).toEqual([['don'], undefined]);
+        expect(taken[0].html).not.toContain('data-tbc-chat-tabs');
+    });
+
     it('한 번만 내준다', () => {
         document.body.innerHTML = pane('chzzk-container', chat('a', 1));
         snapshotLeftoverChats('chzzk');

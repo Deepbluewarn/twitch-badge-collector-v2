@@ -181,5 +181,17 @@
   },
   "privacyPolicy": {
     "message": "개인정보 처리방침"
+  },
+  "collectTab": {
+    "message": "수집 창 탭"
+  },
+  "collectTabDefault": {
+    "message": "기본"
+  },
+  "collectTabSearch": {
+    "message": "검색"
+  },
+  "collectTabNoMatch": {
+    "message": "맞는 탭이 없습니다."
   }
 }

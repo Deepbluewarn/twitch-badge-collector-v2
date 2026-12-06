@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "プライバシーポリシー"
+  },
+  "collectTab": {
+    "message": "収集ウィンドウのタブ"
+  },
+  "collectTabDefault": {
+    "message": "デフォルト"
+  },
+  "collectTabSearch": {
+    "message": "検索"
+  },
+  "collectTabNoMatch": {
+    "message": "一致するタブがありません。"
   }
 }

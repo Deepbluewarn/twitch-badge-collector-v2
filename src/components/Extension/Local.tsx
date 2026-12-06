@@ -16,6 +16,9 @@ import { captureChats } from "@/utils/captureChat";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { markUsage } from "@/telemetry/usage-mark";
 
+import useCollectTabs from "@/hooks/useCollectTabs";
+import { activeTabOf, visibleTabs } from "@/filter/tabs";
+
 import "./Local.css";
 
 // Container 안의 채팅 흐름:
@@ -30,7 +33,8 @@ export default function Local({
     adapter: PlatformAdapter,
 }) {
     const { globalSetting } = useGlobalSettingContext();
-    const { checkFilter } = useFilterGroup(type, true);
+    const { checkFilter, filterGroup } = useFilterGroup(type, true);
+    const { tabs, active } = useCollectTabs();
     const containerRef = useRef<HTMLDivElement>(null);
     const currentTimeRef = useRef<number>(0);
     const maxNumChats = maxChatsOf(globalSetting.maximumNumberChats);
@@ -74,8 +78,13 @@ export default function Local({
     const lastRangeKeysRef = useRef<Set<string>>(new Set());
     const captureView = useMemo(() => ({ captureMode, selectedKeys }), [captureMode, selectedKeys]);
 
+    // 수집 창 탭: 팝업에서 고른 탭의 채팅만 보인다. 이 채널에 쓰이지 않는 탭은 고를 수 없어 첫 탭으로.
+    const tabView = useMemo(() => tabs.length > 1
+        ? { active: activeTabOf(visibleTabs(tabs, filterGroup, type, channelId), active).id, first: tabs[0].id }
+        : undefined, [tabs, filterGroup, type, channelId, active]);
+
     const { chats, addChat, updateChat, clear, savedChats } = useFilteredChatBuffer(
-        adapter, maxNumChats, channelId, persistenceKey, captureView,
+        adapter, maxNumChats, channelId, persistenceKey, captureView, tabView,
     );
 
     // savedChats 트림으로 사라진 키를 selectedKeys에서 제거 — 카운트가 실제 선택된
@@ -153,6 +162,7 @@ export default function Local({
         const r = checkFilter(chat, filterChannelRef.current);
         return {
             pass: r.pass,
+            tabIds: r.tabIds,
             // marker 꺼져 있으면 undefined → highlight 스킵. 켜져 있고 그룹별 색 없으면
             // CSS 변수 미설정으로 기본 #FFC107 발동 → 빈 문자열로 신호.
             markerColor: !r.pass || !markerEnabledRef.current

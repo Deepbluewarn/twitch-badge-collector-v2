@@ -96,7 +96,7 @@ export function CollectTabBar({ tabs, value, onChange, counts, onAdd, onEdit, on
                         <button key={tab.id} type="button" role="tab" aria-selected={selected} className={s.tab}
                             onClick={() => { if (!selected) { onChange(tab.id); setMenuLeft(null); } }}>
                             <TabDot tab={tab} />
-                            <span>{tabName(t, tab)}</span>
+                            <span>{tabName(tab, t('collect_tab.default_name'))}</span>
                             {selected && (
                                 <span role="button" tabIndex={0} className={s.menuToggle} aria-label={t('collect_tab.menu')} aria-expanded={menuLeft !== null}
                                     onClick={openMenu} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMenu(e as unknown as React.MouseEvent); } }}>
@@ -112,6 +112,7 @@ export function CollectTabBar({ tabs, value, onChange, counts, onAdd, onEdit, on
             {all && (
                 <div className={`${s.pop} ${s.allPop}`}>
                     <TabPickerList tabs={tabs} value={cur.id} counts={counts} onClose={() => setAll(false)}
+                        text={{ defaultName: t('collect_tab.default_name'), search: t('collect_tab.search'), noMatch: t('collect_tab.no_match') }}
                         onPick={id => { onChange(id); setAll(false); }} />
                 </div>
             )}

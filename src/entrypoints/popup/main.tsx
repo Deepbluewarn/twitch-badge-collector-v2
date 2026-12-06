@@ -15,6 +15,7 @@ import { ChannelAvatar } from "@/components/filter/ChannelSearch";
 import { contactUrl, DONATE_URL, featureGuideUrl, hasFeatureGuide, siteUrl } from "@/utils/site-link";
 import "./popup.css";
 import DonateHeart from "@/components/DonateHeart";
+import { PopupTabRow } from "@/components/collect-tabs/PopupTabRow";
 
 
 /** 좌측 라벨(+선택 hint) + 우측 컨트롤 한 줄 레이아웃. */
@@ -156,6 +157,7 @@ function Popup() {
       </Stack>
 
       <ChannelPower info={host} setInfo={setHost} />
+      <PopupTabRow platform={host?.platform} channelId={host?.channelId} />
 
       <TranslationNotice
         language={browser.i18n.getUILanguage()}

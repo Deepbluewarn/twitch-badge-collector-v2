@@ -172,5 +172,17 @@
   },
   "privacyPolicy": {
     "message": "Политика конфиденциальности"
+  },
+  "collectTab": {
+    "message": "Вкладка окна сбора"
+  },
+  "collectTabDefault": {
+    "message": "По умолчанию"
+  },
+  "collectTabSearch": {
+    "message": "Поиск"
+  },
+  "collectTabNoMatch": {
+    "message": "Нет подходящих вкладок."
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateTabs, normalizeTabs, tabIdOf, DEFAULT_TABS, CollectTab } from './tabs';
+import { activeTabOf, evaluateTabs, normalizeTabs, tabIdOf, visibleTabs, DEFAULT_TABS, CollectTab } from './tabs';
 import { evaluateFilterGroup } from './evaluate';
 import { CompositeFilterElement, AtomicFilterElement } from '@/interfaces/filter';
 import { ChatInfo } from '@/interfaces/chat';
@@ -65,5 +65,27 @@ describe('evaluateTabs', () => {
         expect(evaluateTabs(both, filters, tabs).markerColor).toBe('#f00');
         expect(evaluateTabs(both, filters, [tabs[0], { ...tabs[1], color: '#00f' }]).markerColor).toBe('#00f');
         expect(evaluateTabs(chat({ kinds: ['donation'] }), filters, tabs).markerColor).toBe('#0f0');
+    });
+});
+
+describe('visibleTabs', () => {
+    const three: CollectTab[] = [...tabs, { id: 'ch', name: '채널 가' }];
+    const filters = [
+        f({ filters: [kw('a')] }),
+        f({ tabId: 'don', platform: 'twitch', filters: [kind('bits')] }),
+        f({ tabId: 'ch', filterChannelId: 'A', filters: [kw('b')] }),
+    ];
+    it('이 플랫폼, 이 채널에 쓰이는 필터가 있는 탭만', () => {
+        expect(visibleTabs(three, filters, 'chzzk', 'A').map(t => t.id)).toEqual(['default', 'ch']);
+        expect(visibleTabs(three, filters, 'chzzk', 'B').map(t => t.id)).toEqual(['default']);
+        expect(visibleTabs(three, filters, 'twitch', 'A').map(t => t.id)).toEqual(['don']);
+    });
+    it('하나도 없으면 첫 탭', () => {
+        expect(visibleTabs(three, [], 'chzzk', 'A').map(t => t.id)).toEqual(['default']);
+    });
+    it('고른 탭이 안 보이면 첫 보이는 탭', () => {
+        const v = visibleTabs(three, filters, 'chzzk', 'B');
+        expect(activeTabOf(v, 'ch').id).toBe('default');
+        expect(activeTabOf(visibleTabs(three, filters, 'chzzk', 'A'), 'ch').id).toBe('ch');
     });
 });
