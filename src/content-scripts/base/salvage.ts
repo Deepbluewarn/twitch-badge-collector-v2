@@ -47,6 +47,7 @@ export function snapshotLeftoverChats(type: Platform) {
             const tabs = tabsAttr(clone);
             clone.removeAttribute('title');
             clone.removeAttribute(CHAT_ATTR.TABS);
+            clone.removeAttribute(CHAT_ATTR.TAB_HIDDEN);
             return [{ key, time: Number(el.getAttribute(CHAT_ATTR.TIME)) || 0, html: clone.outerHTML, title, ...(tabs ? { tabs } : {}) }];
         });
 }

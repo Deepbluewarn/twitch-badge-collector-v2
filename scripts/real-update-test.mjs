@@ -161,7 +161,7 @@ await new Promise((ok, fail) => server.once('error', fail).listen(PORT, '127.0.0
     console.error(`포트 ${PORT}를 쓸 수 없음(${e.code}) — --port로 다른 번호를 준다`); process.exit(1);
 });
 
-const proc = spawn(CHROME, [`--user-data-dir=${profile}`, `--remote-debugging-port=${CDP_PORT}`, '--no-first-run', '--no-default-browser-check',
+const proc = spawn(CHROME, [`--user-data-dir=${profile}`, `--remote-debugging-port=${CDP_PORT}`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
     '--window-size=1500,950', ...(HEADLESS ? ['--headless=new'] : []), 'chrome://extensions'], { stdio: 'ignore' });
 process.on('SIGINT', () => { proc.kill(); process.exit(0); });
 for (let i = 0; i < 50 && !browser; i++) {

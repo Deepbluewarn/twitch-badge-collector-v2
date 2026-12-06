@@ -386,19 +386,22 @@ export default function useFilteredChatBuffer(
         emitPreviewCleared();
     }, [persistenceKey]);
 
-    // 렌더용 ReactElement 매핑. SavedChat.html을 DOMPurify로 sanitize 후
+    // 렌더용 ReactElement 매핑. 다른 탭 채팅도 숨긴 채로 그린다 — 확장 업데이트 때 새 창은 화면의 옛 창에서
+    // 채팅을 떠 오는데(salvage.ts), 채팅 유지를 끈 사용자는 그 밖에 넘길 길이 없다. 탭마다 한도가 있어
+    // 그리는 양은 한도 × 탭 수를 넘지 않는다. SavedChat.html을 DOMPurify로 sanitize 후
     // DOM Element로 환원 → 캡쳐 클래스 부여 → convertToJSX.
     // 채팅 하나가 들어올 때마다 전부 다시 만들면 1000개 창에서 초당 수만 번 파싱한다 — 같은 SavedChat
     // (updateChat은 새 객체로 바꾼다)과 같은 캡쳐 상태면 지난번 결과를 그대로 쓴다.
-    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; el: React.ReactElement }>());
+    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; el: React.ReactElement }>());
     const chats = useMemo(() => {
         const prevCache = renderCacheRef.current;
-        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; el: React.ReactElement }>();
+        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; el: React.ReactElement }>();
         const mode = !!capture?.captureMode;
-        const out = viewChats.map(c => {
-            const selected = !!capture?.selectedKeys.has(c.key);
+        const out = savedChats.map(c => {
+            const hidden = activeTab !== undefined && !tabsOf(c, firstTab).includes(activeTab);
+            const selected = !hidden && !!capture?.selectedKeys.has(c.key);
             const hit = prevCache.get(c.key);
-            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected) {
+            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected && hit.hidden === hidden) {
                 nextCache.set(c.key, hit);
                 return hit.el;
             }
@@ -411,6 +414,8 @@ export default function useFilteredChatBuffer(
                 // 원본의 key(끝에 UUID가 붙는다)가 남아 c.key와 달랐다 — 선택 표시가 안 붙고 전체 선택은 캡처되지 않았다.
                 node.setAttribute(CHAT_ATTR.KEY, c.key);
                 if (c.tabs) node.setAttribute(CHAT_ATTR.TABS, JSON.stringify(c.tabs));
+                // 숨김은 Local.css 규칙이 맡는다(인라인 !important는 JSX로 바꾸며 떨어진다)
+                if (hidden) node.setAttribute(CHAT_ATTR.TAB_HIDDEN, '');
                 if (mode) node.classList.add(CAPTURE_MODE_CLASS);
                 if (selected) node.classList.add(CAPTURE_SELECTED_CLASS);
                 // 디버그: hover 시 이 chat이 수집된 채널 표시. channel = persistenceKey
@@ -430,12 +435,12 @@ export default function useFilteredChatBuffer(
                 { key: c.key, time: c.time, restored: c.restored },
                 content,
             );
-            nextCache.set(c.key, { chat: c, mode, selected, el });
+            nextCache.set(c.key, { chat: c, mode, selected, hidden, el });
             return el;
         });
         renderCacheRef.current = nextCache;
         return out;
-    }, [viewChats, capture?.captureMode, capture?.selectedKeys]);
+    }, [savedChats, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
 
     // 밖(캡처 선택 등)에는 보이는 채팅만 — 다른 탭 채팅이 '전체 선택'에 끼지 않게
     return { chats, addChat, updateChat, clear, savedChats: viewChats };

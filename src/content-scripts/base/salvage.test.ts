@@ -37,6 +37,15 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         expect(taken[0].html).not.toContain('data-tbc-chat-tabs');
     });
 
+    it('다른 탭이라 숨겨 그린 채팅도 넘기고, 숨김은 푼다', () => {
+        document.body.innerHTML = pane('chzzk-container',
+            chat('a', 1).replace('<div class="_item"', `<div class="_item" data-tbc-chat-tabs='["don"]' data-tbc-chat-tab-hidden=""`));
+        snapshotLeftoverChats('chzzk');
+        const [a] = takeLeftoverChats('ch1');
+        expect(a.tabs).toEqual(['don']);
+        expect(a.html).not.toContain('tab-hidden');
+    });
+
     it('한 번만 내준다', () => {
         document.body.innerHTML = pane('chzzk-container', chat('a', 1));
         snapshotLeftoverChats('chzzk');
