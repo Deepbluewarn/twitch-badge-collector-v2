@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilterGroupList } from './filter/FilterGroupList';
 import { ImportFilter, ExportFilter } from './filter/FilterIO';
 import { useGlobalSettingContext } from '../context/GlobalSetting';
 import { SettingInterface } from '@/interfaces/setting';
 import FilterAddDialog from './filter/FilterAddDialog';
+import useCollectTabs from '@/hooks/useCollectTabs';
+import { FilterGroupContext, useFilterGroupContext } from '@/context/FilterGroup';
 import { Button, Segmented } from '@/ui';
 import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 import s from './Filter.module.css';
@@ -15,6 +17,16 @@ export default function Filter() {
     const { t } = useTranslation();
     const [addOpen, setAddOpen] = useState(false);
     const platform = globalSetting.platform;
+    // 수집 창 탭: 목록은 고른 탭의 필터만 보이고, 새 필터는 고른 탭에 들어간다
+    const { tabs, setTabs } = useCollectTabs();
+    const [pickedTab, setTabId] = useState('');
+    const tabId = tabs.some(x => x.id === pickedTab) ? pickedTab : tabs[0].id;
+    const filterGroupHooks = useFilterGroupContext();
+    const addContext = useMemo(() => ({
+        ...filterGroupHooks,
+        addCompositeFilters: (filters: Parameters<typeof filterGroupHooks.addCompositeFilters>[0]) =>
+            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId }))),
+    }), [filterGroupHooks, tabId]);
 
     React.useEffect(() => {
         document.title = `${t('setting.filter_setting')}- TBC`;
@@ -42,8 +54,10 @@ export default function Filter() {
                 {t('setting.filter.filter_list')}
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
-            <SettingsCard className={s.list}><FilterGroupList /></SettingsCard>
-            <FilterAddDialog open={addOpen} onClose={() => setAddOpen(false)} />
+            <SettingsCard className={s.list}><FilterGroupList tabs={tabs} setTabs={setTabs} tabId={tabId} onTabId={setTabId} /></SettingsCard>
+            <FilterGroupContext.Provider value={addContext}>
+                <FilterAddDialog open={addOpen} onClose={() => setAddOpen(false)} />
+            </FilterGroupContext.Provider>
         </div>
     );
 }

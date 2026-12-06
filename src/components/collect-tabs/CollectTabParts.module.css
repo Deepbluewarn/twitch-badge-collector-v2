@@ -1,0 +1,72 @@
+.dot {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+/* 색을 정하지 않은 탭 */
+.dot.none {
+    box-shadow: inset 0 0 0 1.5px var(--ui-muted, #888);
+}
+
+.picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.search {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--ui-line, rgba(127, 127, 127, 0.4));
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+}
+.search:focus {
+    border-color: var(--ui-ink, currentColor);
+}
+.items {
+    overflow-y: auto;
+}
+.item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+.item:hover {
+    background: var(--ui-soft, rgba(127, 127, 127, 0.12));
+}
+.item.current {
+    background: var(--ui-tint, rgba(127, 127, 127, 0.18));
+    font-weight: 700;
+}
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.count {
+    color: var(--ui-muted, inherit);
+    font-size: 13px;
+}
+.empty {
+    margin: 0;
+    padding: 10px;
+    opacity: 0.6;
+}

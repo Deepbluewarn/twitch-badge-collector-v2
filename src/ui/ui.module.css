@@ -117,6 +117,9 @@
     opacity: 0.4;
     cursor: default;
 }
+.iconBtn:disabled:hover {
+    background: transparent;
+}
 
 /* ── 토글 묶음 ───────────────────────────── */
 .seg {

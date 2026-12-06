@@ -439,5 +439,25 @@
         "group_layout": "配置",
         "group_chat": "收集的聊天",
         "group_stats": "隱私"
+    },
+    "collect_tab": {
+        "default_name": "預設",
+        "add": "新增分頁",
+        "all": "{{count}} 個分頁",
+        "menu": "分頁選單",
+        "edit": "變更名稱和顏色",
+        "delete": "刪除分頁",
+        "prev": "上一個分頁",
+        "next": "下一個分頁",
+        "search": "搜尋",
+        "no_match": "沒有符合的分頁。",
+        "name": "名稱",
+        "name_placeholder": "例如：贊助",
+        "color": "顏色",
+        "no_color": "無顏色",
+        "intro": "將收集視窗分為多個分頁。每個分頁各自設定篩選器。",
+        "delete_title": "刪除分頁「{{name}}」",
+        "delete_message": "此分頁中的 {{count}} 個篩選器也會一併刪除。",
+        "deleted": "已刪除分頁「{{name}}」。"
     }
 }

@@ -440,5 +440,25 @@
         "group_layout": "Layout",
         "group_chat": "Collected chat",
         "group_stats": "Privacy"
+    },
+    "collect_tab": {
+        "default_name": "Default",
+        "add": "Add tab",
+        "all": "{{count}} tabs",
+        "menu": "Tab menu",
+        "edit": "Rename or recolor",
+        "delete": "Delete tab",
+        "prev": "Previous tabs",
+        "next": "Next tabs",
+        "search": "Search",
+        "no_match": "No matching tabs.",
+        "name": "Name",
+        "name_placeholder": "e.g. Donations",
+        "color": "Color",
+        "no_color": "No color",
+        "intro": "Split the collection window into tabs. Each tab has its own filters.",
+        "delete_title": "Delete tab '{{name}}'",
+        "delete_message": "The {{count}} filter(s) in this tab will also be deleted.",
+        "deleted": "Deleted tab '{{name}}'."
     }
 }

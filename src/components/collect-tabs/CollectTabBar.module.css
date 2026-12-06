@@ -1,0 +1,92 @@
+.bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--ui-hair);
+}
+.strip {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 40px;
+}
+.strip::-webkit-scrollbar {
+    display: none;
+}
+/* 넘친 쪽 가장자리를 흐리게 */
+.strip.fadeLeft {
+    mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+.strip.fadeRight {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+.strip.fadeLeft.fadeRight {
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+.tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-width: 72px;
+    padding: 12px 16px 10px;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: none;
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.tab:hover {
+    color: var(--ui-ink);
+}
+.tab[aria-selected='true'] {
+    color: var(--ui-ink);
+    border-bottom-color: var(--ui-yellow);
+}
+.menuToggle {
+    display: inline-flex;
+    margin-right: -6px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.menuToggle:hover,
+.menuToggle[aria-expanded='true'] {
+    background: var(--ui-soft);
+}
+.allToggle {
+    flex: none;
+}
+.pop {
+    position: absolute;
+    top: calc(100% + 4px);
+    z-index: 10;
+    padding: 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 10px;
+    background: var(--ui-paper);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+.allPop {
+    left: 0;
+    width: 320px;
+}
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 200px;
+}
+/* 메뉴 줄은 모두 왼쪽 맞춤 */
+.menu > button {
+    justify-content: flex-start;
+    padding: 0 8px;
+}

@@ -5,7 +5,7 @@ import { ChatInfo } from "../interfaces/chat";
 import { CompositeFilterElement } from "../interfaces/filter";
 import { SettingInterface } from "@/interfaces/setting";
 import { atomicFiltersEqual } from "@/utils/utils-common";
-import { evaluateTabs } from "@/filter/tabs";
+import { evaluateTabs, tabIdOf } from "@/filter/tabs";
 import useCollectTabs from "./useCollectTabs";
 import { validateFilterList } from "@/filter/validate";
 import { markUsage } from "@/telemetry/usage-mark";
@@ -88,7 +88,9 @@ export default function useFilterGroup(
                     if (
                         atomicFiltersEqual(af.filters, newFilter.filters) &&
                         af.platform === newFilter.platform &&
-                        (af.filterChannelId ?? "") === (newFilter.filterChannelId ?? "")
+                        (af.filterChannelId ?? "") === (newFilter.filterChannelId ?? "") &&
+                        // 다른 탭에 같은 필터를 두는 것은 중복이 아니다
+                        tabIdOf(af, tabsRef.current) === tabIdOf(newFilter, tabsRef.current)
                     ) {
                         addAlert({
                             message: t('alert.filter_already_exist'),

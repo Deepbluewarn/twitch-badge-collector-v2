@@ -439,5 +439,25 @@
         "group_layout": "Anordnung",
         "group_chat": "Gesammelter Chat",
         "group_stats": "Datenschutz"
+    },
+    "collect_tab": {
+        "default_name": "Standard",
+        "add": "Tab hinzufügen",
+        "all": "{{count}} Tabs",
+        "menu": "Tab-Menü",
+        "edit": "Name und Farbe ändern",
+        "delete": "Tab löschen",
+        "prev": "Vorherige Tabs",
+        "next": "Nächste Tabs",
+        "search": "Suchen",
+        "no_match": "Keine passenden Tabs.",
+        "name": "Name",
+        "name_placeholder": "z. B. Spenden",
+        "color": "Farbe",
+        "no_color": "Keine Farbe",
+        "intro": "Teilt das Sammelfenster in Tabs auf. Jeder Tab hat eigene Filter.",
+        "delete_title": "Tab „{{name}}“ löschen",
+        "delete_message": "Die {{count}} Filter in diesem Tab werden ebenfalls gelöscht.",
+        "deleted": "Tab „{{name}}“ gelöscht."
     }
 }

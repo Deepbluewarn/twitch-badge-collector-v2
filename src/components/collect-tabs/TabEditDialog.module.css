@@ -1,0 +1,38 @@
+.intro {
+    margin: 0 0 16px;
+    color: var(--ui-muted);
+    font-size: 14px;
+}
+.colorField {
+    margin-top: 16px;
+}
+.colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 2px solid var(--ui-paper);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ui-hair);
+    cursor: pointer;
+}
+.swatch:hover,
+.swatch:focus-visible {
+    box-shadow: 0 0 0 2px var(--ui-ink);
+    outline: none;
+}
+.swatch.current {
+    box-shadow: 0 0 0 2px var(--ui-ink);
+}
+/* 색 없음: 빈 원에 사선 */
+.swatch.none {
+    background: linear-gradient(135deg, transparent 46%, var(--ui-muted) 46%, var(--ui-muted) 54%, transparent 54%), var(--ui-paper);
+    box-shadow: inset 0 0 0 1.5px var(--ui-muted), 0 0 0 1px var(--ui-hair);
+}
+.swatch.none.current {
+    box-shadow: inset 0 0 0 1.5px var(--ui-muted), 0 0 0 2px var(--ui-ink);
+}

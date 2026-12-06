@@ -41,7 +41,7 @@ const PAGE_SIZES = [10, 20, 50, 100] as const;
 const PAGE_SIZE_KEY = 'filterListPageSize';
 export const DEFAULT_MARKER_COLOR = '#FFC107';
 // 기본 색(DEFAULT_MARKER_COLOR)은 팔레트 아래 "기본 색" 버튼이 맡는다
-const SWATCHES = ['#FF7A45', '#FF5C8A', '#B46BFF', '#4C8DFF', '#20B2AA', '#3DD6A3', '#8BC34A', '#9E9E9E'];
+export const SWATCHES = ['#FF7A45', '#FF5C8A', '#B46BFF', '#4C8DFF', '#20B2AA', '#3DD6A3', '#8BC34A', '#9E9E9E'];
 const TONE: Record<FilterType, string> = { include: s.ok, exclude: s.bad, sleep: s.off };
 
 /** 페이지당 개수 — 기본 10, 고른 값은 storage.local에 둔다. */

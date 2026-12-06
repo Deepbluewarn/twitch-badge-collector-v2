@@ -439,5 +439,25 @@
         "group_layout": "Disposition",
         "group_chat": "Chat collecté",
         "group_stats": "Confidentialité"
+    },
+    "collect_tab": {
+        "default_name": "Par défaut",
+        "add": "Ajouter un onglet",
+        "all": "{{count}} onglets",
+        "menu": "Menu de l'onglet",
+        "edit": "Modifier le nom et la couleur",
+        "delete": "Supprimer l'onglet",
+        "prev": "Onglets précédents",
+        "next": "Onglets suivants",
+        "search": "Rechercher",
+        "no_match": "Aucun onglet correspondant.",
+        "name": "Nom",
+        "name_placeholder": "ex. : Dons",
+        "color": "Couleur",
+        "no_color": "Aucune couleur",
+        "intro": "Divise la fenêtre de collecte en onglets. Chaque onglet a ses propres filtres.",
+        "delete_title": "Supprimer l'onglet « {{name}} »",
+        "delete_message": "Les {{count}} filtres de cet onglet seront également supprimés.",
+        "deleted": "Onglet « {{name}} » supprimé."
     }
 }

@@ -439,5 +439,25 @@
         "group_layout": "配置",
         "group_chat": "収集チャット",
         "group_stats": "プライバシー"
+    },
+    "collect_tab": {
+        "default_name": "デフォルト",
+        "add": "タブを追加",
+        "all": "タブ {{count}}個",
+        "menu": "タブメニュー",
+        "edit": "名前と色を変更",
+        "delete": "タブを削除",
+        "prev": "前のタブ",
+        "next": "次のタブ",
+        "search": "検索",
+        "no_match": "一致するタブがありません。",
+        "name": "名前",
+        "name_placeholder": "例: 投げ銭",
+        "color": "色",
+        "no_color": "色なし",
+        "intro": "収集ウィンドウをタブに分けます。タブごとにフィルターを設定します。",
+        "delete_title": "タブ「{{name}}」を削除",
+        "delete_message": "このタブのフィルター{{count}}個も削除されます。",
+        "deleted": "タブ「{{name}}」を削除しました。"
     }
 }

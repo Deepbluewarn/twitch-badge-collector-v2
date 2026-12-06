@@ -439,5 +439,25 @@
         "group_layout": "布局",
         "group_chat": "收集的聊天",
         "group_stats": "隐私"
+    },
+    "collect_tab": {
+        "default_name": "默认",
+        "add": "添加标签页",
+        "all": "{{count}} 个标签页",
+        "menu": "标签页菜单",
+        "edit": "更改名称和颜色",
+        "delete": "删除标签页",
+        "prev": "上一个标签页",
+        "next": "下一个标签页",
+        "search": "搜索",
+        "no_match": "没有匹配的标签页。",
+        "name": "名称",
+        "name_placeholder": "例如：打赏",
+        "color": "颜色",
+        "no_color": "无颜色",
+        "intro": "将收集窗口分为多个标签页。每个标签页单独设置过滤器。",
+        "delete_title": "删除标签页“{{name}}”",
+        "delete_message": "此标签页中的 {{count}} 个过滤器也将被删除。",
+        "deleted": "已删除标签页“{{name}}”。"
     }
 }
