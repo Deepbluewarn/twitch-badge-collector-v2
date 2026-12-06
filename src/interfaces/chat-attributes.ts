@@ -22,6 +22,8 @@ export const CHAT_ATTR = {
     CHANNEL_ID: 'data-tbc-chat-channel-id',
     /** Chzzk 전용: 다시보기 채팅 여부 (truthy 문자열) */
     REPLAY_CHAT: 'data-tbc-chat-replay-chat',
+    /** JSON.stringified 채팅 종류 배열(ChatKind). 없으면 종류를 못 읽은 것 */
+    KINDS: 'data-tbc-chat-kinds',
 } as const;
 
 /**

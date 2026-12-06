@@ -3,6 +3,14 @@ import { isChannelOffNow } from "../base/channel-off-flag";
 import { Observer } from "../base/observer";
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TbcChatPassedMessage } from "@/interfaces/chat-attributes";
 import { getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
+import { chzzkKinds } from "@/platform/chzzk-socket";
+
+// 종류를 읽는 props 경로. OTA manifest에 없으면(옛 manifest) 이 값을 쓴다
+const KIND_PATHS = {
+    messageType: "children.props.chatMessage.type",
+    messageContent: "children.props.chatMessage.originalContent",
+    messageEmojis: "children.props.chatMessage.extras.emojis",
+};
 
 const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
     // 꺼진 채널 — 원본 채팅에 아무것도 붙이지 않고 넘기지도 않는다
@@ -33,6 +41,14 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
             el.setAttribute(CHAT_ATTR.TIME, String(time ?? ''));
             el.setAttribute(CHAT_ATTR.BADGES, JSON.stringify(badges?.map((e) => e.imageSource) ?? []));
             if (isReplayChat) el.setAttribute(CHAT_ATTR.REPLAY_CHAT, String(isReplayChat));
+            // 채팅 종류: 소켓과 같은 원본(type, originalContent, extras.emojis). type은 모든 채팅에 있어
+            // 못 읽으면 props 경로가 깨진 것이다 — 속성을 달지 않아 extract가 kind를 모름으로 둔다.
+            const type = getAtPath<number>(_props, propPaths.messageType ?? KIND_PATHS.messageType);
+            if (typeof type === 'number') {
+                const content = getAtPath<string>(_props, propPaths.messageContent ?? KIND_PATHS.messageContent);
+                const emojis = getAtPath<Record<string, string>>(_props, propPaths.messageEmojis ?? KIND_PATHS.messageEmojis);
+                el.setAttribute(CHAT_ATTR.KINDS, JSON.stringify(chzzkKinds(type, typeof content === 'string' ? content : '', emojis ?? {})));
+            }
 
             // key 없으면 ISOLATED에서 querySelector로 못 찾으므로 skip.
             if (!key) return;

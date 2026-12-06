@@ -1,4 +1,4 @@
-import { FilterType } from "./filter";
+import { ChatKind, FilterType } from "./filter";
 
 /**
  * ChatInfo에서 host DOM으로부터 값을 *확정하지 못한* 필드. Filter Category와 1:1 대응.
@@ -9,7 +9,7 @@ import { FilterType } from "./filter";
  * 전원 매칭으로 뒤집힌다. evaluateFilterGroup은 여기 실린 Category를 참조하는
  * composite을 평가에서 아예 제외한다.
  */
-export type UnavailableChatField = 'name' | 'keyword' | 'badge';
+export type UnavailableChatField = 'name' | 'keyword' | 'badge' | 'kind';
 
 export interface ChatInfo {
     badges: string[];
@@ -25,6 +25,8 @@ export interface ChatInfo {
      * 영속화(chat persistence)를 타므로 optional + 순수 배열 유지 (Set 금지).
      */
     unavailable?: UnavailableChatField[];
+    /** 채팅 종류(후원, 구독 등). 일반 채팅은 빈 배열이나 없음. 못 읽었으면 unavailable에 kind */
+    kinds?: ChatKind[];
 }
 export interface ChatExtractor {
     extract(node: Node): ChatInfo | undefined;

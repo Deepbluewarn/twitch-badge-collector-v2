@@ -113,12 +113,20 @@ export class ChzzkAdapter implements PlatformAdapter {
 
         const userId = userIdFromHostKey(chat_clone.getAttribute(CHAT_ATTR.KEY) ?? '');
 
+        // 채팅 종류는 inject가 props에서 읽어 단 값만 쓴다. 글자나 그림으로 짐작하면 원래 없는 채팅과 구분이 안 된다
+        const kinds = (() => {
+            try { const v = JSON.parse(chat_clone.getAttribute(CHAT_ATTR.KINDS) ?? 'null'); return Array.isArray(v) ? v : null; }
+            catch { return null; }
+        })();
+        if (!kinds) unavailable.push('kind');
+
         return {
             badges: [...badgeArr],
             textContents: [...textArr, ...donationTextArr],
             loginName: nameText,
             nickName: nameText,
             ...(userId ? { userId } : {}),
+            ...(kinds ? { kinds } : {}),
             ...(unavailable.length > 0 ? { unavailable } : {}),
         } as ChatInfo;
     }

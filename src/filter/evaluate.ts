@@ -1,5 +1,5 @@
 import { ChatInfo } from "@/interfaces/chat";
-import { AtomicFilterElement, CompositeFilterElement } from "@/interfaces/filter";
+import { AtomicFilterElement, ChatKind, CompositeFilterElement } from "@/interfaces/filter";
 
 /**
  * 배지 atomic Filter Element가 chat의 채널 스코프와 충돌하는지.
@@ -85,6 +85,8 @@ export function evaluateFilterGroup(
                         chat.nickName.toLowerCase() === filter.value.toLowerCase();
             } else if (filter.category === "keyword") {
                 filterMatchedRes = chat.textContents.some(text => text !== null ? text.includes(filter.value) : false);
+            } else if (filter.category === "kind") {
+                filterMatchedRes = !!chat.kinds?.includes(filter.value as ChatKind);
             }
 
             if (filter.type === 'exclude') {

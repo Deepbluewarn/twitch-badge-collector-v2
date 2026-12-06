@@ -21,7 +21,8 @@ export const SETTING_SOURCE_KEYS = [
 // 값은 배지 이미지 동기화로 바뀌어도 id는 그대로다.
 const DEFAULT_GROUP_IDS = new Set(defaultFilter.map(c => c.id));
 const DEFAULT_FILTER_IDS = new Set(defaultFilter.flatMap(c => c.filters.map(f => f.id)));
-const CATEGORY_FLAG: Record<FilterCategory, SettingFlag> = { badge: 'filterBadge', name: 'filterName', keyword: 'filterKeyword' };
+// kind는 아직 항목이 없다. 사이트 ping.ts와 ovm 리포트에 함께 더해야 한다
+const CATEGORY_FLAG: Partial<Record<FilterCategory, SettingFlag>> = { badge: 'filterBadge', name: 'filterName', keyword: 'filterKeyword' };
 
 // 번역이 있는 언어와 번역을 더할 만한 큰 언어만. 그 밖은 other — 드문 언어는 사람을 좁히는 단서가 된다.
 const LOCALES = ['de', 'en', 'es', 'fr', 'ja', 'ko', 'pt_BR', 'ru', 'uk', 'zh_CN', 'zh_TW'];

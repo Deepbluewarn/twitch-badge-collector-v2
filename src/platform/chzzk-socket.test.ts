@@ -9,6 +9,7 @@ import {
     parseChzzkPacket,
     resolveNicknameColor,
     stripEmojiTokens,
+    chzzkKinds,
     toChatInfo,
     withEncodedVariants,
 } from './chzzk-socket';
@@ -373,5 +374,28 @@ describe('다시보기 REST 응답', () => {
         expect(VOD_CHATS_URL.test('https://api.chzzk.naver.com/service/v1/videos/15594358/chats')).toBe(true);
         expect(VOD_CHATS_URL.test('https://api.chzzk.naver.com/service/v1/videos/15594358/chats-config')).toBe(false);
         expect(VOD_CHATS_URL.test('https://api.chzzk.naver.com/service/v1/videos/15594358')).toBe(false);
+    });
+});
+
+describe('chzzkKinds', () => {
+    const E = { a: '1', b: '2' };
+    it('메시지 종류로 후원, 구독(선물 포함)', () => {
+        expect(chzzkKinds(10, '감사합니다', {})).toEqual(['donation']);
+        expect(chzzkKinds(11, '', {})).toEqual(['subscription']);
+        expect(chzzkKinds(12, '', {})).toEqual(['subscription']);
+        expect(chzzkKinds(1, 'ㅋㅋ', {})).toEqual([]);
+    });
+    it('아는 이모티콘만 있으면 이모티콘만', () => {
+        expect(chzzkKinds(1, '{:a:}{:b:}', E)).toEqual(['emote_only']);
+        expect(chzzkKinds(1, '{:a:} ㅋㅋ', E)).toEqual([]);
+        expect(chzzkKinds(10, '{:a:}', E)).toEqual(['donation', 'emote_only']);
+    });
+    it('모르는 토큰이나 빈 메시지는 이모티콘만이 아니다', () => {
+        expect(chzzkKinds(1, '{:x:}', E)).toEqual([]);
+        expect(chzzkKinds(12, '', E)).toEqual(['subscription']);
+    });
+    it('toChatInfo에 kinds가 들어간다', () => {
+        const c = normalizeChzzkMessage(liveBdy({ msgTypeCode: 10, msg: '{:a:}', extras: JSON.stringify({ emojis: E }) }))!;
+        expect(toChatInfo(c).kinds).toEqual(['donation', 'emote_only']);
     });
 });

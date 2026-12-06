@@ -360,3 +360,30 @@ describe('evaluateFilterGroup — unavailable 필드', () => {
         expect(evaluateFilterGroup(c, group).pass).toBe(true);
     });
 });
+
+describe('kind 조건', () => {
+    const kindAtom = (value: string, type: 'include' | 'exclude' = 'include') => atom({ category: 'kind', value, type });
+
+    it('채팅 종류가 맞으면 수집', () => {
+        const g = [composite({ filters: [kindAtom('donation')] })];
+        expect(evaluateFilterGroup(chat({ kinds: ['donation'] }), g).pass).toBe(true);
+        expect(evaluateFilterGroup(chat({ kinds: [] }), g).pass).toBe(false);
+        expect(evaluateFilterGroup(chat(), g).pass).toBe(false);
+    });
+
+    it('한 채팅이 여러 종류일 수 있다', () => {
+        const g = [composite({ filters: [kindAtom('emote_only')] })];
+        expect(evaluateFilterGroup(chat({ kinds: ['donation', 'emote_only'] }), g).pass).toBe(true);
+    });
+
+    it('불일치: 그 종류가 아닌 채팅', () => {
+        const g = [composite({ filters: [atom({ category: 'badge', value: 'b' }), kindAtom('emote_only', 'exclude')] })];
+        expect(evaluateFilterGroup(chat({ badges: ['b'], kinds: [] }), g).pass).toBe(true);
+        expect(evaluateFilterGroup(chat({ badges: ['b'], kinds: ['emote_only'] }), g).pass).toBe(false);
+    });
+
+    it('종류를 못 읽었으면 불일치 조건이 든 필터는 건너뛴다', () => {
+        const g = [composite({ filters: [atom({ category: 'badge', value: 'b' }), kindAtom('emote_only', 'exclude')] })];
+        expect(evaluateFilterGroup(chat({ badges: ['b'], unavailable: ['kind'] }), g).pass).toBe(false);
+    });
+});

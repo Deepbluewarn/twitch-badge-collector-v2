@@ -266,6 +266,8 @@ describe('ChzzkAdapter — extract', () => {
 
         container.appendChild(messageWrapper);
         chat.appendChild(container);
+        // inject가 props에서 읽어 다는 채팅 종류. 일반 채팅은 빈 배열
+        chat.setAttribute(CHAT_ATTR.KINDS, '[]');
         wrapper.appendChild(chat);
         document.body.appendChild(wrapper);
         return chat;
@@ -309,6 +311,7 @@ describe('ChzzkAdapter — extract', () => {
         container.appendChild(header);
         container.appendChild(body);
         chat.appendChild(container);
+        chat.setAttribute(CHAT_ATTR.KINDS, '["donation"]');
         wrapper.appendChild(chat);
         document.body.appendChild(wrapper);
         return chat;
@@ -346,6 +349,16 @@ describe('ChzzkAdapter — extract', () => {
         expect(info!.nickName).toBe('익명의 후원자');
         expect(info!.textContents).toContain('치즈 감사합니다');
         expect(info!.unavailable).toBeUndefined();
+        expect(info!.kinds).toEqual(['donation']);
+    });
+
+    it('종류 속성이 없으면(props 경로 깨짐) kind만 모름으로 두고 채팅은 넘긴다', () => {
+        const node = buildChatFixture();
+        node.removeAttribute(CHAT_ATTR.KINDS);
+        const info = adapter.extract(node);
+        expect(info!.unavailable).toEqual(['kind']);
+        expect(info!.kinds).toBeUndefined();
+        expect(info!.textContents).toEqual(['hello']);
     });
 
     it('마킹만 하고 채팅을 버리지 않는다 — 닉네임 selector가 깨진 경우', () => {

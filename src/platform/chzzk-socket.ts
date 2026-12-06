@@ -1,4 +1,5 @@
 import type { ChatInfo } from "@/interfaces/chat";
+import type { ChatKind } from "@/interfaces/filter";
 import nicknameColors from "./chzzk-nickname-colors.json";
 import { isVerifiedMarkType, verifiedMarkUrl, type VerifiedMarkType } from "./chzzk-verified";
 export { CHAT_SOCKET_URL } from "./chzzk-socket-url";
@@ -270,6 +271,19 @@ export function applyBlindEvent(chat: ChzzkSocketChat, ev: ChzzkBlindEvent): Chz
     return { ...chat, status: ev.blindType };
 }
 
+/**
+ * 채팅 종류. 메시지 종류 값(후원 10, 구독 11, 구독 선물 12)과, 아는 이모티콘 토큰이 있고 지운 뒤 글자가 없으면 이모티콘만.
+ * HTML 경로(inject)도 같은 값(chatMessage.type, originalContent, extras.emojis)으로 이 함수를 쓴다.
+ */
+export function chzzkKinds(type: number, message: string, emojis: Record<string, string>): ChatKind[] {
+    const kinds: ChatKind[] = [];
+    if (type === CHZZK_MSG_TYPE.DONATION) kinds.push('donation');
+    if (type === CHZZK_MSG_TYPE.SUBSCRIPTION || type === CHZZK_MSG_TYPE.SUBSCRIPTION_GIFT) kinds.push('subscription');
+    const hasEmoji = [...message.matchAll(/\{:([^:{}]+):\}/g)].some(m => m[1] in emojis);
+    if (hasEmoji && stripEmojiTokens(message, emojis) === '') kinds.push('emote_only');
+    return kinds;
+}
+
 /** `{:name:}` 이모지 토큰을 지운 순수 텍스트. HTML 경로에서 이모지는 <img>라 textContent에 안 잡히는 것과 맞춘다. */
 export function stripEmojiTokens(message: string, emojis: Record<string, string>): string {
     return message.replace(/\{:([^:{}]+):\}/g, (tok, name) => (name in emojis ? '' : tok)).trim();
@@ -305,6 +319,7 @@ export function toChatInfo(chat: ChzzkSocketChat): ChatInfo {
     return {
         badges,
         textContents: text ? [text] : [],
+        kinds: chzzkKinds(chat.type, chat.message, chat.emojis),
         loginName: chat.nickname,
         nickName: chat.nickname,
         ...(chat.anonymous ? {} : { userId: chat.uid }),
