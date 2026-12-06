@@ -1,5 +1,5 @@
 /**
- * 새 필터 추가 화면 맨 위 '문장으로 만들기'(#53 영역 5, 실험 기능). 문장을 Jev로 필터 초안으로 바꿔 아래 폼을 채운다.
+ * 새 필터 추가 화면 맨 위 'AI로 만들기'(#53 영역 5, 실험 기능). 문장을 Jev로 필터 초안으로 바꿔 아래 폼을 채운다.
  * AI는 입력을 덜어 줄 뿐이라 채운 칸은 보라로 표시되고, 사용자가 확인한 뒤 추가한다.
  * 호출과 한도는 src/filter/jev/client.ts, 질문 순서는 plan.ts.
  */
@@ -17,13 +17,16 @@ import {
 import { useAiContext } from './FilterEntryActions';
 import s from './JevCard.module.css';
 
-export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[]) => void }) {
+export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[], channel?: string) => void }) {
     const { t, i18n } = useTranslation();
     const aiContext = useAiContext(tabs);
     const [st, setSt] = useState<JevState | null>(null);
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
     const [messages, setMessages] = useState<(Exclude<JevFailure, 'limit'> | 'unclear' | `hint_${Hint}`)[]>([]);
+    const [tip, setTip] = useState(false);
+    /** hint_tab에 넣을 없는 탭 이름 */
+    const [tabName, setTabName] = useState('');
     const [keyOpen, setKeyOpen] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [confirm, confirmDialog] = useConfirm();
@@ -61,7 +64,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
         if (!st.noticeSeen) {
             const ok = await confirm({
                 title: t('jev_filter.title'),
-                message: <ul className={s.notice}>{(['notice_add_only', 'notice_check', 'notice_send'] as const).map(k => <li key={k}>{t(`jev_filter.${k}`)}</li>)}</ul>,
+                message: t('jev_filter.notice'),
                 confirmLabel: t('jev_filter.notice_ok'), cancelLabel: t('common.cancel'),
             });
             if (!ok) return;
@@ -69,16 +72,20 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
         }
         setBusy(true);
         setMessages([]);
+        setTip(false);
         try {
             const ai = await aiContext();
             const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
             const ctx = contextOf(input);
             const ask = st.apiKey ? directAsk(ctx, st.apiKey)
                 : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const { drafts, hints } = await planRequest(input, ask);
-            if (drafts.length) onResult(drafts);
-            // 만든 필터가 있어도 알린다(그 부분은 만들지 않았으므로)
+            const { drafts, hints, channel, guessed, missingTab } = await planRequest(input, ask);
+            setTabName(missingTab ?? '');
+            // 만들지 않았어도 알린다. 이전 결과가 폼에 남으면 이번 문장으로 만든 것처럼 보인다
+            onResult(drafts, channel);
             setMessages(hints.length ? hints.map(h => `hint_${h}` as const) : drafts.length ? [] : ['unclear']);
+            // 조건을 못 찾은 것도 따옴표 없이 쓴 값 때문일 때가 많다("안녕 채팅 빼")
+            setTip(!!guessed || (!hints.length && !drafts.length));
         } catch (e) {
             if (e instanceof JevError) {
                 if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
@@ -126,8 +133,10 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                 <span>{t('jev_filter.note')}</span>
                 {!limit && quota.remaining != null && <span>{t('jev_filter.remaining', { n: quota.remaining })}</span>}
             </div>
+            {/* 따옴표 없이 고른 값은 틀릴 수 있다. 경고가 아니라 넌지시 */}
+            {tip && <p className={s.tip}>{t('jev_filter.tip')}</p>}
             {messages.map(m => (
-                <div key={m} className={s.message}><Icon name="info" size={18} /><span>{t(`jev_filter.${m}`)}</span></div>
+                <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{t(`jev_filter.${m}`, { name: tabName })}</span></div>
             ))}
             {limit && (
                 <div className={s.limit}>

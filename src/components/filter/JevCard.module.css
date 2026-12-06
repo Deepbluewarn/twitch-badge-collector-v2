@@ -54,6 +54,12 @@
     font-size: 12px;
 }
 
+.tip {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 12px;
+}
+
 .message {
     display: flex;
     align-items: flex-start;
@@ -61,9 +67,10 @@
     font-size: 13px;
 }
 
+/* 여기 뜨는 말은 모두 만들지 않은 이유라 경고. 색은 알림의 warning과 같다 */
 .message > :first-child {
     flex: none;
-    color: var(--ui-muted);
+    color: #c77700;
 }
 
 .limit {
@@ -85,9 +92,3 @@
     min-width: 0;
 }
 
-.notice {
-    margin: 0;
-    padding-left: 1.2em;
-    display: grid;
-    gap: 6px;
-}

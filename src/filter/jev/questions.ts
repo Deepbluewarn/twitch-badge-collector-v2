@@ -1,5 +1,5 @@
 /**
- * '문장으로 만들기'(#53 영역 5)의 Jev 질문 사전. 확장과 중계 서버가 같은 파일을 쓴다.
+ * 'AI로 만들기'(#53 영역 5)의 Jev 질문 사전. 확장과 중계 서버가 같은 파일을 쓴다.
  * 사이트 리포(badgecollector-site) lib/filter-jev-questions.ts에 그대로 복사한다. 바꾸면 거기도 같이.
  * 그래서 이 파일은 다른 모듈을 가져오지 않는다.
  *
@@ -36,6 +36,9 @@ export type QuestionSpec =
     | { t: 'hasName' }
     | { t: 'hasChannel' }
     | { t: 'quote'; value: string }
+    | { t: 'keyword' }
+    | { t: 'name' }
+    | { t: 'channelName' }
     | { t: 'kind' }
     | { t: 'kindAlso'; kind: string; badge: string }
     | { t: 'tab' }
@@ -47,7 +50,7 @@ export interface JevQuestion { type: 'noul' | 'choice'; instructions: string; cr
 export const MAX_REQUEST = 200;
 export const MAX_TABS = 20;
 export const MAX_TAB_NAME = 30;
-/** 한 번에 보낼 수 있는 질문 수. 1차가 가장 많다(6 + 따옴표 4 + 채널 1) */
+/** 한 번에 보낼 수 있는 질문 수. 1차가 가장 많다(6 + 따옴표 4 + 채널 2, 따옴표가 없으면 따옴표 대신 낱말 2) */
 export const MAX_QUESTIONS = 12;
 
 const INTRO = '사용자가 채팅 수집 필터를 말로 설명했다(`request`).';
@@ -65,12 +68,32 @@ const KIND_TEXT: Record<string, string> = {
 /** 따옴표 안 값 하나당 묻는다(1차 질문 수 한도) */
 export const MAX_QUOTES = 4;
 
-/** 키워드와 닉네임 값. 따옴표 안 글만 쓴다. 따옴표 없이 말하면 확장이 따옴표로 감싸라고 안내한다 */
+/** 따옴표 안 글. 따옴표가 있으면 키워드, 닉네임, 채널 값은 이것만 쓴다(정확한 길) */
 export function quoted(text: string): string[] {
     const out = new Set<string>();
     for (const m of text.matchAll(/['"“‘「]([^'"”’」]+)['"”’」]/g)) if (m[1].trim()) out.add(m[1].trim());
     return [...out].slice(0, MAX_QUOTES);
 }
+
+const JOSA = /(이라는|라는|이랑|에서|으로|이면|인데|이나|은|는|이|가|을|를|에|의|도|만|로|랑|과|와|인|나)$/;
+
+/**
+ * 따옴표가 없을 때의 값 보기: 1에서 3 낱말 묶음과 끝 조사를 뗀 것. Jev가 이 중에서 고른다.
+ * 조금 틀린 값("들어간"이 붙는 등)은 폼에서 고치게 두고 예외 규칙은 두지 않는다(12-06)
+ */
+export function spans(text: string): string[] {
+    const out = new Set<string>();
+    const words = text.replace(/['"“”‘’「」,.!?]/g, ' ').split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i++) for (let n = 1; n <= 3 && i + n <= words.length; n++) {
+        const s = words.slice(i, i + n).join(' ');
+        out.add(s);
+        const bare = s.replace(JOSA, '');
+        if (bare) out.add(bare);
+    }
+    return [...out];
+}
+
+const spanCriteria = (list: string[]) => ({ ...Object.fromEntries(list.map(s => [s, `「${s}」`])), [NO]: '없다' });
 
 const MAX_CUTS = 6;
 
@@ -154,8 +177,14 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             return {
                 type: 'choice',
                 instructions: `${INTRO} 요청에서 따옴표로 감싼 「${spec.value}」는 무엇을 가리키는가?`,
-                criteria: { keyword: '채팅 본문에 들어 있는 글자', name: '채팅 작성자의 닉네임이나 아이디', [NO]: '둘 다 아니다' },
+                criteria: { keyword: '채팅 본문에 들어 있는 글자', name: '채팅 작성자의 닉네임이나 아이디', channel: '필터를 적용할 방송 채널', [NO]: '어느 것도 아니다' },
             };
+        case 'keyword':
+            return { type: 'choice', instructions: `${INTRO} 채팅 본문에 들어 있는지 볼 글자(키워드)는 아래 중 어느 것인가? 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
+        case 'name':
+            return { type: 'choice', instructions: `${INTRO} 조건으로 말한 작성자 닉네임이나 아이디는 아래 중 어느 것인가? 역할 이름은 닉네임이 아니다. 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
+        case 'channelName':
+            return { type: 'choice', instructions: `${INTRO} 필터를 적용할 방송 채널 이름은 아래 중 어느 것인가? 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'kind':
             return {
                 type: 'choice',
@@ -190,7 +219,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             const { cat, value } = spec;
             const ok = cat === 'badge' ? ctx.badges.some(b => b.name === value)
                 : cat === 'kind' ? ctx.kinds.includes(value)
-                : quoted(ctx.request).includes(value);
+                : quoted(ctx.request).includes(value) || spans(ctx.request).includes(value);
             if (!ok) fail('pol');
             const what = cat === 'badge' ? `「${value}」 배지` : cat === 'name' ? `닉네임 「${value}」` : cat === 'kind' ? KIND_TEXT[value] : `「${value}」라는 글자`;
             return {

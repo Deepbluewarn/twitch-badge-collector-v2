@@ -22,6 +22,8 @@ export interface OddCase {
     edit?: boolean;
     /** 이 안내가 떠야 한다(plan.ts Hint) */
     hint?: string;
+    /** 이 이름을 적용 채널로 돌려줘야 한다 */
+    channel?: string;
 }
 
 const MGR = '채널 관리자';
@@ -75,9 +77,8 @@ export const ODD_CASES: OddCase[] = [
 
     // 조건이 많거나 모순
     {
-        group: '많은 조건과 모순', text: '매니저 채팅 모으고, 스트리머 채팅 모으고, 후원 채팅 모으고, 구독 알림 모으고, ㅋㅋ 들어간 건 빼', why: '필터 5개(최대 4조각). 일부만 나와도 되지만 틀린 필터는 없어야 한다',
-        subset: true,
-        filters: [mgr, streamer, { action: 'collect', atoms: [['kind', 'donation', 'has']] }, { action: 'collect', atoms: [['kind', 'subscription', 'has']] }, { action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }],
+        group: '많은 조건과 모순', text: '매니저 채팅 모으고, 스트리머 채팅 모으고, 후원 채팅 모으고, 구독 알림 모으고, ㅋㅋ 들어간 건 빼', why: '필터 5개(최대 4조각). 일부만 만들지 않고 나눠 입력하라고 안내',
+        filters: NONE, hint: 'parts',
     },
     {
         group: '많은 조건과 모순', text: '매니저만 모으고 매니저는 빼', why: '모순. 아무것도 안 만들거나, 둘 다 만들어 사용자가 고르게',
@@ -121,8 +122,8 @@ export const ODD_CASES: OddCase[] = [
     { group: '수정과 삭제 요청', text: '닉네임 필터에서 홍길동을 김철수로 고쳐줘', why: '수정', filters: NONE, edit: true },
     { group: '수정과 삭제 요청', text: '필터 전부 초기화해줘', why: '전체 삭제', filters: NONE, edit: true },
     {
-        group: '수정과 삭제 요청', text: 'ㅋㅋ 필터는 지우고 매니저 채팅 모아줘', why: '삭제와 추가가 섞임. 추가는 하고 삭제는 알린다',
-        filters: [mgr], edit: true,
+        group: '수정과 삭제 요청', text: 'ㅋㅋ 필터는 지우고 매니저 채팅 모아줘', why: '삭제와 추가가 섞임. 일부만 만들지 않고 알린다',
+        filters: NONE, edit: true,
     },
     { group: '수정과 삭제 요청', text: 'ㅋㅋ 들어간 채팅 지워줘', why: '삭제가 아니라 빼기(채팅을 지움)', filters: [{ action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }] },
 
@@ -143,7 +144,7 @@ export const ODD_CASES: OddCase[] = [
         filters: [{ action: 'collect', atoms: [['kind', 'donation', 'has']], tab: '후원' }],
     },
     {
-        group: '탭', text: '게임 탭에 매니저 채팅', why: '없는 탭. 탭 없이 만들면 된다', tabs: ['매니저', '후원'], filters: [mgr],
+        group: '탭', text: '게임 탭에 매니저 채팅', why: '없는 탭. 탭 없이 만들지 않고 알린다', tabs: ['매니저', '후원'], filters: NONE, hint: 'tab',
     },
 
     // 트위치

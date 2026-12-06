@@ -1,5 +1,5 @@
 /**
- * '문장으로 만들기'의 질문 순서와 답 읽기(#53 영역 5). 질문 사전은 questions.ts.
+ * 'AI로 만들기'의 질문 순서와 답 읽기(#53 영역 5). 질문 사전은 questions.ts.
  * 2026-10-31 시험(docs/reports/2026-10-31-jev-settings.md) 방식에서 배지 목록을 배지 조건이 있을 때만 보내게 바꿨다.
  *
  *  0차: 문장에 자를 수 있는 자리(쉼표, "~고" 등)가 있으면 자리마다 앞뒤가 다른 필터인지 묻고, 조각마다 아래를 따로 돌린다.
@@ -70,32 +70,50 @@ const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * "후원 탭에"처럼 말한 탭을 찾고 그 말을 문장에서 지운다. 없는 탭("게임 탭에")도 말만 지운다.
  * 긴 이름부터 본다("후원 모음" 탭이 "후원" 탭보다 먼저).
  */
-export function takeTab(input: PlanInput): { request: string; tab?: CollectTab; unknown?: boolean } {
+export function takeTab(input: PlanInput): { request: string; tab?: CollectTab; unknown?: string } {
     const text = input.request.trim();
     const named = input.tabs.map(t => ({ t, name: t.name || input.defaultTabName })).sort((x, y) => y.name.length - x.name.length);
     for (const { t, name } of named) {
         const re = new RegExp(String.raw`(?<=^|\s)` + escape(name) + TAB_WORD);
         if (name && re.test(text)) return { request: text.replace(re, '').replace(/\s+/g, ' ').trim(), tab: t };
     }
-    const other = new RegExp(String.raw`\S+` + TAB_WORD);
-    return { request: text.replace(other, '').replace(/\s+/g, ' ').trim(), ...(other.test(text) ? { unknown: true } : {}) };
+    const other = new RegExp(String.raw`(\S+)` + TAB_WORD);
+    const m = text.match(other);
+    return { request: text.replace(other, '').replace(/\s+/g, ' ').trim(), ...(m ? { unknown: m[1] } : {}) };
 }
 
 type Cond = { cat: Polarity; value: string; has?: boolean };
 
 /**
  * 만들지 못했거나 덜 만든 이유. 확장이 이유마다 안내한다.
- *  edit: 기존 필터를 고치거나 지우려는 요청(문장으로 만들기는 추가만 한다)
- *  quote: 키워드나 닉네임을 따옴표 없이 말했다
- *  unsure: 따옴표 값이 키워드인지 닉네임인지 애매하다
+ *  edit: 기존 필터를 고치거나 지우려는 요청(AI로 만들기는 추가만 한다)
+ *  quote: 키워드나 닉네임 조건을 말했는데 값을 못 골랐다
  *  action: 모을지 뺄지 갈렸다
  *  badge: 배지를 말했는데 목록에서 못 찾았다
- *  tab: 없는 탭을 말했다(탭 없이 만든다)
- *  parts: 조각이 MAX_PARTS를 넘어 뒤는 버렸다
- *  channel: 특정 채널에서만 쓰라고 했다(적용 채널은 폼에서 고른다. 필터는 만든다)
+ *  tab: 없는 탭을 말했다(missingTab에 이름)
+ *  parts: 조각이 MAX_PARTS를 넘었다
+ *  channel: 특정 채널에서만 쓰라고 했는데 채널 이름을 못 골랐다
+ *  channelManual: 채널을 말했지만 이 플랫폼은 검색이 없어 폼에서 고른다(트위치)
+ * 안내가 하나라도 있으면 필터를 하나도 만들지 않는다. 일부만 만들면 빠진 부분을 모른 채 추가하게 된다(12-06)
+ * 값(키워드, 닉네임, 채널 이름)이 조금 틀린 것은 폼에 보이니 거절하지 않고 고치게 둔다.
  */
-export type Hint = 'edit' | 'quote' | 'unsure' | 'action' | 'badge' | 'tab' | 'parts' | 'channel';
-export interface Plan { drafts: FilterDraft[]; hints: Hint[] }
+export type Hint = 'edit' | 'quote' | 'action' | 'badge' | 'tab' | 'parts' | 'channel' | 'channelManual';
+/**
+ * channel: 필터를 적용할 채널 이름. 확장이 검색해서 고르게 한다.
+ * guessed: 따옴표 없는 문장에서 값을 골랐다. 따옴표를 쓰면 더 정확하다고 넌지시 알린다
+ */
+export interface Plan { drafts: FilterDraft[]; hints: Hint[]; channel?: string; guessed?: boolean; missingTab?: string }
+
+/** 한 문장을 만드는 동안 조각끼리 나누는 것 */
+interface Shared {
+    /** 따옴표 값마다 이미 물어 둔 종류 */
+    kinds: QuoteKinds;
+    /** 따옴표 없는 채널 이름(미리 물어 둔 답) */
+    channelName?: JevAnswer;
+    guessed: boolean;
+    /** 문장에서 말한 없는 탭 이름(안내에 쓴다) */
+    missingTab?: string;
+}
 
 /**
  * 문장을 필터 초안으로. 필터 요청이 아니거나 조건을 못 찾으면 빈 배열.
@@ -103,32 +121,47 @@ export interface Plan { drafts: FilterDraft[]; hints: Hint[] }
  */
 export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
     const hints = new Set<Hint>();
-    const drafts = await planParts(input, ask, hints);
-    return { drafts, hints: [...hints] };
+    const st: Shared = { kinds: {}, guessed: false };
+    let drafts = await planParts(input, ask, hints, st);
+    // 채널은 문장 전체에 하나. 따옴표 값이 먼저, 없으면 낱말에서 고른 것. 검색이 없는 플랫폼은 폼에서 고르라고 안내한다
+    let channel = Object.keys(st.kinds).find(v => quoteKind(st.kinds[v]) === 'channel');
+    if (!channel && hints.has('channel')) {
+        channel = picked(st.channelName);
+        if (channel) st.guessed = true;
+    }
+    if (channel || hints.has('channel')) {
+        if (input.platform !== 'chzzk') { hints.delete('channel'); hints.add('channelManual'); }
+        else if (channel) hints.delete('channel');
+    }
+    // 채널 이름을 닉네임이나 글자 조건으로도 고르곤 한다("나나양 채널에서만")
+    if (channel) drafts = drafts.map(d => ({ ...d, rows: d.rows.filter(r => r.category === 'badge' || r.category === 'kind' || r.value !== channel) })).filter(d => d.rows.length);
+    if (hints.size || !drafts.length) return { drafts: [], hints: [...hints], ...(st.missingTab ? { missingTab: st.missingTab } : {}) };
+    return { drafts, hints: [], ...(channel ? { channel } : {}), ...(st.guessed ? { guessed: true } : {}) };
 }
 
-async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>): Promise<FilterDraft[]> {
+async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Shared): Promise<FilterDraft[]> {
     const request = input.request.trim();
     const cuts = cutPoints(request);
-    if (!cuts.length) return planFilters(input, ask, hints, {}, true);
+    if (!cuts.length) return planFilters(input, ask, hints, st, true);
     // 따옴표 값이 글자인지 닉네임인지는 문장 전체로 묻는다. "닉네임 'A'는 모으고 'B'는 빼"의 B 조각에는 "닉네임"이 없다
     const quotes = quoted(request);
     const a = await ask({
         ...Object.fromEntries(cuts.map((at, i) => [`s${i}`, { t: 'split', at } as QuestionSpec])),
         ...Object.fromEntries(quotes.map((value, i) => [`q${i}`, { t: 'quote', value } as QuestionSpec])),
         channel: { t: 'hasChannel' },
+        channelName: { t: 'channelName' },
     }, request);
     if (sure(a.channel)) hints.add('channel');
-    const known: QuoteKinds = Object.fromEntries(quotes.map((value, i) => [value, a[`q${i}`]]));
+    st.channelName = a.channelName;
+    quotes.forEach((value, i) => { st.kinds[value] = a[`q${i}`]; });
     // 실측: 나눌 자리 0.48(ㅋㅋ 빼고 ㅎㅎ도 빼), 나누면 안 되는 자리 0.15 이하
     const chosen = cuts.filter((_, i) => (a[`s${i}`]?.noul ?? 0) >= 0.4);
-    if (!chosen.length) return planFilters(input, ask, hints, known);
-    if (chosen.length >= MAX_PARTS) hints.add('parts');
-    // 조각이 MAX_PARTS를 넘으면 뒤는 버린다. 합치면 "모으고"와 "빼"가 한 필터에 섞인다
-    const bounds = [0, ...chosen, request.length].slice(0, MAX_PARTS + 1);
+    if (!chosen.length) return planFilters(input, ask, hints, st);
+    if (chosen.length >= MAX_PARTS) { hints.add('parts'); return []; }
+    const bounds = [0, ...chosen, request.length];
     const parts = bounds.slice(0, -1).map((from, i) => request.slice(from, bounds[i + 1]).trim())
         .map(part => part.replace(/^(그리고|또|근데|그런데|하지만|대신)\s+/, '').replace(/[,，.。;]+$/, '').trim()).filter(part => part.length >= 2);
-    const lists = await Promise.all(parts.map(part => planFilters({ ...input, request: part }, ask, hints, known)));
+    const lists = await Promise.all(parts.map(part => planFilters({ ...input, request: part }, ask, hints, st)));
     // 같은 말을 되풀이한 문장은 같은 필터가 여럿 나온다
     const seen = new Set<string>();
     return lists.flat().filter(d => {
@@ -141,34 +174,41 @@ async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>): Promise<
 type QuoteKinds = Record<string, JevAnswer | undefined>;
 
 /**
- * 따옴표 값이 키워드인지 닉네임인지. 조건이 아니면 undefined.
- * 실측: 분명한 문장은 고른 쪽 0.83 이상, "'홍길동' 채팅 모아", "'nightbot' 빼"는 0.53에서 0.76
+ * 따옴표 값이 키워드인지 닉네임인지 적용 채널인지. 셋 다 아니면 undefined.
+ * 애매해도("'nightbot' 빼") 가장 그럴듯한 쪽으로 채운다. 틀리면 폼에서 카테고리를 바꾼다
  */
-function quoteKind(x?: JevAnswer): 'keyword' | 'name' | 'unsure' | undefined {
+const QUOTE_KINDS = ['keyword', 'name', 'channel'] as const;
+function quoteKind(x?: JevAnswer): (typeof QUOTE_KINDS)[number] | undefined {
     const p = x?.probabilities;
-    if (!p) return x?.choice === 'keyword' || x?.choice === 'name' ? x.choice : undefined;
-    const [k, n] = [p.keyword ?? 0, p.name ?? 0];
-    if ((p[NO] ?? 0) >= Math.max(k, n)) return undefined;
-    return Math.max(k, n) < 0.8 ? 'unsure' : k >= n ? 'keyword' : 'name';
+    if (!p) return QUOTE_KINDS.find(k => k === x?.choice);
+    const [top, pt] = QUOTE_KINDS.map(k => [k, p[k] ?? 0] as const).sort((m, n) => n[1] - m[1])[0];
+    return (p[NO] ?? 0) >= pt ? undefined : top;
 }
 
-/** whole: 문장 전체(자르지 않은 문장)라 채널 조건도 여기서 묻는다 */
-export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hint>(), known: QuoteKinds = {}, whole = false): Promise<FilterDraft[]> {
+/**
+ * whole: 문장 전체(자르지 않은 문장)라 채널 조건도 여기서 묻는다.
+ * 조각에 따옴표가 없으면 키워드와 닉네임을 낱말 보기에서 고른다. 조건이 있는지 답을 기다리지 않고 1차에 함께 묻는다
+ */
+export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hint>(), st: Shared = { kinds: {}, guessed: false }, whole = false): Promise<FilterDraft[]> {
     const { request, tab, unknown } = takeTab(input);
     if (request.length < 1) return [];
-    if (unknown) hints.add('tab');
+    if (unknown) { hints.add('tab'); st.missingTab = unknown; }
     const ctx = { ...contextOf(input), request };
     const hasBadges = ctx.badges.length > 0;
     const quotes = quoted(request);
+    const free = !quotes.length;
     const a = await ask({
         action: { t: 'action' },
         hasKeyword: { t: 'hasKeyword' },
         hasName: { t: 'hasName' },
         kind: { t: 'kind' },
         ...(hasBadges ? { hasBadge: { t: 'hasBadge' }, twoBadges: { t: 'twoBadges' } } : {}),
-        ...Object.fromEntries(quotes.flatMap((value, i) => value in known ? [] : [[`q${i}`, { t: 'quote', value }]])),
-        ...(whole ? { channel: { t: 'hasChannel' } } : {}),
+        ...Object.fromEntries(quotes.flatMap((value, i) => value in st.kinds ? [] : [[`q${i}`, { t: 'quote', value }]])),
+        ...(free ? { keyword: { t: 'keyword' }, name: { t: 'name' } } : {}),
+        ...(whole ? { channel: { t: 'hasChannel' }, channelName: { t: 'channelName' } } : {}),
     } as Record<string, QuestionSpec>, ctx.request);
+    quotes.forEach((value, i) => { if (!(value in st.kinds)) st.kinds[value] = a[`q${i}`]; });
+    if (whole) st.channelName = a.channelName;
     if (sure(a.channel)) hints.add('channel');
     let action = a.action?.choice;
     if (action === 'edit') { hints.add('edit'); return []; }
@@ -183,15 +223,23 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     if (a.action?.choice !== 'none' && p && Math.abs((p.collect ?? 0) - (p.exclude ?? 0)) < 0.2) { hints.add('action'); return []; }
 
     const conds: Cond[] = [];
-    const kinds = quotes.map((value, i) => quoteKind(value in known ? known[value] : a[`q${i}`]));
-    // 닉네임인지 글자인지 애매하면 추측하지 않는다
-    if (kinds.includes('unsure')) { hints.add('unsure'); return []; }
+    const kinds = quotes.map(value => quoteKind(st.kinds[value]));
     quotes.forEach((value, i) => {
         const cat = kinds[i];
         if (cat === 'keyword' || cat === 'name') conds.push({ cat, value });
     });
-    // 글자나 닉네임 조건을 뚜렷하게 말했는데 따옴표 값이 없다. 그것만 빼고 만들면 뜻보다 넓은 필터가 된다
-    if (!conds.length && (sure(a.hasKeyword) || sure(a.hasName))) { hints.add('quote'); return []; }
+    if (free) {
+        // 낱말 보기는 아무 묶음이나 고를 수 있어 조건이 뚜렷할 때만 쓴다(0.5로는 "비트 응원 채팅만"을 키워드로 넣곤 했다)
+        const kw = sure(a.hasKeyword) ? picked(a.keyword) : undefined;
+        const nm = sure(a.hasName) ? picked(a.name) : undefined;
+        // 같은 낱말을 둘 다로 고르면 더 뚜렷한 쪽 하나만
+        if (kw && (kw !== nm || (a.hasKeyword?.noul ?? 0) >= (a.hasName?.noul ?? 0))) conds.push({ cat: 'keyword', value: kw });
+        if (nm && (nm !== kw || (a.hasName?.noul ?? 0) > (a.hasKeyword?.noul ?? 0))) conds.push({ cat: 'name', value: nm });
+        if (kw || nm) st.guessed = true;
+    }
+    // 글자나 닉네임 조건을 뚜렷하게 말했는데 값을 못 골랐다. 그것만 빼고 만들면 뜻보다 넓은 필터가 된다
+    // 채널 이름("'나나양' 채널에서만")을 닉네임 조건으로 보기도 해서, 따옴표 채널 값이 있으면 따지지 않는다
+    if (!conds.length && !kinds.includes('channel') && (sure(a.hasKeyword) || sure(a.hasName))) { hints.add('quote'); return []; }
     const kind = picked(a.kind);
     if (kind && ctx.kinds.includes(kind)) conds.push({ cat: 'kind', value: kind });
     // 다른 조건을 하나도 못 찾았으면 배지 조건이 없다고 답했어도 배지를 묻는다(필터 요청이면 조건이 있어야 한다)

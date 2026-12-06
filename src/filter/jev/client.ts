@@ -1,5 +1,5 @@
 /**
- * '문장으로 만들기'의 Jev 호출(#53 영역 5). 질문 순서는 plan.ts, 질문 사전은 questions.ts.
+ * 'AI로 만들기'의 Jev 호출(#53 영역 5). 질문 순서는 plan.ts, 질문 사전은 questions.ts.
  *
  * 기본은 badgecollector.dev 중계 서버(사이트 리포 functions/api/filter-jev.ts). 서버는 질문 종류만 받아
  * 지시문과 보기를 직접 만들고(같은 questions.ts), 한 번의 만들기(1차 질문)를 한 번으로 센다.

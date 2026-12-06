@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { planFilters, planRequest, contextOf, takeTab, type Hint, type JevAnswers, type PlanInput } from './plan';
-import { buildQuestions, cutPoints, quoted, NO, type QuestionSpec } from './questions';
+import { buildQuestions, cutPoints, quoted, spans, NO, type QuestionSpec } from './questions';
 import type { BadgeInterface } from '@/interfaces/chat';
 
 const badge = (channel: string, badgeName: string, url: string, note = ''): BadgeInterface => ({
@@ -104,13 +104,37 @@ describe('planFilters', () => {
         expect(await planFilters(req, f.ask, hints)).toEqual([]);
         expect([...hints]).toEqual(['action']);
     });
-    it('따옴표 없이 글자나 닉네임을 말하면 만들지 않고 따옴표를 안내한다', async () => {
+    it('따옴표가 없으면 1차에 낱말 보기에서 키워드와 닉네임을 함께 고른다', async () => {
+        const req = input('ㅋㅋ 들어간 채팅 빼');
+        const f = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, hasKeyword: { noul: 0.9 }, keyword: { choice: 'ㅋㅋ' }, name: { choice: NO } }), { p0: { choice: 'has' } }], req);
+        const d = await planFilters(req, f.ask);
+        expect(f.asked[0]).toMatchObject({ keyword: { t: 'keyword' }, name: { t: 'name' } });
+        expect(d.map(x => [x.type, x.rows.map(r => [r.category, r.value])])).toEqual([['exclude', [['keyword', 'ㅋㅋ']]]]);
+    });
+    it('글자 조건을 뚜렷하게 말했는데 값을 못 고르면 만들지 않고 안내한다', async () => {
         const req = input('매니저가 쓴 ㅋㅋ 채팅');
-        const f = fake([r1({ hasKeyword: { noul: 0.8 } })], req);
+        const f = fake([r1({ hasKeyword: { noul: 0.8 }, keyword: { choice: NO } })], req);
         const hints = new Set<Hint>();
         expect(await planFilters(req, f.ask, hints)).toEqual([]);
         expect([...hints]).toEqual(['quote']);
         expect(f.asked).toHaveLength(1);
+    });
+    it('따옴표 없이 고른 값이 있으면 guessed', async () => {
+        const req = input('ㅋㅋ 들어간 채팅 빼');
+        const f = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, hasKeyword: { noul: 0.9 }, keyword: { choice: 'ㅋㅋ' } }), { p0: { choice: 'has' } }], req);
+        expect(await planRequest(req, f.ask)).toMatchObject({ hints: [], guessed: true });
+        const q = input('"ㅋㅋ" 들어간 채팅 빼');
+        const g = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, q0: { choice: 'keyword' } }), { p0: { choice: 'has' } }], q);
+        const plan = await planRequest(q, g.ask);
+        expect(plan.guessed).toBeUndefined();
+        expect(g.asked[0]).not.toHaveProperty('keyword');
+    });
+    it('따옴표 없는 채널 이름은 낱말에서 고르고 같은 값의 닉네임 조건은 뺀다', async () => {
+        const req = input('나나양 채널에서 매니저 채팅만 모아줘');
+        const f = fake([r1({ channel: { noul: 0.9 }, channelName: { choice: '나나양' }, hasName: { noul: 0.6 }, name: { choice: '나나양' } }), { badge: { choice: '채널 관리자' }, p0: { choice: 'has' } }, { p0: { choice: 'has' } }], req);
+        const plan = await planRequest(req, f.ask);
+        expect(plan).toMatchObject({ channel: '나나양', hints: [], guessed: true });
+        expect(plan.drafts.map(x => x.rows.map(r => r.value))).toEqual([[MANAGER]]);
     });
     it('따옴표 값마다 키워드인지 닉네임인지 묻는다', async () => {
         const req = input('"홍길동"이 쓴 "공지" 채팅 모아');
@@ -128,12 +152,10 @@ describe('planFilters', () => {
         const e = await planFilters(req, two('lacks', 'lacks').ask);
         expect(e.map(x => x.rows.map(r => [r.value, r.type]))).toEqual([[['나나양', 'exclude'], ['홍길동', 'exclude']]]);
     });
-    it('따옴표 값이 닉네임인지 글자인지 애매하면 만들지 않고 안내한다', async () => {
+    it('따옴표 값이 닉네임인지 글자인지 애매해도 더 그럴듯한 쪽으로 채운다', async () => {
         const req = input("'nightbot' 빼");
-        const f = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, q0: { choice: 'keyword', probabilities: { keyword: 0.55, name: 0.43, [NO]: 0.02 } } })], req);
-        const hints = new Set<Hint>();
-        expect(await planFilters(req, f.ask, hints)).toEqual([]);
-        expect([...hints]).toEqual(['unsure']);
+        const f = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, q0: { choice: 'keyword', probabilities: { keyword: 0.55, name: 0.43, [NO]: 0.02 } } }), { p0: { choice: 'has' } }], req);
+        expect((await planFilters(req, f.ask))[0].rows.map(r => r.category)).toEqual(['keyword']);
         const g = fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, q0: { choice: 'name', probabilities: { keyword: 0.14, name: 0.85, [NO]: 0.01 } } }), { p0: { choice: 'has' } }], req);
         expect((await planFilters(req, g.ask))[0].rows.map(r => r.category)).toEqual(['name']);
     });
@@ -161,7 +183,7 @@ describe('takeTab', () => {
         expect(takeTab(input('매니저 채팅은 후원 탭으로'))).toMatchObject({ request: '매니저 채팅은', tab: { id: 'don' } });
     });
     it('없는 탭은 말만 지우고, 낱말 가운데는 탭으로 보지 않는다', () => {
-        expect(takeTab(input('게임 탭에 매니저 채팅'))).toEqual({ request: '매니저 채팅', unknown: true });
+        expect(takeTab(input('게임 탭에 매니저 채팅'))).toEqual({ request: '매니저 채팅', unknown: '게임' });
         expect(takeTab(input('추가후원 탭에 매니저 채팅')).tab).toBeUndefined();
         expect(takeTab(input('탭댄스 채팅 모아'))).toEqual({ request: '탭댄스 채팅 모아' });
     });
@@ -183,7 +205,7 @@ describe('planRequest', () => {
         expect(d).toHaveLength(1);
         expect(d[0].rows).toHaveLength(2);
     });
-    it('조각이 넷을 넘으면 뒤는 버린다', async () => {
+    it('조각이 넷을 넘으면 조각을 묻지 않고 만들지 않는다', async () => {
         const req = input('매니저 채팅 모으고, 스트리머 채팅 모으고, 후원 채팅 모으고, 구독 알림 모으고, ㅋㅋ 들어간 건 빼');
         const asked: string[] = [];
         const ask = async (specs: Record<string, QuestionSpec>, request: string): Promise<JevAnswers> => {
@@ -191,8 +213,9 @@ describe('planRequest', () => {
             if ('s0' in specs) return Object.fromEntries(Object.keys(specs).filter(k => k.startsWith('s')).map(k => [k, { noul: 0.9 }]));
             return r1({ action: { choice: 'none' }, hasBadge: { noul: 0.1 } });
         };
-        expect((await planRequest(req, ask)).hints).toContain('parts');
-        expect(asked.slice(1)).toEqual(['매니저 채팅 모으고', '스트리머 채팅 모으고', '후원 채팅 모으고', '구독 알림 모으고']);
+        const plan = await planRequest(req, ask);
+        expect(plan).toEqual({ drafts: [], hints: ['parts'] });
+        expect(asked).toHaveLength(1);
     });
     it('자른 조각마다 필터를 만든다', async () => {
         const req = input("매니저 채팅은 모으고 'ㅋㅋ' 들어간 건 빼줘");
@@ -226,15 +249,33 @@ describe('planRequest', () => {
         expect(asked.slice(1).some(x => Object.values(x).some(q => q.t === 'quote'))).toBe(false);
         expect(d.map(x => [x.type, x.rows.map(r => [r.category, r.value])])).toEqual([['include', [['name', '나나양']]], ['exclude', [['name', '홍길동']]]]);
     });
-    it('특정 채널에서만 쓰라고 하면 필터는 만들고 적용 채널을 안내한다', async () => {
+    it('특정 채널에서만 쓰라는데 따옴표 채널이 없으면 만들지 않고 안내한다', async () => {
         const req = input('매니저 채팅만 모아줘');
         const f = fake([r1({ channel: { noul: 0.9 } }), { badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' } }], req);
         const plan = await planRequest(req, f.ask);
         expect(f.asked[0]).toHaveProperty('channel');
-        expect(plan.drafts).toHaveLength(1);
-        expect(plan.hints).toEqual(['channel']);
+        expect(plan).toEqual({ drafts: [], hints: ['channel'] });
     });
-    it('수정, 삭제 요청은 만들지 않고 알리며 다른 조각은 만든다', async () => {
+    it('따옴표로 감싼 채널 이름은 조건이 아니라 적용 채널로 돌려준다', async () => {
+        const req = input('"나나양" 채널에서만 매니저 채팅 모아줘');
+        const f = fake([r1({ channel: { noul: 0.9 }, q0: { choice: 'channel' } }), { badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' } }], req);
+        const plan = await planRequest(req, f.ask);
+        expect(plan.channel).toBe('나나양');
+        expect(plan.hints).toEqual([]);
+        expect(plan.drafts.map(x => x.rows.map(r => r.value))).toEqual([[MANAGER]]);
+    });
+    it('채널 검색이 없는 트위치는 적용 채널을 폼에서 고르게 안내한다', async () => {
+        const req = input('"nana" 채널에서만 매니저 채팅 모아줘', { platform: 'twitch' });
+        const f = fake([r1({ channel: { noul: 0.9 }, q0: { choice: 'channel' } }), { badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' } }], req);
+        const plan = await planRequest(req, f.ask);
+        expect(plan).toEqual({ drafts: [], hints: ['channelManual'] });
+    });
+    it('없는 탭을 말하면 탭 없이 만들지 않고 안내한다', async () => {
+        const req = input('공지 탭에 매니저 채팅 모아줘');
+        const f = fake([r1(), { badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' } }], req);
+        expect(await planRequest(req, f.ask)).toEqual({ drafts: [], hints: ['tab'], missingTab: '공지' });
+    });
+    it('조각 하나가 수정, 삭제 요청이면 다른 조각도 만들지 않는다', async () => {
         const req = input('ㅋㅋ 필터는 지우고 매니저 채팅 모아줘');
         const ask = async (specs: Record<string, QuestionSpec>, request: string): Promise<JevAnswers> => {
             if ('s0' in specs) return Object.fromEntries(Object.keys(specs).filter(k => k.startsWith('s')).map(k => [k, { noul: 0.9 }]));
@@ -243,8 +284,7 @@ describe('planRequest', () => {
             return { p0: { choice: 'has' } };
         };
         const plan = await planRequest(req, ask);
-        expect(plan.hints).toEqual(['edit']);
-        expect(plan.drafts.map(x => x.rows.map(r => r.value))).toEqual([[MANAGER]]);
+        expect(plan).toEqual({ drafts: [], hints: ['edit'] });
     });
     it('자를 자리는 문맥으로 검사한다', () => {
         const ctx = contextOf(input('매니저 채팅, 후원 채팅'));
@@ -255,11 +295,15 @@ describe('planRequest', () => {
 
 describe('questions', () => {
     const ctx = contextOf(input('매니저가 쓴 "공지" 채팅'));
-    it('키워드와 닉네임 값은 따옴표 안 글만', () => {
+    it('따옴표 안 글', () => {
         expect(quoted('매니저가 쓴 "공지" 채팅')).toEqual(['공지']);
         expect(quoted("'ㅋㅋ' 빼고 “ㅎㅎ”, 「草」도")).toEqual(['ㅋㅋ', 'ㅎㅎ', '草']);
         expect(quoted('ㅋㅋ 채팅 빼')).toEqual([]);
         expect(() => buildQuestions({ q: { t: 'quote', value: '매니저' } }, ctx)).toThrow();
+    });
+    it('따옴표가 없을 때 값 보기는 1에서 3 낱말 묶음과 조사를 뗀 것', () => {
+        expect(spans('ㅋㅋ 들어간 채팅')).toEqual(['ㅋㅋ', 'ㅋㅋ 들어간', 'ㅋㅋ 들어간 채팅', '들어간', '들어간 채팅', '채팅']);
+        expect(spans('나나양이 쓴')).toContain('나나양');
     });
     it('문맥에 없는 값은 던진다', () => {
         expect(() => buildQuestions({ p: { t: 'pol', cat: 'keyword', value: '아무 글' } }, ctx)).toThrow();

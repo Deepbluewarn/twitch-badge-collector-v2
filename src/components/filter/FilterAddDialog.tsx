@@ -19,7 +19,7 @@ import { badgeToFilter, setBadgeInSimpleFilter, setMultipleBadgesInFilterArray }
 import s from './FilterAddDialog.module.css';
 import { AiDraftBar, useFilterDrafts } from './AiDrafts';
 import { JevCard } from './JevCard';
-import { NicknamePickDialog, type NicknamePicks } from './NicknamePickDialog';
+import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import useCollectTabs from '@/hooks/useCollectTabs';
 
@@ -59,21 +59,29 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
         dispatchGlobalSetting(setAdvancedFilter('on'));
         drafts.load(list);
     };
-    // AI가 넣은 닉네임은 폼에 넣기 전에 검색 결과에서 사람을 고르게 한다(치지직만). 글자로 두면 닉네임을 바꿨을 때 안 맞는다
-    const [pending, setPending] = useState<FilterDraft[] | null>(null);
-    const pendingNames = pending ? [...new Set(pending.flatMap(d => d.rows.filter(r => r.category === 'name' && !r.userId).map(r => r.value)))] : [];
-    const loadDrafts = (list: FilterDraft[]) => {
-        const hasName = list.some(d => d.rows.some(r => r.category === 'name' && !r.userId));
-        if (globalSetting.platform === 'chzzk' && hasName) setPending(list);
+    // AI가 넣은 닉네임과 적용 채널은 폼에 넣기 전에 검색 결과에서 계정을 고르게 한다(치지직만). 글자로 두면 닉네임을 바꿨을 때 안 맞는다
+    const [pending, setPending] = useState<{ list: FilterDraft[]; items: PickItem[]; channel?: string } | null>(null);
+    const loadDrafts = (list: FilterDraft[], channel?: string) => {
+        if (!list.length) {
+            if (drafts.on) { drafts.clear(); setFilterInputList([]); }
+            return;
+        }
+        const names = [...new Set(list.flatMap(d => d.rows.filter(r => r.category === 'name' && !r.userId).map(r => r.value)))];
+        const items: PickItem[] = [...names.map(value => ({ kind: 'name' as const, value })), ...(channel ? [{ kind: 'channel' as const, value: channel }] : [])];
+        if (globalSetting.platform === 'chzzk' && items.length) setPending({ list, items, channel });
         else showDrafts(list);
     };
-    const onPicked = (picks: NicknamePicks) => {
-        const list = pending!.map(d => ({ ...d, rows: d.rows.map(r => {
-            const c = r.category === 'name' && !r.userId ? picks[r.value] : null;
-            return c ? { ...r, value: c.name, userId: c.id, userImage: c.imageUrl } : r;
+    const onPicked = (picks: Picks) => {
+        const { list, channel } = pending!;
+        const next = list.map(d => ({ ...d, rows: d.rows.map(r => {
+            const p = r.category === 'name' && !r.userId ? picks[pickKey({ kind: 'name', value: r.value })] : null;
+            // 계정을 고르면 계정으로, 검색어를 고쳐 글자로 두면 고친 글자로
+            return !p ? r : typeof p === 'string' ? { ...r, value: p } : { ...r, value: p.name, userId: p.id, userImage: p.imageUrl };
         }) }));
+        const c = channel ? picks[pickKey({ kind: 'channel', value: channel })] : null;
+        if (c && typeof c !== 'string') channelState[1]({ id: c.id, name: c.name, image: c.imageUrl });
         setPending(null);
-        showDrafts(list);
+        showDrafts(next);
     };
     useEffect(() => {
         if (open && initialDrafts?.length) loadDrafts(initialDrafts);
@@ -108,7 +116,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
                 {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
                 <div className={`${s.left} ${s.leftGap}`}>
                     <JevCard tabs={tabs} onResult={loadDrafts} />
-                    {pending && <NicknamePickDialog names={pendingNames} onDone={onPicked} />}
+                    {pending && <NicknamePickDialog items={pending.items} onDone={onPicked} />}
                     <AiDraftBar drafts={drafts} tabs={tabs} />
 
                     {advancedFilter === 'on' ? (

@@ -67,17 +67,44 @@ export const FRESH_CASES: OddCase[] = [
         alt: [[{ action: 'collect', atoms: [['name', '나나양', 'has'], ['name', '홍길동', 'lacks']] }]],
     },
 
-    { group: '키워드와 닉네임', text: "'nightbot' 빼", why: '따옴표는 있지만 닉네임인지 글자인지 애매하다. 만들지 않고 안내', filters: NONE },
-    { group: '키워드와 닉네임', text: "'abc123' 모아줘", why: '따옴표는 있지만 닉네임인지 글자인지 애매하다. 만들지 않고 안내', filters: NONE },
+    {
+        group: '키워드와 닉네임', text: "'nightbot' 빼", why: '닉네임인지 글자인지 애매하다. 어느 쪽이든 채우면 폼에서 고친다',
+        filters: [{ action: 'exclude', atoms: [['name', 'nightbot', 'has']] }], alt: [[{ action: 'exclude', atoms: [['keyword', 'nightbot', 'has']] }]],
+    },
+    {
+        group: '키워드와 닉네임', text: "'abc123' 모아줘", why: '닉네임인지 글자인지 애매하다. 어느 쪽이든 채우면 폼에서 고친다',
+        filters: [{ action: 'collect', atoms: [['name', 'abc123', 'has']] }], alt: [[{ action: 'collect', atoms: [['keyword', 'abc123', 'has']] }]],
+    },
 
     {
-        group: '채널', text: '챌린저 마크가 있는 채팅만 모아줘. 근데 이 필터는 나나양 채널에서만 동작했으면 좋겠어.', why: '적용 채널은 문장으로 정하지 않는다. 필터는 만들고 안내(12-06 직접 써 봄)',
-        filters: [{ action: 'collect', atoms: [['badge', '챌린저 마크', 'has']] }], hint: 'channel',
+        group: '채널', text: '챌린저 마크가 있는 채팅만 모아줘. 근데 이 필터는 나나양 채널에서만 동작했으면 좋겠어.', why: '따옴표 없는 채널 이름도 낱말에서 고른다(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['badge', '챌린저 마크', 'has']] }], channel: '나나양',
     },
-    { group: '채널', text: '풍월량 방송에서는 매니저 채팅만 모아줘', why: '채널 이름이 배지 이름(팝업스토어 풍월량)과 같다', filters: [mgr], hint: 'channel' },
+    { group: '채널', text: '풍월량 방송에서는 매니저 채팅만 모아줘', why: '채널 이름이 배지 이름(팝업스토어 풍월량)과 같다', filters: [mgr], channel: '풍월량' },
+    {
+        group: '채널', text: '챌린저 마크가 있는 채팅만 모아줘. 근데 이 필터는 "나나양" 채널에서만 동작했으면 좋겠어.', why: '따옴표 채널 이름은 적용 채널로',
+        filters: [{ action: 'collect', atoms: [['badge', '챌린저 마크', 'has']] }], channel: '나나양',
+    },
+    { group: '채널', text: "'풍월량' 방송에서는 매니저 채팅만 모아줘", why: '따옴표 채널 이름. 배지 이름과 같아도 채널', filters: [mgr], channel: '풍월량' },
+    {
+        group: '채널', text: '"나나양" 채널에서 "ㅋㅋ" 들어간 채팅 빼줘', why: '채널과 키워드 따옴표가 함께',
+        filters: [{ action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }], channel: '나나양',
+    },
+    { group: '채널', text: '"홍길동" 닉네임 채팅 모아줘. "나나양" 방송에서만', why: '닉네임과 채널', filters: [{ action: 'collect', atoms: [['name', '홍길동', 'has']] }], channel: '나나양' },
+    { group: '채널', text: '"nana" 채널에서 구독 알림만 모아줘', why: '트위치는 검색이 없어 폼에서 고르게 안내', platform: 'twitch', filters: NONE, hint: 'channelManual' },
+
+    {
+        group: '키워드와 닉네임', text: '물음표가 포함된 채팅만 모아줘.', why: '글자를 말로 설명했다. "?"로 바꾸지 못하니 "물음표"를 채우고 폼에서 고친다(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['keyword', '물음표', 'has']] }], alt: [NONE],
+    },
+    { group: '키워드와 닉네임', text: '"?"가 포함된 채팅만 모아줘.', why: '기호 하나도 따옴표로', filters: [{ action: 'collect', atoms: [['keyword', '?', 'has']] }] },
 
     // 처음 쓰는 사람이 쓸 만한 기본 문장(한때 입력칸 예시였다)
     { group: '입력 예시', text: '매니저 채팅만 모아줘', why: '배지', filters: [mgr] },
+    {
+        group: '입력 예시', text: '매니저 채팅 모으고, "홍길동" 닉네임 채팅은 제외', why: '입력칸 예시 그대로(12-06)',
+        filters: [mgr, { action: 'exclude', atoms: [['name', '홍길동', 'has']] }],
+    },
     { group: '입력 예시', text: '"ㅋㅋ" 들어간 채팅은 제외', why: '따옴표 키워드', filters: [{ action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }] },
     { group: '입력 예시', text: '"홍길동" 닉네임 채팅 모아줘', why: '따옴표 닉네임', filters: [{ action: 'collect', atoms: [['name', '홍길동', 'has']] }] },
     {

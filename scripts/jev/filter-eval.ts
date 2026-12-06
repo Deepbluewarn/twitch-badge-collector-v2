@@ -7,12 +7,12 @@
  *
  * 예문: 2026-10-31 시험(cases.ts)의 필터 예문 + 채팅 종류와 필터 여럿 예문(아래 MORE) + 엉뚱한 입력(odd-cases.ts) + 다듬지 않은 새 예문(fresh-cases.ts).
  * 결과 필터 전체가 기대와 같아야 맞음(순서는 보지 않는다). out.json에는 예문마다 Jev에 물은 질문과 답도 남긴다.
- * 키워드와 닉네임은 따옴표 안 값만 쓰므로, 따옴표 없이 쓴 값이 든 기대 필터는 "만들지 않음"이 정답이다(안내만 한다).
+ * 따옴표가 있으면 따옴표 안 값만, 없으면 낱말 묶음에서 고른다. 안내가 뜨는 문장은 일부만 만들지 않고 아무것도 만들지 않는다.
  * 틀린 것 중 필터를 만든 것(엉뚱한 필터)과 만들지 않은 것을 나눠 센다.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { contextOf, planRequest, type JevAnswers, type PlanInput } from '../../src/filter/jev/plan';
-import { buildQuestions, quoted, type QuestionSpec } from '../../src/filter/jev/questions';
+import { buildQuestions, type QuestionSpec } from '../../src/filter/jev/questions';
 import type { BadgeInterface } from '../../src/interfaces/chat';
 import { FILTER_CASES, HOLDOUT_FILTER } from './cases';
 import { FRESH_CASES } from './fresh-cases';
@@ -31,6 +31,8 @@ interface Case {
     edit?: boolean;
     /** 이 안내가 떠야 한다 */
     hint?: string;
+    /** 이 이름을 적용 채널로 돌려줘야 한다 */
+    channel?: string;
 }
 /** Jev에 한 번 물은 것: 문장(쪼갠 조각일 수 있다), 질문 종류, 답 */
 interface Step { request: string; questions: Record<string, QuestionSpec>; answers: JevAnswers; tokens: number }
@@ -103,9 +105,6 @@ async function jev(specs: Record<string, QuestionSpec>, request: string, base: P
     }
 }
 
-/** 따옴표 없이 쓴 키워드나 닉네임이 든 필터는 만들지 않는 게 정답 */
-const quotable = (text: string) => (fs: Filter[]) => fs.filter(f => f.atoms.every(([cat, value]) => (cat !== 'keyword' && cat !== 'name') || quoted(text).includes(value)));
-
 const key = (f: Filter) => JSON.stringify([f.action, f.tab ?? '', f.atoms.map(a => a.join('|')).sort()]);
 const norm = (fs: Filter[]) => JSON.stringify(fs.map(key).sort());
 
@@ -118,19 +117,18 @@ async function run(c: Case) {
     };
     const log: Step[] = [];
     const t0 = Date.now();
-    const { drafts, hints } = await planRequest(input, (specs, request) => jev(specs, request, input, log));
+    const { drafts, hints, channel } = await planRequest(input, (specs, request) => jev(specs, request, input, log));
     const edit = hints.includes('edit');
     const got: Filter[] = drafts.map(d => ({
         action: d.type === 'exclude' ? 'exclude' : 'collect',
         atoms: d.rows.map(r => [r.category, r.category === 'badge' ? (r.badgeName ?? '').replace(/^[^:]*: /, '') : r.value, r.type === 'exclude' ? 'lacks' : 'has'] as Atom),
         ...(d.tabId && d.tabId !== 'default' ? { tab: d.tabId } : {}),
     }));
-    const fix = quotable(c.text);
-    const filters = fix(c.filters);
-    const expected = [filters, ...(c.alt ?? []).map(fix)];
-    const ok = edit === !!c.edit && (!c.hint || hints.includes(c.hint as never)) && (expected.some(e => norm(e) === norm(got))
+    const filters = c.filters;
+    const expected = [filters, ...(c.alt ?? [])];
+    const ok = edit === !!c.edit && (!c.hint || hints.includes(c.hint as never)) && channel === c.channel && (expected.some(e => norm(e) === norm(got))
         || (!!c.subset && got.length > 0 && got.every(g => filters.some(f => key(f) === key(g)))));
-    return { set: c.set, group: c.group, why: c.why, platform: input.platform, tabs: c.tabs, text: c.text, ok, expected: filters, alt: c.alt, subset: c.subset, got, edit, expectEdit: !!c.edit, hints, tokens: log.reduce((n, x) => n + x.tokens, 0), ms: Date.now() - t0, steps: log };
+    return { set: c.set, group: c.group, why: c.why, platform: input.platform, tabs: c.tabs, text: c.text, ok, expected: filters, alt: c.alt, subset: c.subset, got, edit, expectEdit: !!c.edit, hints, channel, expectChannel: c.channel, tokens: log.reduce((n, x) => n + x.tokens, 0), ms: Date.now() - t0, steps: log };
 }
 
 async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -145,6 +143,6 @@ for (const set of ['tuned', 'holdout', 'more', 'odd', 'fresh']) {
     const rs = results.filter(r => r.set === set);
     if (rs.length) console.log(`${set}: ${rs.filter(r => r.ok).length}/${rs.length}, 엉뚱한 필터 ${rs.filter(r => !r.ok && r.got.length).length}`);
 }
-for (const r of results.filter(r => !r.ok)) console.log(`✗ [${r.set}] ${r.text}\n   기대 ${JSON.stringify(r.expected)}${r.expectEdit ? ' (수정 요청)' : ''}\n   결과 ${JSON.stringify(r.got)} 안내 ${r.hints.join(',') || '-'}`);
+for (const r of results.filter(r => !r.ok)) console.log(`✗ [${r.set}] ${r.text}\n   기대 ${JSON.stringify(r.expected)}${r.expectEdit ? ' (수정 요청)' : ''}\n   결과 ${JSON.stringify(r.got)} 안내 ${r.hints.join(',') || '-'}${r.channel || r.expectChannel ? ` 채널 ${r.channel ?? '-'} (기대 ${r.expectChannel ?? '-'})` : ''}`);
 console.log(`호출 ${calls}번, 입력 토큰 ${tokens} (예문당 평균 ${Math.round(tokens / CASES.length)}, 약 $${(tokens * 42 / 1e9).toFixed(4)})`);
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(results, null, 1));
