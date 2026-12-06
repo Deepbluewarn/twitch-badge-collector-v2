@@ -1,0 +1,107 @@
+/**
+ * '문장으로 만들기'의 Jev 호출(#53 영역 5). 질문 순서는 plan.ts, 질문 사전은 questions.ts.
+ *
+ * 기본은 badgecollector.dev 중계 서버(사이트 리포 functions/api/filter-jev.ts). 서버는 질문 종류만 받아
+ * 지시문과 보기를 직접 만들고(같은 questions.ts), 한 번의 만들기(1차 질문)를 한 번으로 센다.
+ * 한도: 설치 ID마다 쿨타임 10초와 하루 20번, IP마다 하루 50번, 전체는 하루 토큰 예산.
+ * 고급 설정에 Jev API 키를 넣으면 그 키로 Jev를 바로 부른다. 키는 중계 서버로 보내지 않는다.
+ * Jev API가 확장 출처의 CORS를 막아 JEV_ORIGINS 선택 권한이 필요하다(키를 저장할 때 묻는다).
+ */
+import { buildQuestions, type JevContext, type QuestionSpec } from './questions';
+import type { Ask, JevAnswers } from './plan';
+
+export const FILTER_JEV_KEY = 'filterJev';
+/** 설치 ID. 중계 서버가 하루 한도를 세는 데만 쓴다(서버엔 날짜를 섞은 해시만 남는다). 처음 요청할 때 만든다 */
+const CLIENT_KEY = 'filterJevClient';
+const RELAY_URL = import.meta.env.WXT_FILTER_JEV_URL || 'https://badgecollector.dev/api/filter-jev';
+const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
+export const JEV_MODEL = 'jev-latest';
+export const JEV_ORIGINS = ['https://api.typesafe.ai/*'];
+export const JEV_KEY_URL = 'https://console.typesafe.ai/keys';
+
+/** 중계 서버가 마지막으로 알려 준 한도. 시각은 ms */
+export interface JevQuota {
+    remaining?: number;
+    cooldownUntil?: number;
+    /** 한도에 걸렸을 때만. 이 시각까지 막힘 */
+    limit?: { kind: 'user' | 'global'; resetAt: number };
+}
+
+export interface JevState { apiKey: string; quota: JevQuota }
+
+export async function getJevState(): Promise<JevState> {
+    const v = (await browser.storage.local.get(FILTER_JEV_KEY))[FILTER_JEV_KEY] as Partial<JevState> | undefined;
+    return {
+        apiKey: typeof v?.apiKey === 'string' ? v.apiKey : '',
+        quota: v?.quota && typeof v.quota === 'object' ? v.quota : {},
+    };
+}
+
+export async function updateJevState(fn: (s: JevState) => JevState) {
+    await browser.storage.local.set({ [FILTER_JEV_KEY]: fn(await getJevState()) });
+}
+
+/** limit: 한도나 쿨타임(quota에 담김). bad_key: 내 키가 거절됨. failed: 네트워크, 서버 오류 */
+export type JevFailure = 'limit' | 'bad_key' | 'failed';
+
+export class JevError extends Error {
+    constructor(public reason: JevFailure, public quota: JevQuota = {}) { super(reason); }
+}
+
+async function clientId(): Promise<string> {
+    const v = (await browser.storage.local.get(CLIENT_KEY))[CLIENT_KEY];
+    if (typeof v === 'string') return v;
+    const id = crypto.randomUUID();
+    await browser.storage.local.set({ [CLIENT_KEY]: id });
+    return id;
+}
+
+/** 내 키로 Jev를 바로 부른다. 한도는 Jev 쪽 사정이라 quota는 비워 둔다. ctx의 문장은 질문마다 바뀐다(쪼갠 조각) */
+export function directAsk(ctx: JevContext, apiKey: string): Ask {
+    return async (specs, request) => {
+        const c = { ...ctx, request };
+        let res: Response;
+        try {
+            res = await fetch(JEV_URL, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+                body: JSON.stringify({ model: JEV_MODEL, state: { request }, questions: buildQuestions(specs, c) }),
+            });
+        } catch { throw new JevError('failed'); }
+        if (res.status === 401) throw new JevError('bad_key');
+        if (!res.ok) throw new JevError('failed');
+        return ((await res.json().catch(() => null))?.answers ?? {}) as JevAnswers;
+    };
+}
+
+/**
+ * 중계 서버 응답: 200 `{ answers, remaining?, cooldownUntil? }`(남은 횟수는 1차에만),
+ * 429 `{ error: 'cooldown' | 'user_limit' | 'global_limit', cooldownUntil?, resetAt? }`.
+ * 서버는 배지 목록을 직접 받으므로 문맥에서 배지는 보내지 않는다.
+ * 한 번의 만들기마다 새로 만든다. 처음 부른 것이 step 1(서버가 횟수로 센다), 그 뒤는 이어지는 질문.
+ * onQuota: 첫 응답의 남은 횟수와 쿨타임
+ */
+export function relayAsk(ctx: JevContext, platform: string, onQuota: (q: JevQuota) => void): Ask {
+    let calls = 0;
+    return async (specs: Record<string, QuestionSpec>, request: string) => {
+        const step = ++calls;
+        let res: Response;
+        try {
+            res = await fetch(RELAY_URL, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ client: await clientId(), step, platform, request, tabs: ctx.tabs, questions: specs }),
+            });
+        } catch { throw new JevError('failed'); }
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body?.answers) {
+            if (step === 1) onQuota({ remaining: body.remaining, cooldownUntil: body.cooldownUntil });
+            return body.answers as JevAnswers;
+        }
+        if (res.status === 429) {
+            const kind = body?.error === 'user_limit' ? 'user' : body?.error === 'global_limit' ? 'global' : null;
+            throw new JevError('limit', kind && body.resetAt ? { remaining: 0, limit: { kind, resetAt: body.resetAt } } : { cooldownUntil: body?.cooldownUntil });
+        }
+        throw new JevError('failed');
+    };
+}

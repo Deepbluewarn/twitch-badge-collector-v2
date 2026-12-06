@@ -460,5 +460,41 @@
         "delete_title": "Delete tab '{{name}}'",
         "delete_message": "The {{count}} filter(s) in this tab will also be deleted.",
         "deleted": "Deleted tab '{{name}}'."
+    },
+    "ai_filter": {
+        "more": "More",
+        "paste_json": "Paste JSON",
+        "copy_prompt": "Copy AI prompt",
+        "prompt_copied": "AI prompt copied.",
+        "copy_failed": "Could not copy.",
+        "paste_placeholder": "Paste the JSON from the AI.",
+        "paste_load": "Load",
+        "paste_invalid": "This JSON is not in the filter format.",
+        "skipped": "{{count}} unknown conditions were left out.",
+        "filled": "{{count}} conditions were filled in by AI.",
+        "ready": "{{count}} filters are ready."
+    },
+    "jev_filter": {
+        "title": "Create from a sentence",
+        "experimental": "Experimental",
+        "note": "Uses Jev, an AI model by TypeSafe.",
+        "placeholder": "e.g. Collect only manager chats, but leave out emote-only chats",
+        "make": "Create",
+        "making": "Creating",
+        "seconds": "{{n}}s",
+        "remaining": "{{n}} left today",
+        "failed": "The request failed.",
+        "unclear": "No conditions were recognized.",
+        "bad_key": "The API key is not valid.",
+        "user_limit": "You have used all of today's requests. You can use it again from {{time}}.",
+        "global_limit": "Today's total allowance has run out. You can use it again from {{time}}.",
+        "key": "API key",
+        "get_key": "Get a Jev API key"
+    },
+    "nickname_pick": {
+        "title": "Confirm nickname",
+        "lead": "Search results for '{{name}}'. If you pick a person, the filter keeps matching even after they change their nickname.",
+        "keep_text": "Keep as nickname text",
+        "no_result": "No results for '{{name}}'."
     }
 }

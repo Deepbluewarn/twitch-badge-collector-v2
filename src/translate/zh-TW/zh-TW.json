@@ -459,5 +459,41 @@
         "delete_title": "刪除分頁「{{name}}」",
         "delete_message": "此分頁中的 {{count}} 個篩選器也會一併刪除。",
         "deleted": "已刪除分頁「{{name}}」。"
+    },
+    "ai_filter": {
+        "more": "更多",
+        "paste_json": "貼上 JSON",
+        "copy_prompt": "複製 AI 提示詞",
+        "prompt_copied": "已複製 AI 提示詞。",
+        "copy_failed": "無法複製。",
+        "paste_placeholder": "貼上 AI 提供的 JSON。",
+        "paste_load": "載入",
+        "paste_invalid": "不是篩選器格式的 JSON。",
+        "skipped": "未加入 {{count}} 個無法識別的條件。",
+        "filled": "有 {{count}} 個條件由 AI 填寫。",
+        "ready": "已準備好 {{count}} 個篩選器。"
+    },
+    "jev_filter": {
+        "title": "用句子建立",
+        "experimental": "實驗功能",
+        "note": "使用 TypeSafe 的 AI 模型 Jev。",
+        "placeholder": "例: 只收集管理員的聊天,排除只有表情的聊天",
+        "make": "建立",
+        "making": "建立中",
+        "seconds": "{{n}} 秒",
+        "remaining": "今天還剩 {{n}} 次",
+        "failed": "請求失敗。",
+        "unclear": "未辨識到任何條件。",
+        "bad_key": "API 金鑰無效。",
+        "user_limit": "今天的次數已用完。可從 {{time}} 起再次使用。",
+        "global_limit": "今天的總額度已用完。可從 {{time}} 起再次使用。",
+        "key": "API 金鑰",
+        "get_key": "取得 Jev API 金鑰"
+    },
+    "nickname_pick": {
+        "title": "確認暱稱",
+        "lead": "「{{name}}」的搜尋結果。選擇具體的人後,即使對方改了暱稱也會繼續符合。",
+        "keep_text": "保留為暱稱文字",
+        "no_result": "沒有「{{name}}」的搜尋結果。"
     }
 }

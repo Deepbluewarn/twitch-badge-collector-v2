@@ -1,0 +1,1868 @@
+[
+ {
+  "set": "tuned",
+  "text": "매니저 채팅만 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 25031
+ },
+ {
+  "set": "tuned",
+  "text": "스트리머가 친 채팅 보고 싶어",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 25515
+ },
+ {
+  "set": "tuned",
+  "text": "스트리머는 빼고 매니저만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "badge",
+      "스트리머",
+      "lacks"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "lacks"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 35524
+ },
+ {
+  "set": "tuned",
+  "text": "주간 후원 1등 채팅 모아",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 24550
+ },
+ {
+  "set": "tuned",
+  "text": "후원 순위 2위 하는 사람 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "기회를 노리는 2등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "기회를 노리는 2등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22271
+ },
+ {
+  "set": "tuned",
+  "text": "치트키 12개월 배지 단 사람만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치트키 보유자 12개월",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치트키 보유자 12개월",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22282
+ },
+ {
+  "set": "tuned",
+  "text": "닉네임이 '똘복이'인 사람 채팅 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "name",
+      "똘복이",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "name",
+      "똘복이",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 18949
+ },
+ {
+  "set": "tuned",
+  "text": "ㅋㅋ 들어간 채팅은 다 빼줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 13855
+ },
+ {
+  "set": "tuned",
+  "text": "'광고' 라는 단어 있는 채팅 안 보이게",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "광고",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "광고",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 8311
+ },
+ {
+  "set": "tuned",
+  "text": "치지직 운영자 공지 모아",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치지직 운영자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치지직 운영자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 18816
+ },
+ {
+  "set": "tuned",
+  "text": "파트너 스트리머 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "파트너 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "파트너 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 18807
+ },
+ {
+  "set": "tuned",
+  "text": "구독권 1000개 선물한 사람 채팅 보고 싶어",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "뭐든 줄게! 서프라이즈 산타",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "뭐든 줄게! 서프라이즈 산타",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29630
+ },
+ {
+  "set": "tuned",
+  "text": "누적 1억 치즈 후원한 팬 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "괜찮겠어? 난 멈추는 방법을 모르는 팬인데.",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "괜찮겠어? 난 멈추는 방법을 모르는 팬인데.",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 26863
+ },
+ {
+  "set": "tuned",
+  "text": "매니저인데 닉네임이 nightbot 인 건 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "name",
+      "nightbot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "name",
+      "nightbot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 23324
+ },
+ {
+  "set": "tuned",
+  "text": "질문 있어요 라는 말 들어간 채팅만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "keyword",
+      "질문 있어요",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "keyword",
+      "질문 있어요",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 14011
+ },
+ {
+  "set": "tuned",
+  "text": "관리자 배지 없는 사람이 '!명령어' 쓰는 거 모아",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "lacks"
+     ],
+     [
+      "keyword",
+      "!명령어",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "lacks"
+     ],
+     [
+      "keyword",
+      "!명령어",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 25986
+ },
+ {
+  "set": "tuned",
+  "text": "스트리머 채팅 말고 다 보여줘",
+  "ok": false,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "lacks"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 34555
+ },
+ {
+  "set": "tuned",
+  "text": "유니 팝업스토어 배지 있는 사람",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "유니",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "유니",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29464
+ },
+ {
+  "set": "tuned",
+  "text": "공식 인증 계정 채팅만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "공식 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "공식 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 28794
+ },
+ {
+  "set": "tuned",
+  "text": "24년 올타임 시청자 배지 단 사람",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "24년 올타임 시청자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "24년 올타임 시청자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 20474
+ },
+ {
+  "set": "tuned",
+  "text": "'ㄱㄱ' 쓴 채팅 무시",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㄱㄱ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㄱㄱ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 14428
+ },
+ {
+  "set": "tuned",
+  "text": "봇 계정 ssakdook 채팅 빼줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "ssakdook",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "ssakdook",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 10785
+ },
+ {
+  "set": "tuned",
+  "text": "첫 후원한 사람 채팅 보고 싶어",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "방금 입덕 완료",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "방금 입덕 완료",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 36455
+ },
+ {
+  "set": "tuned",
+  "text": "후원 1등이면서 매니저인 사람",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 31757
+ },
+ {
+  "set": "tuned",
+  "text": "구독권 10개 선물한 팬 채팅만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "감동 주는 팬",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "감동 주는 팬",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29838
+ },
+ {
+  "set": "tuned",
+  "text": "채팅 운영자 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29826
+ },
+ {
+  "set": "tuned",
+  "text": "'http' 들어간 채팅은 빼고 싶어",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "http",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "http",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22385
+ },
+ {
+  "set": "tuned",
+  "text": "치락실 TENGAI 1등 배지 있는 사람",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치락실 TENGAI 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치락실 TENGAI 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22759
+ },
+ {
+  "set": "tuned",
+  "text": "챌린저 스트리머가 하는 말 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "챌린저 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "챌린저 마크",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 21789
+ },
+ {
+  "set": "tuned",
+  "text": "매니저가 쓴 채팅 중에 공지 라는 글자 있는 것만",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22286
+ },
+ {
+  "set": "tuned",
+  "text": "채팅창 글씨 좀 키워줘",
+  "ok": true,
+  "expected": [],
+  "got": [],
+  "tokens": 2960
+ },
+ {
+  "set": "holdout",
+  "text": "관리자들 채팅만 따로 보고 싶음",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 25326
+ },
+ {
+  "set": "holdout",
+  "text": "방장 채팅 모아 보기",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 21987
+ },
+ {
+  "set": "holdout",
+  "text": "'ㅎㅇ' 인사 채팅 안 보이게 해줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅎㅇ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅎㅇ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 12785
+ },
+ {
+  "set": "holdout",
+  "text": "주간 후원 3위 배지",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "무한한 잠재력의 3등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "무한한 잠재력의 3등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 22371
+ },
+ {
+  "set": "holdout",
+  "text": "닉네임 cheezebot 은 수집에서 제외",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "cheezebot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "cheezebot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 13652
+ },
+ {
+  "set": "holdout",
+  "text": "치트키 36개월 된 사람 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치트키 보유자 36개월",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "치트키 보유자 36개월",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 14598
+ },
+ {
+  "set": "holdout",
+  "text": "매니저 아닌 사람이 쓴 '공지' 채팅 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "lacks"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "lacks"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29382
+ },
+ {
+  "set": "holdout",
+  "text": "구독권 100개 선물한 팬 채팅",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "이 채널 홍보대사",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "이 채널 홍보대사",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 30831
+ },
+ {
+  "set": "holdout",
+  "text": "레바 팝업 배지 단 사람 채팅 보기",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "레바",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "레바",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 29221
+ },
+ {
+  "set": "holdout",
+  "text": "'@' 들어간 채팅 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "@",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "@",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 20049
+ },
+ {
+  "set": "holdout",
+  "text": "스트리머랑 매니저 둘 다인 사람",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 24365
+ },
+ {
+  "set": "holdout",
+  "text": "수집 영역 위치를 아래로 옮겨줘",
+  "ok": true,
+  "expected": [],
+  "got": [],
+  "tokens": 2856
+ },
+ {
+  "set": "more",
+  "text": "후원 채팅만 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 12562
+ },
+ {
+  "set": "more",
+  "text": "이모티콘만 있는 채팅은 안 보이게",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 12564
+ },
+ {
+  "set": "more",
+  "text": "매니저 채팅은 모으고, 'ㅋㅋ' 들어간 채팅은 빼줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 36280
+ },
+ {
+  "set": "more",
+  "text": "스트리머 채팅 모아줘. 그리고 후원 채팅도 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 35638
+ },
+ {
+  "set": "more",
+  "text": "'광고' 들어간 채팅 빼고 nightbot 채팅도 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "광고",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "nightbot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "광고",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "name",
+      "nightbot",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 30691
+ },
+ {
+  "set": "more",
+  "text": "구독 알림 채팅 모으고 영광의 1등 배지 단 사람 채팅도 모아",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "subscription",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "subscription",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 39641
+ },
+ {
+  "set": "more",
+  "text": "후원 1등이면서 매니저인 사람 채팅 모으고, 스트리머 채팅은 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "영광의 1등",
+      "has"
+     ],
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 50651
+ },
+ {
+  "set": "more",
+  "text": "'ㅋㅋ' 들어간 채팅 빼고 'ㅎㅎ' 들어간 채팅도 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅎㅎ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅋㅋ",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "keyword",
+      "ㅎㅎ",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 31388
+ },
+ {
+  "set": "more",
+  "text": "스트리머와 매니저 채팅 모아줘",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "스트리머",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 41589
+ },
+ {
+  "set": "more",
+  "text": "매니저 채팅 수집, 이모티콘만 있는 채팅은 제외",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 43480
+ },
+ {
+  "set": "more",
+  "text": "매니저가 쓴 공지 라는 글자 있는 채팅 모으고, 후원 채팅도 모으고, 이모티콘만 있는 채팅은 빼",
+  "ok": true,
+  "expected": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "got": [
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "badge",
+      "채널 관리자",
+      "has"
+     ],
+     [
+      "keyword",
+      "공지",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "collect",
+    "atoms": [
+     [
+      "kind",
+      "donation",
+      "has"
+     ]
+    ]
+   },
+   {
+    "action": "exclude",
+    "atoms": [
+     [
+      "kind",
+      "emote_only",
+      "has"
+     ]
+    ]
+   }
+  ],
+  "tokens": 30432
+ }
+]

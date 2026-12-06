@@ -459,5 +459,41 @@
         "delete_title": "'{{name}}' 탭 지우기",
         "delete_message": "탭 안의 필터 {{count}}개도 함께 지워집니다.",
         "deleted": "'{{name}}' 탭을 지웠습니다."
+    },
+    "ai_filter": {
+        "more": "더 보기",
+        "paste_json": "JSON 붙여넣기",
+        "copy_prompt": "AI 프롬프트 복사",
+        "prompt_copied": "AI 프롬프트를 복사했습니다.",
+        "copy_failed": "복사하지 못했습니다.",
+        "paste_placeholder": "AI가 준 JSON을 붙여 넣습니다.",
+        "paste_load": "불러오기",
+        "paste_invalid": "필터 모양의 JSON이 아닙니다.",
+        "skipped": "알 수 없는 조건 {{count}}개는 넣지 않았습니다.",
+        "filled": "AI로 채운 조건이 {{count}}개 있습니다.",
+        "ready": "필터 {{count}}개가 준비되었습니다."
+    },
+    "jev_filter": {
+        "title": "문장으로 만들기",
+        "experimental": "실험 기능",
+        "note": "TypeSafe의 AI 모델 Jev를 사용합니다.",
+        "placeholder": "예: 매니저 채팅만 모으고, 이모티콘만 있는 채팅은 제외",
+        "make": "만들기",
+        "making": "만드는 중",
+        "seconds": "{{n}}초",
+        "remaining": "오늘 {{n}}번 남음",
+        "failed": "요청에 실패했습니다.",
+        "unclear": "알아들은 조건이 없습니다.",
+        "bad_key": "API 키가 올바르지 않습니다.",
+        "user_limit": "오늘 사용 횟수를 모두 사용했습니다. {{time}}부터 다시 사용할 수 있습니다.",
+        "global_limit": "오늘 전체 제공량이 소진되었습니다. {{time}}부터 다시 사용할 수 있습니다.",
+        "key": "API 키",
+        "get_key": "Jev API 키 받기"
+    },
+    "nickname_pick": {
+        "title": "닉네임 확인",
+        "lead": "'{{name}}' 검색 결과입니다. 사람을 고르면 닉네임이 바뀌어도 계속 맞습니다.",
+        "keep_text": "닉네임 글자로 두기",
+        "no_result": "'{{name}}' 검색 결과가 없습니다."
     }
 }

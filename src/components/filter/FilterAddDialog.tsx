@@ -3,7 +3,7 @@
  * "이 폼이 추가용인지 위 항목 편집용인지" 헷갈렸음. 명시적 모달로 분리.
  * 좌: 입력 폼 / 우: 배지 picker (900px 미만에선 위아래).
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Dialog, IconButton, Stack, Switch } from '@/ui';
 import { AtomicFilterElement } from '@/interfaces/filter';
@@ -17,13 +17,20 @@ import { ChannelInput, EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { siteUrl } from '@/utils/site-link';
 import { badgeToFilter, setBadgeInSimpleFilter, setMultipleBadgesInFilterArray } from './utils/badge-utils';
 import s from './FilterAddDialog.module.css';
+import { AiDraftBar, useFilterDrafts } from './AiDrafts';
+import { JevCard } from './JevCard';
+import { NicknamePickDialog, type NicknamePicks } from './NicknamePickDialog';
+import type { FilterDraft } from '@/filter/ai-json';
+import useCollectTabs from '@/hooks/useCollectTabs';
 
 interface Props {
     open: boolean;
     onClose: () => void;
+    /** JSON 붙여넣기로 열 때 채울 필터들 */
+    initialDrafts?: FilterDraft[] | null;
 }
 
-export default function FilterAddDialog({ open, onClose }: Props) {
+export default function FilterAddDialog({ open, onClose, initialDrafts }: Props) {
     const { t } = useTranslation();
     const { globalSetting, dispatchGlobalSetting } = useGlobalSettingContext();
     const advancedFilter = globalSetting.advancedFilter;
@@ -43,6 +50,40 @@ export default function FilterAddDialog({ open, onClose }: Props) {
     const pickedState = useState<AtomicFilterElement[]>([]);
     const [picked, setPicked] = pickedState;
     const multiBadge = advancedFilter !== 'on';
+
+    // AI로 채운 필터들. 고른 하나를 고급 모드 폼에 띄우고, 나머지는 함께 추가한다
+    const drafts = useFilterDrafts(filterInputList, setFilterInputList, filterInputListRef);
+    const { tabs } = useCollectTabs();
+    const showDrafts = (list: FilterDraft[]) => {
+        // 조건이 여럿이고 일치, 불일치가 섞여 고급 모드로만 보인다
+        dispatchGlobalSetting(setAdvancedFilter('on'));
+        drafts.load(list);
+    };
+    // AI가 넣은 닉네임은 폼에 넣기 전에 검색 결과에서 사람을 고르게 한다(치지직만). 글자로 두면 닉네임을 바꿨을 때 안 맞는다
+    const [pending, setPending] = useState<FilterDraft[] | null>(null);
+    const pendingNames = pending ? [...new Set(pending.flatMap(d => d.rows.filter(r => r.category === 'name' && !r.userId).map(r => r.value)))] : [];
+    const loadDrafts = (list: FilterDraft[]) => {
+        const hasName = list.some(d => d.rows.some(r => r.category === 'name' && !r.userId));
+        if (globalSetting.platform === 'chzzk' && hasName) setPending(list);
+        else showDrafts(list);
+    };
+    const onPicked = (picks: NicknamePicks) => {
+        const list = pending!.map(d => ({ ...d, rows: d.rows.map(r => {
+            const c = r.category === 'name' && !r.userId ? picks[r.value] : null;
+            return c ? { ...r, value: c.name, userId: c.id, userImage: c.imageUrl } : r;
+        }) }));
+        setPending(null);
+        showDrafts(list);
+    };
+    useEffect(() => {
+        if (open && initialDrafts?.length) loadDrafts(initialDrafts);
+    }, [open, initialDrafts]);
+    // 추가하지 않고 닫으면 AI로 채운 내용을 남기지 않는다
+    useEffect(() => {
+        if (open || !drafts.on) return;
+        drafts.clear();
+        setFilterInputList([]);
+    }, [open]);
 
     return (
         <Dialog
@@ -66,14 +107,18 @@ export default function FilterAddDialog({ open, onClose }: Props) {
             <div className={s.split}>
                 {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
                 <div className={`${s.left} ${s.leftGap}`}>
+                    <JevCard tabs={tabs} onResult={loadDrafts} />
+                    {pending && <NicknamePickDialog names={pendingNames} onDone={onPicked} />}
+                    <AiDraftBar drafts={drafts} tabs={tabs} />
 
                     {advancedFilter === 'on' ? (
                         <FilterInputFormList
                             afInputRow={filterInputList}
                             setAfInputRow={setFilterInputList}
                             filterInputListRef={filterInputListRef}
-                            onAddSuccess={close}
+                            onAddSuccess={() => { drafts.clear(); close(); }}
                             channelState={channelState}
+                            drafts={drafts}
                         />
                     ) : (
                         <FilterInputForm

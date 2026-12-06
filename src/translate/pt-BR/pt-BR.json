@@ -459,5 +459,41 @@
         "delete_title": "Excluir a aba \"{{name}}\"",
         "delete_message": "Os {{count}} filtros desta aba também serão excluídos.",
         "deleted": "Aba \"{{name}}\" excluída."
+    },
+    "ai_filter": {
+        "more": "Mais",
+        "paste_json": "Colar JSON",
+        "copy_prompt": "Copiar prompt de IA",
+        "prompt_copied": "Prompt de IA copiado.",
+        "copy_failed": "Não foi possível copiar.",
+        "paste_placeholder": "Cole o JSON fornecido pela IA.",
+        "paste_load": "Carregar",
+        "paste_invalid": "Este JSON não está no formato de filtro.",
+        "skipped": "{{count}} condições desconhecidas foram deixadas de fora.",
+        "filled": "{{count}} condições foram preenchidas pela IA.",
+        "ready": "{{count}} filtros estão prontos."
+    },
+    "jev_filter": {
+        "title": "Criar a partir de uma frase",
+        "experimental": "Experimental",
+        "note": "Usa o Jev, um modelo de IA da TypeSafe.",
+        "placeholder": "ex.: Coletar só os chats de moderadores e excluir os que só têm emotes",
+        "make": "Criar",
+        "making": "Criando",
+        "seconds": "{{n}} s",
+        "remaining": "Restam {{n}} hoje",
+        "failed": "A solicitação falhou.",
+        "unclear": "Nenhuma condição foi reconhecida.",
+        "bad_key": "A chave de API não é válida.",
+        "user_limit": "Você usou todas as solicitações de hoje. Disponível novamente a partir de {{time}}.",
+        "global_limit": "A cota total de hoje acabou. Disponível novamente a partir de {{time}}.",
+        "key": "Chave de API",
+        "get_key": "Obter uma chave de API do Jev"
+    },
+    "nickname_pick": {
+        "title": "Confirmar apelido",
+        "lead": "Resultados da busca por '{{name}}'. Se você escolher uma pessoa, o filtro continua valendo mesmo se ela mudar de apelido.",
+        "keep_text": "Manter como texto do apelido",
+        "no_result": "Nenhum resultado para '{{name}}'."
     }
 }

@@ -459,5 +459,41 @@
         "delete_title": "タブ「{{name}}」を削除",
         "delete_message": "このタブのフィルター{{count}}個も削除されます。",
         "deleted": "タブ「{{name}}」を削除しました。"
+    },
+    "ai_filter": {
+        "more": "その他",
+        "paste_json": "JSONを貼り付け",
+        "copy_prompt": "AIプロンプトをコピー",
+        "prompt_copied": "AIプロンプトをコピーしました。",
+        "copy_failed": "コピーできませんでした。",
+        "paste_placeholder": "AIから受け取ったJSONを貼り付けます。",
+        "paste_load": "読み込む",
+        "paste_invalid": "フィルター形式のJSONではありません。",
+        "skipped": "不明な条件{{count}}件は追加しませんでした。",
+        "filled": "AIが入力した条件が{{count}}件あります。",
+        "ready": "フィルター{{count}}件が準備されました。"
+    },
+    "jev_filter": {
+        "title": "文章から作成",
+        "experimental": "試験機能",
+        "note": "TypeSafeのAIモデルJevを使用します。",
+        "placeholder": "例: マネージャーのチャットだけ集めて、絵文字だけのチャットは除外",
+        "make": "作成",
+        "making": "作成中",
+        "seconds": "{{n}}秒",
+        "remaining": "今日の残り{{n}}回",
+        "failed": "リクエストに失敗しました。",
+        "unclear": "認識できた条件がありません。",
+        "bad_key": "APIキーが正しくありません。",
+        "user_limit": "今日の利用回数をすべて使用しました。{{time}}から再び使用できます。",
+        "global_limit": "今日の全体提供量がなくなりました。{{time}}から再び使用できます。",
+        "key": "APIキー",
+        "get_key": "Jev APIキーを取得"
+    },
+    "nickname_pick": {
+        "title": "ニックネームの確認",
+        "lead": "「{{name}}」の検索結果です。人を選ぶと、ニックネームが変わっても一致し続けます。",
+        "keep_text": "ニックネームの文字のまま",
+        "no_result": "「{{name}}」の検索結果がありません。"
     }
 }

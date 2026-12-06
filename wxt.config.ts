@@ -50,7 +50,9 @@ export default defineConfig({
 
     // 처음 채널을 검색할 때 요청한다 (업데이트만으로 확장이 꺼지지 않게 optional).
     optional_host_permissions: [
-      "https://api.chzzk.naver.com/*"
+      "https://api.chzzk.naver.com/*",
+      // '문장으로 만들기'에 Jev API 키를 넣을 때 요청한다(src/filter/jev/client.ts). Jev API가 확장 출처의 CORS를 막는다.
+      "https://api.typesafe.ai/*"
     ],
 
     // 호스트 권한
@@ -85,7 +87,7 @@ export default defineConfig({
     // MV2(Firefox)엔 optional_host_permissions가 없어 WXT가 버린다 — optional_permissions로 옮긴다.
     'build:manifestGenerated': (wxt, manifest) => {
       if (wxt.config.manifestVersion !== 2) return;
-      const hosts = (manifest as { optional_host_permissions?: string[] }).optional_host_permissions ?? ["https://api.chzzk.naver.com/*"];
+      const hosts = (manifest as { optional_host_permissions?: string[] }).optional_host_permissions ?? ["https://api.chzzk.naver.com/*", "https://api.typesafe.ai/*"];
       manifest.optional_permissions = [...(manifest.optional_permissions ?? []), ...hosts];
       // Firefox는 unlimitedStorage를 "클라이언트 쪽 데이터를 무제한 저장"으로 묻는다 — 업데이트가 사용자 승인을 기다리게 된다.
       // 확장 IndexedDB는 Firefox에서 원래 지속 저장소라 빼도 보관함은 그대로 쌓인다.

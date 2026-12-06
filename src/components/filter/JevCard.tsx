@@ -1,0 +1,130 @@
+/**
+ * 새 필터 추가 화면 맨 위 '문장으로 만들기'(#53 영역 5, 실험 기능). 문장을 Jev로 필터 초안으로 바꿔 아래 폼을 채운다.
+ * AI는 입력을 덜어 줄 뿐이라 채운 칸은 보라로 표시되고, 사용자가 확인한 뒤 추가한다.
+ * 호출과 한도는 src/filter/jev/client.ts, 질문 순서는 plan.ts.
+ */
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Card, Icon, Tag, TextInput } from '@/ui';
+import type { FilterDraft } from '@/filter/ai-json';
+import type { CollectTab } from '@/filter/tabs';
+import { contextOf, planRequest } from '@/filter/jev/plan';
+import { MAX_REQUEST } from '@/filter/jev/questions';
+import {
+    FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, updateJevState, type JevFailure, type JevState,
+} from '@/filter/jev/client';
+import { useAiContext } from './FilterEntryActions';
+import s from './JevCard.module.css';
+
+export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[]) => void }) {
+    const { t, i18n } = useTranslation();
+    const aiContext = useAiContext(tabs);
+    const [st, setSt] = useState<JevState | null>(null);
+    const [text, setText] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [message, setMessage] = useState<Exclude<JevFailure, 'limit'> | 'unclear' | null>(null);
+    const [keyOpen, setKeyOpen] = useState(false);
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => {
+        getJevState().then(setSt);
+        const onChange = (changes: Record<string, unknown>, area: string) => {
+            if (area === 'local' && FILTER_JEV_KEY in changes) getJevState().then(setSt);
+        };
+        browser.storage.onChanged.addListener(onChange);
+        return () => browser.storage.onChanged.removeListener(onChange);
+    }, []);
+
+    const ownKey = !!st?.apiKey;
+    const quota = ownKey ? {} : st?.quota ?? {};
+    const cooldown = quota.cooldownUntil && quota.cooldownUntil > now ? Math.ceil((quota.cooldownUntil - now) / 1000) : 0;
+    const limit = quota.limit && quota.limit.resetAt > now ? quota.limit : null;
+    // 쿨타임 카운트다운, 한도가 풀리는 시각을 지나면 다시 그린다
+    useEffect(() => {
+        if (!cooldown && !limit) return;
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, [!!cooldown, !!limit]);
+    if (!st) return null;
+
+    const run = async () => {
+        const request = text.trim();
+        if (!request || busy || cooldown || limit) return;
+        setBusy(true);
+        setMessage(null);
+        try {
+            const ai = await aiContext();
+            const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
+            const ctx = contextOf(input);
+            const ask = st.apiKey ? directAsk(ctx, st.apiKey)
+                : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
+            const drafts = await planRequest(input, ask);
+            if (drafts.length) onResult(drafts); else setMessage('unclear');
+        } catch (e) {
+            if (e instanceof JevError) {
+                if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
+                else setMessage(e.reason);
+            } else {
+                console.warn('[tbcv2] jev failed', e);
+                setMessage('failed');
+            }
+        } finally {
+            setBusy(false);
+            setNow(Date.now());
+        }
+    };
+
+    const resetAt = limit && new Date(limit.resetAt).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
+    return (
+        <Card className={s.card}>
+            <div className={s.head}>
+                <span className={s.title}>{t('jev_filter.title')}</span>
+                <Tag tone="yellow">{t('jev_filter.experimental')}</Tag>
+                <button type="button" className={s.keyToggle} aria-expanded={keyOpen} onClick={() => setKeyOpen(o => !o)}>
+                    <Icon name="key" size={16} />{t('jev_filter.key')}
+                </button>
+            </div>
+            <div className={s.row}>
+                <TextInput value={text} maxLength={MAX_REQUEST} placeholder={t('jev_filter.placeholder')} disabled={!!limit}
+                    onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) run(); }} />
+                <Button variant="primary" icon={busy || cooldown ? 'hourglass_top' : 'auto_awesome'} disabled={busy || !!cooldown || !!limit || !text.trim()} onClick={run}>
+                    {busy ? t('jev_filter.making') : cooldown ? t('jev_filter.seconds', { n: cooldown }) : t('jev_filter.make')}
+                </Button>
+            </div>
+            <div className={s.foot}>
+                <span>{t('jev_filter.note')}</span>
+                {!limit && quota.remaining != null && <span>{t('jev_filter.remaining', { n: quota.remaining })}</span>}
+            </div>
+            {message && <span className={s.message}>{t(`jev_filter.${message}`)}</span>}
+            {limit && (
+                <div className={s.limit}>
+                    <Icon name="error" size={18} />
+                    <span>{t(limit.kind === 'user' ? 'jev_filter.user_limit' : 'jev_filter.global_limit', { time: resetAt })}</span>
+                </div>
+            )}
+            {keyOpen && <KeyInput saved={st.apiKey} />}
+        </Card>
+    );
+}
+
+/**
+ * 내 키. 저장을 눌러야 들어간다. Jev API 권한(선택 권한)은 사용자 동작 안에서만 물을 수 있어서 버튼으로.
+ * 비우고 저장하면 다시 중계 서버를 쓴다.
+ */
+function KeyInput({ saved }: { saved: string }) {
+    const { t } = useTranslation();
+    const [draft, setDraft] = useState(saved);
+    useEffect(() => setDraft(saved), [saved]);
+    const save = async () => {
+        const apiKey = draft.trim();
+        if (apiKey && !await browser.permissions.request({ origins: JEV_ORIGINS }).catch(() => false)) return;
+        await updateJevState(x => ({ ...x, apiKey }));
+    };
+    return (
+        <div className={s.key}>
+            <TextInput size="sm" type="password" value={draft} placeholder="sk-..." autoComplete="off" aria-label={t('jev_filter.key')}
+                onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+            <Button size="sm" disabled={draft.trim() === saved} onClick={save}>{t('common.save')}</Button>
+            <Button size="sm" variant="text" icon="open_in_new" onClick={() => window.open(JEV_KEY_URL)}>{t('jev_filter.get_key')}</Button>
+        </div>
+    );
+}

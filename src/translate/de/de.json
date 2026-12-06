@@ -459,5 +459,41 @@
         "delete_title": "Tab „{{name}}“ löschen",
         "delete_message": "Die {{count}} Filter in diesem Tab werden ebenfalls gelöscht.",
         "deleted": "Tab „{{name}}“ gelöscht."
+    },
+    "ai_filter": {
+        "more": "Mehr",
+        "paste_json": "JSON einfügen",
+        "copy_prompt": "KI-Prompt kopieren",
+        "prompt_copied": "KI-Prompt kopiert.",
+        "copy_failed": "Kopieren fehlgeschlagen.",
+        "paste_placeholder": "JSON von der KI hier einfügen.",
+        "paste_load": "Laden",
+        "paste_invalid": "Dieses JSON hat nicht das Filterformat.",
+        "skipped": "{{count}} unbekannte Bedingungen wurden ausgelassen.",
+        "filled": "{{count}} Bedingungen wurden von der KI ausgefüllt.",
+        "ready": "{{count}} Filter sind bereit."
+    },
+    "jev_filter": {
+        "title": "Aus einem Satz erstellen",
+        "experimental": "Experimentell",
+        "note": "Verwendet Jev, ein KI-Modell von TypeSafe.",
+        "placeholder": "z. B. Nur Chats von Moderatoren sammeln, Chats nur mit Emotes ausschließen",
+        "make": "Erstellen",
+        "making": "Wird erstellt",
+        "seconds": "{{n}} s",
+        "remaining": "Heute noch {{n}}",
+        "failed": "Die Anfrage ist fehlgeschlagen.",
+        "unclear": "Es wurden keine Bedingungen erkannt.",
+        "bad_key": "Der API-Schlüssel ist ungültig.",
+        "user_limit": "Die heutigen Anfragen sind aufgebraucht. Ab {{time}} wieder verfügbar.",
+        "global_limit": "Das heutige Gesamtkontingent ist aufgebraucht. Ab {{time}} wieder verfügbar.",
+        "key": "API-Schlüssel",
+        "get_key": "Jev-API-Schlüssel holen"
+    },
+    "nickname_pick": {
+        "title": "Nickname bestätigen",
+        "lead": "Suchergebnisse für „{{name}}“. Wenn du eine Person auswählst, passt der Filter auch nach einer Namensänderung.",
+        "keep_text": "Als Nickname-Text behalten",
+        "no_result": "Keine Ergebnisse für „{{name}}“."
     }
 }

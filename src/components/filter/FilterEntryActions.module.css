@@ -1,0 +1,37 @@
+.more {
+    position: relative;
+}
+
+.menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 200px;
+    padding: 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 10px;
+    background: var(--ui-paper);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* 메뉴 줄은 모두 왼쪽 맞춤 */
+.menu > * {
+    justify-content: flex-start;
+    padding: 0 8px;
+}
+
+.paste {
+    width: 100%;
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.bad {
+    margin: 8px 0 0;
+    color: var(--ui-bad-fg);
+    font-size: 13px;
+}

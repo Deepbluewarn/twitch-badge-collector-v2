@@ -10,7 +10,9 @@ import { Button, LabelButton } from "@/ui";
 import { exportFilters, importTabs, parseFilterImport, replacePlatformFilters } from "@/filter/import";
 import useCollectTabs from "@/hooks/useCollectTabs";
 
-export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
+type IOProps = { size?: 'sm' | 'md'; variant?: 'secondary' | 'text'; /** 메뉴 안에 둘 때 끝나면 닫기 */ onDone?: () => void };
+
+export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
     const {globalSetting} = useGlobalSettingContext();
     const { setFilterGroup } = useFilterGroupContext();
     const { tabs, setTabs } = useCollectTabs();
@@ -50,12 +52,13 @@ export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
             if (!e.target) return;
             importFilters(e.target.result as string);
             if(inputRef.current) inputRef.current.value = '';
+            onDone?.();
         };
     };
     
     return (
         <>
-            <LabelButton htmlFor="upload-filter" icon="file_upload" size={size}>
+            <LabelButton htmlFor="upload-filter" icon="file_upload" size={size} variant={variant} role={onDone ? 'menuitem' : undefined}>
                 {t('common.filter_import')}
             </LabelButton>
             <input ref={inputRef} type='file' accept='.tbc' className='hidden' id='upload-filter' onChange={handleChange}></input>
@@ -63,7 +66,7 @@ export function ImportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
     )
 }
 
-export function ExportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
+export function ExportFilter({ size, variant, onDone }: IOProps = {}) {
     const { globalSetting } = useGlobalSettingContext();
     const { filterGroup } = useFilterGroupContext();
     const { tabs } = useCollectTabs();
@@ -79,10 +82,11 @@ export function ExportFilter({ size }: { size?: 'sm' | 'md' } = {}) {
         const platform = globalSetting.platform;
         const platformFilter = filterGroup.filter((filter) => filter.platform === platform);
         downloadFile(JSON.stringify(exportFilters(platformFilter, tabs)), `${dateString}_${platform}_filter_backup.tbc`, 'text/json');
-    }, [filterGroup, globalSetting.platform, tabs])
+        onDone?.();
+    }, [filterGroup, globalSetting.platform, tabs, onDone])
 
     return (
-        <Button icon="file_download" size={size} onClick={clickHandler}>
+        <Button icon="file_download" size={size} variant={variant} role={onDone ? 'menuitem' : undefined} onClick={clickHandler}>
             {t('common.filter_export')}
         </Button>
     );

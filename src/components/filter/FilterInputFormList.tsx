@@ -18,6 +18,7 @@ import { useGlobalSettingContext } from '../../context/GlobalSetting';
 import { getAdapter, getBadgeSrcSet } from '@/platform';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
+import type { FilterDrafts } from './AiDrafts';
 import { KindValueInput, kindValues } from './KindInput';
 
 export default function FilterInputFormList(
@@ -28,13 +29,20 @@ export default function FilterInputFormList(
         onAddSuccess?: () => void,
         /** 적용 채널. 칸은 대화상자가 폼 밖에 그리고, 폼은 저장과 초기화에만 쓴다 */
         channelState: [ChannelValue, React.Dispatch<React.SetStateAction<ChannelValue>>],
+        /** AI로 채운 필터가 있을 때. 수집/제외와 메모를 여기서 읽고 쓰고, 나머지 필터도 함께 추가한다 */
+        drafts?: FilterDrafts,
     }
 ) {
     const { globalSetting } = useGlobalSettingContext();
     const { addCompositeFilters } = useFilterGroupContext();
     const { addAlert } = useAlertContext();
-    const [filterGroupType, setFilterGroupType] = React.useState<FilterType>('include');
-    const [filterGroupNote, setFilterGroupNote] = useState('');
+    const drafts = props.drafts?.on ? props.drafts : undefined;
+    const [ownType, setOwnType] = React.useState<FilterType>('include');
+    const [ownNote, setOwnNote] = useState('');
+    const filterGroupType = drafts ? drafts.type : ownType;
+    const setFilterGroupType = drafts ? drafts.setType : setOwnType;
+    const filterGroupNote = drafts ? drafts.note : ownNote;
+    const setFilterGroupNote = drafts ? drafts.setNote : setOwnNote;
     const [nameFilterAvail, setNameFilterAvail] = React.useState(false);
     const [channel, setChannel] = props.channelState;
 
@@ -57,24 +65,26 @@ export default function FilterInputFormList(
         setFilterGroupNote(event.target.value);
     }
     const addFilter = useCallback(() => {
-        const added = addCompositeFilters([{
-            filterType: filterGroupType,
+        const current = { type: filterGroupType, rows: [...props.filterInputListRef.current], note: filterGroupNote, tabId: drafts?.tabId };
+        const added = addCompositeFilters([current, ...(drafts?.others() ?? [])].map(d => ({
+            filterType: d.type,
             id: nanoid(),
-            filterNote: filterGroupNote,
-            filters: [...props.filterInputListRef.current],
+            filterNote: d.note ?? '',
+            filters: d.rows,
+            ...(d.tabId ? { tabId: d.tabId } : {}),
             platform: globalSetting.platform,
             filterChannelId: channel.id,
             filterChannelName: channel.name,
             filterChannelImage: channel.image,
-        }]);
+        })));
         if (added) {
             resetFilterGroupInputList();
-            setFilterGroupNote('');
+            setOwnNote('');
             setChannel(EMPTY_CHANNEL);
             addAlert({ serverity: 'success', message: t('alert.filter_added') });
             props.onAddSuccess?.();
         }
-    }, [filterGroupType, filterGroupNote, globalSetting.platform, channel, props.onAddSuccess]);
+    }, [filterGroupType, filterGroupNote, globalSetting.platform, channel, props.onAddSuccess, drafts]);
 
     const resetFilterGroupInputList = () => {
         props.setAfInputRow([]);
@@ -83,8 +93,9 @@ export default function FilterInputFormList(
     // 초기화 버튼 — 포함/제외, 목록, 메모, 채널까지 처음 상태로
     const resetAll = () => {
         resetFilterGroupInputList();
-        setFilterGroupType('include');
-        setFilterGroupNote('');
+        setOwnType('include');
+        setOwnNote('');
+        props.drafts?.clear();
         setChannel(EMPTY_CHANNEL);
     }
 
@@ -96,7 +107,11 @@ export default function FilterInputFormList(
         setNameFilterAvail(rows.some(row => row.category === 'name'));
     }, [props.afInputRow]);
 
+    // 플랫폼이 바뀔 때만 비운다. 처음 그릴 때 비우면 AI로 미리 채운 목록이 지워진다.
+    const prevPlatform = React.useRef(globalSetting.platform);
     useEffect(() => {
+        if (prevPlatform.current === globalSetting.platform) return;
+        prevPlatform.current = globalSetting.platform;
         resetFilterGroupInputList();
     }, [globalSetting.platform]);
 
@@ -104,7 +119,9 @@ export default function FilterInputFormList(
         <Card className={s.advancedCard}>
             {/* 동작을 먼저 정하고 그 아래에 대상 목록 — "제외 / 아래 목록을 모두 만족하는 채팅" 순서로 읽힌다 */}
             <div className={s.cardTop}>
-                <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block />
+                <div data-ai={drafts?.aiType ? '' : undefined}>
+                    <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block />
+                </div>
             </div>
             <div className={s.cardContent}>
                 {
@@ -122,6 +139,8 @@ export default function FilterInputFormList(
                                             afInputListRef={props.filterInputListRef}
                                             nameFilterAvail={nameFilterAvail}
                                             labeled={i === 0}
+                                            ai={drafts?.aiIds.has(input.id)}
+                                            onTouch={drafts?.touch}
                                         ></AdvancedFilterInputForm>
                                     )
                                 })
@@ -153,10 +172,10 @@ export default function FilterInputFormList(
             <Divider />
             <div className={s.cardActions}>
                 <Field label={t('common.note_optional')}>
-                    <TextInput
+                    <div data-ai={drafts?.aiNote ? '' : undefined}><TextInput
                         value={filterGroupNote}
                         onChange={onFilterNoteChanged}
-                    />
+                    /></div>
                 </Field>
 
 
@@ -170,7 +189,7 @@ export default function FilterInputFormList(
                         onClick={addFilter}
                         variant="primary"
                     >
-                        {t('common.add_filter')}
+                        {drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
                     </Button>
                 </div>
             </div>
@@ -185,12 +204,15 @@ function AdvancedFilterInputForm(props: {
     nameFilterAvail: boolean
     /** 이름표는 첫 줄에만 보인다 — 아래 줄은 같은 열이라 머리글 하나로 충분하다. */
     labeled: boolean
+    ai?: boolean
+    onTouch?: (id: string) => void
 }) {
     const {globalSetting} = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
     const { t } = useTranslation();
     const inputChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
         const newValue = event.target.value;
+        props.onTouch?.(props.value.id);
         const inputRef = props.afInputListRef.current;
         const newInputRef = inputRef.map(l => {
             if (l.id === props.value.id) {
@@ -207,6 +229,7 @@ function AdvancedFilterInputForm(props: {
     }
 
     const selectorChanged = (newValue: FilterCategory | FilterType, selectorType: FilterSelectorType) => {
+        props.onTouch?.(props.value.id);
 
         props.setInputList(list => {
             return list.map(l => {
@@ -233,7 +256,8 @@ function AdvancedFilterInputForm(props: {
     }
 
     return (
-        <div className={props.labeled ? undefined : s.unlabeled} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+        // AI로 채운 줄은 칸 테두리가 보라(AiDrafts.module.css)
+        <div className={props.labeled ? undefined : s.unlabeled} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }} data-ai={props.ai ? '' : undefined}>
             {
                 props.value.category === 'badge' ? (
                     <>
@@ -266,12 +290,12 @@ function AdvancedFilterInputForm(props: {
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
                             {props.value.category === 'kind' ? (
                                 <KindValueInput platform={globalSetting.platform} value={props.value.value}
-                                    onChange={v => props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, value: v } : l))} />
+                                    onChange={v => { props.onTouch?.(props.value.id); props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, value: v } : l)); }} />
                             ) : props.value.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}
                                     value={props.value}
-                                    onChange={v => props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, ...v } : l))}
+                                    onChange={v => { props.onTouch?.(props.value.id); props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, ...v } : l)); }}
                                 />
                             ) : (
                                 <TextInput

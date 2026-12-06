@@ -459,5 +459,41 @@
         "delete_title": "Supprimer l'onglet « {{name}} »",
         "delete_message": "Les {{count}} filtres de cet onglet seront également supprimés.",
         "deleted": "Onglet « {{name}} » supprimé."
+    },
+    "ai_filter": {
+        "more": "Plus",
+        "paste_json": "Coller du JSON",
+        "copy_prompt": "Copier le prompt IA",
+        "prompt_copied": "Prompt IA copié.",
+        "copy_failed": "Copie impossible.",
+        "paste_placeholder": "Collez le JSON fourni par l'IA.",
+        "paste_load": "Charger",
+        "paste_invalid": "Ce JSON n'est pas au format filtre.",
+        "skipped": "{{count}} conditions inconnues n'ont pas été ajoutées.",
+        "filled": "{{count}} conditions ont été remplies par l'IA.",
+        "ready": "{{count}} filtres sont prêts."
+    },
+    "jev_filter": {
+        "title": "Créer à partir d'une phrase",
+        "experimental": "Expérimental",
+        "note": "Utilise Jev, un modèle d'IA de TypeSafe.",
+        "placeholder": "ex. Collecter seulement les chats des modérateurs, sans les chats qui n'ont que des emotes",
+        "make": "Créer",
+        "making": "Création",
+        "seconds": "{{n}} s",
+        "remaining": "Encore {{n}} aujourd'hui",
+        "failed": "La requête a échoué.",
+        "unclear": "Aucune condition reconnue.",
+        "bad_key": "La clé d'API n'est pas valide.",
+        "user_limit": "Toutes les requêtes du jour sont utilisées. Disponible à nouveau à partir de {{time}}.",
+        "global_limit": "Le quota total du jour est épuisé. Disponible à nouveau à partir de {{time}}.",
+        "key": "Clé d'API",
+        "get_key": "Obtenir une clé d'API Jev"
+    },
+    "nickname_pick": {
+        "title": "Confirmer le pseudo",
+        "lead": "Résultats de recherche pour « {{name}} ». Si vous choisissez une personne, le filtre continue de correspondre même après un changement de pseudo.",
+        "keep_text": "Garder le texte du pseudo",
+        "no_result": "Aucun résultat pour « {{name}} »."
     }
 }

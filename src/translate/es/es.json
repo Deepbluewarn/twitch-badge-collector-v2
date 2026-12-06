@@ -459,5 +459,41 @@
         "delete_title": "Eliminar la pestaña «{{name}}»",
         "delete_message": "También se eliminarán los {{count}} filtros de esta pestaña.",
         "deleted": "Se eliminó la pestaña «{{name}}»."
+    },
+    "ai_filter": {
+        "more": "Más",
+        "paste_json": "Pegar JSON",
+        "copy_prompt": "Copiar prompt de IA",
+        "prompt_copied": "Prompt de IA copiado.",
+        "copy_failed": "No se pudo copiar.",
+        "paste_placeholder": "Pega el JSON que dio la IA.",
+        "paste_load": "Cargar",
+        "paste_invalid": "Este JSON no tiene el formato de filtro.",
+        "skipped": "Se omitieron {{count}} condiciones desconocidas.",
+        "filled": "La IA rellenó {{count}} condiciones.",
+        "ready": "Hay {{count}} filtros listos."
+    },
+    "jev_filter": {
+        "title": "Crear con una frase",
+        "experimental": "Experimental",
+        "note": "Usa Jev, un modelo de IA de TypeSafe.",
+        "placeholder": "p. ej. Recoger solo los chats de moderadores y excluir los que solo tienen emotes",
+        "make": "Crear",
+        "making": "Creando",
+        "seconds": "{{n}} s",
+        "remaining": "Quedan {{n}} hoy",
+        "failed": "La solicitud falló.",
+        "unclear": "No se reconoció ninguna condición.",
+        "bad_key": "La clave de API no es válida.",
+        "user_limit": "Has usado todas las solicitudes de hoy. Disponible de nuevo a partir de las {{time}}.",
+        "global_limit": "Se agotó el cupo total de hoy. Disponible de nuevo a partir de las {{time}}.",
+        "key": "Clave de API",
+        "get_key": "Obtener una clave de API de Jev"
+    },
+    "nickname_pick": {
+        "title": "Confirmar apodo",
+        "lead": "Resultados de búsqueda para '{{name}}'. Si eliges a una persona, el filtro seguirá coincidiendo aunque cambie de apodo.",
+        "keep_text": "Dejar como texto del apodo",
+        "no_result": "No hay resultados para '{{name}}'."
     }
 }

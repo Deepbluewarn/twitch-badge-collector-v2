@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilterGroupList } from './filter/FilterGroupList';
-import { ImportFilter, ExportFilter } from './filter/FilterIO';
 import { useGlobalSettingContext } from '../context/GlobalSetting';
 import { SettingInterface } from '@/interfaces/setting';
 import FilterAddDialog from './filter/FilterAddDialog';
 import useCollectTabs from '@/hooks/useCollectTabs';
 import { FilterGroupContext, useFilterGroupContext } from '@/context/FilterGroup';
-import { Button, Segmented } from '@/ui';
+import { FilterEntryActions } from './filter/FilterEntryActions';
+import type { FilterDraft } from '@/filter/ai-json';
+import { Segmented } from '@/ui';
 import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 import s from './Filter.module.css';
 
@@ -25,8 +26,10 @@ export default function Filter() {
     const addContext = useMemo(() => ({
         ...filterGroupHooks,
         addCompositeFilters: (filters: Parameters<typeof filterGroupHooks.addCompositeFilters>[0]) =>
-            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId }))),
+            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId: f.tabId ?? tabId }))),
     }), [filterGroupHooks, tabId]);
+    // JSON 붙여넣기로 받은 필터. 새 필터 추가 화면을 이것으로 채워 연다
+    const [pasted, setPasted] = useState<FilterDraft[] | null>(null);
 
     React.useEffect(() => {
         document.title = `${t('setting.filter_setting')}- TBC`;
@@ -46,17 +49,15 @@ export default function Filter() {
                         options={[option('twitch'), option('chzzk')]} />
                 </SettingRow>
             </SettingsCard>
-            <SectionTitle actions={<>
-                <ImportFilter size="sm" />
-                <ExportFilter size="sm" />
-                <Button size="sm" variant="primary" icon="add" onClick={() => setAddOpen(true)}>{t('setting.filter.filter_add')}</Button>
-            </>}>
+            <SectionTitle actions={
+                <FilterEntryActions tabs={tabs} onAdd={() => setAddOpen(true)} onPasted={d => { setPasted(d); setAddOpen(true); }} />
+            }>
                 {t('setting.filter.filter_list')}
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
             <SettingsCard className={s.list}><FilterGroupList tabs={tabs} setTabs={setTabs} tabId={tabId} onTabId={setTabId} /></SettingsCard>
             <FilterGroupContext.Provider value={addContext}>
-                <FilterAddDialog open={addOpen} onClose={() => setAddOpen(false)} />
+                <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} />
             </FilterGroupContext.Provider>
         </div>
     );

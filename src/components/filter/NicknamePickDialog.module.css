@@ -1,0 +1,52 @@
+.lead {
+    margin: 0 0 12px;
+    line-height: 1.6;
+}
+
+.empty {
+    margin: 0;
+    color: var(--ui-muted);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ui-ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.item:hover {
+    background: var(--ui-soft);
+}
+
+.name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.verified {
+    width: 16px;
+    height: 16px;
+}

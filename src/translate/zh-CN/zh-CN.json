@@ -459,5 +459,41 @@
         "delete_title": "删除标签页“{{name}}”",
         "delete_message": "此标签页中的 {{count}} 个过滤器也将被删除。",
         "deleted": "已删除标签页“{{name}}”。"
+    },
+    "ai_filter": {
+        "more": "更多",
+        "paste_json": "粘贴 JSON",
+        "copy_prompt": "复制 AI 提示词",
+        "prompt_copied": "已复制 AI 提示词。",
+        "copy_failed": "无法复制。",
+        "paste_placeholder": "粘贴 AI 给出的 JSON。",
+        "paste_load": "载入",
+        "paste_invalid": "不是过滤器格式的 JSON。",
+        "skipped": "未添加 {{count}} 个无法识别的条件。",
+        "filled": "有 {{count}} 个条件由 AI 填写。",
+        "ready": "已准备好 {{count}} 个过滤器。"
+    },
+    "jev_filter": {
+        "title": "用句子创建",
+        "experimental": "实验功能",
+        "note": "使用 TypeSafe 的 AI 模型 Jev。",
+        "placeholder": "例: 只收集管理员的聊天,排除只有表情的聊天",
+        "make": "创建",
+        "making": "正在创建",
+        "seconds": "{{n}} 秒",
+        "remaining": "今天还剩 {{n}} 次",
+        "failed": "请求失败。",
+        "unclear": "未识别到任何条件。",
+        "bad_key": "API 密钥无效。",
+        "user_limit": "今天的次数已用完。可从 {{time}} 起再次使用。",
+        "global_limit": "今天的总额度已用完。可从 {{time}} 起再次使用。",
+        "key": "API 密钥",
+        "get_key": "获取 Jev API 密钥"
+    },
+    "nickname_pick": {
+        "title": "确认昵称",
+        "lead": "“{{name}}”的搜索结果。选择具体的人后,即使对方改了昵称也会继续匹配。",
+        "keep_text": "保留为昵称文字",
+        "no_result": "没有“{{name}}”的搜索结果。"
     }
 }
