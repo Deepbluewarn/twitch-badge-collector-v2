@@ -72,7 +72,15 @@
         "type": {
             "badge": "배지",
             "name": "이름",
-            "keyword": "키워드"
+            "keyword": "키워드",
+            "kind": "채팅 종류"
+        },
+        "kind": {
+            "donation": "후원",
+            "subscription": "구독",
+            "bits": "비트",
+            "emote_only": "이모티콘만",
+            "chip": "{{kind}} 채팅"
         }
     },
     "setting": {

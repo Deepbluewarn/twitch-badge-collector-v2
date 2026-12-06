@@ -13,6 +13,12 @@ const f: CompositeFilterElement = {
 };
 
 describe('matchesFilterSearch', () => {
+    it('채팅 종류는 넘겨받은 화면 이름으로', () => {
+        const k: CompositeFilterElement = { ...f, filterNote: '', filterChannelName: '', filterChannelId: '', filters: [{ id: 'k', category: 'kind', type: 'include', value: 'donation' }] };
+        const text = (v: string) => (v === 'donation' ? '후원 채팅' : v);
+        expect(matchesFilterSearch(k, '후원', text)).toBe(true);
+        expect(matchesFilterSearch(k, '구독', text)).toBe(false);
+    });
     it('빈 검색어는 모두 맞다', () => expect(matchesFilterSearch(f, '  ')).toBe(true));
     it('키워드·닉네임(대소문자 무시)', () => {
         expect(matchesFilterSearch(f, '공지')).toBe(true);

@@ -72,7 +72,15 @@
         "type": {
             "badge": "バッジ",
             "name": "名前",
-            "keyword": "キーワード"
+            "keyword": "キーワード",
+            "kind": "チャットの種類"
+        },
+        "kind": {
+            "donation": "投げ銭",
+            "subscription": "サブスク",
+            "bits": "ビッツ",
+            "emote_only": "エモートのみ",
+            "chip": "{{kind}}のチャット"
         }
     },
     "setting": {

@@ -22,6 +22,7 @@ import { EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { NicknameInput } from './NicknameInput';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
+import { KindValueInput, kindValues } from './KindInput';
 
 export default function FilterInputForm(
     props: {
@@ -197,7 +198,9 @@ function BasicFilterInputForm(
             if (selectorType === 'category') {
                 newL.category = newValue as FilterCategory;
                 // 키워드 칸에 적던 글자는 이어 가고, 고른 사람은 닉네임 조건에만 붙는다
-                newL.value = props.filterContentValue.current?.value ?? newL.value;
+                // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
+                newL.value = newValue === 'kind' ? kindValues(globalSetting.platform)[0]
+                    : l.category === 'kind' ? '' : props.filterContentValue.current?.value ?? newL.value;
                 delete newL.userId;
                 delete newL.userImage;
             } else if (selectorType === 'type') {
@@ -240,7 +243,10 @@ function BasicFilterInputForm(
                             onChange={(v) => selectorChanged(v, 'category')}
                         />
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
-                            {props.filterInput?.category === 'name' ? (
+                            {props.filterInput?.category === 'kind' ? (
+                                <KindValueInput platform={globalSetting.platform} value={props.filterInput.value}
+                                    onChange={v => props.setFilterInput(l => l ? { ...l, value: v } : l)} />
+                            ) : props.filterInput?.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}
                                     value={props.filterInput}

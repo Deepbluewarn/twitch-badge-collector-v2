@@ -11,6 +11,7 @@ import s from "./FilterGroupList.module.css";
 import { Button } from "@/ui";
 import { isBroadFilter } from "@/filter/broad";
 import { matchesFilterSearch } from "@/filter/search";
+import { kindChipLabel } from "./KindInput";
 import { filterSignature, findDuplicateFilterIds } from "@/filter/duplicate";
 import { FilterSearch } from "./FilterSearch";
 import { ChannelRail, filterByView, useRailChannels, VIEW_ALL, VIEW_COMMON } from "./ChannelRail";
@@ -39,20 +40,20 @@ export function FilterGroupList() {
     const duplicates = useMemo(() => findDuplicateFilterIds(platformFilters), [platformFilters]);
     const [dupOnly, setDupOnly] = useState(false);
     useEffect(() => { if (duplicates.size === 0) setDupOnly(false); }, [duplicates]);
+    const { t } = useTranslation();
     // 필터 찾기 — 채널 보기·범위 넓음·중복 결과 안에서 한 번 더 거른다
     const [search, setSearch] = useState('');
     const visibleFilters = useMemo(() => {
         let rows = filterByView(platformFilters, channelView);
         if (broadOnly) rows = rows.filter(isBroadFilter);
         if (dupOnly) rows = rows.filter(r => duplicates.has(r.id)).sort((a, b) => filterSignature(a).localeCompare(filterSignature(b)));
-        return search.trim() ? rows.filter(r => matchesFilterSearch(r, search)) : rows;
-    }, [platformFilters, channelView, broadOnly, dupOnly, duplicates, search]);
+        return search.trim() ? rows.filter(r => matchesFilterSearch(r, search, v => kindChipLabel(t, v))) : rows;
+    }, [platformFilters, channelView, broadOnly, dupOnly, duplicates, search, t]);
     // 채널을 지정한 필터가 없으면 채널 목록 없이 지금 모양 그대로
     const rail = channels.length > 0;
 
     useChannelImages(globalSetting.platform, platformFilters, setFilterGroup);
 
-    const { t } = useTranslation();
     const { addAlert } = useAlertContext();
     const [testerOpen, setTesterOpen] = useState(false);
     // 시험 입력은 닫아도 남겨 둔다 — 필터를 고치고 다시 열어 같은 채팅으로 확인하게.

@@ -7,6 +7,7 @@ import type { RowTest } from './FilterTester';
 import { ChannelAvatar } from './ChannelSearch';
 import { Icon } from '@/ui';
 import { isBroadFilter } from '@/filter/broad';
+import { kindChipLabel } from './KindInput';
 import s from './FilterList.module.css';
 
 /**
@@ -207,7 +208,8 @@ function AtomChip({ atom, adapter, onEdit, onRemove, mark }: {
 }) {
     const { t } = useTranslation();
     const person = atom.category === 'name' && !!atom.userId;
-    const label = atom.category === 'badge' || person ? (atom.badgeName || atom.value) : atom.category === 'name' ? `@${atom.value}` : `“${atom.value}”`;
+    const label = atom.category === 'badge' || person ? (atom.badgeName || atom.value) : atom.category === 'name' ? `@${atom.value}`
+        : atom.category === 'kind' ? kindChipLabel(t, atom.value) : `“${atom.value}”`;
     const body = (
         <>
             {mark !== undefined && <span className={`${s.mark} ${mark ? s.markOk : s.markBad}`} aria-label={mark ? '✓' : '✕'}>{mark ? '✓' : '✕'}</span>}

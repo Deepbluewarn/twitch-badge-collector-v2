@@ -18,6 +18,7 @@ import { useGlobalSettingContext } from '../../context/GlobalSetting';
 import { getAdapter, getBadgeSrcSet } from '@/platform';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
+import { KindValueInput, kindValues } from './KindInput';
 
 export default function FilterInputFormList(
     props: {
@@ -211,6 +212,9 @@ function AdvancedFilterInputForm(props: {
             return list.map(l => {
                 if (l.id === props.value.id) {
                     if (selectorType === 'category') {
+                        // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
+                        if (newValue === 'kind') l.value = kindValues(globalSetting.platform)[0];
+                        else if (l.category === 'kind') l.value = '';
                         l.category = newValue as FilterCategory;
                         // 고른 사람은 닉네임 조건에만 붙는다
                         delete l.userId;
@@ -260,7 +264,10 @@ function AdvancedFilterInputForm(props: {
                         />
 
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
-                            {props.value.category === 'name' ? (
+                            {props.value.category === 'kind' ? (
+                                <KindValueInput platform={globalSetting.platform} value={props.value.value}
+                                    onChange={v => props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, value: v } : l))} />
+                            ) : props.value.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}
                                     value={props.value}

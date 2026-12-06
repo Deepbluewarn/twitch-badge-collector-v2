@@ -72,7 +72,15 @@
         "type": {
             "badge": "Insignia",
             "name": "Nombre",
-            "keyword": "Palabra clave"
+            "keyword": "Palabra clave",
+            "kind": "Tipo de chat"
+        },
+        "kind": {
+            "donation": "Donación",
+            "subscription": "Suscripción",
+            "bits": "Bits",
+            "emote_only": "Solo emotes",
+            "chip": "Chat: {{kind}}"
         }
     },
     "setting": {

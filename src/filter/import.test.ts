@@ -31,6 +31,12 @@ describe('parseFilterImport', () => {
         expect(r.list.map(f => f.id)).toEqual(['ok']);
         expect(r.skipped).toBe(5);
     });
+    it('채팅 종류는 아는 값만 받는다', () => {
+        const kind = (value: string) => composite(value, 'x', { filters: [{ category: 'kind', type: 'exclude', value }] });
+        const r = parseFilterImport(JSON.stringify([kind('donation'), kind('emote_only'), kind('superchat')]));
+        expect(r.ok && r.list.map(f => f.id)).toEqual(['donation', 'emote_only']);
+        expect(r.ok && r.skipped).toBe(1);
+    });
     it('조건 id가 없으면 새로 만든다', () => {
         const r = parseFilterImport(JSON.stringify([composite('c', 'x', { filters: [{ category: 'name', type: 'include', value: 'x' }] })]));
         expect(r.ok && r.list[0].filters[0].id).toBeTruthy();

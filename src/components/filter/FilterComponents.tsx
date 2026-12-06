@@ -44,6 +44,7 @@ export function FilterCategorySelector({ value, onChange }: SelectorProps<Filter
                 options={[
                     { value: 'name', label: t('common.nickname') },
                     { value: 'keyword', label: t('common.keyword') },
+                    { value: 'kind', label: t('filter.type.kind') },
                 ]}
             />
         </Field>
@@ -58,6 +59,7 @@ export function AdvancedFilterCategorySelector({ value, onChange, nameFilterAvai
     const options: { value: FilterCategory; label: string; disabled?: boolean }[] = [
         { value: 'name', label: t('common.nickname'), disabled: nameFilterAvail && value !== 'name' },
         { value: 'keyword', label: t('common.keyword') },
+        { value: 'kind', label: t('filter.type.kind') },
     ];
 
     return (

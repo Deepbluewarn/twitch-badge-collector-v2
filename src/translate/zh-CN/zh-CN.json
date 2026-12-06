@@ -72,7 +72,15 @@
         "type": {
             "badge": "徽章",
             "name": "昵称",
-            "keyword": "关键词"
+            "keyword": "关键词",
+            "kind": "聊天类型"
+        },
+        "kind": {
+            "donation": "打赏",
+            "subscription": "订阅",
+            "bits": "Bits",
+            "emote_only": "仅表情",
+            "chip": "{{kind}}消息"
         }
     },
     "setting": {

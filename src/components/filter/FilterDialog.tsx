@@ -8,6 +8,7 @@ import { NicknameInput } from './NicknameInput';
 import { useGlobalSettingContext } from '../../context/GlobalSetting';
 import { defaultAtomicFilter } from '@/utils/utils-common';
 import { getAdapter, getBadgeSrcSet } from '@/platform';
+import { KindValueInput, kindValues } from './KindInput';
 
 // 모달 타입 정의
 export type DialogType = 'filter' | 'channel' | 'note' | null;
@@ -156,13 +157,15 @@ export default function FilterDialog(props: FilterDialogProps) {
                                     ...defaultAtomicFilter(filter.id, filter.category, filter.type),
                                 }
                             });
-                            // 고른 사람은 닉네임 조건에만 붙는다
-                            handleFilterObjectChange({ category, userId: undefined, userImage: undefined }, filterId!);
+                            // 고른 사람은 닉네임 조건에만 붙는다. 채팅 종류는 글자 대신 첫 종류로
+                            handleFilterObjectChange({ category, userId: undefined, userImage: undefined,
+                                ...(category === 'kind' ? { value: kindValues(globalSetting.platform)[0] } : {}) }, filterId!);
                         }}
                         options={[
                             { value: 'name', label: t('common.nickname') },
                             { value: 'keyword', label: t('common.keyword') },
                             { value: 'badge', label: t('common.badge') },
+                            { value: 'kind', label: t('filter.type.kind') },
                         ]}
                     />
                 </Field>
@@ -178,6 +181,13 @@ export default function FilterDialog(props: FilterDialogProps) {
                                             handleFilterObjectChange({ badgeName: e.target.value }, filterId!);
                                         }}
                                     />
+                                </Field>
+                            </div>
+                        ) : filterGroup.category === 'kind' ? (
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <Field label={t('common.content')}>
+                                    <KindValueInput platform={globalSetting.platform} value={filterGroup.value}
+                                        onChange={value => handleFilterObjectChange({ value }, filterId!)} />
                                 </Field>
                             </div>
                         ) : filterGroup.category === 'name' ? (
@@ -212,7 +222,8 @@ export default function FilterDialog(props: FilterDialogProps) {
                             options={[
                                 { value: 'include', label: t('filter.category.include') },
                                 { value: 'exclude', label: t('filter.category.exclude') },
-                                { value: 'sleep', label: t('filter.category.sleep') },
+                                // 조건 하나가 꺼지면 필터 전체가 아무 채팅에도 걸리지 않는다. 예전에 그렇게 저장된 조건을 열 때만 보인다.
+                                ...(filterGroup.type === 'sleep' ? [{ value: 'sleep' as const, label: t('filter.category.sleep') }] : []),
                             ]}
                         />
                     </Field>

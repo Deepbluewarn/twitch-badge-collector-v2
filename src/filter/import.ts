@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { AtomicFilterElement, CompositeFilterElement, FilterCategoryArr, TypeArr } from '@/interfaces/filter';
+import { AtomicFilterElement, ChatKindArr, CompositeFilterElement, FilterCategoryArr, TypeArr } from '@/interfaces/filter';
 import { atomicFiltersEqual } from '@/utils/utils-common';
 import { migrateVerifiedMarkFilters } from './verified-migration';
 
@@ -14,6 +14,8 @@ function toAtomic(v: unknown): AtomicFilterElement | null {
     if (!isObject(v)) return null;
     if (!FilterCategoryArr.includes(v.category as never) || !TypeArr.includes(v.type as never)) return null;
     if (!nonEmptyString(v.value)) return null;
+    // 채팅 종류는 정해진 값만. 모르는 값은 어떤 채팅에도 맞지 않아, 불일치로 걸면 전원이 맞는다
+    if (v.category === 'kind' && !ChatKindArr.includes(v.value as never)) return null;
     return { ...v, id: nonEmptyString(v.id) ? v.id : nanoid() } as AtomicFilterElement;
 }
 
