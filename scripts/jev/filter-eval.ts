@@ -3,23 +3,32 @@
  *
  *   TYPESAFE_API_KEY=... npx tsx scripts/jev/filter-eval.ts [out.json]
  *   TRACE=1 ONLY='스트리머가 친|3위' ...   예문 몇 개만, Jev 답까지 찍기
+ *   SET=odd ...                            묶음 하나만(tuned, holdout, more, odd)
  *
- * 예문: 2026-10-31 시험(cases.ts)의 필터 예문 + 채팅 종류와 필터 여럿 예문(아래 MORE).
- * 결과 필터 전체가 기대와 같아야 맞음(순서는 보지 않는다).
+ * 예문: 2026-10-31 시험(cases.ts)의 필터 예문 + 채팅 종류와 필터 여럿 예문(아래 MORE) + 엉뚱한 입력(odd-cases.ts).
+ * 결과 필터 전체가 기대와 같아야 맞음(순서는 보지 않는다). out.json에는 예문마다 Jev에 물은 질문과 답도 남긴다.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { planRequest, type JevAnswers, type PlanInput } from '../../src/filter/jev/plan';
+import { contextOf, planRequest, type JevAnswers, type PlanInput } from '../../src/filter/jev/plan';
 import { buildQuestions, type QuestionSpec } from '../../src/filter/jev/questions';
 import type { BadgeInterface } from '../../src/interfaces/chat';
 import { FILTER_CASES, HOLDOUT_FILTER } from './cases';
+import { ODD_CASES } from './odd-cases';
 
 const KEY = process.env.TYPESAFE_API_KEY;
 if (!KEY) throw new Error('TYPESAFE_API_KEY 없음');
 
 type Pol = 'has' | 'lacks';
 type Atom = [string, string, Pol];
-type Filter = { action: 'collect' | 'exclude'; atoms: Atom[] };
-interface Case { text: string; filters: Filter[]; alt?: Filter[][]; set: string }
+type Filter = { action: 'collect' | 'exclude'; atoms: Atom[]; tab?: string };
+interface Case {
+    text: string; filters: Filter[]; alt?: Filter[][]; set: string;
+    group?: string; why?: string; subset?: boolean; platform?: 'chzzk' | 'twitch'; tabs?: string[];
+    /** 기존 필터를 고치거나 지우려는 요청으로 알아봐야 한다 */
+    edit?: boolean;
+}
+/** Jev에 한 번 물은 것: 문장(쪼갠 조각일 수 있다), 질문 종류, 답 */
+interface Step { request: string; questions: Record<string, QuestionSpec>; answers: JevAnswers; tokens: number }
 
 const MGR = '채널 관리자';
 const MORE: Omit<Case, 'set'>[] = [
@@ -55,7 +64,12 @@ const old = (set: string) => (c: (typeof FILTER_CASES)[number]): Case => ({
     filters: c.action ? [{ action: c.action, atoms: c.atoms }] : [],
     alt: c.alt?.map(a => a.action ? [{ action: a.action, atoms: a.atoms }] : []),
 });
-const CASES: Case[] = [...FILTER_CASES.map(old('tuned')), ...HOLDOUT_FILTER.map(old('holdout')), ...MORE.map(c => ({ ...c, set: 'more' }))];
+const ALL: Case[] = [
+    ...FILTER_CASES.map(old('tuned')), ...HOLDOUT_FILTER.map(old('holdout')),
+    ...MORE.map(c => ({ ...c, set: 'more' })), ...ODD_CASES.map(c => ({ ...c, set: 'odd' })),
+];
+const CASES = ALL.filter(c => (!process.env.SET || c.set === process.env.SET)
+    && (!process.env.ONLY || process.env.ONLY.split('|').some(o => c.text.includes(o))));
 
 const data = JSON.parse(readFileSync('data/chzzk-badges.json', 'utf8')) as { groups: { title: string; badges: { name: string; imageUrl: string; condition?: string }[] }[] };
 const badges: BadgeInterface[] = data.groups.flatMap(g => g.badges.map(b => ({
@@ -65,8 +79,8 @@ const badges: BadgeInterface[] = data.groups.flatMap(g => g.badges.map(b => ({
 
 let tokens = 0;
 let calls = 0;
-async function jev(specs: Record<string, QuestionSpec>, request: string, base: PlanInput): Promise<JevAnswers> {
-    const ctx = { request, badges: badges.map(b => ({ name: b.badgeName, group: b.channel, ...(b.note ? { condition: b.note } : {}) })), kinds: base.kinds, tabs: [] };
+async function jev(specs: Record<string, QuestionSpec>, request: string, base: PlanInput, log: Step[]): Promise<JevAnswers> {
+    const ctx = { ...contextOf(base), request };
     for (let attempt = 0; ; attempt++) {
         const r = await fetch('https://api.typesafe.ai/v1/systemone', {
             method: 'POST',
@@ -78,23 +92,34 @@ async function jev(specs: Record<string, QuestionSpec>, request: string, base: P
         const j = await r.json();
         tokens += j.usage?.input_tokens ?? 0;
         calls++;
+        log.push({ request, questions: specs, answers: j.answers, tokens: j.usage?.input_tokens ?? 0 });
         if (process.env.TRACE) console.log(request, '\n ', Object.entries(j.answers).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(' '));
         return j.answers;
     }
 }
 
-const norm = (fs: Filter[]) => JSON.stringify(fs.map(f => JSON.stringify([f.action, f.atoms.map(a => a.join('|')).sort()])).sort());
+const key = (f: Filter) => JSON.stringify([f.action, f.tab ?? '', f.atoms.map(a => a.join('|')).sort()]);
+const norm = (fs: Filter[]) => JSON.stringify(fs.map(key).sort());
 
 async function run(c: Case) {
-    const input: PlanInput = { request: c.text, platform: 'chzzk', badges, kinds: ['donation', 'subscription', 'emote_only'], tabs: [{ id: 'default', name: '' }], defaultTabName: '기본' };
-    const before = tokens;
-    const drafts = await planRequest(input, (specs, request) => jev(specs, request, input));
+    const twitch = c.platform === 'twitch';
+    const input: PlanInput = {
+        request: c.text, platform: c.platform ?? 'chzzk', badges: twitch ? [] : badges,
+        kinds: twitch ? ['bits', 'subscription', 'emote_only'] : ['donation', 'subscription', 'emote_only'],
+        tabs: [{ id: 'default', name: '' }, ...(c.tabs ?? []).map(name => ({ id: name, name }))], defaultTabName: '기본',
+    };
+    const log: Step[] = [];
+    const t0 = Date.now();
+    const { drafts, edit } = await planRequest(input, (specs, request) => jev(specs, request, input, log));
     const got: Filter[] = drafts.map(d => ({
         action: d.type === 'exclude' ? 'exclude' : 'collect',
         atoms: d.rows.map(r => [r.category, r.category === 'badge' ? (r.badgeName ?? '').replace(/^[^:]*: /, '') : r.value, r.type === 'exclude' ? 'lacks' : 'has'] as Atom),
+        ...(d.tabId && d.tabId !== 'default' ? { tab: d.tabId } : {}),
     }));
-    const ok = [c.filters, ...(c.alt ?? [])].some(e => norm(e) === norm(got));
-    return { set: c.set, text: c.text, ok, expected: c.filters, got, tokens: tokens - before };
+    const expected = [c.filters, ...(c.alt ?? [])];
+    const ok = edit === !!c.edit && (expected.some(e => norm(e) === norm(got))
+        || (!!c.subset && got.length > 0 && got.every(g => c.filters.some(f => key(f) === key(g)))));
+    return { set: c.set, group: c.group, why: c.why, platform: input.platform, tabs: c.tabs, text: c.text, ok, expected: c.filters, alt: c.alt, subset: c.subset, got, edit, expectEdit: !!c.edit, tokens: log.reduce((n, x) => n + x.tokens, 0), ms: Date.now() - t0, steps: log };
 }
 
 async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -104,12 +129,11 @@ async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promi
     return out;
 }
 
-// ONLY=글자: 그 글자가 든 예문만
-const results = await pool(CASES.filter(c => !process.env.ONLY || process.env.ONLY.split('|').some(o => c.text.includes(o))), 4, run);
-for (const set of ['tuned', 'holdout', 'more']) {
+const results = await pool(CASES, 4, run);
+for (const set of ['tuned', 'holdout', 'more', 'odd']) {
     const rs = results.filter(r => r.set === set);
-    console.log(`${set}: ${rs.filter(r => r.ok).length}/${rs.length}`);
+    if (rs.length) console.log(`${set}: ${rs.filter(r => r.ok).length}/${rs.length}`);
 }
-for (const r of results.filter(r => !r.ok)) console.log(`✗ [${r.set}] ${r.text}\n   기대 ${JSON.stringify(r.expected)}\n   결과 ${JSON.stringify(r.got)}`);
+for (const r of results.filter(r => !r.ok)) console.log(`✗ [${r.set}] ${r.text}\n   기대 ${JSON.stringify(r.expected)}${r.expectEdit ? ' (수정 요청)' : ''}\n   결과 ${JSON.stringify(r.got)}${r.edit ? ' (수정 요청)' : ''}`);
 console.log(`호출 ${calls}번, 입력 토큰 ${tokens} (예문당 평균 ${Math.round(tokens / CASES.length)}, 약 $${(tokens * 42 / 1e9).toFixed(4)})`);
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(results, null, 1));

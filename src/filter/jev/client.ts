@@ -27,13 +27,15 @@ export interface JevQuota {
     limit?: { kind: 'user' | 'global'; resetAt: number };
 }
 
-export interface JevState { apiKey: string; quota: JevQuota }
+/** noticeSeen: 첫 이용 안내(추가만 함, 틀릴 수 있음, TypeSafe로 전송)를 확인했다 */
+export interface JevState { apiKey: string; quota: JevQuota; noticeSeen: boolean }
 
 export async function getJevState(): Promise<JevState> {
     const v = (await browser.storage.local.get(FILTER_JEV_KEY))[FILTER_JEV_KEY] as Partial<JevState> | undefined;
     return {
         apiKey: typeof v?.apiKey === 'string' ? v.apiKey : '',
         quota: v?.quota && typeof v.quota === 'object' ? v.quota : {},
+        noticeSeen: v?.noticeSeen === true,
     };
 }
 

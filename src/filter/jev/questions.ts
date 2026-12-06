@@ -88,8 +88,9 @@ const MAX_CUTS = 6;
 export function cutPoints(text: string): number[] {
     const at = new Set<number>();
     for (const m of text.matchAll(/[,，.。;\n]/g)) at.add(m.index! + 1);
-    for (const m of text.matchAll(/\s(그리고|또)\s/g)) at.add(m.index!);
-    for (const m of text.matchAll(/\S고(?=\s)/g)) at.add(m.index! + 2);
+    for (const m of text.matchAll(/\s(그리고|또|근데|그런데|하지만|대신)\s/g)) at.add(m.index!);
+    // "모아보고 싶어", "보고 있어"의 ~고는 잇는 말이 아니다
+    for (const m of text.matchAll(/\S고(?=\s(?!싶|있|계|말|나서))/g)) at.add(m.index! + 2);
     // "모으고," 처럼 붙은 자리는 뒤의 것 하나만
     const sorted = [...at].filter(i => text.slice(0, i).trim().length >= 2 && text.slice(i).trim().length >= 2).sort((a, b) => a - b);
     return sorted.filter((i, k) => !(sorted[k + 1] !== undefined && sorted[k + 1] - i <= 3)).slice(0, MAX_CUTS);
@@ -148,7 +149,8 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 criteria: {
                     collect: '조건에 맞는 채팅을 수집 창에 모은다 (…만 보기, 모아줘, 보고 싶어)',
                     exclude: '조건에 맞는 채팅을 수집 창에 들어오지 못하게 뺀다 (빼줘, 안 보이게, 무시)',
-                    none: '채팅 필터와 관계없는 요청이다 (화면 설정, 질문, 잡담). "매니저 채팅", "후원 3위 배지"처럼 이름만 말해도 그 채팅을 모으려는 뜻이다',
+                    edit: '이미 있는 필터를 고치거나 지우려는 요청이다 ("ㅋㅋ 필터 지워줘", "매니저 필터를 제외로 바꿔줘"). 채팅을 빼 달라는 요청("ㅋㅋ 빼줘")은 해당하지 않는다',
+                    none: '채팅 필터와 관계없는 요청이다 (화면 위치나 크기 같은 설정, 질문, 잡담). "매니저 채팅", "후원 3위 배지"처럼 이름만 말해도 그 채팅을 모으려는 뜻이다',
                 },
             };
         case 'hasBadge':

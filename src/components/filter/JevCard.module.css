@@ -77,3 +77,10 @@
     flex: 1;
     min-width: 0;
 }
+
+.notice {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 6px;
+}

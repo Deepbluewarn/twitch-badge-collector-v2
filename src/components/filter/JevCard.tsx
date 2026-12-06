@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Icon, Tag, TextInput } from '@/ui';
+import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
 import { contextOf, planRequest } from '@/filter/jev/plan';
@@ -22,9 +23,10 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const [st, setSt] = useState<JevState | null>(null);
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState<Exclude<JevFailure, 'limit'> | 'unclear' | null>(null);
+    const [message, setMessage] = useState<Exclude<JevFailure, 'limit'> | 'unclear' | 'edit_only' | null>(null);
     const [keyOpen, setKeyOpen] = useState(false);
     const [now, setNow] = useState(Date.now());
+    const [confirm, confirmDialog] = useConfirm();
     useEffect(() => {
         getJevState().then(setSt);
         const onChange = (changes: Record<string, unknown>, area: string) => {
@@ -49,6 +51,15 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const run = async () => {
         const request = text.trim();
         if (!request || busy || cooldown || limit) return;
+        if (!st.noticeSeen) {
+            const ok = await confirm({
+                title: t('jev_filter.title'),
+                message: <ul className={s.notice}>{(['notice_add_only', 'notice_check', 'notice_send'] as const).map(k => <li key={k}>{t(`jev_filter.${k}`)}</li>)}</ul>,
+                confirmLabel: t('jev_filter.notice_ok'), cancelLabel: t('common.cancel'),
+            });
+            if (!ok) return;
+            await updateJevState(x => ({ ...x, noticeSeen: true }));
+        }
         setBusy(true);
         setMessage(null);
         try {
@@ -57,8 +68,10 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             const ctx = contextOf(input);
             const ask = st.apiKey ? directAsk(ctx, st.apiKey)
                 : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const drafts = await planRequest(input, ask);
-            if (drafts.length) onResult(drafts); else setMessage('unclear');
+            const { drafts, edit } = await planRequest(input, ask);
+            if (drafts.length) onResult(drafts);
+            // 수정, 삭제 요청은 만든 필터가 있어도 알린다(그 부분은 하지 않았으므로)
+            if (edit) setMessage('edit_only'); else if (!drafts.length) setMessage('unclear');
         } catch (e) {
             if (e instanceof JevError) {
                 if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
@@ -102,6 +115,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                 </div>
             )}
             {keyOpen && <KeyInput saved={st.apiKey} />}
+            {confirmDialog}
         </Card>
     );
 }

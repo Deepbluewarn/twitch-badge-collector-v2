@@ -1,0 +1,226 @@
+[
+ {
+  "group": "출처",
+  "name": "다른 출처",
+  "why": "웹 페이지에서 부르기",
+  "ok": true,
+  "got": "403"
+ },
+ {
+  "group": "출처",
+  "name": "출처 없음",
+  "why": "curl 같은 직접 호출",
+  "ok": true,
+  "got": "403"
+ },
+ {
+  "group": "입력 검사",
+  "name": "JSON 아님",
+  "why": "깨진 본문",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "설치 ID 형식",
+  "why": "UUID가 아님",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "플랫폼",
+  "why": "치지직, 트위치 말고",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "빈 문장",
+  "why": "공백만",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "201자",
+  "why": "한도 200자 넘음",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "탭 21개",
+  "why": "한도 20개 넘음",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "탭 이름 31자",
+  "why": "한도 30자 넘음",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "모르는 질문 종류",
+  "why": "정해 둔 사전 밖",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "질문 11개",
+  "why": "한도 10개 넘음",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "질문 0개",
+  "why": "빈 묶음",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "질문 이름",
+  "why": "영문, 숫자 16자 밖",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "문장에 없는 키워드",
+  "why": "사전 밖 값을 끼워 Jev에 아무 글이나 보내기",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "목록에 없는 배지",
+  "why": "배지 이름으로 아무 글이나 보내기",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "자를 수 없는 자리",
+  "why": "쪼개기 위치 조작",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "트위치에 배지 질문",
+  "why": "트위치는 배지 목록이 없다",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "step 0",
+  "why": "단계 번호 조작",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "입력 검사",
+  "name": "step 18",
+  "why": "단계 한도 밖",
+  "ok": true,
+  "got": "400"
+ },
+ {
+  "group": "흐름",
+  "name": "첫 요청",
+  "why": "남은 횟수 19, 확률까지 돌려준다",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537392360}"
+ },
+ {
+  "group": "흐름",
+  "name": "10초 안에 다시",
+  "why": "쿨타임",
+  "ok": true,
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392395}"
+ },
+ {
+  "group": "흐름",
+  "name": "이어지는 질문",
+  "why": "횟수를 세지 않는다",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}}}"
+ },
+ {
+  "group": "흐름",
+  "name": "이어지는 질문 16번",
+  "why": "한 번의 만들기에 16번까지",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}}}"
+ },
+ {
+  "group": "흐름",
+  "name": "이어지는 질문 17번",
+  "why": "그 뒤는 막힌다",
+  "ok": true,
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392860}"
+ },
+ {
+  "group": "흐름",
+  "name": "첫 요청 없이 이어지는 질문",
+  "why": "step을 2로 보내 횟수 세기 피하기",
+  "ok": true,
+  "got": "429 {\"error\":\"cooldown\",\"cooldownUntil\":1796537392883}"
+ },
+ {
+  "group": "한도",
+  "name": "IP 50번째",
+  "why": "설치 ID를 바꿔도 IP로 센다",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537394247}"
+ },
+ {
+  "group": "한도",
+  "name": "IP 51번째",
+  "why": "하루 한도",
+  "ok": true,
+  "got": "429 {\"error\":\"user_limit\",\"resetAt\":1796601600000}"
+ },
+ {
+  "group": "Jev 오류",
+  "name": "Jev 529",
+  "why": "502로 바꿔 돌려준다",
+  "ok": true,
+  "got": "502"
+ },
+ {
+  "group": "Jev 오류",
+  "name": "실패 뒤 다음 요청",
+  "why": "실패한 만들기는 세지 않는다(남은 19)",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":19,\"cooldownUntil\":1796537404425}"
+ },
+ {
+  "group": "한도",
+  "name": "전체 토큰 200만",
+  "why": "모든 사용자 막힘, 이어지는 질문도",
+  "ok": true,
+  "got": "429 {\"error\":\"global_limit\",\"resetAt\":1796601600000} / 이어지는 질문 429"
+ },
+ {
+  "group": "한도",
+  "name": "설치 ID 20번째",
+  "why": "IP를 바꿔도 설치 ID로 센다",
+  "ok": true,
+  "got": "200 {\"answers\":{\"action\":{\"choice\":\"collect\",\"probabilities\":{\"collect\":0.9,\"exclude\":0.05,\"none\":0.05}}},\"remaining\":0,\"cooldownUntil\":1796537600935}"
+ },
+ {
+  "group": "한도",
+  "name": "설치 ID 21번째",
+  "why": "하루 한도",
+  "ok": true,
+  "got": "429 {\"error\":\"user_limit\",\"resetAt\":1796601600000}"
+ }
+]

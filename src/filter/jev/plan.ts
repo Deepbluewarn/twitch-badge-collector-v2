@@ -3,7 +3,8 @@
  * 2026-10-31 시험(docs/reports/2026-10-31-jev-settings.md) 방식에서 배지 목록을 배지 조건이 있을 때만 보내게 바꿨다.
  *
  *  0차: 문장에 자를 수 있는 자리(쉼표, "~고" 등)가 있으면 자리마다 앞뒤가 다른 필터인지 묻고, 조각마다 아래를 따로 돌린다
- *  1차: 동작, 배지, 키워드, 닉네임이 있는지, 키워드와 닉네임 값, 채팅 종류, 탭
+ *  1차: 동작, 배지, 키워드, 닉네임이 있는지, 키워드와 닉네임 값, 채팅 종류
+ * 탭은 Jev에 묻지 않고 "후원 탭에"처럼 글자로 찾아 문장에서 지운다(탭 이름이 배지, 종류 이름과 겹치곤 한다)
  *  2차: 배지(있을 때만 85개 목록), 키워드, 닉네임, 채팅 종류가 맞는 쪽인지(일치, 불일치)
  *  3차: 첫 배지가 맞는 쪽인지, 둘째 배지와 둘이 "하나라도"인지 "모두"인지(두 가지 이상 말했을 때만)
  *  4차: 둘째 배지가 맞는 쪽인지
@@ -32,12 +33,16 @@ export interface PlanInput {
 }
 
 const NOTE_MAX = 100;
-/** 없는 쪽은 드물어서 뚜렷할 때만. 반반이면 가진 쪽 */
-const has = (x?: JevAnswer) => (x?.probabilities?.lacks ?? (x?.choice === 'lacks' ? 1 : 0)) < 0.65;
-/** "없다"가 이겼어도 버금가는 배지가 뚜렷하면 그것(실측: 스트리머 0.41, 없다 0.56) */
+/**
+ * 없는 쪽은 드물어서 뚜렷할 때만. 빼는 필터에서 없는 쪽은 이중 부정("~아닌 채팅은 빼")이라 더 드물다.
+ * 실측: 맞는 없음 0.74(스트리머는 빼고 매니저만), 틀린 없음 0.69(이모티콘만 있는 채팅은 제외)
+ */
+const has = (x: JevAnswer | undefined, exclude: boolean) =>
+    (x?.probabilities?.lacks ?? (x?.choice === 'lacks' ? 1 : 0)) < (exclude ? 0.85 : 0.65);
+/** "없다"가 이겼어도 버금가는 배지가 뚜렷하면 그것(실측: 스트리머 0.41, 0.28) */
 const runnerUp = (x?: JevAnswer) => {
     const [name, p] = Object.entries(x?.probabilities ?? {}).filter(([k]) => k !== NO).sort((m, n) => n[1] - m[1])[0] ?? [];
-    return name && p >= 0.3 ? name : undefined;
+    return name && p >= 0.25 ? name : undefined;
 };
 const ROLE_WORDS = /^(매니저|관리자|스트리머|방장|방송인|운영자|파트너|구독자)/;
 const NOT_KEYWORD = /채팅|^(제외|수집|빼|빼줘|모아|모아줘|보여줘|무시)$/;
@@ -55,29 +60,63 @@ export function contextOf(input: PlanInput): JevContext {
     };
 }
 
+const TAB_WORD = String.raw`\s?탭(?:에서|으로|에|로|의|은|는)?(?=\s|$|[,.])`;
+const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * "후원 탭에"처럼 말한 탭을 찾고 그 말을 문장에서 지운다. 없는 탭("게임 탭에")도 말만 지운다.
+ * 긴 이름부터 본다("후원 모음" 탭이 "후원" 탭보다 먼저).
+ */
+export function takeTab(input: PlanInput): { request: string; tab?: CollectTab } {
+    const text = input.request.trim();
+    const named = input.tabs.map(t => ({ t, name: t.name || input.defaultTabName })).sort((x, y) => y.name.length - x.name.length);
+    for (const { t, name } of named) {
+        const re = new RegExp(String.raw`(?<=^|\s)` + escape(name) + TAB_WORD);
+        if (name && re.test(text)) return { request: text.replace(re, '').replace(/\s+/g, ' ').trim(), tab: t };
+    }
+    return { request: text.replace(new RegExp(String.raw`\S+` + TAB_WORD), '').replace(/\s+/g, ' ').trim() };
+}
+
 type Cond = { cat: Polarity; value: string; has?: boolean };
+
+/** edit: 기존 필터를 고치거나 지우려는 요청이 있었다(문장으로 만들기는 추가만 한다) */
+export interface Plan { drafts: FilterDraft[]; edit: boolean }
 
 /**
  * 문장을 필터 초안으로. 필터 요청이 아니거나 조건을 못 찾으면 빈 배열.
  * 자를 자리가 있으면 Jev에게 자리마다 묻고 조각마다 따로 만든다. 메모는 조각이 아니라 문장 전체
  */
-export async function planRequest(input: PlanInput, ask: Ask): Promise<FilterDraft[]> {
-    const request = input.request.trim();
-    const cuts = cutPoints(request);
-    if (!cuts.length) return planFilters(input, ask);
-    const a = await ask(Object.fromEntries(cuts.map((at, i) => [`s${i}`, { t: 'split', at } as QuestionSpec])), request);
-    const chosen = cuts.map((at, i) => ({ at, p: a[`s${i}`]?.noul ?? 0 })).filter(x => x.p >= 0.5)
-        .sort((x, y) => y.p - x.p).slice(0, MAX_PARTS - 1).map(x => x.at).sort((x, y) => x - y);
-    if (!chosen.length) return planFilters(input, ask);
-    const bounds = [0, ...chosen, request.length];
-    const parts = bounds.slice(0, -1).map((from, i) => request.slice(from, bounds[i + 1]).trim())
-        .map(part => part.replace(/^(그리고|또)\s+/, '').replace(/[,，.。;]+$/, '').trim()).filter(part => part.length >= 2);
-    const lists = await Promise.all(parts.map(part => planFilters({ ...input, request: part }, ask)));
-    return lists.flat().map(d => ({ ...d, note: request.slice(0, NOTE_MAX) }));
+export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
+    const flags = { edit: false };
+    const drafts = await planParts(input, ask, flags);
+    return { drafts, edit: flags.edit };
 }
 
-export async function planFilters(input: PlanInput, ask: Ask): Promise<FilterDraft[]> {
-    const ctx = contextOf(input);
+async function planParts(input: PlanInput, ask: Ask, flags: { edit: boolean }): Promise<FilterDraft[]> {
+    const request = input.request.trim();
+    const cuts = cutPoints(request);
+    if (!cuts.length) return planFilters(input, ask, flags);
+    const a = await ask(Object.fromEntries(cuts.map((at, i) => [`s${i}`, { t: 'split', at } as QuestionSpec])), request);
+    // 실측: 나눌 자리 0.48(ㅋㅋ 빼고 ㅎㅎ도 빼), 나누면 안 되는 자리 0.15 이하
+    const chosen = cuts.filter((_, i) => (a[`s${i}`]?.noul ?? 0) >= 0.4);
+    if (!chosen.length) return planFilters(input, ask, flags);
+    // 조각이 MAX_PARTS를 넘으면 뒤는 버린다. 합치면 "모으고"와 "빼"가 한 필터에 섞인다
+    const bounds = [0, ...chosen, request.length].slice(0, MAX_PARTS + 1);
+    const parts = bounds.slice(0, -1).map((from, i) => request.slice(from, bounds[i + 1]).trim())
+        .map(part => part.replace(/^(그리고|또|근데|그런데|하지만|대신)\s+/, '').replace(/[,，.。;]+$/, '').trim()).filter(part => part.length >= 2);
+    const lists = await Promise.all(parts.map(part => planFilters({ ...input, request: part }, ask, flags)));
+    // 같은 말을 되풀이한 문장은 같은 필터가 여럿 나온다
+    const seen = new Set<string>();
+    return lists.flat().filter(d => {
+        const key = JSON.stringify([d.type, d.tabId, d.rows.map(r => [r.category, r.type, r.value])]);
+        return !seen.has(key) && !!seen.add(key);
+    }).map(d => ({ ...d, note: request.slice(0, NOTE_MAX) }));
+}
+
+export async function planFilters(input: PlanInput, ask: Ask, flags = { edit: false }): Promise<FilterDraft[]> {
+    const { request, tab } = takeTab(input);
+    if (request.length < 1) return [];
+    const ctx = { ...contextOf(input), request };
     const hasBadges = ctx.badges.length > 0;
     const a = await ask({
         action: { t: 'action' },
@@ -87,15 +126,18 @@ export async function planFilters(input: PlanInput, ask: Ask): Promise<FilterDra
         name: { t: 'name' },
         kind: { t: 'kind' },
         ...(hasBadges ? { hasBadge: { t: 'hasBadge' }, twoBadges: { t: 'twoBadges' } } : {}),
-        ...(ctx.tabs.length ? { tab: { t: 'tab' } } : {}),
     } as Record<string, QuestionSpec>, ctx.request);
     let action = a.action?.choice;
+    if (action === 'edit') { flags.edit = true; return []; }
     // "주간 후원 3위 배지"처럼 이름만 말하면 필터 요청이 아니라고 답하곤 한다. 조건이 뚜렷하면 필터 요청으로 본다
     if (action === 'none' && [a.hasBadge, a.hasKeyword, a.hasName].some(x => (x?.noul ?? 0) >= 0.7)) {
         const p = a.action?.probabilities ?? {};
         action = (p.exclude ?? 0) > (p.collect ?? 0) ? 'exclude' : 'collect';
     }
     if (action !== 'collect' && action !== 'exclude') return [];
+    // 모으기와 빼기가 반반이면 반대로 만들 수 있다(실측: "싶어 근데 후원 알림은 빼고" 0.55 대 0.44). 안 만드는 편이 낫다
+    const p = a.action?.probabilities;
+    if (a.action?.choice !== 'none' && p && Math.abs((p.collect ?? 0) - (p.exclude ?? 0)) < 0.2) return [];
 
     const conds: Cond[] = [];
     let keyword = yes(a.hasKeyword) ? picked(a.keyword) : undefined;
@@ -117,7 +159,7 @@ export async function planFilters(input: PlanInput, ask: Ask): Promise<FilterDra
 
     const pols = (list: Cond[]) => Object.fromEntries(list.map((c, i) => [`p${i}`, { t: 'pol', cat: c.cat, value: c.value } as QuestionSpec]));
     const b = await ask({ ...(wantBadge ? { badge: { t: 'badge' } } : {}), ...pols(conds) } as Record<string, QuestionSpec>, ctx.request);
-    conds.forEach((c, i) => { c.has = has(b[`p${i}`]); });
+    conds.forEach((c, i) => { c.has = has(b[`p${i}`], action === 'exclude'); });
 
     const badges: Cond[] = [];
     let either = false;
@@ -133,14 +175,14 @@ export async function planFilters(input: PlanInput, ask: Ask): Promise<FilterDra
         } as Record<string, QuestionSpec>, ctx.request);
         if (kindCond && (c.kindAlso?.noul ?? 0) < 0.75) conds.splice(conds.indexOf(kindCond), 1);
         either = c.join?.choice === 'any';
-        badges[0].has = has(c.p0);
+        badges[0].has = has(c.p0, action === 'exclude');
         // 배지 이름을 키워드로도 골랐으면(치락실 TENGAI 1등 배지) 키워드는 뺀다
         const dup = conds.findIndex(x => x.cat === 'keyword' && (first.includes(x.value) || x.value.includes(first)));
         if (dup >= 0) conds.splice(dup, 1);
         const second = picked(c.badge);
         if (second && second !== first && ctx.badges.some(x => x.name === second)) {
             const d = await ask({ p0: { t: 'pol', cat: 'badge', value: second } }, ctx.request);
-            badges.push({ cat: 'badge', value: second, has: has(d.p0) });
+            badges.push({ cat: 'badge', value: second, has: has(d.p0, action === 'exclude') });
         }
     }
     if (!conds.length && !badges.length) return [];
@@ -150,12 +192,10 @@ export async function planFilters(input: PlanInput, ask: Ask): Promise<FilterDra
         if (c.cat === 'badge') return { ...badgeToFilter(input.badges.find(x => x.badgeName === c.value)!, input.platform), type };
         return { id: nanoid(), category: c.cat === 'name' ? 'name' : c.cat, type, value: c.value };
     };
-    const tabIndex = picked(a.tab)?.match(/^t(\d+)$/)?.[1];
-    const tab = tabIndex !== undefined ? input.tabs[Number(tabIndex)] : undefined;
     const draft = (list: Cond[]): FilterDraft => ({
         type: action === 'exclude' ? 'exclude' : 'include',
         rows: list.map(row),
-        note: ctx.request.slice(0, NOTE_MAX),
+        note: input.request.trim().slice(0, NOTE_MAX),
         ...(tab ? { tabId: tab.id } : {}),
     });
     // "스트리머와 매니저 채팅"처럼 하나라도 가진 사람이면 필터 둘(필터 안 조건은 모두 맞아야 해서)
