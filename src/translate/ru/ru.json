@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "Донат",
-            "subscription": "Подписка",
+            "subscription": "Уведомление о подписке",
             "bits": "Bits",
-            "emote_only": "Только эмоуты",
-            "chip": "Чат: {{kind}}"
+            "emote_only": "Только эмоуты"
+        },
+        "kind_chip": {
+            "donation": "Сообщение с донатом",
+            "subscription": "Уведомление о подписке в чате",
+            "bits": "Сообщение с Bits",
+            "emote_only": "Сообщение только из эмоутов"
         }
     },
     "setting": {

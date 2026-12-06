@@ -17,8 +17,11 @@ export function kindValues(platform: Platform): ChatKind[] {
 /** 모르는 값(다른 플랫폼 것, 손으로 고친 백업)은 그대로 보인다 */
 export const kindLabel = (t: TFunction, value: string) => t(`filter.kind.${value}`, { defaultValue: value });
 
-/** 목록 칩 글자. 예: 후원 채팅 */
-export const kindChipLabel = (t: TFunction, value: string) => t('filter.kind.chip', { kind: kindLabel(t, value) });
+/** 목록 칩 앞 아이콘. 구독은 구독자의 채팅이 아니라 구독 알림 줄이다. 칩 글자만으로는 키워드 조건("후원 채팅")과 헷갈려 배지 그림처럼 앞에 둔다 */
+export const KIND_ICON: Record<string, string> = { donation: 'paid', subscription: 'star', bits: 'diamond', emote_only: 'mood' };
+
+/** 목록 칩 글자. 예: 후원 채팅, 이모티콘만 있는 채팅. 종류마다 말이 달라 따로 둔다 */
+export const kindChipLabel = (t: TFunction, value: string) => t(`filter.kind_chip.${value}`, { defaultValue: kindLabel(t, value) });
 
 export function KindValueInput({ platform, value, onChange }: { platform: Platform; value: string; onChange: (v: string) => void }) {
     const { t } = useTranslation();

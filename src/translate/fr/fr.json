@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "Don",
-            "subscription": "Abonnement",
+            "subscription": "Alerte d'abonnement",
             "bits": "Bits",
-            "emote_only": "Emotes uniquement",
-            "chip": "Chat : {{kind}}"
+            "emote_only": "Emotes uniquement"
+        },
+        "kind_chip": {
+            "donation": "Chat de don",
+            "subscription": "Chat d'alerte d'abonnement",
+            "bits": "Chat de Bits",
+            "emote_only": "Chat composé uniquement d'emotes"
         }
     },
     "setting": {

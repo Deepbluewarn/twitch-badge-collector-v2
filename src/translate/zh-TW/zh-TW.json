@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "斗內",
-            "subscription": "訂閱",
+            "subscription": "訂閱通知",
             "bits": "小奇點",
-            "emote_only": "僅表情符號",
-            "chip": "{{kind}}訊息"
+            "emote_only": "僅表情符號"
+        },
+        "kind_chip": {
+            "donation": "斗內訊息",
+            "subscription": "訂閱通知訊息",
+            "bits": "小奇點訊息",
+            "emote_only": "僅含表情符號的訊息"
         }
     },
     "setting": {

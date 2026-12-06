@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "投げ銭",
-            "subscription": "サブスク",
+            "subscription": "サブスク通知",
             "bits": "ビッツ",
-            "emote_only": "エモートのみ",
-            "chip": "{{kind}}のチャット"
+            "emote_only": "エモートのみ"
+        },
+        "kind_chip": {
+            "donation": "投げ銭のチャット",
+            "subscription": "サブスク通知のチャット",
+            "bits": "ビッツのチャット",
+            "emote_only": "エモートだけのチャット"
         }
     },
     "setting": {

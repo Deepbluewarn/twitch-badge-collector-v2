@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "후원",
-            "subscription": "구독",
+            "subscription": "구독 알림",
             "bits": "비트",
-            "emote_only": "이모티콘만",
-            "chip": "{{kind}} 채팅"
+            "emote_only": "이모티콘만"
+        },
+        "kind_chip": {
+            "donation": "후원 채팅",
+            "subscription": "구독 알림 채팅",
+            "bits": "비트 채팅",
+            "emote_only": "이모티콘만 있는 채팅"
         }
     },
     "setting": {

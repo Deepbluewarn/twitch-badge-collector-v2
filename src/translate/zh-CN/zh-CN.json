@@ -77,10 +77,15 @@
         },
         "kind": {
             "donation": "打赏",
-            "subscription": "订阅",
+            "subscription": "订阅通知",
             "bits": "Bits",
-            "emote_only": "仅表情",
-            "chip": "{{kind}}消息"
+            "emote_only": "仅表情"
+        },
+        "kind_chip": {
+            "donation": "打赏消息",
+            "subscription": "订阅通知消息",
+            "bits": "Bits 消息",
+            "emote_only": "仅含表情的消息"
         }
     },
     "setting": {
