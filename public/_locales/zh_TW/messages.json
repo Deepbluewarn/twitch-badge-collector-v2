@@ -140,6 +140,12 @@
   "channelEnabled": {
     "message": "在此頻道啟用"
   },
+  "useOnChzzk": {
+    "message": "在 CHZZK 上使用"
+  },
+  "useOnTwitch": {
+    "message": "在 Twitch 上使用"
+  },
   "offChannels": {
     "message": "已關閉的頻道"
   },

@@ -437,6 +437,7 @@
         "my_chats": "我的聊天"
     },
     "general": {
+        "group_platform": "平台",
         "group_look": "画面",
         "group_layout": "布局",
         "group_chat": "收集的聊天",

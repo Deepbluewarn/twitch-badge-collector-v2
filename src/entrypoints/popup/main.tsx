@@ -66,7 +66,8 @@ function useHostTab(): [HostInfo | null | undefined, React.Dispatch<React.SetSta
 
 function ChannelPower({ info, setInfo }: { info: HostInfo | null | undefined; setInfo: React.Dispatch<React.SetStateAction<HostInfo | null | undefined>> }) {
   const t = (k: string) => browser.i18n.getMessage(k as any);
-  if (!info?.channelId) return null;
+  // 플랫폼째 꺼져 있으면 채널 스위치는 의미가 없다(켜는 곳은 일반 설정)
+  if (!info?.channelId || info.platformOff) return null;
   const channelId = info.channelId;
   const toggle = (on: boolean) => {
     setInfo({ ...info, off: !on });

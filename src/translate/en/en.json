@@ -438,6 +438,7 @@
         "my_chats": "My chats"
     },
     "general": {
+        "group_platform": "Platforms",
         "group_look": "Display",
         "group_layout": "Layout",
         "group_chat": "Collected chat",

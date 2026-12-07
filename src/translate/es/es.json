@@ -437,6 +437,7 @@
         "my_chats": "Mis chats"
     },
     "general": {
+        "group_platform": "Plataformas",
         "group_look": "Pantalla",
         "group_layout": "Disposición",
         "group_chat": "Chat recopilado",

@@ -437,6 +437,7 @@
         "my_chats": "Мои сообщения"
     },
     "general": {
+        "group_platform": "Платформы",
         "group_look": "Экран",
         "group_layout": "Расположение",
         "group_chat": "Собранный чат",
