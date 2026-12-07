@@ -402,6 +402,7 @@
         "no_results": "No hay ajustes que coincidan"
     },
     "general": {
+        "group_platform": "Plataformas",
         "group_look": "Pantalla",
         "group_layout": "Disposición",
         "group_chat": "Chat recopilado",

@@ -140,6 +140,12 @@
   "channelEnabled": {
     "message": "Використовувати на цьому каналі"
   },
+  "useOnChzzk": {
+    "message": "Використовувати на CHZZK"
+  },
+  "useOnTwitch": {
+    "message": "Використовувати на Twitch"
+  },
   "offChannels": {
     "message": "Вимкнені канали"
   },

@@ -402,6 +402,7 @@
         "no_results": "找不到設定"
     },
     "general": {
+        "group_platform": "平台",
         "group_look": "畫面",
         "group_layout": "配置",
         "group_chat": "收集的聊天",

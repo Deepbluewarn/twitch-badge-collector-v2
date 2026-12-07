@@ -402,6 +402,7 @@
         "donate": "후원"
     },
     "general": {
+        "group_platform": "플랫폼",
         "group_look": "화면",
         "group_layout": "배치",
         "group_chat": "수집된 채팅",

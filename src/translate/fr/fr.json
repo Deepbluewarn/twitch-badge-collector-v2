@@ -402,6 +402,7 @@
         "no_results": "Aucun paramètre trouvé"
     },
     "general": {
+        "group_platform": "Plateformes",
         "group_look": "Affichage",
         "group_layout": "Disposition",
         "group_chat": "Chat collecté",

@@ -140,6 +140,12 @@
   "channelEnabled": {
     "message": "Auf diesem Kanal verwenden"
   },
+  "useOnChzzk": {
+    "message": "Auf CHZZK verwenden"
+  },
+  "useOnTwitch": {
+    "message": "Auf Twitch verwenden"
+  },
   "offChannels": {
     "message": "Deaktivierte Kanäle"
   },

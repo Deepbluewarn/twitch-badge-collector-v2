@@ -5,7 +5,7 @@ import { SettingInterface } from '@/interfaces/setting';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, IconButton, LinkButton, Segmented, Stack, Switch, Tag, TextInput } from '@/ui';
 import { pendingUsage, type UsageRecord } from '@/telemetry/usage-stats';
-import { CHANNEL_OFF_KEY, getOffChannels, parseChannelKey, setChannelOff, type OffChannels } from '@/utils/channel-off';
+import { CHANNEL_OFF_KEY, PLATFORM_OFF_KEY, getOffChannels, getOffPlatforms, parseChannelKey, setChannelOff, setPlatformOff, type OffChannels, type Platform } from '@/utils/channel-off';
 import { ChannelAvatar } from './filter/ChannelSearch';
 import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 
@@ -148,6 +148,21 @@ function AnonymousStatsControl({ on, onChange }: { on: boolean; onChange: (on: b
   );
 }
 
+/** 플랫폼째 사용 스위치. 저장값이 일반 설정(globalSetting) 밖이라 따로 읽는다 */
+function PlatformSwitch({ platform }: { platform: Platform }) {
+  const [on, setOn] = React.useState(true);
+  useEffect(() => {
+    const check = () => getOffPlatforms().then(list => setOn(!list.includes(platform)));
+    check();
+    const onChange = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && PLATFORM_OFF_KEY in changes) check();
+    };
+    browser.storage.onChanged.addListener(onChange);
+    return () => browser.storage.onChanged.removeListener(onChange);
+  }, [platform]);
+  return <Switch checked={on} onChange={v => { setOn(v); setPlatformOff(platform, !v); }} />;
+}
+
 /** 꺼진 채널이 하나라도 있는지 — 없으면 묶음째 숨긴다 */
 function useHasOffChannels() {
   const [has, setHas] = React.useState(false);
@@ -178,7 +193,7 @@ export interface GeneralItem {
   render: (s: SettingInterface, dispatch: Dispatch) => React.ReactNode;
 }
 
-export interface GeneralGroup { id: 'look' | 'layout' | 'chat' | 'stats'; items: GeneralItem[] }
+export interface GeneralGroup { id: 'platform' | 'look' | 'layout' | 'chat' | 'stats'; items: GeneralItem[] }
 
 function sw(get: (s: SettingInterface) => boolean, set: (on: boolean) => Parameters<Dispatch>[0]): GeneralItem['render'] {
   return (s, dispatch) => <Switch checked={get(s)} onChange={on => dispatch(set(on))} />;
@@ -186,6 +201,12 @@ function sw(get: (s: SettingInterface) => boolean, set: (on: boolean) => Paramet
 
 export function generalGroups(): GeneralGroup[] {
   return [
+    {
+      id: 'platform', items: [
+        { key: 'useOnChzzk', label: msg('useOnChzzk'), render: () => <PlatformSwitch platform='chzzk' /> },
+        { key: 'useOnTwitch', label: msg('useOnTwitch'), render: () => <PlatformSwitch platform='twitch' /> },
+      ],
+    },
     {
       id: 'look', items: [
         {

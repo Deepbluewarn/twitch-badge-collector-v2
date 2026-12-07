@@ -402,6 +402,7 @@
         "no_results": "Nenhuma configuração encontrada"
     },
     "general": {
+        "group_platform": "Plataformas",
         "group_look": "Tela",
         "group_layout": "Disposição",
         "group_chat": "Chat coletado",

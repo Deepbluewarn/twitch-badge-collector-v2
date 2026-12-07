@@ -402,6 +402,7 @@
         "no_results": "Відповідних налаштувань немає"
     },
     "general": {
+        "group_platform": "Платформи",
         "group_look": "Екран",
         "group_layout": "Розташування",
         "group_chat": "Зібраний чат",

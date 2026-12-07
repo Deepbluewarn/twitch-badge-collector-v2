@@ -149,6 +149,12 @@
   "channelEnabled": {
     "message": "이 채널에서 사용"
   },
+  "useOnChzzk": {
+    "message": "치지직에서 사용"
+  },
+  "useOnTwitch": {
+    "message": "트위치에서 사용"
+  },
   "offChannels": {
     "message": "꺼진 채널"
   },
