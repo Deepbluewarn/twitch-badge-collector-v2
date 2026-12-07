@@ -317,7 +317,7 @@ export default function Local({
      *     - newest-bottom(twitch, normal column): sentinel을 chats 뒤에 → DOM 마지막 자식 = 시각 바닥
      *  2. IntersectionObserver: sentinel 보이면 followingRef=true (사용자가 바닥 근처 보고 있음)
      *  3. ResizeObserver: 채팅 영역 크기 변할 때마다 (chat 추가 + 이미지 늦게 로드 둘 다 catch)
-     *     followingRef true면 sentinel을 scrollIntoView로 다시 바닥에 고정
+     *     followingRef true면 수집 창을 다시 바닥으로 스크롤
      *
      * 이미지 lazy load + React commit/paint timing race 모두 한번에 해결.
      */
@@ -360,6 +360,13 @@ export default function Local({
         setShowJumpToBottom(!atBottom);
     }, [adapter.chatOrder]);
 
+    // 수집 창만 스크롤한다. scrollIntoView는 바깥 상자까지 스크롤해, 트위치 정보 탭처럼 채팅 열을
+    // overflow: hidden 상자 밖에 숨겨 둔 페이지에서는 그 상자가 가로로 밀려 채팅 열이 드러난다.
+    // newest-top(chzzk, column-reverse)은 scrollTop 0이 바닥.
+    const scrollCloneToBottom = useCallback((el: HTMLElement, behavior: ScrollBehavior) => {
+        el.scrollTo({ top: adapter.chatOrder === 'newest-top' ? 0 : el.scrollHeight, behavior });
+    }, [adapter.chatOrder]);
+
     useEffect(() => {
         const sentinel = sentinelRef.current;
         if (!sentinel) return;
@@ -380,9 +387,7 @@ export default function Local({
         // 채팅 영역 크기 변화 (chat 추가 / 이미지·폰트 늦은 로드 등) 감지.
         // 사용자가 바닥에 있었으면 다시 바닥으로 끌어당김.
         const ro = new ResizeObserver(() => {
-            if (followingRef.current) {
-                sentinel.scrollIntoView({ block: 'end', behavior: 'instant' as ScrollBehavior });
-            }
+            if (followingRef.current) scrollCloneToBottom(cloneEl, 'instant');
         });
         ro.observe(cloneEl);
 
@@ -393,7 +398,7 @@ export default function Local({
         // following이 꺼지기 전에 바닥으로 붙인다.
         let mo: MutationObserver | undefined;
         const stickToBottom = () => {
-            if (followingRef.current) sentinel.scrollIntoView({ block: 'end', behavior: 'instant' as ScrollBehavior });
+            if (followingRef.current) scrollCloneToBottom(cloneEl, 'instant');
         };
         if (adapter.chatOrder !== 'newest-top') {
             mo = new MutationObserver(stickToBottom);
@@ -409,12 +414,13 @@ export default function Local({
             cloneEl.removeEventListener('scroll', onScroll);
             cloneEl.removeEventListener('load', stickToBottom, true);
         };
-    }, [type, updateFollowingFromScroll]);
+    }, [type, updateFollowingFromScroll, scrollCloneToBottom]);
 
     const jumpToBottom = useCallback(() => {
         markUsage('jumpBottom');
-        sentinelRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
-    }, []);
+        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#tbc-clone__${type}ui`);
+        if (cloneEl) scrollCloneToBottom(cloneEl, 'smooth');
+    }, [type, scrollCloneToBottom]);
 
     // chatTime 설정 토글 시 CSS 클래스 swap (rerender 없이 직접 DOM mutate).
     useEffect(() => {

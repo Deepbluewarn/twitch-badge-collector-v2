@@ -61,8 +61,14 @@ export function CollectTabBar({ tabs, value, onChange, counts, onAdd, onEdit, on
     }, []);
     useEffect(measure, [tabs]);
     // 고른 탭은 흐린 가장자리를 피해 보이는 자리로 바로 옮긴다(부드러운 스크롤은 먼 거리에서 늦게 닿는다)
+    // scrollIntoView는 바깥 상자까지 스크롤해 호스트 페이지를 밀 수 있어 띠만 옮긴다.
     useEffect(() => {
-        strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const el = strip.current;
+        const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (!el || !tab) return;
+        const s = el.getBoundingClientRect(), t = tab.getBoundingClientRect();
+        if (t.left < s.left) el.scrollLeft += t.left - s.left;
+        else if (t.right > s.right) el.scrollLeft += t.right - s.right;
     }, [value]);
     const page = (d: number) => strip.current?.scrollBy({ left: d * strip.current.clientWidth * 0.7, behavior: 'smooth' });
     // 넘치는 동안 두 버튼은 늘 같은 자리. 끝에 닿은 쪽은 없애지 않고 비활성화 — 없애면 띠가 늘어나
