@@ -15,6 +15,7 @@ import {
     FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, remainingNow, updateJevState, type JevFailure, type JevState,
 } from '@/filter/jev/client';
 import { useAiContext } from './FilterEntryActions';
+import { markUsage } from '@/telemetry/usage-mark';
 import s from './JevCard.module.css';
 
 export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[], channel?: string) => void }) {
@@ -72,6 +73,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             await updateJevState(x => ({ ...x, noticeSeen: true }));
         }
         setBusy(true);
+        markUsage('jevMake');
         setMessages([]);
         setTip(false);
         try {

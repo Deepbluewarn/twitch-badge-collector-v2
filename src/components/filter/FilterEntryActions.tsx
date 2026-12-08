@@ -2,6 +2,7 @@
  * 필터 목록 제목 오른쪽 버튼(#53 영역 5 E1). ⋯ 메뉴(가져오기, 내보내기, JSON 붙여넣기), AI 프롬프트 복사, 새 필터 추가.
  * AI는 입력을 덜어 주는 길일 뿐이라 직접 만들기가 주 버튼이다.
  */
+import { markUsage } from '@/telemetry/usage-mark';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -62,6 +63,7 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
         try {
             const prompt = buildAiPrompt(await aiContext(), i18n.language.startsWith('ko') ? 'ko' : 'en');
             await navigator.clipboard.writeText(prompt);
+            markUsage('aiPromptCopy');
             addAlert({ serverity: 'success', message: t('ai_filter.prompt_copied') });
         } catch {
             addAlert({ serverity: 'warning', message: t('ai_filter.copy_failed') });
@@ -105,6 +107,7 @@ function PasteDialog({ open, onClose, onDone, aiContext }: {
         if (!r.ok) return;
         if (r.skipped) addAlert({ serverity: 'warning', message: t('ai_filter.skipped', { count: r.skipped }) });
         setText('');
+        markUsage('jsonPaste');
         onDone(r.drafts);
     };
     return (

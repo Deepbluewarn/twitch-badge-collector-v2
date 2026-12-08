@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACTIVE_TAB_KEY, COLLECT_TABS_KEY, CollectTab, DEFAULT_TABS, normalizeTabs } from "@/filter/tabs";
+import { markUsage } from "@/telemetry/usage-mark";
 
 /**
  * 수집 창 탭 목록과 수집 창에 보이는 탭(src/filter/tabs.ts). 저장소를 읽고 바뀌면 따라간다.
@@ -37,6 +38,7 @@ export default function useCollectTabs() {
     }, []);
 
     const setActive = useCallback((id: string) => {
+        markUsage('tabSwitch');
         setActiveState(id);
         void browser.storage.local.set({ [ACTIVE_TAB_KEY]: id });
     }, []);

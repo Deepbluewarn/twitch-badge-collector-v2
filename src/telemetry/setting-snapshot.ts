@@ -7,6 +7,10 @@ import type { CompositeFilterElement, FilterCategory } from '@/interfaces/filter
 import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS } from '@/reducer/setting';
 import { ARCHIVE_SETTING_KEY, DEFAULT_ARCHIVE_SETTING, sanitizeArchiveSetting } from '@/archive/chat-archive';
 import { CHANNEL_OFF_KEY } from '@/utils/channel-off';
+import { COLLECT_TABS_KEY, DEFAULT_TAB_ID } from '@/filter/tabs';
+import { DONATION_TAB_ID } from '@/defaultFilters';
+// src/filter/jev/client.ts FILTER_JEV_KEY. 백그라운드가 Jev 코드(질문 사전)까지 싣지 않게 이름만
+const FILTER_JEV_KEY = 'filterJev';
 import { SETTING_FLAGS, type SettingFlag } from './flags';
 
 export { SETTING_FLAGS, type SettingFlag };
@@ -15,14 +19,16 @@ export const SETTING_SOURCE_KEYS = [
     'advancedFilter', 'displayMode', 'chzzkCustomTemplate', 'filter', ARCHIVE_SETTING_KEY, CHANNEL_OFF_KEY,
     'position', 'chatTime', 'maximumNumberChats', 'darkTheme', 'collectedChatMarker', 'jumpToBottomButton',
     'chatPersistence', 'floatingBgColor', 'chzzkChatSide', 'pointBoxAuto', 'chzzkProfileCopyId',
+    COLLECT_TABS_KEY, 'collectTabPicker', FILTER_JEV_KEY,
 ];
 
 // 설치할 때 들어가는 기본 필터는 세지 않는다. 세면 배지, 닉네임, 제외 필터가 거의 모두 1이 된다.
 // 값은 배지 이미지 동기화로 바뀌어도 id는 그대로다.
 const DEFAULT_GROUP_IDS = new Set(defaultFilter.map(c => c.id));
 const DEFAULT_FILTER_IDS = new Set(defaultFilter.flatMap(c => c.filters.map(f => f.id)));
-// kind는 아직 항목이 없다. 사이트 ping.ts와 ovm 리포트에 함께 더해야 한다
-const CATEGORY_FLAG: Partial<Record<FilterCategory, SettingFlag>> = { badge: 'filterBadge', name: 'filterName', keyword: 'filterKeyword' };
+const CATEGORY_FLAG: Partial<Record<FilterCategory, SettingFlag>> = { badge: 'filterBadge', name: 'filterName', keyword: 'filterKeyword', kind: 'filterKind' };
+// 설치 때 생기는 탭(기본, 후원). 이 밖의 탭이 있으면 직접 만든 것
+const INSTALL_TAB_IDS = new Set([DEFAULT_TAB_ID, DONATION_TAB_ID]);
 
 // 번역이 있는 언어와 번역을 더할 만한 큰 언어만. 그 밖은 other — 드문 언어는 사람을 좁히는 단서가 된다.
 const LOCALES = ['de', 'en', 'es', 'fr', 'ja', 'ko', 'pt_BR', 'ru', 'uk', 'zh_CN', 'zh_TW'];
@@ -81,5 +87,12 @@ export function settingFlags(s: Record<string, unknown>): Record<SettingFlag, 0 
     on('chatSideLeft', s.chzzkChatSide === 'left');
     on('pointBoxOff', s.pointBoxAuto === 'off');
     on('copyIdOff', s.chzzkProfileCopyId === 'off');
+
+    const tabs = s[COLLECT_TABS_KEY];
+    on('tabsAdded', Array.isArray(tabs) && tabs.some(t => t && typeof t === 'object' && !INSTALL_TAB_IDS.has((t as { id?: string }).id ?? '')));
+    on('tabPicker', s.collectTabPicker === 'on');
+    // 키 자체는 보내지 않는다. 등록했는지만
+    const jev = s[FILTER_JEV_KEY];
+    on('jevOwnKey', jev && typeof jev === 'object' && typeof (jev as { apiKey?: unknown }).apiKey === 'string' && (jev as { apiKey: string }).apiKey.length > 0);
     return out;
 }

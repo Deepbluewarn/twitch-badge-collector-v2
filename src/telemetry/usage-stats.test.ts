@@ -5,6 +5,7 @@ vi.stubGlobal('browser', fakeBrowser);
 const { recordUsage, flushUsage, clearUsage, pendingUsage, isoWeek } = await import('./usage-stats');
 const { markUsage, localDay } = await import('./usage-mark');
 const { settingFlags, langCode } = await import('./setting-snapshot');
+const { defaultTabs } = await import('@/defaultFilters');
 const { default: defaultFilter } = await import('@/defaultFilters');
 
 const at = (s: string) => new Date(`${s}T12:00:00`);
@@ -177,8 +178,24 @@ describe('setting-snapshot', () => {
             position: 'up', chatTime: 'off', maximumNumberChats: undefined, darkTheme: 'system', collectedChatMarker: 'on',
             jumpToBottomButton: 'on', chatPersistence: 'on', floatingBgColor: '', chzzkChatSide: 'right', pointBoxAuto: 'on',
             chzzkProfileCopyId: 'on',
+            // 새 설치는 기본 탭과 후원 탭, 후원 채팅(채팅 종류) 기본 필터로 시작한다
+            collectTabs: defaultTabs('후원'), collectTabPicker: 'off', filterJev: { apiKey: '', quota: {}, noticeSeen: false },
         };
         expect(Object.values(settingFlags(s)).every(v => v === 0)).toBe(true);
+    });
+
+    it('탭과 채팅 종류, AI: 직접 만든 탭, 채팅 종류 조건, 탭 고르기 켬, 내 API 키 등록', () => {
+        const f = settingFlags({
+            filter: [...defaultFilter, group({}, [atom('kind', { value: 'subscription' })])],
+            collectTabs: [...defaultTabs('후원'), { id: 'mine', name: '구독' }],
+            collectTabPicker: 'on',
+            filterJev: { apiKey: 'sk-x', quota: {}, noticeSeen: true },
+        });
+        expect(f).toMatchObject({ filterKind: 1, tabsAdded: 1, tabPicker: 1, jevOwnKey: 1 });
+        // 키 값은 어디에도 실리지 않는다
+        expect(JSON.stringify(f)).not.toContain('sk-x');
+        // 기본 탭만 있으면(옛 사용자) 직접 만든 탭이 아니다
+        expect(settingFlags({ collectTabs: [{ id: 'default', name: '' }] }).tabsAdded).toBe(0);
     });
 
     it('직접 만든 필터만 종류, 동작, 채널, 사람 지정을 센다', () => {

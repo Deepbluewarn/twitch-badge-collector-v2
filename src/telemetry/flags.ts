@@ -25,6 +25,11 @@ export const USAGE_FLAGS = [
     'copyId',
     'channelToggle',
     'guideOpen',
+    // v2.33.0 (#53 필터 개편). 사이트 ping.ts에서 소리 기능용으로 잡았다가 출시 전에 뺀 audioJevReapply 칸을 이어 쓴다
+    'tabSwitch',
+    'jevMake',
+    'aiPromptCopy',
+    'jsonPaste',
 ] as const;
 export type UsageFlag = typeof USAGE_FLAGS[number];
 
@@ -56,5 +61,10 @@ export const SETTING_FLAGS = [
     'chatSideLeft',
     'pointBoxOff',
     'copyIdOff',
+    // v2.33.0 (#53 필터 개편). 사이트 ping.ts의 audioCompressor, audioJevOwnKey 칸(출시 전에 뺌)을 이어 쓴다
+    'filterKind',
+    'tabsAdded',
+    'tabPicker',
+    'jevOwnKey',
 ] as const;
 export type SettingFlag = typeof SETTING_FLAGS[number];
