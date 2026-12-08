@@ -13,6 +13,11 @@ describe('matchMention', () => {
             expect(matchMention(t)).toBe('strong');
         }
     });
+    it('이름 오타도 강한 언급', () => {
+        for (const t of ['뱃지 컬랙터 확프를 까십쇼 ㅋㅋㅋ', '배지 꼴렉타', '뱃쥐콜랙터', '빼지 컬렉터', 'badge colector', 'badgecollecter', 'bagde collector']) {
+            expect(matchMention(t)).toBe('strong');
+        }
+    });
     it('스토어 링크의 확장 ID도 강한 언급', () => {
         expect(matchMention('chromewebstore.google.com/detail/badge/gbcdobpipglclbhabpkacoecddmopojp')).toBe('strong');
     });
@@ -21,7 +26,7 @@ describe('matchMention', () => {
         expect(matchMention('배지 단 사람 채팅 따로 보는 거')).toBe('weak');
     });
     it('확프, 콜렉터 쓰네처럼 이름 없이 말해도 약한 언급', () => {
-        for (const t of ['확프 쓰는구나', '확장 프로그램 있으면 보여요', '콜렉터 쓰는구나 ㅋㅋㅋ', '저는 콜렉터 빼고 다써요']) {
+        for (const t of ['확프 쓰는구나', '확장 프로그램 있으면 보여요', '콜렉터 쓰는구나 ㅋㅋㅋ', '저는 콜렉터 빼고 다써요', '컬랙터 깔아']) {
             expect(matchMention(t)).toBe('weak');
         }
     });

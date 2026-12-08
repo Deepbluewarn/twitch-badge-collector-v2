@@ -24,14 +24,17 @@ export const RELEVANT_AT = 0.7;
 /** 강한 언급이거나, Jev가 채팅 수집 확장 얘기로 본(또는 아직 못 본) 약한 언급 */
 export const relevant = (m: Mention) => m.strength === 'strong' || m.jev === undefined || m.jev >= RELEVANT_AT;
 
-// 띄어쓰기, 문장 부호를 지운 소문자에서 찾는다 ("뱃지 콜렉터", "Badge-Collector")
-const STRONG = /(뱃|배|벳)지(콜|컬)렉터|badgecollector|gbcdobpip/;
+// 콜렉터와 그 오타("컬랙터", "꼴렉타")
+const COLLECTOR = '(콜|컬|꼴|껄|골|걸|칼)(렉|랙|렠|랰|넥)(터|타|떠|더)';
+// 띄어쓰기, 문장 부호를 지운 소문자에서 찾는다 ("뱃지 콜렉터", "Badge-Collector"). 오타도 넓게 받는다
+// ("뱃지 컬랙터", 2026-12-08 지유 LYMSLT 방송에서 약한 언급으로 빠졌다)
+const STRONG = new RegExp(`(뱃|배|벳|뺏|빼|베|밷|뱆)(지|쥐|찌|즤)${COLLECTOR}|ba[dg]{1,2}e?coll?ec?t[oe]r|gbcdobpip`);
 // 이름 없이 기능으로 말하는 경우. 혼자서는 알리지 않고 기록만 한다
 const WEAK_BADGE = /(뱃|배|벳)지/;
 const WEAK_WHAT = /확장|모아보기|모아보는|따로보는|따로보기/;
 // 스트리머 화면에 수집 창이 보이면 시청자는 이름 대신 "확프", "콜렉터 쓰네"라고 쓴다(2026-11-25 15시 몰림).
 // 다른 확장 얘기도 걸리지만 약한 언급이라 한 시간에 3건 이상 몰려야 사건이 된다
-const WEAK_EXT = /확프|확장프로그램|(콜|컬)렉터.{0,4}(쓰|써|깔|설치)/;
+const WEAK_EXT = new RegExp(`확프|확장프로그램|${COLLECTOR}.{0,4}(쓰|써|깔|설치)`);
 
 export function matchMention(text: string): Strength | null {
     const s = text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
