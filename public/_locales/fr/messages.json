@@ -185,6 +185,9 @@
   "collectTabDefault": {
     "message": "Par défaut"
   },
+  "collectTabDonation": {
+    "message": "Don"
+  },
   "collectTabSearch": {
     "message": "Rechercher"
   },

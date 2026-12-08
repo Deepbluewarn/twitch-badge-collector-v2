@@ -1,4 +1,24 @@
 import { CompositeFilterElement } from "./interfaces/filter";
+import { COLLECT_TABS_KEY, CollectTab, DEFAULT_TAB_ID } from "./filter/tabs";
+
+/** 새 설치 때 함께 넣는 후원 탭. 탭 기능을 처음부터 보이게 한다 */
+export const DONATION_TAB_ID = 'donation';
+
+/** 탭 이름은 저장소에 글자로 들어가서 설치할 때 UI 언어로 정한다 */
+export const defaultTabs = (donationName = browser.i18n.getMessage('collectTabDonation' as any)): CollectTab[] => [
+    { id: DEFAULT_TAB_ID, name: '' },
+    { id: DONATION_TAB_ID, name: donationName },
+];
+
+/**
+ * 새 설치 때 저장할 값. 필터가 있으면 두지 않는다(Firefox는 같은 ID 임시 로드도 install이고 저장소를 같이 쓴다).
+ * 탭만 남아 있으면 탭을 덮지 않고 후원 탭 필터 없이 넣는다.
+ */
+export function installDefaults(stored: { filter?: unknown; collectTabs?: unknown }, tabs: () => CollectTab[] = defaultTabs): Record<string, unknown> | null {
+    if (Array.isArray(stored.filter) && stored.filter.length > 0) return null;
+    if (Array.isArray(stored.collectTabs) && stored.collectTabs.length > 0) return { filter: defaultFilter.filter(f => !f.tabId) };
+    return { filter: defaultFilter, [COLLECT_TABS_KEY]: tabs() };
+}
 
 const defaultFilter: CompositeFilterElement[] = [
     {
@@ -151,6 +171,37 @@ const defaultFilter: CompositeFilterElement[] = [
             }
         ],
         "platform": "chzzk"
+    },
+    {
+        "filterType": "include",
+        "id": "Gxk9417R2LRU-uWSDwwAK",
+        "filterNote": "",
+        "filters": [
+            {
+                "category": "kind",
+                "id": "mVKXb1N0Gnl2QUpsoLMyV",
+                "type": "include",
+                "value": "donation"
+            }
+        ],
+        "platform": "chzzk",
+        "tabId": DONATION_TAB_ID
+    },
+    // 트위치에는 후원 채팅이 없어 비트를 후원 탭에
+    {
+        "filterType": "include",
+        "id": "K2i2kqDBVqXfMLfzXoYU5",
+        "filterNote": "",
+        "filters": [
+            {
+                "category": "kind",
+                "id": "tVBMKk-9my-f7Yy7sX4zi",
+                "type": "include",
+                "value": "bits"
+            }
+        ],
+        "platform": "twitch",
+        "tabId": DONATION_TAB_ID
     }
 ];
 

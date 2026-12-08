@@ -194,6 +194,9 @@
   "collectTabDefault": {
     "message": "기본"
   },
+  "collectTabDonation": {
+    "message": "후원"
+  },
   "collectTabSearch": {
     "message": "검색"
   },

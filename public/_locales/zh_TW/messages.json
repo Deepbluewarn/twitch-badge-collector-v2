@@ -185,6 +185,9 @@
   "collectTabDefault": {
     "message": "預設"
   },
+  "collectTabDonation": {
+    "message": "斗內"
+  },
   "collectTabSearch": {
     "message": "搜尋"
   },

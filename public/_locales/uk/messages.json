@@ -185,6 +185,9 @@
   "collectTabDefault": {
     "message": "За замовчуванням"
   },
+  "collectTabDonation": {
+    "message": "Донат"
+  },
   "collectTabSearch": {
     "message": "Пошук"
   },

@@ -185,6 +185,9 @@
   "collectTabDefault": {
     "message": "默认"
   },
+  "collectTabDonation": {
+    "message": "打赏"
+  },
   "collectTabSearch": {
     "message": "搜索"
   },

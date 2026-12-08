@@ -185,6 +185,9 @@
   "collectTabDefault": {
     "message": "デフォルト"
   },
+  "collectTabDonation": {
+    "message": "投げ銭"
+  },
   "collectTabSearch": {
     "message": "検索"
   },
