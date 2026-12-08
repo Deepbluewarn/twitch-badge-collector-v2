@@ -3,10 +3,12 @@
  * 기록은 늦게 오므로 어제 숫자도 며칠 동안 바뀐다.
  *
  * 같이 실제 사용자 수집 비율을 판정해 보고서(checks/collect.json)를 남긴다 (collect.ts).
+ * AI로 만들기 중계의 실패와 한도 거절도 판정한다 (checks/jev.json, jev.ts).
  */
 import { kstDate } from '../common.ts';
 import { fetchCollect, fetchUsage } from '../usage-report.ts';
 import { collectTarget, judgeCollect } from './collect.ts';
+import { fetchJev, judgeJev } from './jev.ts';
 import { attempt, isError, writeCheck, writeJson } from './state.ts';
 
 const result = await attempt(() => fetchUsage(kstDate(Date.now() - 86_400_000)));
@@ -20,4 +22,9 @@ const report = isError(collect) ? { check: 'collect', at: now, status: 'error' a
 writeCheck(report);
 console.log(`[collect] ${target} ${report.status}${report.note ? ` (${report.note})` : ''} ${report.findings.map((f) => f.title).join(', ')}`);
 
-if ('error' in result || isError(collect)) process.exit(1);
+const jev = await attempt(fetchJev);
+const jevReport = isError(jev) ? { check: 'jev', at: now, status: 'error' as const, note: jev.error, findings: [] } : judgeJev(jev.hour, jev.day, now);
+writeCheck(jevReport);
+console.log(`[jev] ${jevReport.status}${jevReport.note ? ` (${jevReport.note})` : ''} ${jevReport.findings.map((f) => f.title).join(', ')}`);
+
+if ('error' in result || isError(collect) || isError(jev)) process.exit(1);
