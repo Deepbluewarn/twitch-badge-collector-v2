@@ -151,15 +151,12 @@ export default function FilterDialog(props: FilterDialogProps) {
                     <Select<FilterCategory>
                         value={filterGroup.category}
                         onChange={(category) => {
-                            setFilterGroup(filter => {
-                                if (!filter) return filter;
-                                return {
-                                    ...defaultAtomicFilter(filter.id, filter.category, filter.type),
-                                }
-                            });
-                            // 고른 사람은 닉네임 조건에만 붙는다. 채팅 종류는 글자 대신 첫 종류로
-                            handleFilterObjectChange({ category, userId: undefined, userImage: undefined,
-                                ...(category === 'kind' ? { value: kindValues(globalSetting.platform)[0] } : {}) }, filterId!);
+                            // 종류를 바꾸면 값(배지, 사람, 채팅 종류)을 비운다. 저장하는 목록 쪽도 같이 — 화면만 비우면
+                            // 예전 값이 그대로 저장됐다(후원 → 키워드가 키워드 "donation"). 채팅 종류는 글자 대신 첫 종류로
+                            const next = { ...defaultAtomicFilter(filterId!, category, filterGroup.type),
+                                ...(category === 'kind' ? { value: kindValues(globalSetting.platform)[0] } : {}) };
+                            setFilterGroup(next);
+                            setFilterGroupList(afList => afList && { ...afList, filters: afList.filters.map(f => f.id === filterId ? next : f) });
                         }}
                         options={[
                             { value: 'name', label: t('common.nickname') },
