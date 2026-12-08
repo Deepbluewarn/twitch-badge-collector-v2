@@ -18,7 +18,7 @@ import { ChannelRail, filterByView, useRailChannels, VIEW_ALL, VIEW_COMMON } fro
 import { canReachChzzkApi, fetchChzzkChannel } from "@/api/chzzk-channel";
 import { useTranslation } from "react-i18next";
 import { useAlertContext } from "@/context/Alert";
-import { CollectTab, tabIdOf } from "@/filter/tabs";
+import { CollectTab, moveToTab, tabIdOf } from "@/filter/tabs";
 import { CollectTabBar } from "../collect-tabs/CollectTabBar";
 import { TabEditDialog } from "../collect-tabs/TabEditDialog";
 import { tabName } from "../collect-tabs/CollectTabParts";
@@ -182,25 +182,16 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
         },
         // 옮긴 필터는 이 탭에서 사라진다. 몇 초 동안 되돌릴 수 있다(원래 tabId가 없던 필터는 없는 채로)
         moveMany: (ids, to) => {
-            const moved = filterGroup.filter(r => ids.has(r.id)).map(r => [r.id, r.tabId] as const);
-            if (!moved.length) return;
             const target = tabs.find(x => x.id === to);
             if (!target) return;
-            setFilterGroup(rows => rows.map(r => ids.has(r.id) ? { ...r, tabId: to } : r));
-            const before = new Map(moved);
+            const moved = moveToTab(filterGroup, ids, to);
+            if (!moved.count) return;
+            setFilterGroup(moved.apply);
             addAlert({
                 serverity: 'info',
-                message: t('filter_list.moved', { name: tabName(target, t('collect_tab.default_name')), count: moved.length }),
+                message: t('filter_list.moved', { name: tabName(target, t('collect_tab.default_name')), count: moved.count }),
                 ttl: 8000,
-                action: {
-                    label: t('filter_list.undo'),
-                    onClick: () => setFilterGroup(rows => rows.map(r => {
-                        if (!before.has(r.id)) return r;
-                        const { tabId: _, ...rest } = r;
-                        const prev = before.get(r.id);
-                        return prev ? { ...rest, tabId: prev } : rest;
-                    })),
-                },
+                action: { label: t('filter_list.undo'), onClick: () => setFilterGroup(moved.undo) },
             });
         },
         explainBroad: () => addAlert({ serverity: 'warning', message: t('filter_list.broad_explain') }),

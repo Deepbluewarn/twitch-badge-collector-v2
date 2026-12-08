@@ -84,4 +84,36 @@ describe('FilterList', () => {
         fireEvent.click(within(palette).getByRole('button', { name: '#4C8DFF' }));
         expect(a.setColor).toHaveBeenCalledWith(data[0], '#4C8DFF');
     });
+
+    it('채팅 종류 조건은 아이콘과 종류 이름 칩으로 보인다', () => {
+        const data: CompositeFilterElement[] = [{ ...rows(1)[0], filters: [{ id: 'k', category: 'kind', type: 'include', value: 'donation' }] }];
+        render(<FilterList rows={data} adapter={adapter} actions={actions()} />);
+        const chip = screen.getByText(i18n.t('filter.kind_chip.donation'));
+        expect(chip.closest('button')?.textContent).toContain('paid');
+    });
+
+    describe('탭 이동', () => {
+        const targets = [{ id: 't2', name: '후원' }, { id: 't3', name: '구독' }];
+        const moveBox = () => screen.queryByRole('combobox', { name: i18n.t('filter_list.move_tab') });
+
+        it('고른 필터가 있고 옮길 탭이 있을 때만 보인다', () => {
+            const a = { ...actions(), moveMany: vi.fn() };
+            const { rerender } = render(<FilterList rows={rows(2)} adapter={adapter} actions={a} moveTargets={targets} />);
+            expect(moveBox()).toBeNull();
+            fireEvent.click(rowCheckboxes()[0]);
+            expect(moveBox()).not.toBeNull();
+            rerender(<FilterList rows={rows(2)} adapter={adapter} actions={a} moveTargets={[]} />);
+            expect(moveBox()).toBeNull();
+        });
+
+        it('탭을 고르면 고른 필터 id와 탭 id로 옮긴다', async () => {
+            const a = { ...actions(), moveMany: vi.fn() };
+            render(<FilterList rows={rows(3)} adapter={adapter} actions={a} moveTargets={targets} />);
+            fireEvent.click(rowCheckboxes()[0]);
+            fireEvent.click(rowCheckboxes()[2]);
+            fireEvent.keyDown(moveBox()!, { key: 'Enter' });
+            fireEvent.keyDown(await screen.findByRole('option', { name: '구독' }), { key: 'Enter' });
+            expect(a.moveMany).toHaveBeenCalledWith(new Set(['f0', 'f2']), 't3');
+        });
+    });
 });

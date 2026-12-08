@@ -100,3 +100,21 @@ export function visibleTabs(tabs: CollectTab[], filters: CompositeFilterElement[
 /** 고른 탭이 보이는 탭 중에 없으면 첫 탭 */
 export const activeTabOf = (visible: CollectTab[], active: string | undefined): CollectTab =>
     visible.find(t => t.id === active) ?? visible[0];
+
+/**
+ * 고른 필터를 다른 탭으로 옮긴다. apply와 undo는 저장소 최신 목록에 적용한다. 되돌리기는 옮긴 필터만 원래 탭으로(원래 tabId가 없던 필터는 없는 채로),
+ * 그 사이 다른 필터를 고친 것은 그대로 둔다.
+ */
+export function moveToTab(filters: CompositeFilterElement[], ids: Set<string>, to: string) {
+    const before = new Map(filters.filter(f => ids.has(f.id)).map(f => [f.id, f.tabId] as const));
+    return {
+        count: before.size,
+        apply: (rows: CompositeFilterElement[]) => rows.map(r => ids.has(r.id) ? { ...r, tabId: to } : r),
+        undo: (rows: CompositeFilterElement[]): CompositeFilterElement[] => rows.map(r => {
+            if (!before.has(r.id)) return r;
+            const { tabId: _, ...rest } = r;
+            const prev = before.get(r.id);
+            return prev ? { ...rest, tabId: prev } : rest;
+        }),
+    };
+}

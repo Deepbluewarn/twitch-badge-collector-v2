@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activeTabOf, evaluateTabs, normalizeTabs, tabIdOf, visibleTabs, DEFAULT_TABS, CollectTab } from './tabs';
+import { activeTabOf, evaluateTabs, moveToTab, normalizeTabs, tabIdOf, visibleTabs, DEFAULT_TABS, CollectTab } from './tabs';
 import { evaluateFilterGroup } from './evaluate';
 import { CompositeFilterElement, AtomicFilterElement } from '@/interfaces/filter';
 import { ChatInfo } from '@/interfaces/chat';
@@ -87,5 +87,28 @@ describe('visibleTabs', () => {
         const v = visibleTabs(three, filters, 'chzzk', 'B');
         expect(activeTabOf(v, 'ch').id).toBe('default');
         expect(activeTabOf(visibleTabs(three, filters, 'chzzk', 'A'), 'ch').id).toBe('ch');
+    });
+});
+
+describe('moveToTab', () => {
+    const rows = () => [f({ id: 'a' }), f({ id: 'b', tabId: 't2' }), f({ id: 'c', tabId: 't2' })];
+
+    it('고른 필터만 옮기고 센다', () => {
+        const m = moveToTab(rows(), new Set(['a', 'b', 'x']), 't3');
+        expect(m.count).toBe(2);
+        expect(m.apply(rows()).map(r => r.tabId)).toEqual(['t3', 't3', 't2']);
+    });
+
+    it('되돌리면 원래 탭으로, tabId가 없던 필터는 없는 채로', () => {
+        const m = moveToTab(rows(), new Set(['a', 'b']), 't3');
+        const back = m.undo(m.apply(rows()));
+        expect(back.map(r => r.tabId)).toEqual([undefined, 't2', 't2']);
+        expect('tabId' in back[0]).toBe(false);
+    });
+
+    it('되돌리기 전에 고친 다른 필터는 그대로 둔다', () => {
+        const m = moveToTab(rows(), new Set(['a']), 't3');
+        const edited = m.apply(rows()).map(r => r.id === 'c' ? { ...r, filterNote: '메모' } : r);
+        expect(m.undo(edited).find(r => r.id === 'c')!.filterNote).toBe('메모');
     });
 });
