@@ -491,7 +491,11 @@
         "notice_ok": "Aceptar",
         "bad_key": "La clave de API no es válida.",
         "user_limit": "Has usado todas las solicitudes de hoy. Disponible de nuevo a partir de las {{time}}.",
-        "global_limit": "Se agotó el cupo total de hoy. Disponible de nuevo a partir de las {{time}}.",
+        "global_limit": "Se agotó el cupo de hoy que comparten todos los usuarios. Disponible de nuevo a partir de las {{time}}.",
+        "ip_limit": "No está disponible por hoy. Disponible de nuevo a partir de las {{time}}.",
+        "limit_reason": "Esta es una función experimental. Se aplican límites de uso, que podrán ajustarse más adelante según el uso.",
+        "limit_key": "Registra tu propia clave de API para usarlo de inmediato.",
+        "limit_key_button": "Registrar clave de API",
         "key": "Clave de API",
         "get_key": "Obtener una clave de API de Jev"
     },

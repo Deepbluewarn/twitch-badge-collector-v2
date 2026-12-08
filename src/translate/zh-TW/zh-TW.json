@@ -491,7 +491,11 @@
         "notice_ok": "確定",
         "bad_key": "API 金鑰無效。",
         "user_limit": "今天的次數已用完。可從 {{time}} 起再次使用。",
-        "global_limit": "今天的總額度已用完。可從 {{time}} 起再次使用。",
+        "global_limit": "今天所有使用者共用的額度已用完。可從 {{time}} 起再次使用。",
+        "ip_limit": "今天無法再使用。可從 {{time}} 起再次使用。",
+        "limit_reason": "此為實驗功能。使用量受到限制，日後可能依使用情況調整。",
+        "limit_key": "註冊自己的 API 金鑰即可立即使用。",
+        "limit_key_button": "註冊 API 金鑰",
         "key": "API 金鑰",
         "get_key": "取得 Jev API 金鑰"
     },

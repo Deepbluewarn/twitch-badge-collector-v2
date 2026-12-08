@@ -491,7 +491,11 @@
         "notice_ok": "确定",
         "bad_key": "API 密钥无效。",
         "user_limit": "今天的次数已用完。可从 {{time}} 起再次使用。",
-        "global_limit": "今天的总额度已用完。可从 {{time}} 起再次使用。",
+        "global_limit": "今天所有用户共享的额度已用完。可从 {{time}} 起再次使用。",
+        "ip_limit": "今天无法再使用。可从 {{time}} 起再次使用。",
+        "limit_reason": "此为实验功能。使用量受到限制，日后可能根据使用情况调整。",
+        "limit_key": "注册自己的 API 密钥即可立即使用。",
+        "limit_key_button": "注册 API 密钥",
         "key": "API 密钥",
         "get_key": "获取 Jev API 密钥"
     },

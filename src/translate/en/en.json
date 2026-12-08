@@ -492,7 +492,11 @@
         "notice_ok": "OK",
         "bad_key": "The API key is not valid.",
         "user_limit": "You have used all of today's requests. You can use it again from {{time}}.",
-        "global_limit": "Today's total allowance has run out. You can use it again from {{time}}.",
+        "global_limit": "Today's allowance shared by all users has run out. You can use it again from {{time}}.",
+        "ip_limit": "It cannot be used any more today. You can use it again from {{time}}.",
+        "limit_reason": "This is an experimental feature. Usage limits apply and may be adjusted later based on usage.",
+        "limit_key": "Register your own API key to use it right away.",
+        "limit_key_button": "Register API key",
         "key": "API key",
         "get_key": "Get a Jev API key"
     },

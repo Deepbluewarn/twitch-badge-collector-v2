@@ -491,7 +491,11 @@
         "notice_ok": "OK",
         "bad_key": "Der API-Schlüssel ist ungültig.",
         "user_limit": "Die heutigen Anfragen sind aufgebraucht. Ab {{time}} wieder verfügbar.",
-        "global_limit": "Das heutige Gesamtkontingent ist aufgebraucht. Ab {{time}} wieder verfügbar.",
+        "global_limit": "Das heutige, von allen Nutzern geteilte Kontingent ist aufgebraucht. Ab {{time}} wieder verfügbar.",
+        "ip_limit": "Heute nicht mehr verfügbar. Ab {{time}} wieder verfügbar.",
+        "limit_reason": "Dies ist eine experimentelle Funktion. Es gelten Nutzungsgrenzen, die je nach Nutzung später angepasst werden können.",
+        "limit_key": "Mit einem eigenen API-Schlüssel ist die Nutzung sofort möglich.",
+        "limit_key_button": "API-Schlüssel eintragen",
         "key": "API-Schlüssel",
         "get_key": "Jev-API-Schlüssel holen"
     },

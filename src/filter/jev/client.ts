@@ -22,9 +22,16 @@ export const JEV_KEY_URL = 'https://console.typesafe.ai/keys';
 /** 중계 서버가 마지막으로 알려 준 한도. 시각은 ms */
 export interface JevQuota {
     remaining?: number;
+    /** remaining이 맞는 마지막 시각(서버의 하루가 끝나는 때). 지나면 남은 횟수를 보이지 않는다 */
+    resetAt?: number;
     cooldownUntil?: number;
-    /** 한도에 걸렸을 때만. 이 시각까지 막힘 */
-    limit?: { kind: 'user' | 'global'; resetAt: number };
+    /** 한도에 걸렸을 때만. 이 시각까지 막힘. ip: 같은 네트워크(PC방 등)를 함께 쓰는 사람들의 합 */
+    limit?: { kind: 'user' | 'ip' | 'global'; resetAt: number };
+}
+
+/** 지금 보일 남은 횟수. 날이 바뀌었으면 없다(어제 남은 횟수, 한도에 걸려 저장된 0) */
+export function remainingNow(quota: JevQuota, now: number): number | undefined {
+    return quota.remaining != null && quota.resetAt != null && quota.resetAt > now ? quota.remaining : undefined;
 }
 
 /** noticeSeen: 첫 이용 안내(추가만 함, 틀릴 수 있음, TypeSafe로 전송)를 확인했다 */
@@ -77,8 +84,8 @@ export function directAsk(ctx: JevContext, apiKey: string): Ask {
 }
 
 /**
- * 중계 서버 응답: 200 `{ answers, remaining?, cooldownUntil? }`(남은 횟수는 1차에만),
- * 429 `{ error: 'cooldown' | 'user_limit' | 'global_limit', cooldownUntil?, resetAt? }`.
+ * 중계 서버 응답: 200 `{ answers, remaining?, cooldownUntil?, resetAt? }`(셋은 1차에만),
+ * 429 `{ error: 'cooldown' | 'user_limit' | 'ip_limit' | 'global_limit', cooldownUntil?, resetAt? }`.
  * 서버는 배지 목록을 직접 받으므로 문맥에서 배지는 보내지 않는다.
  * 한 번의 만들기마다 새로 만든다. 처음 부른 것이 step 1(서버가 횟수로 센다), 그 뒤는 이어지는 질문.
  * onQuota: 첫 응답의 남은 횟수와 쿨타임
@@ -97,12 +104,14 @@ export function relayAsk(ctx: JevContext, platform: string, onQuota: (q: JevQuot
         } catch { throw new JevError('failed'); }
         const body = await res.json().catch(() => ({}));
         if (res.ok && body?.answers) {
-            if (step === 1) onQuota({ remaining: body.remaining, cooldownUntil: body.cooldownUntil });
+            if (step === 1) onQuota({ remaining: body.remaining, resetAt: body.resetAt, cooldownUntil: body.cooldownUntil });
             return body.answers as JevAnswers;
         }
         if (res.status === 429) {
-            const kind = body?.error === 'user_limit' ? 'user' : body?.error === 'global_limit' ? 'global' : null;
-            throw new JevError('limit', kind && body.resetAt ? { remaining: 0, limit: { kind, resetAt: body.resetAt } } : { cooldownUntil: body?.cooldownUntil });
+            const kind = ({ user_limit: 'user', ip_limit: 'ip', global_limit: 'global' } as const)[body?.error as string] ?? null;
+            throw new JevError('limit', kind && body.resetAt
+                ? { remaining: 0, resetAt: body.resetAt, limit: { kind, resetAt: body.resetAt } }
+                : { cooldownUntil: body?.cooldownUntil });
         }
         throw new JevError('failed');
     };

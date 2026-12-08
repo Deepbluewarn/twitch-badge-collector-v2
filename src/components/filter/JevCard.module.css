@@ -75,10 +75,17 @@
 
 .limit {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: 6px;
     color: var(--ui-bad-fg);
     font-size: 13px;
+}
+
+.limitText {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.5;
 }
 
 .key {
@@ -92,3 +99,12 @@
     min-width: 0;
 }
 
+
+/* 남은 횟수와 ⓘ(실험 기능 한도 안내 툴팁) */
+.quotaInfo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ui-muted);
+    cursor: help;
+}

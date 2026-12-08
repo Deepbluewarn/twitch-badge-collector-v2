@@ -491,7 +491,11 @@
         "notice_ok": "OK",
         "bad_key": "La clé d'API n'est pas valide.",
         "user_limit": "Toutes les requêtes du jour sont utilisées. Disponible à nouveau à partir de {{time}}.",
-        "global_limit": "Le quota total du jour est épuisé. Disponible à nouveau à partir de {{time}}.",
+        "global_limit": "Le quota du jour partagé par tous les utilisateurs est épuisé. Disponible à nouveau à partir de {{time}}.",
+        "ip_limit": "Indisponible pour aujourd'hui. Disponible à nouveau à partir de {{time}}.",
+        "limit_reason": "Ceci est une fonction expérimentale. Des limites d'utilisation s'appliquent et pourront être ajustées selon l'utilisation.",
+        "limit_key": "Enregistrez votre propre clé d'API pour l'utiliser immédiatement.",
+        "limit_key_button": "Enregistrer une clé d'API",
         "key": "Clé d'API",
         "get_key": "Obtenir une clé d'API Jev"
     },

@@ -5,14 +5,14 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Icon, Tag, TextInput } from '@/ui';
+import { Button, Card, Icon, Tag, TextInput, Tooltip } from '@/ui';
 import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
 import { contextOf, planRequest, type Hint } from '@/filter/jev/plan';
 import { MAX_REQUEST } from '@/filter/jev/questions';
 import {
-    FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, updateJevState, type JevFailure, type JevState,
+    FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, remainingNow, updateJevState, type JevFailure, type JevState,
 } from '@/filter/jev/client';
 import { useAiContext } from './FilterEntryActions';
 import s from './JevCard.module.css';
@@ -50,6 +50,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const quota = ownKey ? {} : st?.quota ?? {};
     const cooldown = quota.cooldownUntil && quota.cooldownUntil > now ? Math.ceil((quota.cooldownUntil - now) / 1000) : 0;
     const limit = quota.limit && quota.limit.resetAt > now ? quota.limit : null;
+    const remaining = remainingNow(quota, now);
     // 쿨타임 카운트다운, 한도가 풀리는 시각을 지나면 다시 그린다
     useEffect(() => {
         if (!cooldown && !limit) return;
@@ -131,7 +132,14 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             </div>
             <div className={s.foot}>
                 <span>{t('jev_filter.note')}</span>
-                {!limit && quota.remaining != null && <span>{t('jev_filter.remaining', { n: quota.remaining })}</span>}
+                {/* 남은 횟수 옆 ⓘ: 실험 기능이라 한도가 있다는 안내. 처음 쓰기 전(남은 횟수 모름)에도 ⓘ는 둔다. 내 키는 한도가 없어 없다 */}
+                {!ownKey && !limit && (
+                    <Tooltip content={t('jev_filter.limit_reason')}>
+                        <span tabIndex={0} className={s.quotaInfo} aria-label={remaining == null ? t('jev_filter.limit_reason') : undefined}>
+                            {remaining != null && t('jev_filter.remaining', { n: remaining })}<Icon name="info" size={14} />
+                        </span>
+                    </Tooltip>
+                )}
             </div>
             {/* 따옴표 없이 고른 값은 틀릴 수 있다. 경고가 아니라 넌지시 */}
             {tip && <p className={s.tip}>{t('jev_filter.tip')}</p>}
@@ -141,7 +149,8 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             {limit && (
                 <div className={s.limit}>
                     <Icon name="error" size={18} />
-                    <span>{t(limit.kind === 'user' ? 'jev_filter.user_limit' : 'jev_filter.global_limit', { time: resetAt })}</span>
+                    <span className={s.limitText}>{t(`jev_filter.${limit.kind}_limit`, { time: resetAt })} {t('jev_filter.limit_key')}</span>
+                    {!keyOpen && <Button size="sm" icon="key" onClick={() => setKeyOpen(true)}>{t('jev_filter.limit_key_button')}</Button>}
                 </div>
             )}
             {keyOpen && <KeyInput saved={st.apiKey} />}

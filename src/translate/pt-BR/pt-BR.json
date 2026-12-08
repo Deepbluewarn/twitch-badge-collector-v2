@@ -491,7 +491,11 @@
         "notice_ok": "OK",
         "bad_key": "A chave de API não é válida.",
         "user_limit": "Você usou todas as solicitações de hoje. Disponível novamente a partir de {{time}}.",
-        "global_limit": "A cota total de hoje acabou. Disponível novamente a partir de {{time}}.",
+        "global_limit": "A cota de hoje compartilhada por todos os usuários acabou. Disponível novamente a partir de {{time}}.",
+        "ip_limit": "Não está mais disponível hoje. Disponível novamente a partir de {{time}}.",
+        "limit_reason": "Este é um recurso experimental. Há limites de uso, que podem ser ajustados futuramente conforme o uso.",
+        "limit_key": "Registre sua própria chave de API para usar imediatamente.",
+        "limit_key_button": "Registrar chave de API",
         "key": "Chave de API",
         "get_key": "Obter uma chave de API do Jev"
     },
