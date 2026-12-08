@@ -237,3 +237,27 @@ describe('trimChats — 수집 창 탭마다 센다', () => {
         expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['both', '1', '2']);
     });
 });
+
+describe('useFilteredChatBuffer 수집 창 탭', () => {
+    const hiddenOf = (el: React.ReactNode) => (el as React.ReactElement<{ children: React.ReactElement<Record<string, unknown>> }>).props.children.props['data-tbc-chat-tab-hidden'] !== undefined;
+    const add = (result: { current: ReturnType<typeof useFilteredChatBuffer> }) => act(() => {
+        result.current.addChat(passed({ key: 'basic', time: 1 }));                  // tabs 없음 = 첫 탭
+        result.current.addChat(passed({ key: 'don', time: 2, tabs: ['don'] }));
+        result.current.addChat(passed({ key: 'both', time: 3, tabs: ['d', 'don'] }));
+    });
+
+    it('고른 탭이 아닌 채팅은 숨겨 그린다(지우지 않아 업데이트 때 함께 넘어간다)', () => {
+        const { result, rerender } = renderHook(({ active }) => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100, null, undefined, undefined, { active, first: 'd' }),
+            { initialProps: { active: 'd' } });
+        add(result);
+        expect(result.current.chats.map(hiddenOf)).toEqual([false, true, false]);
+        rerender({ active: 'don' });
+        expect(result.current.chats.map(hiddenOf)).toEqual([true, false, false]);
+    });
+
+    it('탭을 쓰지 않으면 숨기지 않는다', () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100, null));
+        add(result);
+        expect(result.current.chats.map(hiddenOf)).toEqual([false, false, false]);
+    });
+});
