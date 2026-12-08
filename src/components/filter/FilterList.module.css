@@ -203,7 +203,9 @@
 .meta {
     /* 채널, 메모, 색이 줄마다 같은 자리에서 시작하게 칸 폭을 정한다. 값이 없는 줄도 칸은 비워 둔다 */
     display: grid;
-    grid-template-columns: 150px 150px 64px;
+    grid-template-columns: 1fr 1fr 64px;
+    /* 넓으면 채널, 메모 150px씩. 좁으면 목록 폭에 맞춰 줄여 조건 칩 자리를 남긴다(목록 폭 기준이라 줄마다 같다) */
+    width: min(388px, 40cqw);
     align-items: center;
     gap: 12px;
     flex: none;
@@ -217,11 +219,6 @@
     justify-self: start;
 }
 /* 목록이 좁으면(채널 목록 아래로 내려간 경우 등) 조건 칩 자리를 남기게 칸을 줄인다. 잘린 값은 툴팁으로 */
-@container filter-list (max-width: 560px) {
-    .meta {
-        grid-template-columns: 84px 84px auto;
-    }
-}
 .metaItem {
     display: inline-flex;
     align-items: center;
