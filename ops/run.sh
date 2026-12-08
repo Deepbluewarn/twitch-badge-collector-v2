@@ -11,6 +11,8 @@
 # 상황실이 실패하면 알림이 하나도 안 나가므로 그때만 여기서 웹훅으로 한 줄 보낸다(1시간에 한 번까지).
 cd "$(dirname "$0")/.." || exit 1
 export PATH="$HOME/.nvm/versions/node/v24.22.0/bin:/usr/bin:/bin"
+# cron에는 이 값이 없어 pull 뒤 systemctl --user try-restart가 버스에 못 붙고 실패했다(2026-12-08 확인)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 STATE="$HOME/.local/state/badge-collector"
 RUNS="$STATE/runs"
 LOGS="$STATE/logs"

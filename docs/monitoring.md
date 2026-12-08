@@ -190,3 +190,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-08 | 방송 언급: 이름 오타("뱃지 컬랙터", "꼴렉타", "badge colector" 등)도 강한 언급으로. 지유 LYMSLT 방송 "뱃지 컬랙터 확프를 까십쇼"가 약한 언급(Jev 0.44)으로 빠져 알림이 안 갔다 |
 | 2026-12-08 | 사용 통계 집계(`ops/usage-report.ts`): v2.33.0 항목 8개(하루 tabSwitch, jevMake, aiPromptCopy, jsonPaste / 주간 filterKind, tabsAdded, tabPicker, jevOwnKey) 이름과 설명. day2 행도 주간처럼 항목마다 처음 보낸 버전(USAGE_SINCE)부터 분모에 넣는다 |
 | 2026-12-08 | AI로 만들기 감시 `jev`(`usage` 작업 안, `ops/watch/jev.ts`): Jev 호출 실패율, 전체 한도와 IP 한도 거절. IP 한도는 통신사 공유 IP(LTE) 사용자가 막히는지 보려는 참고 |
+| 2026-12-08 | `run.sh`: cron 환경에 `XDG_RUNTIME_DIR`를 넣음. 없어서 pull 뒤 상주 서비스(badge-mentions, badge-dashboard) 다시 띄우기가 11-29 뒤 한 번도 되지 않았다. 위 오타 수정도 그래서 반영되지 않았다 |
