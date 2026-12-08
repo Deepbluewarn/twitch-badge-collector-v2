@@ -18,7 +18,6 @@
     "common": {
         "filter": "Filter",
         "condition": "Condition",
-        "badge": "Badge",
         "channel": "Channel",
         "channel_name": "Channel Name",
         "note": "Note",
@@ -40,12 +39,10 @@
         "cancel": "Cancel",
         "save": "Save",
         "add": "Add",
-        "edit": "Edit",
         "close": "Close",
         "reset": "Reset",
         "delete_selected": "Delete selected",
         "color": "Color",
-        "content": "Content",
         "channel_id": "Channel ID",
         "channel_id_placeholder": "Channel URL or ID",
         "channel_name_placeholder": "Name shown in the list",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "Applies to chats that match everything in the list below.",
-        "add_filter": "Add condition",
-        "edit_filter": "Edit condition",
-        "add_channel": "Add channel",
-        "edit_channel": "Edit channel",
-        "add_note": "Add note",
-        "edit_note": "Edit note",
-        "nothing_selected": "Nothing is selected."
+        "edit_title": "Edit Filter"
     },
     "badge_list": {
         "multi_select_hint": "You can select multiple badges",

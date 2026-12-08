@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
-import { findDuplicateFilterIds } from './duplicate';
+import { duplicateOf, findDuplicateFilterIds } from './duplicate';
 
 const atom = (category: AtomicFilterElement['category'], value: string, type: FilterType = 'include'): AtomicFilterElement => ({ id: Math.random().toString(), category, type, value });
 const f = (id: string, filters: AtomicFilterElement[], extra: Partial<CompositeFilterElement> = {}): CompositeFilterElement =>
@@ -34,5 +34,23 @@ describe('findDuplicateFilterIds', () => {
             f('c', [who('새닉', 'u2')]),
             f('d', [who('새닉')]),
         ])].sort()).toEqual(['a', 'b']);
+    });
+});
+
+describe('duplicateOf (수정 창 저장)', () => {
+    const tabs = [{ id: 'default', name: '' }, { id: 'don', name: '후원' }];
+    const f = (id: string, value: string, tabId?: string): CompositeFilterElement => ({
+        id, platform: 'chzzk', filterType: 'include', filterNote: '', ...(tabId ? { tabId } : {}),
+        filters: [{ id: `${id}a`, category: 'keyword', type: 'include', value }],
+    });
+
+    it('고친 필터 자신은 중복이 아니다', () => {
+        expect(duplicateOf([f('a', '질문')], f('a', '질문'), tabs)).toBeUndefined();
+    });
+    it('다른 필터와 조건이 같아지면 그 필터', () => {
+        expect(duplicateOf([f('a', '질문'), f('b', '공지')], f('a', '공지'), tabs)?.id).toBe('b');
+    });
+    it('탭이 다르면 중복이 아니다', () => {
+        expect(duplicateOf([f('b', '공지', 'don')], f('a', '공지'), tabs)).toBeUndefined();
     });
 });

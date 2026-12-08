@@ -1,4 +1,5 @@
 import type { CompositeFilterElement } from "@/interfaces/filter";
+import { tabIdOf, type CollectTab } from "./tabs";
 
 /**
  * 같은 조건의 필터 찾기 — 플랫폼·채널이 같고 조건(종류·맞음/아님/꺼짐·값)이 순서와 상관없이 같으면 같은 필터.
@@ -22,4 +23,11 @@ export function findDuplicateFilterIds(rows: CompositeFilterElement[]): Set<stri
     const ids = new Set<string>();
     for (const g of groups.values()) if (g.length > 1) g.forEach(id => ids.add(id));
     return ids;
+}
+
+/** 고친 필터와 조건이 같은 다른 필터(같은 탭). 자기 자신은 뺀다 */
+export function duplicateOf(rows: CompositeFilterElement[], filter: CompositeFilterElement, tabs: CollectTab[]): CompositeFilterElement | undefined {
+    const key = filterSignature(filter);
+    const tab = tabIdOf(filter, tabs);
+    return rows.find(r => r.id !== filter.id && filterSignature(r) === key && tabIdOf(r, tabs) === tab);
 }

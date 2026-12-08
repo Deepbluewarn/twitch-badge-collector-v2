@@ -1,56 +1,48 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { fakeBrowser } from '@webext-core/fake-browser';
 import i18n from '@/translate/i18n';
 import type { CompositeFilterElement } from '@/interfaces/filter';
-import { initialState } from '@/reducer/setting';
-import { GlobalSettingContext } from '@/context/GlobalSetting';
 
 // 치지직 채널 검색 권한은 없는 것으로
 vi.stubGlobal('browser', { ...fakeBrowser, permissions: { contains: async () => false, request: async () => false } });
-const { default: FilterDialog } = await import('./FilterDialog');
 
 async function pickOption(trigger: HTMLElement, name: RegExp | string) {
     fireEvent.keyDown(trigger, { key: 'Enter' });
     fireEvent.keyDown(await screen.findByRole('option', { name }), { key: 'Enter' });
 }
 
+const { renderAddDialog } = await import('./add-dialog-harness');
+const { kindValues, kindLabel, kindChipLabel } = await import('./KindInput');
+const byText = (text: string) => screen.getAllByRole('combobox').find(c => c.textContent === text)!;
+
 const row = (value: string, category: 'kind' | 'keyword' = 'kind'): CompositeFilterElement => ({
     id: 'r', platform: 'chzzk', filterType: 'include', filterNote: '', filters: [{ id: 'a', category, type: 'include', value }],
 });
 
-function renderEdit(data: CompositeFilterElement, onSave = vi.fn()) {
-    render(
-        <GlobalSettingContext.Provider value={{ globalSetting: { ...initialState, platform: 'chzzk' }, dispatchGlobalSetting: vi.fn() }}>
-            <FilterDialog open onClose={vi.fn()} type="filter" mode="edit" selectedFilterList={data} filterId="a" onSave={onSave} />
-        </GlobalSettingContext.Provider>,
-    );
-    return onSave;
-}
-
-describe('편집 창의 채팅 종류', () => {
+describe('수정 창의 채팅 종류', () => {
     afterEach(cleanup);
-    const category = () => screen.getAllByRole('combobox')[0];
     const save = () => fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
 
     it('채팅 종류에서 키워드로 바꾸면 종류 값을 남기지 않는다', async () => {
-        const onSave = renderEdit(row('donation'));
-        await pickOption(category(), i18n.t('common.keyword'));
+        const { saved } = renderAddDialog({}, undefined, { row: row('donation') });
+        await pickOption(byText(i18n.t('filter.type.kind')), i18n.t('common.keyword'));
+        expect(screen.queryByDisplayValue('donation')).toBeNull();
+        fireEvent.change(screen.getAllByRole('textbox').find(x => (x as HTMLInputElement).value === '')!, { target: { value: '공지' } });
         save();
-        expect(onSave.mock.calls[0][1].filters[0]).toMatchObject({ category: 'keyword', value: '' });
+        await waitFor(() => expect(saved).toHaveLength(1));
+        expect(saved[0].filters[0]).toMatchObject({ category: 'keyword', value: '공지' });
     });
 
     it('키워드에서 채팅 종류로 바꾸면 첫 종류', async () => {
-        const onSave = renderEdit(row('광고', 'keyword'));
-        await pickOption(category(), i18n.t('filter.type.kind'));
+        const { saved } = renderAddDialog({}, undefined, { row: row('광고', 'keyword') });
+        await pickOption(byText(i18n.t('common.keyword')), i18n.t('filter.type.kind'));
         save();
-        expect(onSave.mock.calls[0][1].filters[0]).toMatchObject({ category: 'kind', value: 'donation' });
+        await waitFor(() => expect(saved).toHaveLength(1));
+        expect(saved[0].filters[0]).toMatchObject({ category: 'kind', value: 'donation' });
     });
 });
-
-const { renderAddDialog } = await import('./add-dialog-harness');
-const { kindValues, kindLabel, kindChipLabel } = await import('./KindInput');
 
 describe('kindValues, 이름', () => {
     it('플랫폼마다 종류가 다르다', () => {
@@ -66,7 +58,6 @@ describe('kindValues, 이름', () => {
 
 describe('추가 창의 채팅 종류', () => {
     afterEach(cleanup);
-    const byText = (text: string) => screen.getAllByRole('combobox').find(c => c.textContent === text)!;
 
     async function chooseKind(advancedFilter: 'on' | 'off', platform: 'chzzk' | 'twitch') {
         const view = renderAddDialog({ advancedFilter, platform });

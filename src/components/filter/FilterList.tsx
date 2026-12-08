@@ -14,7 +14,7 @@ import s from './FilterList.module.css';
  * 필터 목록 (표 F) — 한 줄 = 필터 하나. docs/design-system.md "필터 목록".
  *
  * 그리기만 한다. 고치는 동작(대화상자 열기·저장)은 actions로 받는다 — FilterGroupList가 필터 그룹과
- * FilterDialog를 쥐고 있다. 선택·페이지·페이지당 개수만 여기서 들고 있다.
+ * 수정 창(FilterAddDialog 수정 모드)을 쥐고 있다. 선택·페이지·페이지당 개수만 여기서 들고 있다.
  */
 
 type Row = CompositeFilterElement;

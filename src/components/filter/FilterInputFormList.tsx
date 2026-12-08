@@ -8,6 +8,7 @@ import { EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { NicknameInput } from './NicknameInput';
 import {
     AtomicFilterElement,
+    CompositeFilterElement,
     FilterCategory,
     FilterType
 } from "../../interfaces/filter";
@@ -31,10 +32,12 @@ export default function FilterInputFormList(
         channelState: [ChannelValue, React.Dispatch<React.SetStateAction<ChannelValue>>],
         /** AI로 채운 필터가 있을 때. 수집/제외와 메모를 여기서 읽고 쓰고, 나머지 필터도 함께 추가한다 */
         drafts?: FilterDrafts,
+        /** 이미 있는 필터를 고칠 때. 같은 id로 덮어쓰고 탭, 색 같은 나머지는 그대로 둔다 */
+        edit?: CompositeFilterElement,
     }
 ) {
     const { globalSetting } = useGlobalSettingContext();
-    const { addCompositeFilters } = useFilterGroupContext();
+    const { addCompositeFilters, upsertCompositeFilter } = useFilterGroupContext();
     const { addAlert } = useAlertContext();
     const drafts = props.drafts?.on ? props.drafts : undefined;
     const [ownType, setOwnType] = React.useState<FilterType>('include');
@@ -44,6 +47,12 @@ export default function FilterInputFormList(
     const filterGroupNote = drafts ? drafts.note : ownNote;
     const setFilterGroupNote = drafts ? drafts.setNote : setOwnNote;
     const [nameFilterAvail, setNameFilterAvail] = React.useState(false);
+    // 고칠 필터를 열면 수집/제외(꺼짐 포함)와 메모를 그 필터 것으로
+    useEffect(() => {
+        if (!props.edit) return;
+        setOwnType(props.edit.filterType);
+        setOwnNote(props.edit.filterNote ?? '');
+    }, [props.edit]);
     const [channel, setChannel] = props.channelState;
 
     const { t } = useTranslation();
@@ -65,6 +74,19 @@ export default function FilterInputFormList(
         setFilterGroupNote(event.target.value);
     }
     const addFilter = useCallback(() => {
+        if (props.edit) {
+            const saved = upsertCompositeFilter({
+                ...props.edit,
+                filterType: filterGroupType,
+                filterNote: filterGroupNote,
+                filters: [...props.filterInputListRef.current],
+                filterChannelId: channel.id,
+                filterChannelName: channel.name,
+                filterChannelImage: channel.image,
+            }, { checkDuplicate: true });
+            if (saved) props.onAddSuccess?.();
+            return;
+        }
         const current = { type: filterGroupType, rows: [...props.filterInputListRef.current], note: filterGroupNote, tabId: drafts?.tabId };
         const added = addCompositeFilters([current, ...(drafts?.others() ?? [])].map(d => ({
             filterType: d.type,
@@ -84,7 +106,7 @@ export default function FilterInputFormList(
             addAlert({ serverity: 'success', message: t('alert.filter_added') });
             props.onAddSuccess?.();
         }
-    }, [filterGroupType, filterGroupNote, globalSetting.platform, channel, props.onAddSuccess, drafts]);
+    }, [filterGroupType, filterGroupNote, globalSetting.platform, channel, props.onAddSuccess, drafts, props.edit]);
 
     const resetFilterGroupInputList = () => {
         props.setAfInputRow([]);
@@ -120,7 +142,7 @@ export default function FilterInputFormList(
             {/* 동작을 먼저 정하고 그 아래에 대상 목록 — "제외 / 아래 목록을 모두 만족하는 채팅" 순서로 읽힌다 */}
             <div className={s.cardTop}>
                 <div data-ai={drafts?.aiType ? '' : undefined}>
-                    <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block />
+                    <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block withSleep={!!props.edit} />
                 </div>
             </div>
             <div className={s.cardContent}>
@@ -181,15 +203,15 @@ export default function FilterInputFormList(
 
                 {/* primary CTA: 우측 하단에 명확하게 */}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                    <Button onClick={resetAll} variant="text">
+                    {!props.edit && <Button onClick={resetAll} variant="text">
                         {t('common.reset')}
-                    </Button>
+                    </Button>}
                     <Button
                         disabled={props.afInputRow.length === 0}
                         onClick={addFilter}
                         variant="primary"
                     >
-                        {drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
+                        {props.edit ? t('common.save') : drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
                     </Button>
                 </div>
             </div>
@@ -257,7 +279,7 @@ function AdvancedFilterInputForm(props: {
 
     return (
         // AI로 채운 줄은 칸 테두리가 보라(AiDrafts.module.css)
-        <div className={props.labeled ? undefined : s.unlabeled} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }} data-ai={props.ai ? '' : undefined}>
+        <div className={props.labeled ? undefined : s.unlabeled} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }} data-ai={props.ai ? '' : undefined} data-row-id={props.value.id}>
             {
                 props.value.category === 'badge' ? (
                     <>

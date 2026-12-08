@@ -18,7 +18,6 @@
     "common": {
         "filter": "Фільтр",
         "condition": "Умова",
-        "badge": "Значок",
         "channel": "Канал",
         "channel_name": "Назва каналу",
         "note": "Нотатка",
@@ -40,12 +39,10 @@
         "cancel": "Скасувати",
         "save": "Зберегти",
         "add": "Додати",
-        "edit": "Змінити",
         "close": "Закрити",
         "reset": "Скинути",
         "delete_selected": "Видалити вибрані",
         "color": "Колір",
-        "content": "Вміст",
         "channel_id": "ID каналу",
         "channel_id_placeholder": "Посилання або ID каналу",
         "channel_name_placeholder": "Назва у списку",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "Застосовується до повідомлень, що відповідають усьому в списку нижче.",
-        "add_filter": "Додати умову",
-        "edit_filter": "Змінити умову",
-        "add_channel": "Додати канал",
-        "edit_channel": "Змінити канал",
-        "add_note": "Додати нотатку",
-        "edit_note": "Змінити нотатку",
-        "nothing_selected": "Нічого не вибрано."
+        "edit_title": "Змінити фільтр"
     },
     "badge_list": {
         "multi_select_hint": "Можна вибрати кілька значків",

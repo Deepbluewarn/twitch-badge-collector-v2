@@ -18,7 +18,6 @@
     "common": {
         "filter": "Filtro",
         "condition": "Condição",
-        "badge": "Emblema",
         "channel": "Canal",
         "channel_name": "Nome do canal",
         "note": "Nota",
@@ -40,12 +39,10 @@
         "cancel": "Cancelar",
         "save": "Salvar",
         "add": "Adicionar",
-        "edit": "Editar",
         "close": "Fechar",
         "reset": "Redefinir",
         "delete_selected": "Excluir selecionados",
         "color": "Cor",
-        "content": "Conteúdo",
         "channel_id": "ID do canal",
         "channel_id_placeholder": "URL ou ID do canal",
         "channel_name_placeholder": "Nome exibido na lista",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "Aplica-se aos chats que atendem a tudo na lista abaixo.",
-        "add_filter": "Adicionar condição",
-        "edit_filter": "Editar condição",
-        "add_channel": "Adicionar canal",
-        "edit_channel": "Editar canal",
-        "add_note": "Adicionar nota",
-        "edit_note": "Editar nota",
-        "nothing_selected": "Nada selecionado."
+        "edit_title": "Editar filtro"
     },
     "badge_list": {
         "multi_select_hint": "Você pode selecionar vários emblemas",

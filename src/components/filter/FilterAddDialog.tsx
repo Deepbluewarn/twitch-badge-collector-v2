@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Dialog, IconButton, Stack, Switch } from '@/ui';
-import { AtomicFilterElement } from '@/interfaces/filter';
+import { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/filter';
 import { defaultAtomicFilter } from '@/utils/utils-common';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
 import { setAdvancedFilter } from '@/reducer/setting';
@@ -28,12 +28,16 @@ interface Props {
     onClose: () => void;
     /** JSON 붙여넣기로 열 때 채울 필터들 */
     initialDrafts?: FilterDraft[] | null;
+    /** 이미 있는 필터를 고칠 때. 늘 고급 모드 모양으로 열고, AI로 만들기는 숨긴다 */
+    editing?: CompositeFilterElement | null;
+    /** 고칠 때 처음 초점을 둘 조건 id */
+    focus?: string;
 }
 
-export default function FilterAddDialog({ open, onClose, initialDrafts }: Props) {
+export default function FilterAddDialog({ open, onClose, initialDrafts, editing, focus }: Props) {
     const { t } = useTranslation();
     const { globalSetting, dispatchGlobalSetting } = useGlobalSettingContext();
-    const advancedFilter = globalSetting.advancedFilter;
+    const advancedFilter = editing ? 'on' : globalSetting.advancedFilter;
 
     // 키트 Dialog는 onClose가 바뀔 때마다 첫 입력에 초점을 다시 준다 — 바뀌지 않는 함수로 넘긴다.
     const onCloseRef = useRef(onClose);
@@ -86,6 +90,19 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
     useEffect(() => {
         if (open && initialDrafts?.length) loadDrafts(initialDrafts);
     }, [open, initialDrafts]);
+    // 고칠 필터를 열면 조건 줄과 적용 채널을 그 필터 것으로. 줄은 복사해 둔다(폼이 줄 객체를 직접 고친다)
+    useEffect(() => {
+        if (!open || !editing) return;
+        const rows = editing.filters.map(a => ({ ...a }));
+        filterInputListRef.current = rows;
+        setFilterInputList(rows);
+        channelState[1]({ id: editing.filterChannelId ?? '', name: editing.filterChannelName ?? '', image: editing.filterChannelImage });
+        if (!focus) return;
+        // 대화상자가 첫 입력에 초점을 준 뒤에 옮긴다
+        const timer = setTimeout(() => (document.querySelector<HTMLElement>(`[data-row-id="${focus}"] input`)
+            ?? document.querySelector<HTMLElement>(`[data-row-id="${focus}"] [role="combobox"]:last-of-type`))?.focus(), 50);
+        return () => clearTimeout(timer);
+    }, [open, editing, focus]);
     // 추가하지 않고 닫으면 AI로 채운 내용을 남기지 않는다
     useEffect(() => {
         if (open || !drafts.on) return;
@@ -98,15 +115,15 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
             open={open}
             onClose={close}
             width="lg"
-            title={t('setting.filter.filter_add')}
+            title={t(editing ? 'filter_dialog.edit_title' : 'setting.filter.filter_add')}
             bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>
-                    <Switch
+                    {!editing && <Switch
                         checked={advancedFilter === 'on'}
                         onChange={(checked) => dispatchGlobalSetting(setAdvancedFilter(checked ? 'on' : 'off'))}
                         label={t('setting.filter_mode.advanced')}
-                    />
+                    />}
                     <IconButton icon="close" label={t('common.close')} size="sm" onClick={close} />
                 </Stack>
             }
@@ -115,7 +132,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
             <div className={s.split}>
                 {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
                 <div className={`${s.left} ${s.leftGap}`}>
-                    <JevCard tabs={tabs} onResult={loadDrafts} />
+                    {!editing && <JevCard tabs={tabs} onResult={loadDrafts} />}
                     {pending && <NicknamePickDialog items={pending.items} onDone={onPicked} />}
                     <AiDraftBar drafts={drafts} tabs={tabs} />
 
@@ -127,6 +144,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts }: Props)
                             onAddSuccess={() => { drafts.clear(); close(); }}
                             channelState={channelState}
                             drafts={drafts}
+                            edit={editing ?? undefined}
                         />
                     ) : (
                         <FilterInputForm

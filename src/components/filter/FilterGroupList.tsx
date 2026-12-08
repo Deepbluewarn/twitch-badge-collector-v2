@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFilterGroupContext } from "@/context/FilterGroup";
 import { CompositeFilterElement } from "../../interfaces/filter";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
-import FilterDialog, { DialogMode, DialogType } from "./FilterDialog";
+import { nanoid } from "nanoid";
+import FilterAddDialog from "./FilterAddDialog";
 import { getAdapter } from '@/platform';
 import { rotateFilterType } from "../chip/FilterTypeChip";
 import { FilterList, FilterListActions } from "./FilterList";
@@ -79,19 +80,8 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
     // 시험 입력은 닫아도 남겨 둔다 — 필터를 고치고 다시 열어 같은 채팅으로 확인하게.
     const [testInput, setTestInput] = useState<TestInput>(EMPTY_TEST);
     const testResult = useFilterTest(testInput, tabFilters, adapter);
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [dialogType, setDialogType] = useState<DialogType>(null);
-    const [dialogMode, setDialogMode] = useState<DialogMode>(null);
-    const [selectedFilterList, setSelectedFilterList] = useState<CompositeFilterElement>();
-    const [selectedFilterId, setSelectedFilterId] = useState<string | undefined>('');
-
-    const openFilterDialog = (type: DialogType, filterList: CompositeFilterElement, mode: DialogMode, filterId?: string) => {
-        setDialogType(type);
-        setSelectedFilterList(filterList);
-        setSelectedFilterId(filterId);
-        setDialogMode(mode);
-        setDialogOpen(true);
-    };
+    // 조건, 채널, 메모를 누르면 필터 추가 창을 그 필터로 채워 연다(#53 수정 화면). focus는 처음 초점을 둘 조건
+    const [editing, setEditing] = useState<{ row: CompositeFilterElement; focus?: string } | null>(null);
 
     // 탭을 바꾸면 보던 채널, 걸러 보기, 찾기를 처음으로
     useEffect(() => { setChannelView(VIEW_ALL); setBroadOnly(false); setDupOnly(false); setSearch(''); }, [tabId]);
@@ -146,16 +136,19 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
     const multiTab = tabs.length > 1;
 
     const actions: FilterListActions = {
-        editAtom: (row, atomId) => openFilterDialog('filter', row, 'edit', atomId),
-        addAtom: (row) => openFilterDialog('filter', row, 'add'),
+        editAtom: (row, atomId) => setEditing({ row, focus: atomId }),
+        addAtom: (row) => {
+            const id = nanoid();
+            setEditing({ row: { ...row, filters: [...row.filters, { id, category: 'keyword', type: 'include', value: '' }] }, focus: id });
+        },
         removeAtom: (row, atomId) => removeSubFilter(row.id, atomId),
-        editChannel: (row) => openFilterDialog('channel', row, row.filterChannelName ? 'edit' : 'add'),
+        editChannel: (row) => setEditing({ row }),
         removeChannel: (row) => {
             removeFilterField(row.id, 'filterChannelId');
             removeFilterField(row.id, 'filterChannelName');
             removeFilterField(row.id, 'filterChannelImage');
         },
-        editNote: (row) => openFilterDialog('note', row, row.filterNote ? 'edit' : 'add'),
+        editNote: (row) => setEditing({ row }),
         removeNote: (row) => removeFilterField(row.id, 'filterNote'),
         rotateType: (row) => setFilterGroup(rows => rows.map(r => (r.id === row.id ? { ...r, filterType: rotateFilterType(r.filterType) } : r))),
         setColor: (row, color) => upsertCompositeFilter({ ...row, markerColor: color }),
@@ -236,18 +229,7 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
             </div>
             <TabEditDialog open={!!tabDialog} tab={tabDialog?.tab} onClose={() => setTabDialog(null)} onSave={saveTab} />
             {confirmDialog}
-            <FilterDialog
-                open={dialogOpen}
-                onClose={() => setDialogOpen(false)}
-                type={dialogType}
-                mode={dialogMode}
-                selectedFilterList={selectedFilterList}
-                filterId={selectedFilterId}
-                onSave={(_type, updatedData) => {
-                    if (!updatedData) return;
-                    upsertCompositeFilter(updatedData);
-                }}
-            />
+            <FilterAddDialog open={!!editing} editing={editing?.row} focus={editing?.focus} onClose={() => setEditing(null)} />
         </>
     );
 }

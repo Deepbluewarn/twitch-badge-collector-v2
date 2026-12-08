@@ -18,7 +18,6 @@
     "common": {
         "filter": "Filtre",
         "condition": "Condition",
-        "badge": "Badge",
         "channel": "Chaîne",
         "channel_name": "Nom de la chaîne",
         "note": "Note",
@@ -40,12 +39,10 @@
         "cancel": "Annuler",
         "save": "Enregistrer",
         "add": "Ajouter",
-        "edit": "Modifier",
         "close": "Fermer",
         "reset": "Réinitialiser",
         "delete_selected": "Supprimer la sélection",
         "color": "Couleur",
-        "content": "Contenu",
         "channel_id": "ID de la chaîne",
         "channel_id_placeholder": "URL ou ID de la chaîne",
         "channel_name_placeholder": "Nom affiché dans la liste",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "S’applique aux messages qui remplissent tout ce qui figure dans la liste ci-dessous.",
-        "add_filter": "Ajouter une condition",
-        "edit_filter": "Modifier la condition",
-        "add_channel": "Ajouter une chaîne",
-        "edit_channel": "Modifier la chaîne",
-        "add_note": "Ajouter une note",
-        "edit_note": "Modifier la note",
-        "nothing_selected": "Aucune sélection."
+        "edit_title": "Modifier le filtre"
     },
     "badge_list": {
         "multi_select_hint": "Vous pouvez sélectionner plusieurs badges",

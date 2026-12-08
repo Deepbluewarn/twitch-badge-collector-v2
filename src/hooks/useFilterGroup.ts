@@ -6,6 +6,7 @@ import { CompositeFilterElement } from "../interfaces/filter";
 import { SettingInterface } from "@/interfaces/setting";
 import { atomicFiltersEqual } from "@/utils/utils-common";
 import { evaluateTabs, tabIdOf } from "@/filter/tabs";
+import { duplicateOf } from "@/filter/duplicate";
 import useCollectTabs from "./useCollectTabs";
 import { validateFilterList } from "@/filter/validate";
 import { markUsage } from "@/telemetry/usage-mark";
@@ -106,7 +107,7 @@ export default function useFilterGroup(
         return true;
     }
 
-    const upsertCompositeFilter = (newFilter: CompositeFilterElement) => {
+    const upsertCompositeFilter = (newFilter: CompositeFilterElement, opts?: { checkDuplicate?: boolean }) => {
         const result = validateFilterList(newFilter);
 
         if (!result.valid) {
@@ -114,6 +115,12 @@ export default function useFilterGroup(
                 message: t(`alert.filter_validation.${result.error}`),
                 serverity: 'warning'
             });
+            return false;
+        }
+        // 수정 창에서 고쳐 다른 필터와 같아지면 저장하지 않는다(새로 추가할 때와 같은 규칙).
+        // 색 바꾸기 같은 다른 저장은 보지 않는다 — 가져오기로 이미 겹친 필터의 색을 못 바꾸게 된다
+        if (opts?.checkDuplicate && duplicateOf(filterGroupRef.current, newFilter, tabsRef.current)) {
+            addAlert({ message: t('alert.filter_already_exist'), serverity: 'warning' });
             return false;
         }
         setFilterGroup(afLists => {

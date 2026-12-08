@@ -18,7 +18,6 @@
     "common": {
         "filter": "Filter",
         "condition": "Bedingung",
-        "badge": "Badge",
         "channel": "Kanal",
         "channel_name": "Kanalname",
         "note": "Notiz",
@@ -40,12 +39,10 @@
         "cancel": "Abbrechen",
         "save": "Speichern",
         "add": "Hinzufügen",
-        "edit": "Bearbeiten",
         "close": "Schließen",
         "reset": "Zurücksetzen",
         "delete_selected": "Auswahl löschen",
         "color": "Farbe",
-        "content": "Inhalt",
         "channel_id": "Kanal-ID",
         "channel_id_placeholder": "Kanal-URL oder ID",
         "channel_name_placeholder": "Name in der Liste",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "Gilt für Chats, die alles in der Liste unten erfüllen.",
-        "add_filter": "Bedingung hinzufügen",
-        "edit_filter": "Bedingung bearbeiten",
-        "add_channel": "Kanal hinzufügen",
-        "edit_channel": "Kanal bearbeiten",
-        "add_note": "Notiz hinzufügen",
-        "edit_note": "Notiz bearbeiten",
-        "nothing_selected": "Nichts ausgewählt."
+        "edit_title": "Filter bearbeiten"
     },
     "badge_list": {
         "multi_select_hint": "Du kannst mehrere Badges auswählen",

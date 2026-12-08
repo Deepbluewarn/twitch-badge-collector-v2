@@ -7,7 +7,7 @@ export const FilterGroupContext = createContext<{
     filterGroup: CompositeFilterElement[],
     setFilterGroup: React.Dispatch<React.SetStateAction<CompositeFilterElement[]>>
     addCompositeFilters: (filters: CompositeFilterElement[]) => boolean,
-    upsertCompositeFilter: (filter: CompositeFilterElement) => boolean,
+    upsertCompositeFilter: (filter: CompositeFilterElement, opts?: { checkDuplicate?: boolean }) => boolean,
     removeSubFilter: (filterListId: string, subFilterId: string) => void,
     removeFilterField: (filterListId: string, fieldName: keyof CompositeFilterElement) => void,
     checkFilter: (chat: ChatInfo, channelId?: string | null) => TabsEvalResult

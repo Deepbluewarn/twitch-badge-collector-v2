@@ -18,7 +18,6 @@
     "common": {
         "filter": "篩選器",
         "condition": "條件",
-        "badge": "徽章",
         "channel": "頻道",
         "channel_name": "頻道名稱",
         "note": "備註",
@@ -40,12 +39,10 @@
         "cancel": "取消",
         "save": "儲存",
         "add": "新增",
-        "edit": "編輯",
         "close": "關閉",
         "reset": "重設",
         "delete_selected": "刪除所選項目",
         "color": "顏色",
-        "content": "內容",
         "channel_id": "頻道 ID",
         "channel_id_placeholder": "頻道網址或 ID",
         "channel_name_placeholder": "清單中顯示的名稱",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "套用於符合下方清單全部條件的聊天。",
-        "add_filter": "新增條件",
-        "edit_filter": "編輯條件",
-        "add_channel": "新增頻道",
-        "edit_channel": "編輯頻道",
-        "add_note": "新增備註",
-        "edit_note": "編輯備註",
-        "nothing_selected": "未選取任何項目。"
+        "edit_title": "編輯篩選器"
     },
     "badge_list": {
         "multi_select_hint": "可以選取多個徽章",

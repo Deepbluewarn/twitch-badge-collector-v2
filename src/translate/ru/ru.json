@@ -18,7 +18,6 @@
     "common": {
         "filter": "Фильтр",
         "condition": "Условие",
-        "badge": "Значок",
         "channel": "Канал",
         "channel_name": "Название канала",
         "note": "Заметка",
@@ -40,12 +39,10 @@
         "cancel": "Отмена",
         "save": "Сохранить",
         "add": "Добавить",
-        "edit": "Изменить",
         "close": "Закрыть",
         "reset": "Сбросить",
         "delete_selected": "Удалить выбранные",
         "color": "Цвет",
-        "content": "Содержимое",
         "channel_id": "ID канала",
         "channel_id_placeholder": "Ссылка или ID канала",
         "channel_name_placeholder": "Имя в списке",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "Применяется к сообщениям, подходящим под всё в списке ниже.",
-        "add_filter": "Добавить условие",
-        "edit_filter": "Изменить условие",
-        "add_channel": "Добавить канал",
-        "edit_channel": "Изменить канал",
-        "add_note": "Добавить заметку",
-        "edit_note": "Изменить заметку",
-        "nothing_selected": "Ничего не выбрано."
+        "edit_title": "Изменить фильтр"
     },
     "badge_list": {
         "multi_select_hint": "Можно выбрать несколько значков",

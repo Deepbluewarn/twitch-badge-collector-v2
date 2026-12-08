@@ -18,7 +18,6 @@
     "common": {
         "filter": "필터",
         "condition": "조건",
-        "badge": "배지",
         "channel": "채널",
         "channel_name": "채널 이름",
         "note": "메모",
@@ -40,12 +39,10 @@
         "cancel": "취소",
         "save": "저장",
         "add": "추가",
-        "edit": "수정",
         "close": "닫기",
         "reset": "초기화",
         "delete_selected": "선택 삭제",
         "color": "색상",
-        "content": "내용",
         "channel_id": "채널 ID",
         "channel_id_placeholder": "채널 주소 또는 ID",
         "channel_name_placeholder": "목록에 표시할 이름",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "아래 목록을 모두 만족하는 채팅에 적용됩니다.",
-        "add_filter": "조건 추가",
-        "edit_filter": "조건 수정",
-        "add_channel": "채널 추가",
-        "edit_channel": "채널 수정",
-        "add_note": "메모 추가",
-        "edit_note": "메모 수정",
-        "nothing_selected": "선택된 항목이 없습니다."
+        "edit_title": "필터 수정"
     },
     "badge_list": {
         "multi_select_hint": "여러 배지를 선택할 수 있습니다",

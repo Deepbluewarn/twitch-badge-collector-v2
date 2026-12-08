@@ -18,7 +18,6 @@
     "common": {
         "filter": "フィルター",
         "condition": "条件",
-        "badge": "バッジ",
         "channel": "チャンネル",
         "channel_name": "チャンネル名",
         "note": "メモ",
@@ -40,12 +39,10 @@
         "cancel": "キャンセル",
         "save": "保存",
         "add": "追加",
-        "edit": "編集",
         "close": "閉じる",
         "reset": "リセット",
         "delete_selected": "選択項目を削除",
         "color": "色",
-        "content": "内容",
         "channel_id": "チャンネル ID",
         "channel_id_placeholder": "チャンネルURLまたはID",
         "channel_name_placeholder": "リストに表示する名前",
@@ -305,13 +302,7 @@
     },
     "filter_dialog": {
         "all_must_match": "下のリストをすべて満たすチャットに適用されます。",
-        "add_filter": "条件を追加",
-        "edit_filter": "条件を編集",
-        "add_channel": "チャンネルを追加",
-        "edit_channel": "チャンネルを編集",
-        "add_note": "メモを追加",
-        "edit_note": "メモを編集",
-        "nothing_selected": "何も選択されていません。"
+        "edit_title": "フィルターを編集"
     },
     "badge_list": {
         "multi_select_hint": "複数のバッジを選択できます",

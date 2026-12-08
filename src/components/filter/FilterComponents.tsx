@@ -76,7 +76,8 @@ export function AdvancedFilterCategorySelector({ value, onChange, nameFilterAvai
 }
 
 /** 포함 / 제외 토글 묶음 (필터 추가) — 고른 칸은 상태 색. 꺼짐은 목록에서 켜고 끄므로 추가할 때는 고르지 않는다. */
-export function FilterTypeSegmented({ value, onChange, block }: SelectorProps<FilterType> & { block?: boolean }) {
+/** withSleep: 이미 있는 필터를 고칠 때. 목록의 수집, 제외, 꺼짐 표시와 같은 세 칸 */
+export function FilterTypeSegmented({ value, onChange, block, withSleep }: SelectorProps<FilterType> & { block?: boolean; withSleep?: boolean }) {
     const { t } = useTranslation();
     const seg = (
         <Segmented<FilterType>
@@ -87,6 +88,7 @@ export function FilterTypeSegmented({ value, onChange, block }: SelectorProps<Fi
             options={[
                 { value: 'include', icon: 'check', label: t('filter.action.include') },
                 { value: 'exclude', icon: 'block', label: t('filter.action.exclude') },
+                ...(withSleep ? [{ value: 'sleep' as const, icon: 'pause', label: t('filter.category.sleep') }] : []),
             ]}
         />
     );
