@@ -90,3 +90,18 @@
     justify-content: flex-start;
     padding: 0 8px;
 }
+
+/* 탭의 필터 개수. 0은 바탕 없이 흐리게 */
+.count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--ui-soft);
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+}
+.count.zero {
+    background: var(--ui-off-bg);
+    color: var(--ui-muted);
+}

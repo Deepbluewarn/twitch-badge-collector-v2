@@ -8,7 +8,7 @@ import s from './CollectTabBar.module.css';
 /**
  * 설정 필터 목록 위의 수집 창 탭 줄(#53 영역 1 A5).
  * 왼쪽부터 `☰ 탭 N개` | ‹ | 탭들 | › | `+ 탭 추가`. 탭 N개와 ‹ ›는 넘칠 때만 보인다.
- * 고른 탭 이름 옆 ▾가 그 탭의 메뉴(이름과 색 바꾸기, 탭 지우기)를 연다.
+ * 탭 이름 옆은 필터 개수(빈 탭을 알아보게). 고른 탭 이름 옆 ▾가 그 탭의 메뉴(이름과 색 바꾸기, 탭 지우기)를 연다.
  */
 export function CollectTabBar({ tabs, value, onChange, counts, onAdd, onEdit, onDelete }: {
     tabs: CollectTab[];
@@ -98,11 +98,13 @@ export function CollectTabBar({ tabs, value, onChange, counts, onAdd, onEdit, on
             <div ref={strip} onScroll={measure} className={`${s.strip} ${edge.left ? s.fadeLeft : ''} ${edge.right ? s.fadeRight : ''}`} role="tablist">
                 {tabs.map(tab => {
                     const selected = tab.id === cur.id;
+                    const n = counts[tab.id] ?? 0;
                     return (
                         <button key={tab.id} type="button" role="tab" aria-selected={selected} className={s.tab}
                             onClick={() => { if (!selected) { onChange(tab.id); setMenuLeft(null); } }}>
                             <TabDot tab={tab} />
                             <span>{tabName(tab, t('collect_tab.default_name'))}</span>
+                            <span className={`${s.count} ${n === 0 ? s.zero : ''}`}>{n}</span>
                             {selected && (
                                 <span role="button" tabIndex={0} className={s.menuToggle} aria-label={t('collect_tab.menu')} aria-expanded={menuLeft !== null}
                                     onClick={openMenu} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMenu(e as unknown as React.MouseEvent); } }}>

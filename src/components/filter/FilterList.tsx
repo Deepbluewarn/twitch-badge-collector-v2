@@ -5,7 +5,7 @@ import type { PlatformAdapter } from '@/platform';
 import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import type { RowTest } from './FilterTester';
 import { ChannelAvatar } from './ChannelSearch';
-import { Icon, Select } from '@/ui';
+import { Icon, Select, Tooltip } from '@/ui';
 import { isBroadFilter } from '@/filter/broad';
 import { KIND_ICON, kindChipLabel } from './KindInput';
 import s from './FilterList.module.css';
@@ -108,7 +108,7 @@ export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplica
     });
 
     return (
-        <div className={s.root}>
+        <div className={`${s.root} ${s.list}`}>
             <div className={s.toolbar}>
                 <MasterCheck checked={allOnPage} indeterminate={!allOnPage && someOnPage} disabled={!pageRows.length} onChange={togglePage} label={t('filter_list.select_all')} />
                 {selected.size > 0 ? (
@@ -267,10 +267,12 @@ function ChannelMeta({ row, onEdit, onRemove }: { row: Row; onEdit: () => void; 
     const url = channelUrl(row.platform, row.filterChannelId);
     return (
         <span className={s.metaItem}>
-            <button type="button" className={`${s.link} ${s.channel}`} onClick={onEdit}>
-                {row.filterChannelImage ? <ChannelAvatar src={row.filterChannelImage} size={18} /> : <>{t('common.channel')} </>}
-                <span className={s.metaValue}>{name}</span>
-            </button>
+            <Tooltip content={name} truncated>
+                <button type="button" className={`${s.link} ${s.channel}`} onClick={onEdit}>
+                    {row.filterChannelImage ? <ChannelAvatar src={row.filterChannelImage} size={18} /> : <>{t('common.channel')} </>}
+                    <span className={s.metaValue}>{name}</span>
+                </button>
+            </Tooltip>
             {url && (
                 <a className={s.open} href={url} target="_blank" rel="noreferrer" aria-label={t('filter_list.open_channel')}>
                     <Icon name="open_in_new" />
@@ -286,7 +288,9 @@ function Meta({ label, value, onEdit, onRemove }: { label: string; value?: strin
     if (!value) return <button type="button" className={`${s.link} ${s.reveal}`} onClick={onEdit}>+ {label}</button>;
     return (
         <span className={s.metaItem}>
-            <button type="button" className={s.link} onClick={onEdit}>{label} <span className={s.metaValue}>{value}</span></button>
+            <Tooltip content={value} truncated>
+                <button type="button" className={s.link} onClick={onEdit}>{label} <span className={s.metaValue}>{value}</span></button>
+            </Tooltip>
             <button type="button" className={s.x} onClick={onRemove} aria-label={t('common.remove')}>×</button>
         </span>
     );

@@ -3,7 +3,7 @@
  * 팝업·설정 페이지 전용 (콘텐츠 스크립트는 호스트 테마를 따르므로 쓰지 않는다).
  * 페이지 진입점에서 './base.css'를 불러오고 useDocumentTheme으로 <html data-theme>을 맞춘다.
  */
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as RadixSelect from '@radix-ui/react-select';
 import s from './ui.module.css';
@@ -259,6 +259,45 @@ export function Dialog({ open, onClose, title, actions, headerExtra, width = 'sm
             </div>
         </div>,
         document.body,
+    );
+}
+
+// ── 툴팁 ───────────────────────────
+/**
+ * 올리거나 초점이 가면 위에 뜨는 말풍선. 브라우저 기본 title 툴팁 대신.
+ * truncated: 안의 글자가 줄임표로 잘렸을 때만 띄운다(다 보이면 같은 글을 또 띄우지 않는다).
+ */
+export function Tooltip({ content, truncated, children, className }: { content: React.ReactNode; truncated?: boolean; children: React.ReactNode; className?: string }) {
+    const id = useId();
+    const ref = useRef<HTMLSpanElement>(null);
+    const bubble = useRef<HTMLSpanElement>(null);
+    const [pos, setPos] = useState<DOMRect | null>(null);
+    const show = () => {
+        const el = ref.current;
+        if (!el) return;
+        if (truncated && ![el, ...el.querySelectorAll<HTMLElement>('*')].some(x => x.scrollWidth > x.clientWidth + 1)) return;
+        setPos(el.getBoundingClientRect());
+    };
+    // 기준 위 가운데. 화면 밖으로 나가면 안으로 밀고, 위에 자리가 없으면 아래에
+    useLayoutEffect(() => {
+        const b = bubble.current;
+        if (!pos || !b) return;
+        const gap = 6, margin = 8;
+        const left = Math.min(Math.max(pos.left + pos.width / 2 - b.offsetWidth / 2, margin), window.innerWidth - b.offsetWidth - margin);
+        const top = pos.top - b.offsetHeight - gap >= margin ? pos.top - b.offsetHeight - gap : pos.bottom + gap;
+        b.style.left = `${Math.max(left, margin)}px`;
+        b.style.top = `${top}px`;
+    }, [pos]);
+    const hide = () => setPos(null);
+    return (
+        <span ref={ref} className={cx(s.tipAnchor, className)} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+            aria-describedby={pos ? id : undefined}>
+            {children}
+            {pos && createPortal(
+                <span ref={bubble} id={id} role="tooltip" className={s.tooltip}>{content}</span>,
+                document.body,
+            )}
+        </span>
     );
 }
 

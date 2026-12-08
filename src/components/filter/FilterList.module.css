@@ -4,6 +4,10 @@
     font-family: var(--ui-font);
     color: var(--ui-ink);
 }
+/* 목록 본체만 폭 기준 상자(칩 묶음, 색 고르기 창은 같은 .root라 따로) */
+.list {
+    container: filter-list / inline-size;
+}
 
 /* ── 체크박스 ─────────────────────────────── */
 .check {
@@ -197,13 +201,26 @@
 }
 /* 채널·메모 칸: 폭을 고정하고 왼쪽부터 — 이름 길이가 달라도 줄마다 시작점이 같게 */
 .meta {
-    display: flex;
+    /* 채널, 메모, 색이 줄마다 같은 자리에서 시작하게 칸 폭을 정한다. 값이 없는 줄도 칸은 비워 둔다 */
+    display: grid;
+    grid-template-columns: 150px 150px 64px;
+    align-items: center;
     gap: 12px;
-    /* 좁아지면 조건 칩보다 먼저 줄어든다 */
-    flex: 0 10 240px;
-    min-width: 96px;
+    flex: none;
     margin-left: auto;
-    overflow: hidden;
+}
+.meta > * {
+    min-width: 0;
+}
+/* 추가 버튼(+ 채널 등)은 글자 폭 그대로, 값은 칸을 채우고 넘치면 잘린다 */
+.meta > .reveal {
+    justify-self: start;
+}
+/* 목록이 좁으면(채널 목록 아래로 내려간 경우 등) 조건 칩 자리를 남기게 칸을 줄인다. 잘린 값은 툴팁으로 */
+@container filter-list (max-width: 560px) {
+    .meta {
+        grid-template-columns: 84px 84px auto;
+    }
 }
 .metaItem {
     display: inline-flex;
@@ -213,6 +230,13 @@
     min-width: 0;
 }
 .metaItem .link {
+    /* 버튼 자체를 자르면 넘친 글자를 가운데 맞춰 양쪽으로 잘라 이름표(메모)가 사라진다. 값만 자른다 */
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.metaItem .metaValue {
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -294,10 +318,6 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-}
-.channel .metaValue {
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 .open {
     display: none;
@@ -536,3 +556,4 @@
     border-color: var(--ui-ink);
     box-shadow: none;
 }
+

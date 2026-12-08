@@ -116,4 +116,18 @@ describe('FilterList', () => {
             expect(a.moveMany).toHaveBeenCalledWith(new Set(['f0', 'f2']), 't3');
         });
     });
+
+    it('잘린 채널 이름과 메모는 올리면 전체가 툴팁으로 뜬다', () => {
+        const data = rows(1).map(r => ({ ...r, filterNote: '단골 시청자 메모가 조금 긴 경우', filterChannelId: 'ch', filterChannelName: '아주 긴 채널 이름' }));
+        render(<FilterList rows={data} adapter={adapter} actions={actions()} />);
+        for (const text of ['단골 시청자 메모가 조금 긴 경우', '아주 긴 채널 이름']) {
+            const value = screen.getByText(text);
+            Object.defineProperty(value, 'scrollWidth', { configurable: true, value: 300 });
+            Object.defineProperty(value, 'clientWidth', { configurable: true, value: 100 });
+            const anchor = value.closest('button')!.parentElement!;
+            fireEvent.mouseEnter(anchor);
+            expect(screen.getByRole('tooltip').textContent).toBe(text);
+            fireEvent.mouseLeave(anchor);
+        }
+    });
 });

@@ -565,3 +565,23 @@ button.tag {
 .muted {
     color: var(--ui-muted);
 }
+
+/* ── 툴팁 ───────────────────────────── */
+.tipAnchor {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+}
+/* 글자색과 바탕색을 뒤집어 두 테마 모두에서 떠 보이게. 대화상자, 펼친 목록보다 위 */
+.tooltip {
+    position: fixed;
+    z-index: 1500;
+    max-width: 320px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--ui-ink);
+    color: var(--ui-paper);
+    font: 600 12px/1.45 var(--ui-font);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
