@@ -81,7 +81,7 @@
 
 .item.active {
     background: var(--ui-soft);
-    box-shadow: inset 4px 0 0 var(--ui-yellow);
+    box-shadow: inset 2px 0 0 var(--ui-yellow);
     font-weight: 900;
 }
 

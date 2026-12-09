@@ -51,7 +51,7 @@ a {
     color: var(--ui-ink);
     text-decoration: underline;
     text-decoration-color: var(--ui-yellow);
-    text-decoration-thickness: 3px;
+    text-decoration-thickness: 2px;
     text-underline-offset: 3px;
 }
 .hidden {
