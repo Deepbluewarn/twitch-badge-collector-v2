@@ -155,7 +155,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             };
         case 'hasBadge':
             if (!ctx.badges.length) fail('no badges');
-            return { type: 'noul', instructions: `${INTRO} 요청에 채팅 작성자의 배지(역할, 스트리머, 매니저, 후원 순위, 구독 선물, 치트키, 업적, 인증 마크 등) 조건이 있는가?` };
+            return { type: 'noul', instructions: `${INTRO} 요청에 채팅 작성자의 배지(역할, 스트리머, 매니저, 후원 순위, 구독 선물, 치트키, 업적, 인증 마크 등) 조건이 있는가? 채팅 종류(후원 채팅, 구독 알림 등)와 필터를 적용할 방송 채널은 배지가 아니다.` };
         case 'twoBadges':
             if (!ctx.badges.length) fail('no badges');
             return { type: 'noul', instructions: `${INTRO} 요청이 서로 다른 배지나 역할을 두 가지 이상 말하는가?` };
@@ -184,7 +184,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
         case 'name':
             return { type: 'choice', instructions: `${INTRO} 조건으로 말한 작성자 닉네임이나 아이디는 아래 중 어느 것인가? 역할 이름은 닉네임이 아니다. 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'channelName':
-            return { type: 'choice', instructions: `${INTRO} 필터를 적용할 방송 채널 이름은 아래 중 어느 것인가? 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
+            return { type: 'choice', instructions: `${INTRO} 필터를 적용할 방송 채널 이름은 아래 중 어느 것인가? "채널", "방송" 같은 말과 조사 없이 이름만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'kind':
             return {
                 type: 'choice',

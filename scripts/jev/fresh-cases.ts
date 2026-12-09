@@ -85,6 +85,10 @@ export const FRESH_CASES: OddCase[] = [
         group: '채널', text: '챌린저 마크가 있는 채팅만 모아줘. 근데 이 필터는 "나나양" 채널에서만 동작했으면 좋겠어.', why: '따옴표 채널 이름은 적용 채널로',
         filters: [{ action: 'collect', atoms: [['badge', '챌린저 마크', 'has']] }], channel: '나나양',
     },
+    {
+        group: '채널', text: '나나양 채널의 후원 채팅만 모아줘.', why: '"채널의"가 채널 구독 배지처럼 보인다(12-06 직접 써 봄)',
+        filters: [{ action: 'collect', atoms: [['kind', 'donation', 'has']] }], channel: '나나양',
+    },
     { group: '채널', text: "'풍월량' 방송에서는 매니저 채팅만 모아줘", why: '따옴표 채널 이름. 배지 이름과 같아도 채널', filters: [mgr], channel: '풍월량' },
     {
         group: '채널', text: '"나나양" 채널에서 "ㅋㅋ" 들어간 채팅 빼줘', why: '채널과 키워드 따옴표가 함께',
