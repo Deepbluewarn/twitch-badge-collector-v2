@@ -176,6 +176,9 @@
   "anonymousStatsEmpty": {
     "message": "尚無要傳送的紀錄"
   },
+  "anonymousStatsNote": {
+    "message": "類似以下的內容會傳送到統計收集伺服器。不包含個人資訊。"
+  },
   "privacyPolicy": {
     "message": "隱私權政策"
   },

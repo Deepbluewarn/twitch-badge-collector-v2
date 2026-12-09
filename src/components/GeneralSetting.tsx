@@ -124,7 +124,7 @@ export function OffChannelList() {
 const PRIVACY_URL = 'https://badgecollector.dev/extension/privacy/';
 
 /** 익명 사용 통계 스위치 + 보낼 기록 그대로 보기 (src/telemetry) */
-function AnonymousStatsControl({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+export function AnonymousStatsControl({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const [records, setRecords] = React.useState<UsageRecord[] | null>(null);
   return (
     <Stack dir='row' align='center' gap={8}>
@@ -141,7 +141,13 @@ function AnonymousStatsControl({ on, onChange }: { on: boolean; onChange: (on: b
         actions={<LinkButton size='sm' href={PRIVACY_URL} target='_blank' rel='noreferrer'>{msg('privacyPolicy')}</LinkButton>}
       >
         {records && records.length > 0
-          ? <pre style={{ margin: 0, maxHeight: 360, overflow: 'auto', padding: 12, borderRadius: 10, background: 'var(--ui-tint)', fontSize: 12 }}>{JSON.stringify(records, null, 2)}</pre>
+          ? (
+            // 어떤 형태의 데이터가 가는지, 개인 정보가 없다는 것을 먼저 알린다(값은 이 기기의 보낼 기록 그대로)
+            <Stack gap={8}>
+              <span style={{ fontSize: 13, color: 'var(--ui-muted)' }}>{msg('anonymousStatsNote')}</span>
+              <pre style={{ margin: 0, maxHeight: 360, overflow: 'auto', padding: 12, borderRadius: 10, background: 'var(--ui-tint)', fontSize: 12 }}>{JSON.stringify(records, null, 2)}</pre>
+            </Stack>
+          )
           : msg('anonymousStatsEmpty')}
       </Dialog>
     </Stack>

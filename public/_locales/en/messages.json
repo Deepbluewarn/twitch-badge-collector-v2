@@ -188,6 +188,9 @@
   "anonymousStatsEmpty": {
     "message": "Nothing to send yet"
   },
+  "anonymousStatsNote": {
+    "message": "Data like the following is sent to the statistics server. No personal information is included."
+  },
   "privacyPolicy": {
     "message": "Privacy policy"
   },

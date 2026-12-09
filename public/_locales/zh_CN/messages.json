@@ -176,6 +176,9 @@
   "anonymousStatsEmpty": {
     "message": "暂无要发送的记录"
   },
+  "anonymousStatsNote": {
+    "message": "类似以下的内容会发送到统计收集服务器。不包含个人信息。"
+  },
   "privacyPolicy": {
     "message": "隐私政策"
   },

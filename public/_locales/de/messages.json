@@ -176,6 +176,9 @@
   "anonymousStatsEmpty": {
     "message": "Noch nichts zu senden"
   },
+  "anonymousStatsNote": {
+    "message": "Daten wie die folgenden werden an den Statistikserver gesendet. Persönliche Daten sind nicht enthalten."
+  },
   "privacyPolicy": {
     "message": "Datenschutzerklärung"
   },

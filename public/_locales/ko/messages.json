@@ -185,6 +185,9 @@
   "anonymousStatsEmpty": {
     "message": "보낼 기록이 없습니다"
   },
+  "anonymousStatsNote": {
+    "message": "아래와 같은 내용이 통계 수집 서버로 전송됩니다. 개인 정보는 포함되지 않습니다."
+  },
   "privacyPolicy": {
     "message": "개인정보 처리방침"
   },
