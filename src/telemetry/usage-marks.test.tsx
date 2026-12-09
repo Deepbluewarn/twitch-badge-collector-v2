@@ -32,10 +32,12 @@ describe('그날 한 일 표시', () => {
         expect(markUsage).toHaveBeenCalledWith('tabSwitch');
     });
 
-    it('AI 프롬프트를 복사하면 aiPromptCopy', async () => {
+    it('AI 프롬프트를 복사하면 aiPromptCopy (⋯ 메뉴 안, 헤더에는 없다)', async () => {
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(async () => {}) } });
         wrap(<FilterEntryActions tabs={[]} onAdd={vi.fn()} onPasted={vi.fn()} />);
-        fireEvent.click(screen.getByRole('button', { name: new RegExp(i18n.t('ai_filter.copy_prompt')) }));
+        expect(screen.queryByRole('button', { name: new RegExp(i18n.t('ai_filter.copy_prompt')) })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('ai_filter.more') }));
+        fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(i18n.t('ai_filter.copy_prompt')) }));
         await waitFor(() => expect(markUsage).toHaveBeenCalledWith('aiPromptCopy'));
     });
 

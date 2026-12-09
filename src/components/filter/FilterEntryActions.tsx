@@ -1,6 +1,7 @@
 /**
- * 필터 목록 제목 오른쪽 버튼(#53 영역 5 E1). ⋯ 메뉴(가져오기, 내보내기, JSON 붙여넣기), AI 프롬프트 복사, 새 필터 추가.
- * AI는 입력을 덜어 주는 길일 뿐이라 직접 만들기가 주 버튼이다.
+ * 필터 목록 제목 오른쪽 버튼(#53 영역 5 E1). 새 필터 추가, 맨 끝에 ⋯ 메뉴(가져오기, 내보내기, AI 프롬프트 복사, JSON 붙여넣기).
+ * AI는 입력을 덜어 주는 길일 뿐이라 직접 만들기가 주 버튼이다. 프롬프트 복사는 바깥 AI를 오가는 단계가 많아 쓰는 사람이 적고,
+ * 결과를 받는 JSON 붙여넣기와 한 쌍이라 메뉴에 같이 둔다(2026-12-09).
  */
 import { markUsage } from '@/telemetry/usage-mark';
 import { useEffect, useRef, useState } from 'react';
@@ -72,6 +73,7 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
 
     return (
         <>
+            <Button size="sm" variant="primary" icon="add" onClick={onAdd}>{t('setting.filter.filter_add')}</Button>
             <div ref={ref} className={s.more}>
                 <Button size="sm" icon="more_horiz" aria-label={t('ai_filter.more')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(m => !m)} />
                 {menu && (
@@ -79,14 +81,15 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
                         {/* 가져오기는 파일 고르기가 끝나야 읽으므로 메뉴를 그 뒤에 닫는다 */}
                         <ImportFilter size="sm" variant="text" onDone={() => setMenu(false)} />
                         <ExportFilter size="sm" variant="text" onDone={() => setMenu(false)} />
+                        <Button size="sm" variant="text" icon="auto_awesome" role="menuitem" onClick={() => { setMenu(false); void copyPrompt(); }}>
+                            {t('ai_filter.copy_prompt')}
+                        </Button>
                         <Button size="sm" variant="text" icon="data_object" role="menuitem" onClick={() => { setMenu(false); setPaste(true); }}>
                             {t('ai_filter.paste_json')}
                         </Button>
                     </div>
                 )}
             </div>
-            <Button size="sm" icon="auto_awesome" onClick={copyPrompt}>{t('ai_filter.copy_prompt')}</Button>
-            <Button size="sm" variant="primary" icon="add" onClick={onAdd}>{t('setting.filter.filter_add')}</Button>
             <PasteDialog open={paste} onClose={() => setPaste(false)} aiContext={aiContext}
                 onDone={drafts => { setPaste(false); onPasted(drafts); }} />
         </>
