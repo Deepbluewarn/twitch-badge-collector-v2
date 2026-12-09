@@ -27,6 +27,12 @@
     text-decoration: none;
 }
 
+.brand .version {
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .brand img {
     width: 22px;
     height: 22px;
@@ -120,9 +126,6 @@
     font-weight: 700;
 }
 
-.footer {
-    margin-top: 32px;
-}
 
 /* 몽글 링크. 글자는 몽글 key 색, 밝은 바탕에서는 읽히게 한 단 진하게 */
 .mongle {

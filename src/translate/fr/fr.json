@@ -425,6 +425,7 @@
         "search_results": "Résultats pour « {{q}} »",
         "no_results": "Aucun paramètre trouvé",
         "mongle": "Mongle",
+        "contact": "Contact",
         "my_chats": "Mes chats"
     },
     "general": {

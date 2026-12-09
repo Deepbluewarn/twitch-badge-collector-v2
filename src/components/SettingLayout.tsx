@@ -6,9 +6,10 @@ import { getPlatformConfig, manifestReady } from '@/platform/host-selectors';
 import { ensureRolloutBucket, isSocketRenderEnabled } from '@/content-scripts/chzzk/socket-mode';
 import { GeneralRow, searchGeneral } from './GeneralSetting';
 import { PlatformChip, SettingsCard } from './settings/SettingsUI';
-import { DONATE_URL, MONGLE_URL, hasFeatureGuide, siteUrl } from '@/utils/site-link';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faDiscord, faGithub } from '@fortawesome/free-brands-svg-icons';
+import { DISCORD_URL, DONATE_URL, GITHUB_URL, MONGLE_URL, contactUrl, hasFeatureGuide, siteUrl } from '@/utils/site-link';
 import DonateHeart from './DonateHeart';
-import SocialFooter from './SocialFooter';
 import s from './SettingLayout.module.css';
 
 /**
@@ -23,6 +24,8 @@ const ITEMS = [
     { path: '/archive', icon: 'inventory_2', label: 'nav.archive' },
     { path: '/my-chats', icon: 'person', label: 'nav.my_chats', platform: 'chzzk' },
 ] as const;
+// 브랜드 아이콘(Font Awesome)을 메뉴의 Material 아이콘과 같은 폭으로. 글자 시작점이 줄마다 같게
+const BRAND_ICON = { width: '1em' };
 
 export default function SettingLayout() {
     const { t } = useTranslation();
@@ -56,6 +59,8 @@ export default function SettingLayout() {
                 <a className={s.brand} href={siteUrl('/', 'settings_brand')} target="_blank" rel="noreferrer">
                     <img src={browser.runtime.getURL('/assets/icon.png' as any)} alt="" />
                     <span>{t('nav.title')}</span>
+                    {/* 버그 문의 때 찾기 쉽게. 팝업도 위쪽에 버전을 둔다 */}
+                    <span className={s.version}>v{browser.runtime.getManifest().version}</span>
                 </a>
                 <div className={s.search}>
                     <TextInput lead="search" value={q} placeholder={t('nav.search')} aria-label={t('nav.search')} onChange={e => setQ(e.target.value)} />
@@ -90,6 +95,27 @@ export default function SettingLayout() {
                         <span>{t('nav.mongle')}</span>
                         <Icon name="open_in_new" />
                     </a>
+                    {/* 문의: 한국어는 문의 페이지(Discord, GitHub, 메일을 같이 안내). 그 밖의 언어는 페이지를 못 읽으니 Discord, GitHub 바로 */}
+                    {hasFeatureGuide() ? (
+                        <a className={s.item} href={contactUrl('settings_contact')} target="_blank" rel="noreferrer">
+                            <Icon name="mail" />
+                            <span>{t('nav.contact')}</span>
+                            <Icon name="open_in_new" />
+                        </a>
+                    ) : (
+                        <>
+                            <a className={s.item} href={DISCORD_URL} target="_blank" rel="noreferrer">
+                                <FontAwesomeIcon icon={faDiscord} style={BRAND_ICON} />
+                                <span>Discord</span>
+                                <Icon name="open_in_new" />
+                            </a>
+                            <a className={s.item} href={GITHUB_URL} target="_blank" rel="noreferrer">
+                                <FontAwesomeIcon icon={faGithub} style={BRAND_ICON} />
+                                <span>GitHub</span>
+                                <Icon name="open_in_new" />
+                            </a>
+                        </>
+                    )}
                 </nav>
                 <main className={s.main}>
                     {query ? (
@@ -118,7 +144,6 @@ export default function SettingLayout() {
                             <Outlet />
                         </>
                     )}
-                    <div className={s.footer}><SocialFooter /></div>
                 </main>
             </div>
         </div>

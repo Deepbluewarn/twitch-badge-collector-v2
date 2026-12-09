@@ -425,6 +425,7 @@
         "search_results": "Результаты по запросу «{{q}}»",
         "no_results": "Подходящих настроек нет",
         "mongle": "Mongle",
+        "contact": "Связаться",
         "my_chats": "Мои сообщения"
     },
     "general": {
