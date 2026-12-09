@@ -452,7 +452,6 @@
         "name_placeholder": "e.g. Donations",
         "color": "Color",
         "no_color": "No color",
-        "intro": "Split the collection window into tabs. Each tab has its own filters.",
         "delete_title": "Delete tab '{{name}}'",
         "delete_message": "The {{count}} filter(s) in this tab will also be deleted.",
         "deleted": "Deleted tab '{{name}}'."

@@ -451,7 +451,6 @@
         "name_placeholder": "ex.: Doações",
         "color": "Cor",
         "no_color": "Sem cor",
-        "intro": "Divide a janela de coleta em abas. Cada aba tem seus próprios filtros.",
         "delete_title": "Excluir a aba \"{{name}}\"",
         "delete_message": "Os {{count}} filtros desta aba também serão excluídos.",
         "deleted": "Aba \"{{name}}\" excluída."

@@ -451,7 +451,6 @@
         "name_placeholder": "例如：贊助",
         "color": "顏色",
         "no_color": "無顏色",
-        "intro": "將收集視窗分為多個分頁。每個分頁各自設定篩選器。",
         "delete_title": "刪除分頁「{{name}}」",
         "delete_message": "此分頁中的 {{count}} 個篩選器也會一併刪除。",
         "deleted": "已刪除分頁「{{name}}」。"

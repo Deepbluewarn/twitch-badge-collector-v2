@@ -39,7 +39,6 @@ export function TabEditDialog({ open, tab, onClose, onSave }: {
                 <Button onClick={onClose}>{t('common.cancel')}</Button>
                 <Button variant="primary" disabled={!canSave} onClick={save}>{tab ? t('common.save') : t('collect_tab.add')}</Button>
             </>}>
-            {!tab && <p className={s.intro}>{t('collect_tab.intro')}</p>}
             <Field label={t('collect_tab.name')}>
                 <TextInput value={name} maxLength={40} placeholder={tab && !tab.name ? t('collect_tab.default_name') : t('collect_tab.name_placeholder')}
                     onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />

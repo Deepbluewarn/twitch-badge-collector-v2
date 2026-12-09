@@ -451,7 +451,6 @@
         "name_placeholder": "예: 후원",
         "color": "색",
         "no_color": "색 없음",
-        "intro": "수집 창을 탭으로 나눕니다. 탭마다 필터를 따로 정합니다.",
         "delete_title": "'{{name}}' 탭 지우기",
         "delete_message": "탭 안의 필터 {{count}}개도 함께 지워집니다.",
         "deleted": "'{{name}}' 탭을 지웠습니다."

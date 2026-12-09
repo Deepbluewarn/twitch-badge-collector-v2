@@ -451,7 +451,6 @@
         "name_placeholder": "z. B. Spenden",
         "color": "Farbe",
         "no_color": "Keine Farbe",
-        "intro": "Teilt das Sammelfenster in Tabs auf. Jeder Tab hat eigene Filter.",
         "delete_title": "Tab „{{name}}“ löschen",
         "delete_message": "Die {{count}} Filter in diesem Tab werden ebenfalls gelöscht.",
         "deleted": "Tab „{{name}}“ gelöscht."

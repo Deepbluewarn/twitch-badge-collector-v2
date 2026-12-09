@@ -451,7 +451,6 @@
         "name_placeholder": "p. ej., Donaciones",
         "color": "Color",
         "no_color": "Sin color",
-        "intro": "Divide la ventana de recolección en pestañas. Cada pestaña tiene sus propios filtros.",
         "delete_title": "Eliminar la pestaña «{{name}}»",
         "delete_message": "También se eliminarán los {{count}} filtros de esta pestaña.",
         "deleted": "Se eliminó la pestaña «{{name}}»."

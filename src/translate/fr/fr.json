@@ -451,7 +451,6 @@
         "name_placeholder": "ex. : Dons",
         "color": "Couleur",
         "no_color": "Aucune couleur",
-        "intro": "Divise la fenêtre de collecte en onglets. Chaque onglet a ses propres filtres.",
         "delete_title": "Supprimer l'onglet « {{name}} »",
         "delete_message": "Les {{count}} filtres de cet onglet seront également supprimés.",
         "deleted": "Onglet « {{name}} » supprimé."
