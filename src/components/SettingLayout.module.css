@@ -17,6 +17,12 @@
     border-bottom: 1px solid var(--ui-hair);
 }
 
+.divider {
+    margin: 8px 14px;
+    border: 0;
+    border-top: 1px solid var(--ui-hair);
+}
+
 /* 로고 + "설정" 왼쪽, 버전 칩 오른쪽(팝업 머리와 같은 배치) */
 .brandCell {
     display: flex;
@@ -183,6 +189,16 @@
 
     .item.active {
         box-shadow: none;
+    }
+
+    /* 가로 탭 줄에서는 세로 짧은 선 */
+    .divider {
+        flex: none;
+        align-self: center;
+        height: 20px;
+        margin: 0 4px;
+        border-top: 0;
+        border-left: 1px solid var(--ui-hair);
     }
 
     /* 좁으면 "설정" 글자처럼 숨긴다 */

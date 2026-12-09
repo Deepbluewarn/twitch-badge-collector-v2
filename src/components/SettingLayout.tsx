@@ -78,6 +78,8 @@ export default function SettingLayout() {
                             {'platform' in i && <PlatformChip platform={i.platform} />}
                         </NavLink>
                     ))}
+                    {/* 설정 화면과 바깥 링크(사이트, 후원, 몽글, 문의)를 나눈다 */}
+                    <hr className={s.divider} />
                     <a className={s.item} href={siteUrl('/', 'settings_nav')} target="_blank" rel="noreferrer">
                         <Icon name="public" />
                         <span>badgecollector.dev</span>
