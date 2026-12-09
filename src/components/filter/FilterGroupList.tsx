@@ -142,13 +142,13 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
             setEditing({ row: { ...row, filters: [...row.filters, { id, category: 'keyword', type: 'include', value: '' }] }, focus: id });
         },
         removeAtom: (row, atomId) => removeSubFilter(row.id, atomId),
-        editChannel: (row) => setEditing({ row }),
+        setChannel: (row, c) => upsertCompositeFilter({ ...row, filterChannelId: c.id, filterChannelName: c.name, filterChannelImage: c.image }),
         removeChannel: (row) => {
             removeFilterField(row.id, 'filterChannelId');
             removeFilterField(row.id, 'filterChannelName');
             removeFilterField(row.id, 'filterChannelImage');
         },
-        editNote: (row) => setEditing({ row }),
+        setNote: (row, note) => upsertCompositeFilter({ ...row, filterNote: note }),
         removeNote: (row) => removeFilterField(row.id, 'filterNote'),
         rotateType: (row) => setFilterGroup(rows => rows.map(r => (r.id === row.id ? { ...r, filterType: rotateFilterType(r.filterType) } : r))),
         setColor: (row, color) => upsertCompositeFilter({ ...row, markerColor: color }),

@@ -13,7 +13,7 @@ const { FilterList } = await import('./FilterList');
 
 const adapter = { getBadgeImageUrl: (v: string) => `https://img/${v}`, getBadgeIdentity: (u: string) => u } as unknown as PlatformAdapter;
 const noop = () => {};
-const actions = { editAtom: noop, addAtom: noop, removeAtom: noop, editChannel: noop, removeChannel: noop, editNote: noop, removeNote: noop, rotateType: noop, setColor: noop, removeColor: noop, deleteMany: noop };
+const actions = { editAtom: noop, addAtom: noop, removeAtom: noop, setChannel: noop, removeChannel: noop, setNote: noop, removeNote: noop, rotateType: noop, setColor: noop, removeColor: noop, deleteMany: noop };
 
 const rules: CompositeFilterElement[] = [
     { id: 'inc', platform: 'chzzk', filterType: 'include', filterNote: '', filters: [{ id: 'a', category: 'name', type: 'include', value: 'abc' }] },

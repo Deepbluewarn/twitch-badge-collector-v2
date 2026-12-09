@@ -29,10 +29,14 @@ export function channelIdFromInput(input: string, platform: string): string {
     return input;
 }
 
-export function ChannelInput({ platform, value, onChange, row }: {
+export function ChannelInput({ platform, value, onChange, onPick, row, autoFocus }: {
     platform: string;
     value: ChannelValue;
     onChange: (v: ChannelValue) => void;
+    /** 검색에서 고른 채널. 없으면 onChange로 (목록 줄의 작은 창은 고르면 바로 저장한다) */
+    onPick?: (v: ChannelValue) => void;
+    /** 처음 보이는 칸(검색이나 ID)에 포커스 */
+    autoFocus?: boolean;
     /** ID·이름 칸을 가로로 (새 필터 추가). 기본은 세로 (대화상자). */
     row?: boolean;
 }) {
@@ -53,10 +57,10 @@ export function ChannelInput({ platform, value, onChange, row }: {
     }
     return (
         <div className={s.stack}>
-            {!fields && <ChannelSearch platform={platform} onPick={c => onChange({ id: c.id, name: c.name, image: c.imageUrl })} onDenied={() => setDenied(true)} />}
+            {!fields && <ChannelSearch platform={platform} onPick={c => (onPick ?? onChange)({ id: c.id, name: c.name, image: c.imageUrl })} onDenied={() => setDenied(true)} autoFocus={autoFocus} />}
             {fields && <div className={row ? s.row : s.stack}>
                 <Field label={t('common.channel_id')}>
-                    <TextInput value={value.id} placeholder={t('common.channel_id_placeholder')}
+                    <TextInput value={value.id} autoFocus={autoFocus} placeholder={t('common.channel_id_placeholder')}
                         onChange={e => onChange({ ...value, id: channelIdFromInput(e.target.value, platform), image: undefined })} />
                 </Field>
                 <Field label={t('common.channel_name')}>

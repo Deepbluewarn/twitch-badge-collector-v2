@@ -7,6 +7,12 @@ import type { CompositeFilterElement } from '@/interfaces/filter';
 import type { PlatformAdapter } from '@/platform';
 
 vi.stubGlobal('browser', fakeBrowser);
+// 줄의 채널 작은 창이 쓰는 치지직 검색. 권한은 있고, 무엇을 찾든 채널 하나
+vi.mock('@/api/chzzk-channel', () => ({
+    canReachChzzkApi: async () => true,
+    requestChzzkApiAccess: async () => true,
+    searchChzzkChannels: async () => [{ id: 'c1', name: '찾은 채널', imageUrl: 'https://img/c1' }],
+}));
 const { FilterList } = await import('./FilterList');
 
 const adapter = { getBadgeImageUrl: (v: string) => `https://img/${v}` } as unknown as PlatformAdapter;
@@ -20,8 +26,8 @@ function rows(n: number): CompositeFilterElement[] {
 
 function actions() {
     return {
-        editAtom: vi.fn(), addAtom: vi.fn(), removeAtom: vi.fn(), editChannel: vi.fn(), removeChannel: vi.fn(),
-        editNote: vi.fn(), removeNote: vi.fn(), rotateType: vi.fn(), setColor: vi.fn(), removeColor: vi.fn(), deleteMany: vi.fn(),
+        editAtom: vi.fn(), addAtom: vi.fn(), removeAtom: vi.fn(), setChannel: vi.fn(), removeChannel: vi.fn(),
+        setNote: vi.fn(), removeNote: vi.fn(), rotateType: vi.fn(), setColor: vi.fn(), removeColor: vi.fn(), deleteMany: vi.fn(),
     };
 }
 
@@ -129,5 +135,87 @@ describe('FilterList', () => {
             expect(screen.getByRole('tooltip').textContent).toBe(text);
             fireEvent.mouseLeave(anchor);
         }
+    });
+    describe('채널, 메모 작은 창 (notes #61)', () => {
+        const panel = (name: string) => screen.getByRole('form', { name });
+        const note = () => i18n.t('common.note');
+        const channel = () => i18n.t('common.channel');
+
+        it('+ 메모는 큰 창 대신 줄에 붙은 입력칸을 열고, Enter로 저장한다', () => {
+            const a = actions();
+            const data = rows(1);
+            render(<FilterList rows={data} adapter={adapter} actions={a} />);
+            fireEvent.click(screen.getByRole('button', { name: `+ ${note()}` }));
+            const box = within(panel(note())).getByRole('textbox');
+            expect(document.activeElement).toBe(box);
+            fireEvent.change(box, { target: { value: ' 단골 ' } });
+            fireEvent.submit(panel(note()));
+            expect(a.setNote).toHaveBeenCalledWith(data[0], '단골');
+            expect(screen.queryByRole('form', { name: note() })).toBeNull();
+        });
+
+        it('메모 창 바깥을 누르면 저장하고, Esc는 저장하지 않는다', () => {
+            const a = actions();
+            render(<FilterList rows={rows(1)} adapter={adapter} actions={a} />);
+            const open = () => fireEvent.click(screen.getByRole('button', { name: `+ ${note()}` }));
+            open();
+            fireEvent.change(within(panel(note())).getByRole('textbox'), { target: { value: '취소할 메모' } });
+            fireEvent.keyDown(document, { key: 'Escape' });
+            expect(screen.queryByRole('form', { name: note() })).toBeNull();
+            expect(a.setNote).not.toHaveBeenCalled();
+            open();
+            fireEvent.change(within(panel(note())).getByRole('textbox'), { target: { value: '남길 메모' } });
+            fireEvent.mouseDown(document.body);
+            expect(a.setNote).toHaveBeenCalledWith(expect.objectContaining({ id: 'f0' }), '남길 메모');
+        });
+
+        it('있는 메모를 비우고 저장하면 지운다', () => {
+            const a = actions();
+            const data = rows(1).map(r => ({ ...r, filterNote: '옛 메모' }));
+            render(<FilterList rows={data} adapter={adapter} actions={a} />);
+            fireEvent.click(screen.getByText('옛 메모'));
+            const box = within(panel(note())).getByRole('textbox') as HTMLInputElement;
+            expect(box.value).toBe('옛 메모');
+            fireEvent.change(box, { target: { value: '' } });
+            fireEvent.submit(panel(note()));
+            expect(a.removeNote).toHaveBeenCalledWith(data[0]);
+            expect(a.setNote).not.toHaveBeenCalled();
+        });
+
+        it('치지직은 검색 칸이 바로 열리고, 고르면 저장하고 닫는다', async () => {
+            const a = actions();
+            const data = rows(1);
+            render(<FilterList rows={data} adapter={adapter} actions={a} />);
+            fireEvent.click(screen.getByRole('button', { name: `+ ${channel()}` }));
+            const search = await within(panel(channel())).findByRole('textbox');
+            expect(document.activeElement).toBe(search);
+            fireEvent.change(search, { target: { value: '찾은' } });
+            const item = await screen.findByRole('button', { name: '찾은 채널' }, { timeout: 2000 });
+            // 검색 결과 목록은 body에 따로 뜬다. 눌러도 창 바깥으로 치지 않아야 고른 채널이 저장된다
+            fireEvent.mouseDown(item);
+            fireEvent.click(item);
+            expect(a.setChannel).toHaveBeenCalledTimes(1);
+            expect(a.setChannel).toHaveBeenCalledWith(data[0], { id: 'c1', name: '찾은 채널', image: 'https://img/c1' });
+            expect(screen.queryByRole('form', { name: channel() })).toBeNull();
+        });
+
+        it('트위치는 ID, 이름 두 칸에 지금 값을 채우고, ID가 비면 저장하지 않는다', () => {
+            const a = actions();
+            const data = rows(1).map(r => ({ ...r, platform: 'twitch' as const, filterChannelId: 'old', filterChannelName: '옛 채널' }));
+            render(<FilterList rows={data} adapter={adapter} actions={a} />);
+            fireEvent.click(screen.getByText('옛 채널'));
+            const [id, name] = within(panel(channel())).getAllByRole('textbox') as HTMLInputElement[];
+            expect([id.value, name.value]).toEqual(['old', '옛 채널']);
+            fireEvent.change(id, { target: { value: 'https://www.twitch.tv/NewOne' } });
+            fireEvent.click(within(panel(channel())).getByRole('button', { name: i18n.t('common.save') }));
+            expect(a.setChannel).toHaveBeenCalledWith(data[0], { id: 'newone', name: '옛 채널', image: undefined });
+
+            a.setChannel.mockClear();
+            fireEvent.click(screen.getByText('옛 채널'));
+            fireEvent.change(within(panel(channel())).getAllByRole('textbox')[0], { target: { value: ' ' } });
+            fireEvent.mouseDown(document.body);
+            expect(a.setChannel).not.toHaveBeenCalled();
+            expect(screen.queryByRole('form', { name: channel() })).toBeNull();
+        });
     });
 });

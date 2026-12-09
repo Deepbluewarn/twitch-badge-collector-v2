@@ -11,7 +11,7 @@ import s from './ChannelSearch.module.css';
  * 치지직 탭도 없고 호스트 권한도 없으면 버튼 하나만 — 누르면 브라우저가 권한을 묻고, 허용하면 검색 칸이 열린다.
  * 거절하면 onDenied — 부르는 쪽이 ID·이름 칸으로 대신한다.
  */
-export function ChannelSearch({ platform, onPick, onDenied }: { platform: string; onPick: (c: ChzzkChannel) => void; onDenied?: () => void }) {
+export function ChannelSearch({ platform, onPick, onDenied, autoFocus }: { platform: string; onPick: (c: ChzzkChannel) => void; onDenied?: () => void; autoFocus?: boolean }) {
     const { t } = useTranslation();
     const [access, setAccess] = useState<boolean | null>(null);
     const [query, setQuery] = useState('');
@@ -52,7 +52,7 @@ export function ChannelSearch({ platform, onPick, onDenied }: { platform: string
     const pick = (c: ChzzkChannel) => { onPick(c); setQuery(''); };
     return (
         <div className={s.root}>
-            <TextInput ref={inputRef} lead="search" value={query} onChange={e => { setQuery(e.target.value); setOpen(true); }}
+            <TextInput ref={inputRef} lead="search" value={query} autoFocus={autoFocus} onChange={e => { setQuery(e.target.value); setOpen(true); }}
                 onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
                 placeholder={t('channel_search.placeholder')} aria-label={t('channel_search.button')}
                 trail={state === 'loading' ? <Spinner /> : undefined} />

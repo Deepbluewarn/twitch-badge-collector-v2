@@ -5,7 +5,8 @@ import type { PlatformAdapter } from '@/platform';
 import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import type { RowTest } from './FilterTester';
 import { ChannelAvatar } from './ChannelSearch';
-import { Icon, Select, Tooltip } from '@/ui';
+import { ChannelInput, ChannelValue, EMPTY_CHANNEL } from './ChannelInput';
+import { Button, Icon, Select, TextInput, Tooltip } from '@/ui';
 import { isBroadFilter } from '@/filter/broad';
 import { KIND_ICON, kindChipLabel } from './KindInput';
 import s from './FilterList.module.css';
@@ -23,9 +24,9 @@ export interface FilterListActions {
     editAtom: (row: Row, atomId: string) => void;
     addAtom: (row: Row) => void;
     removeAtom: (row: Row, atomId: string) => void;
-    editChannel: (row: Row) => void;
+    setChannel: (row: Row, channel: ChannelValue) => void;
     removeChannel: (row: Row) => void;
-    editNote: (row: Row) => void;
+    setNote: (row: Row, note: string) => void;
     removeNote: (row: Row) => void;
     rotateType: (row: Row) => void;
     setColor: (row: Row, color: string) => void;
@@ -182,8 +183,8 @@ function FilterRow({ row, adapter, actions, selected, onToggle, test, duplicate 
                     <button type="button" className={`${s.link} ${s.reveal}`} onClick={() => actions.addAtom(row)}>+ {t('filter_list.condition')}</button>
                 </div>
                 <div className={s.meta}>
-                    <ChannelMeta row={row} onEdit={() => actions.editChannel(row)} onRemove={() => actions.removeChannel(row)} />
-                    <Meta label={t('common.note')} value={row.filterNote} onEdit={() => actions.editNote(row)} onRemove={() => actions.removeNote(row)} />
+                    <ChannelMeta row={row} onSave={c => actions.setChannel(row, c)} onRemove={() => actions.removeChannel(row)} />
+                    <NoteMeta value={row.filterNote} onSave={note => actions.setNote(row, note)} onRemove={() => actions.removeNote(row)} />
                     {/* 표시 색: 고른 사람이 적어(약 1%) 올렸을 때만 나오는 칩 하나에서 정하고 바꾼다. 고른 색은 "수집" 표시 안 점으로 보인다 */}
                     {row.filterType === 'include' && (
                         <MarkerColor row={row} onChange={c => actions.setColor(row, c)} onRemove={() => actions.removeColor(row)} />
@@ -252,6 +253,69 @@ export function FilterChips({ row, adapter }: { row: Row; adapter: PlatformAdapt
     );
 }
 
+/**
+ * 줄 안 칸(채널, 메모, 색)에 붙는 작은 창. 표가 안에서 스크롤해서 창은 body에 띄운다.
+ * 칸 아래에, 화면 아래가 모자라면 위에. 오른쪽이 모자라면 왼쪽으로 당긴다. 스크롤하면 칸을 따라간다.
+ * 바깥을 누르면 onOutside, Esc는 onEscape. 창 안에서 다시 body에 띄운 목록(채널 검색 결과)은 바깥이 아니다:
+ * React 이벤트는 portal을 거쳐 창까지 올라오므로 창의 onMouseDown이 document보다 먼저 표시해 둔다.
+ */
+function useFloatPanel(onOutside: () => void, onEscape: () => void) {
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const slot = useRef<HTMLElement>(null);
+    const panel = useRef<HTMLFormElement & HTMLDivElement>(null);
+    const inside = useRef(false);
+    const handlers = useRef({ onOutside, onEscape });
+    handlers.current = { onOutside, onEscape };
+    const open = pos !== null;
+
+    const place = () => {
+        const r = slot.current!.getBoundingClientRect();
+        const h = panel.current?.offsetHeight ?? 180;
+        const w = panel.current?.offsetWidth ?? 280;
+        const below = r.bottom + 8;
+        return {
+            top: below + h > window.innerHeight ? Math.max(8, r.top - 8 - h) : below,
+            // 메모 칸은 줄 오른쪽 끝이라 칸에 맞추면 창이 화면 밖으로 나간다
+            left: Math.max(8, Math.min(r.left - 6, window.innerWidth - w - 8)),
+        };
+    };
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: MouseEvent) => {
+            const hit = inside.current || slot.current?.contains(e.target as Node);
+            inside.current = false;
+            if (!hit) handlers.current.onOutside();
+        };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handlers.current.onEscape(); };
+        const follow = () => { if (slot.current) setPos(place()); };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('keydown', onKey);
+        window.addEventListener('scroll', follow, true);
+        window.addEventListener('resize', follow);
+        // 처음엔 창 높이를 몰라 어림값으로 놓았다. 그린 뒤 실제 높이로 다시 놓는다
+        follow();
+        return () => {
+            document.removeEventListener('mousedown', onDown);
+            document.removeEventListener('keydown', onKey);
+            window.removeEventListener('scroll', follow, true);
+            window.removeEventListener('resize', follow);
+        };
+    }, [open]);
+
+    return {
+        slot, pos,
+        show: () => setPos(place()),
+        hide: () => setPos(null),
+        panelProps: {
+            ref: panel,
+            className: `${s.root} ${s.palette}`,
+            style: pos ? { top: pos.top, left: pos.left } : undefined,
+            onMouseDown: () => { inside.current = true; },
+        },
+    };
+}
+
 /** 채널 페이지 주소 */
 function channelUrl(platform: string, id?: string) {
     if (!id) return undefined;
@@ -259,40 +323,101 @@ function channelUrl(platform: string, id?: string) {
     if (platform === 'twitch') return `https://www.twitch.tv/${id}`;
 }
 
-/** 채널: 프로필 사진(있으면) + 이름. 이름을 누르면 수정, ↗는 채널 페이지(새 탭). */
-function ChannelMeta({ row, onEdit, onRemove }: { row: Row; onEdit: () => void; onRemove: () => void }) {
+/**
+ * 채널: 프로필 사진(있으면) + 이름. 이름이나 "+ 채널"을 누르면 작은 창, ↗는 채널 페이지(새 탭).
+ * 치지직은 검색 칸이 바로 열리고 고르면 저장하고 닫는다. 트위치와 검색 권한을 거절한 경우는 ID, 이름 두 칸과 저장 버튼.
+ * 바깥을 눌러도 저장한다. ID가 비어 있으면 저장하지 않고 닫는다(지우기는 줄의 ×).
+ */
+function ChannelMeta({ row, onSave, onRemove }: { row: Row; onSave: (c: ChannelValue) => void; onRemove: () => void }) {
     const { t } = useTranslation();
+    const [draft, setDraft] = useState<ChannelValue>(EMPTY_CHANNEL);
+    const commit = (c = draft) => {
+        if (c.id.trim()) onSave({ ...c, id: c.id.trim(), name: c.name.trim() });
+        float.hide();
+    };
+    const float = useFloatPanel(() => commit(), () => float.hide());
+    const open = () => {
+        if (float.pos) return commit();
+        // 치지직은 다시 고르는 것이라 빈 검색 칸부터. 트위치는 두 칸에 지금 값을 채워 고친다
+        setDraft(row.platform === 'chzzk' ? EMPTY_CHANNEL : { id: row.filterChannelId ?? '', name: row.filterChannelName ?? '' });
+        float.show();
+    };
     const name = row.filterChannelName || row.filterChannelId;
-    if (!name) return <button type="button" className={`${s.link} ${s.reveal}`} onClick={onEdit}>+ {t('common.channel')}</button>;
     const url = channelUrl(row.platform, row.filterChannelId);
     return (
-        <span className={s.metaItem}>
-            <Tooltip content={name} truncated>
-                <button type="button" className={`${s.link} ${s.channel}`} onClick={onEdit}>
-                    {row.filterChannelImage ? <ChannelAvatar src={row.filterChannelImage} size={18} /> : <>{t('common.channel')} </>}
-                    <span className={s.metaValue}>{name}</span>
+        <>
+            {name ? (
+                <span className={s.metaItem} ref={float.slot}>
+                    <Tooltip content={name} truncated>
+                        <button type="button" className={`${s.link} ${s.channel}`} onClick={open} aria-expanded={!!float.pos}>
+                            {row.filterChannelImage ? <ChannelAvatar src={row.filterChannelImage} size={18} /> : <>{t('common.channel')} </>}
+                            <span className={s.metaValue}>{name}</span>
+                        </button>
+                    </Tooltip>
+                    {url && (
+                        <a className={s.open} href={url} target="_blank" rel="noreferrer" aria-label={t('filter_list.open_channel')}>
+                            <Icon name="open_in_new" />
+                        </a>
+                    )}
+                    <button type="button" className={s.x} onClick={onRemove} aria-label={t('common.remove')}>×</button>
+                </span>
+            ) : (
+                <button type="button" ref={float.slot as React.RefObject<HTMLButtonElement>} className={`${s.link} ${s.reveal}`} onClick={open} aria-expanded={!!float.pos}>
+                    + {t('common.channel')}
                 </button>
-            </Tooltip>
-            {url && (
-                <a className={s.open} href={url} target="_blank" rel="noreferrer" aria-label={t('filter_list.open_channel')}>
-                    <Icon name="open_in_new" />
-                </a>
             )}
-            <button type="button" className={s.x} onClick={onRemove} aria-label={t('common.remove')}>×</button>
-        </span>
+            {float.pos && createPortal(
+                <form {...float.panelProps} className={`${float.panelProps.className} ${s.metaPanel}`} aria-label={t('common.channel')}
+                    onSubmit={e => { e.preventDefault(); if (draft.id.trim()) commit(); }}>
+                    <span className={s.paletteTitle}>{t('common.channel')}</span>
+                    <ChannelInput platform={row.platform} value={draft} onChange={setDraft} onPick={commit} autoFocus />
+                    {(row.platform !== 'chzzk' || draft.id) && <Button type="submit" variant="primary" size="sm">{t('common.save')}</Button>}
+                </form>,
+                document.body,
+            )}
+        </>
     );
 }
 
-function Meta({ label, value, onEdit, onRemove }: { label: string; value?: string; onEdit: () => void; onRemove: () => void }) {
+/** 메모: 누르면 한 줄 입력 창. Enter나 바깥을 누르면 저장, Esc는 취소. 비우고 저장하면 메모를 지운다. */
+function NoteMeta({ value, onSave, onRemove }: { value?: string; onSave: (note: string) => void; onRemove: () => void }) {
     const { t } = useTranslation();
-    if (!value) return <button type="button" className={`${s.link} ${s.reveal}`} onClick={onEdit}>+ {label}</button>;
+    const label = t('common.note');
+    const [draft, setDraft] = useState('');
+    const commit = () => {
+        const v = draft.trim();
+        if (v !== (value ?? '')) { if (v) onSave(v); else onRemove(); }
+        float.hide();
+    };
+    const float = useFloatPanel(commit, () => float.hide());
+    const open = () => {
+        if (float.pos) return commit();
+        setDraft(value ?? '');
+        float.show();
+    };
     return (
-        <span className={s.metaItem}>
-            <Tooltip content={value} truncated>
-                <button type="button" className={s.link} onClick={onEdit}>{label} <span className={s.metaValue}>{value}</span></button>
-            </Tooltip>
-            <button type="button" className={s.x} onClick={onRemove} aria-label={t('common.remove')}>×</button>
-        </span>
+        <>
+            {value ? (
+                <span className={s.metaItem} ref={float.slot}>
+                    <Tooltip content={value} truncated>
+                        <button type="button" className={s.link} onClick={open} aria-expanded={!!float.pos}>{label} <span className={s.metaValue}>{value}</span></button>
+                    </Tooltip>
+                    <button type="button" className={s.x} onClick={onRemove} aria-label={t('common.remove')}>×</button>
+                </span>
+            ) : (
+                <button type="button" ref={float.slot as React.RefObject<HTMLButtonElement>} className={`${s.link} ${s.reveal}`} onClick={open} aria-expanded={!!float.pos}>
+                    + {label}
+                </button>
+            )}
+            {float.pos && createPortal(
+                <form {...float.panelProps} className={`${float.panelProps.className} ${s.metaPanel}`} aria-label={label}
+                    onSubmit={e => { e.preventDefault(); commit(); }}>
+                    <span className={s.paletteTitle}>{label}</span>
+                    <TextInput size="sm" value={draft} onChange={e => setDraft(e.target.value)} aria-label={label} autoFocus />
+                </form>,
+                document.body,
+            )}
+        </>
     );
 }
 
@@ -303,58 +428,28 @@ function Meta({ label, value, onEdit, onRemove }: { label: string; value?: strin
  */
 function MarkerColor({ row, onChange, onRemove }: { row: Row; onChange: (c: string) => void; onRemove: () => void }) {
     const { t } = useTranslation();
-    // 열려 있으면 팔레트 위치(화면 기준). 표가 안에서 스크롤해서 팔레트는 body에 띄운다.
-    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-    const open = pos !== null;
-    const slot = useRef<HTMLDivElement>(null);
-    const panel = useRef<HTMLDivElement>(null);
+    const float = useFloatPanel(() => float.hide(), () => float.hide());
     const picker = useRef<HTMLInputElement>(null);
-    const setOpen = (v: boolean) => setPos(v ? place() : null);
-    /** 색 칸 아래에, 화면 아래가 모자라면 위에. */
-    const place = () => {
-        const r = slot.current!.getBoundingClientRect();
-        const PANEL_H = 180;
-        const below = r.bottom + 8;
-        return { top: below + PANEL_H > window.innerHeight ? r.top - 8 - PANEL_H : below, left: Math.max(8, r.left - 6) };
-    };
     const color = row.markerColor || DEFAULT_MARKER_COLOR;
+    const open = !!float.pos;
 
     useEffect(() => {
         const el = picker.current;
         if (!el) return;
-        const onPick = (e: Event) => { onChange((e.target as HTMLInputElement).value); setOpen(false); };
+        const onPick = (e: Event) => { onChange((e.target as HTMLInputElement).value); float.hide(); };
         el.addEventListener('change', onPick);
         return () => el.removeEventListener('change', onPick);
     }, [onChange, open]);
 
-    useEffect(() => {
-        if (!open) return;
-        const onDown = (e: MouseEvent) => {
-            const t = e.target as Node;
-            if (!slot.current?.contains(t) && !panel.current?.contains(t)) setPos(null);
-        };
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); };
-        // 표나 페이지가 스크롤되면 위치가 어긋나므로 닫는다.
-        const onScroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) setPos(null); };
-        document.addEventListener('mousedown', onDown);
-        document.addEventListener('keydown', onKey);
-        window.addEventListener('scroll', onScroll, true);
-        return () => {
-            document.removeEventListener('mousedown', onDown);
-            document.removeEventListener('keydown', onKey);
-            window.removeEventListener('scroll', onScroll, true);
-        };
-    }, [open]);
-
-    const pick = (c: string) => { onChange(c); setOpen(false); };
+    const pick = (c: string) => { onChange(c); float.hide(); };
     return (
-        <div className={s.markerInline} ref={slot}>
-            <button type="button" className={`${s.link} ${s.reveal} ${s.colorChip}`} onClick={() => setOpen(!open)}
+        <div className={s.markerInline} ref={float.slot as React.RefObject<HTMLDivElement>}>
+            <button type="button" className={`${s.link} ${s.reveal} ${s.colorChip}`} onClick={() => (open ? float.hide() : float.show())}
                 aria-label={t('filter_list.marker_color')} aria-expanded={open}>
                 {row.markerColor ? <span className={s.markerDot} style={{ background: color }} /> : '+'} {t('filter_list.color')}
             </button>
-            {pos && createPortal(
-                <div ref={panel} className={`${s.root} ${s.palette}`} style={{ top: pos.top, left: pos.left }} role="dialog" aria-label={t('filter_list.marker_color')}>
+            {open && createPortal(
+                <div {...float.panelProps} role="dialog" aria-label={t('filter_list.marker_color')}>
                     <span className={s.paletteTitle}>{t('filter_list.marker_color')}</span>
                     <div className={s.paletteGrid}>
                         {SWATCHES.map(c => (
@@ -365,7 +460,7 @@ function MarkerColor({ row, onChange, onRemove }: { row: Row; onChange: (c: stri
                     </div>
                     {/* 고른 색을 지워 기본으로. 색은 지워도 없어지지 않고 기본 색이 되므로 ×가 아니라 여기 */}
                     <button type="button" className={`${s.defaultColor} ${row.markerColor ? '' : s.current}`}
-                        onClick={() => { if (row.markerColor) onRemove(); setOpen(false); }}>
+                        onClick={() => { if (row.markerColor) onRemove(); float.hide(); }}>
                         <span className={s.markerDot} style={{ background: DEFAULT_MARKER_COLOR }} />{t('filter_list.default_color')}
                     </button>
                     <input ref={picker} type="color" defaultValue={color} tabIndex={-1} style={{ position: 'absolute', visibility: 'hidden', width: 0, height: 0 }} />

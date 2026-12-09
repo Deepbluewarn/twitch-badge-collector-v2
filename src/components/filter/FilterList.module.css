@@ -166,7 +166,8 @@
     background: var(--ui-soft);
 }
 .row:hover .reveal,
-.row:focus-within .reveal {
+.row:focus-within .reveal,
+.reveal[aria-expanded='true'] {
     opacity: 1;
 }
 .empty {
@@ -395,6 +396,19 @@
     border: 2px solid var(--ui-line);
     border-radius: 10px;
     background: var(--ui-paper);
+}
+/* 채널, 메모 작은 창: 칸 하나(트위치는 두 칸)와 저장 버튼 */
+.metaPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 280px;
+}
+.metaPanel .paletteTitle {
+    margin-bottom: 0;
+}
+.metaPanel > button[type='submit'] {
+    align-self: flex-end;
 }
 .paletteTitle {
     display: block;
