@@ -22,6 +22,7 @@ import { JevCard } from './JevCard';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import useCollectTabs from '@/hooks/useCollectTabs';
+import { AddTabField, AddTabTitle } from './AddTabPrototype';
 
 interface Props {
     open: boolean;
@@ -115,7 +116,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
             open={open}
             onClose={close}
             width="lg"
-            title={t(editing ? 'filter_dialog.edit_title' : 'setting.filter.filter_add')}
+            title={editing ? t('filter_dialog.edit_title') : <AddTabTitle title={t('setting.filter.filter_add')} />}
             bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>
@@ -160,6 +161,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
                         <div className={s.channelLabel}>{t('common.channel_only')}</div>
                         <ChannelInput platform={globalSetting.platform} value={channelState[0]} onChange={channelState[1]} row />
                     </Card>
+                    {!editing && <AddTabField />}
                 </div>
 
                 {/* 우측: 배지 picker */}

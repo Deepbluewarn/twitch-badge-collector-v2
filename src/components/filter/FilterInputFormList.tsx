@@ -20,6 +20,7 @@ import { getAdapter, getBadgeSrcSet } from '@/platform';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import type { FilterDrafts } from './AiDrafts';
+import { AddTabButton } from './AddTabPrototype';
 import { KindValueInput, kindValues } from './KindInput';
 
 export default function FilterInputFormList(
@@ -206,13 +207,15 @@ export default function FilterInputFormList(
                     {!props.edit && <Button onClick={resetAll} variant="text">
                         {t('common.reset')}
                     </Button>}
+                    {props.edit ? <Button disabled={props.afInputRow.length === 0} onClick={addFilter} variant="primary">{t('common.save')}</Button> : (
+                    <AddTabButton label={drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}>{label => (
                     <Button
                         disabled={props.afInputRow.length === 0}
                         onClick={addFilter}
                         variant="primary"
                     >
-                        {props.edit ? t('common.save') : drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
-                    </Button>
+                        {label}
+                    </Button>)}</AddTabButton>)}
                 </div>
             </div>
         </Card>

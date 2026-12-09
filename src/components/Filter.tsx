@@ -11,6 +11,7 @@ import type { FilterDraft } from '@/filter/ai-json';
 import { Segmented } from '@/ui';
 import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 import s from './Filter.module.css';
+import { AddTabContext, VariantBar, readVariant } from './filter/AddTabPrototype';
 
 /** 필터 설정 — 플랫폼은 설정 줄, 목록은 제목 오른쪽 동작 버튼 + 카드. 플랫폼 색은 포인트로만(선택 칸, 카드 위 띠, 제목 옆 칩). */
 export default function Filter() {
@@ -23,11 +24,15 @@ export default function Filter() {
     const [pickedTab, setTabId] = useState('');
     const tabId = tabs.some(x => x.id === pickedTab) ? pickedTab : tabs[0].id;
     const filterGroupHooks = useFilterGroupContext();
+    // PROTOTYPE: 추가 창에서 고르는 탭. 창을 열 때 지금 탭으로
+    const [variant, setVariant] = useState(readVariant);
+    const [addTab, setAddTab] = useState(tabId);
+    React.useEffect(() => { if (addOpen) setAddTab(tabId); }, [addOpen]);
     const addContext = useMemo(() => ({
         ...filterGroupHooks,
         addCompositeFilters: (filters: Parameters<typeof filterGroupHooks.addCompositeFilters>[0]) =>
-            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId: f.tabId ?? tabId }))),
-    }), [filterGroupHooks, tabId]);
+            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId: f.tabId ?? addTab }))),
+    }), [filterGroupHooks, addTab]);
     // JSON 붙여넣기로 받은 필터. 새 필터 추가 화면을 이것으로 채워 연다
     const [pasted, setPasted] = useState<FilterDraft[] | null>(null);
 
@@ -56,9 +61,12 @@ export default function Filter() {
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
             <SettingsCard className={s.list}><FilterGroupList tabs={tabs} setTabs={setTabs} tabId={tabId} onTabId={setTabId} /></SettingsCard>
+            <AddTabContext.Provider value={{ variant, tabs, tab: addTab, setTab: setAddTab }}>
             <FilterGroupContext.Provider value={addContext}>
                 <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} />
             </FilterGroupContext.Provider>
+            </AddTabContext.Provider>
+            <VariantBar variant={variant} onChange={v => { setVariant(v); history.replaceState(null, '', `?variant=${v}${location.hash}`); }} />
         </div>
     );
 }

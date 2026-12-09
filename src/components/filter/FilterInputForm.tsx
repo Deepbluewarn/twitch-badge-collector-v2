@@ -22,6 +22,7 @@ import { EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { NicknameInput } from './NicknameInput';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
+import { AddTabButton } from './AddTabPrototype';
 import { KindValueInput, kindValues } from './KindInput';
 
 export default function FilterInputForm(
@@ -169,9 +170,10 @@ export default function FilterInputForm(
                     <Button onClick={resetFilterInput} variant="text">
                         {t('common.reset')}
                     </Button>
+                    <AddTabButton label={picked.length > 1 ? t('common.add_filter_n', { count: picked.length }) : t('common.add_filter')}>{label => (
                     <Button onClick={addFilter} variant="primary">
-                        {picked.length > 1 ? t('common.add_filter_n', { count: picked.length }) : t('common.add_filter')}
-                    </Button>
+                        {label}
+                    </Button>)}</AddTabButton>
                 </div>
             </div>
 
