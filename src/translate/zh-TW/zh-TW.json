@@ -460,7 +460,7 @@
         "copy_prompt": "複製 AI 提示詞",
         "prompt_copied": "已複製 AI 提示詞。",
         "copy_failed": "無法複製。",
-        "paste_placeholder": "貼上 AI 提供的 JSON。",
+        "paste_placeholder": "貼上篩選器 JSON。",
         "paste_load": "載入",
         "paste_invalid": "不是篩選器格式的 JSON。",
         "skipped": "未加入 {{count}} 個無法識別的條件。",

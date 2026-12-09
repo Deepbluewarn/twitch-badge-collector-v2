@@ -460,7 +460,7 @@
         "copy_prompt": "Копіювати запит для ШІ",
         "prompt_copied": "Запит для ШІ скопійовано.",
         "copy_failed": "Не вдалося скопіювати.",
-        "paste_placeholder": "Вставте JSON від ШІ.",
+        "paste_placeholder": "Вставте JSON фільтра.",
         "paste_load": "Завантажити",
         "paste_invalid": "Цей JSON не у форматі фільтрів.",
         "skipped": "Невідомих умов пропущено: {{count}}.",

@@ -460,7 +460,7 @@
         "copy_prompt": "复制 AI 提示词",
         "prompt_copied": "已复制 AI 提示词。",
         "copy_failed": "无法复制。",
-        "paste_placeholder": "粘贴 AI 给出的 JSON。",
+        "paste_placeholder": "粘贴过滤器 JSON。",
         "paste_load": "载入",
         "paste_invalid": "不是过滤器格式的 JSON。",
         "skipped": "未添加 {{count}} 个无法识别的条件。",

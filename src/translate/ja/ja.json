@@ -460,7 +460,7 @@
         "copy_prompt": "AIプロンプトをコピー",
         "prompt_copied": "AIプロンプトをコピーしました。",
         "copy_failed": "コピーできませんでした。",
-        "paste_placeholder": "AIから受け取ったJSONを貼り付けます。",
+        "paste_placeholder": "フィルターのJSONを貼り付けます。",
         "paste_load": "読み込む",
         "paste_invalid": "フィルター形式のJSONではありません。",
         "skipped": "不明な条件{{count}}件は追加しませんでした。",

@@ -460,7 +460,7 @@
         "copy_prompt": "Копировать запрос для ИИ",
         "prompt_copied": "Запрос для ИИ скопирован.",
         "copy_failed": "Не удалось скопировать.",
-        "paste_placeholder": "Вставьте JSON от ИИ.",
+        "paste_placeholder": "Вставьте JSON фильтра.",
         "paste_load": "Загрузить",
         "paste_invalid": "Этот JSON не в формате фильтров.",
         "skipped": "Неизвестных условий пропущено: {{count}}.",

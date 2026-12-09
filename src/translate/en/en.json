@@ -461,7 +461,7 @@
         "copy_prompt": "Copy AI prompt",
         "prompt_copied": "AI prompt copied.",
         "copy_failed": "Could not copy.",
-        "paste_placeholder": "Paste the JSON from the AI.",
+        "paste_placeholder": "Paste the filter JSON.",
         "paste_load": "Load",
         "paste_invalid": "This JSON is not in the filter format.",
         "skipped": "{{count}} unknown conditions were left out.",

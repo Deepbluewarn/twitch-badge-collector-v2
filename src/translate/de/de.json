@@ -460,7 +460,7 @@
         "copy_prompt": "KI-Prompt kopieren",
         "prompt_copied": "KI-Prompt kopiert.",
         "copy_failed": "Kopieren fehlgeschlagen.",
-        "paste_placeholder": "JSON von der KI hier einfügen.",
+        "paste_placeholder": "Filter-JSON hier einfügen.",
         "paste_load": "Laden",
         "paste_invalid": "Dieses JSON hat nicht das Filterformat.",
         "skipped": "{{count}} unbekannte Bedingungen wurden ausgelassen.",

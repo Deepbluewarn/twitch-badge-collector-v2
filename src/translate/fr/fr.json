@@ -460,7 +460,7 @@
         "copy_prompt": "Copier le prompt IA",
         "prompt_copied": "Prompt IA copié.",
         "copy_failed": "Copie impossible.",
-        "paste_placeholder": "Collez le JSON fourni par l'IA.",
+        "paste_placeholder": "Collez le JSON du filtre.",
         "paste_load": "Charger",
         "paste_invalid": "Ce JSON n'est pas au format filtre.",
         "skipped": "{{count}} conditions inconnues n'ont pas été ajoutées.",
