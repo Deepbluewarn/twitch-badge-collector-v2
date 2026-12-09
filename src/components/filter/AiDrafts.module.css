@@ -17,7 +17,9 @@
 }
 
 :global([data-ai]) > * {
+    /* 칸 테두리는 --ui-field, 버튼과 칩은 --ui-line. 둘 다 보라로 */
     --ui-line: var(--ai-line);
+    --ui-field: var(--ai-line);
     animation: aiLine 6s ease-in-out infinite;
 }
 
@@ -63,7 +65,7 @@
     width: 12px;
     height: 12px;
     border-radius: 3px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-line);
 }
 
 .chips {
