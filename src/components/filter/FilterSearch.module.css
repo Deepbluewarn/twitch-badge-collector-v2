@@ -7,15 +7,18 @@
     width: 32px;
     height: 32px;
     padding: 0;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: var(--ui-paper);
     color: var(--ui-ink);
     font-size: 18px;
     cursor: pointer;
 }
+/* 보조 버튼과 같게 잉크 면으로 뒤집는다 */
 .toggle:hover {
-    background: var(--ui-soft);
+    border-color: var(--ui-ink);
+    background: var(--ui-ink);
+    color: var(--ui-paper);
 }
 .bar {
     display: inline-flex;

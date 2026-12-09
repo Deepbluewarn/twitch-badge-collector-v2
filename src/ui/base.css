@@ -20,8 +20,9 @@ body {
     background: var(--ui-yellow);
     color: var(--ui-on-yellow);
 }
+/* 키보드 위치 표시. 굵은 선은 무거워 2px */
 :focus-visible {
-    outline: 3px solid var(--ui-ink);
+    outline: 2px solid var(--ui-ink);
     outline-offset: 2px;
 }
 *::-webkit-scrollbar {

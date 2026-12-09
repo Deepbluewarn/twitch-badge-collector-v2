@@ -8,7 +8,8 @@
     gap: 6px;
     height: 40px;
     padding: 0 16px;
-    border: 2px solid var(--ui-line);
+    /* 보조 버튼은 칸과 같은 옅은 선. 올리면 잉크 면으로 뒤집는다 */
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: var(--ui-paper);
     color: var(--ui-ink);
@@ -21,6 +22,7 @@
     user-select: none;
 }
 .btn:hover {
+    border-color: var(--ui-ink);
     background: var(--ui-ink);
     color: var(--ui-paper);
 }
@@ -29,16 +31,13 @@
     background: var(--ui-yellow);
     color: var(--ui-on-yellow);
 }
+/* 주 버튼은 화면에서 유일한 검정 선. 올리면 밝은 노랑(잉크 면에 노란 글자는 기각) */
 .btn.primary:hover {
-    background: var(--ui-ink);
-    color: var(--ui-yellow);
+    background: var(--ui-yellow-hover);
+    color: var(--ui-on-yellow);
 }
 :global([data-theme='dark']) .btn.primary {
     border-color: var(--ui-yellow);
-}
-:global([data-theme='dark']) .btn.primary:hover {
-    background: var(--ui-yellow-hover);
-    color: var(--ui-on-yellow);
 }
 :global([data-theme='dark']) .btn:not(.primary):not(.text):not(.danger):hover {
     background: var(--ui-yellow);
@@ -126,7 +125,7 @@
     display: inline-flex;
     flex: none;
     width: fit-content;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     overflow: hidden;
 }
@@ -145,7 +144,7 @@
     cursor: pointer;
 }
 .seg button + button {
-    border-left: 2px solid var(--ui-line);
+    border-left: 1.5px solid var(--ui-field);
 }
 .seg button:hover {
     background: var(--ui-soft);
@@ -169,16 +168,20 @@
     width: 40px;
     height: 24px;
     padding: 0;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 999px;
-    background: var(--ui-paper);
+    /* 꺼진 트랙은 칸 선 색으로 채운다. 흰 트랙에 옅은 선만 두면 손잡이만 떠 보인다 */
+    background: var(--ui-field);
     cursor: pointer;
 }
 .switch::after {
     content: '';
     position: absolute;
-    top: 3px;
-    left: 3px;
+    /* 위아래 가운데. 테두리 굵기가 바뀌어도 어긋나지 않게 top 숫자 대신 */
+    top: 0;
+    bottom: 0;
+    left: 3.5px;
+    margin: auto 0;
     width: 14px;
     height: 14px;
     border-radius: 50%;
@@ -189,10 +192,8 @@
     background: var(--ui-muted);
 }
 .switch[aria-checked='true'] {
-    background: var(--ui-yellow);
-}
-:global([data-theme='dark']) .switch[aria-checked='true'] {
     border-color: var(--ui-yellow);
+    background: var(--ui-yellow);
 }
 .switch[aria-checked='true']::after {
     transform: translateX(16px);
@@ -248,12 +249,17 @@
     min-width: 0;
     height: 40px;
     padding: 0 12px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: var(--ui-paper);
     color: var(--ui-ink);
     font: inherit;
     font-size: 14px;
+}
+.input:hover,
+.select:hover,
+.textarea:hover {
+    border-color: var(--ui-muted);
 }
 .input.sm,
 .select.sm {
@@ -274,6 +280,8 @@
 .select:focus,
 .textarea:focus {
     outline: none;
+    /* 노란 면만으로는 흰 바탕과 구분이 약해 선도 한 단 진하게 */
+    border-color: var(--ui-muted);
     background: var(--ui-soft);
 }
 .select {
@@ -310,13 +318,13 @@
     max-height: min(320px, var(--radix-select-content-available-height));
     overflow: hidden;
     padding: 4px;
-    border: 2px solid var(--ui-line);
+    border: 1px solid var(--ui-float-line);
     border-radius: 8px;
     background: var(--ui-paper);
     color: var(--ui-ink);
     font-family: var(--ui-font);
     font-size: 13px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--ui-float-shadow);
 }
 .selectItem {
     display: flex;
@@ -448,8 +456,9 @@
     flex-direction: column;
     width: 100%;
     max-height: calc(100vh - 32px);
-    border: 2px solid var(--ui-line);
+    border: 1px solid var(--ui-float-line);
     border-radius: 14px;
+    box-shadow: var(--ui-float-shadow);
     background: var(--ui-paper);
     color: var(--ui-ink);
     overflow: hidden;

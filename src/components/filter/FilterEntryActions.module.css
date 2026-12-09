@@ -12,10 +12,10 @@
     gap: 4px;
     min-width: 200px;
     padding: 8px;
-    border: 1px solid var(--ui-line);
+    border: 1px solid var(--ui-float-line);
     border-radius: 10px;
     background: var(--ui-paper);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--ui-float-shadow);
 }
 
 /* 메뉴 줄은 모두 왼쪽 맞춤 */

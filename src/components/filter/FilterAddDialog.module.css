@@ -98,7 +98,7 @@
     flex-shrink: 0;
     min-width: 64px;
     height: 40px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: var(--ui-paper);
 }
@@ -252,7 +252,7 @@
     align-items: center;
     gap: 6px;
     padding: 2px 2px 2px 8px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     font-size: 13px;
     font-weight: 700;

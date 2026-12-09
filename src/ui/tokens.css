@@ -14,6 +14,11 @@
     --ui-soft: #fff6c2;
     --ui-muted: #6b6a66;
     --ui-danger: #e5484d;
+    /* 칸(입력, 선택, 토글 묶음, 스위치) 선. 2px 검정은 버튼만 쓴다 */
+    --ui-field: #cbc9c2;
+    /* 뜨는 층(대화상자, 팝오버, 메뉴): 옅은 선 + 그림자 */
+    --ui-float-line: var(--ui-hair);
+    --ui-float-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
 
     --ui-ok-fg: #137a47;
     --ui-ok-bg: rgba(31, 164, 99, 0.12);
@@ -36,6 +41,10 @@
     --ui-canvas: #161512; /* 어둡게는 카드와 같은 바탕 그대로 */
     --ui-soft: #3b3413;
     --ui-muted: #a19d90;
+    --ui-field: #4a463d;
+    /* 어두운 바탕에서는 그림자가 안 보여 선으로 띄운다 */
+    --ui-float-line: var(--ui-line);
+    --ui-float-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 
     --ui-ok-fg: #5fd39a;
     --ui-ok-bg: rgba(31, 164, 99, 0.2);

@@ -16,10 +16,14 @@
     width: 18px;
     height: 18px;
     margin: 0;
-    border: 2px solid var(--ui-line);
+    /* 칸과 같은 옅은 선. 고르면 잉크 면 */
+    border: 1.5px solid var(--ui-field);
     border-radius: 4px;
     background: var(--ui-paper) no-repeat center / 12px;
     cursor: pointer;
+}
+.check:hover {
+    border-color: var(--ui-muted);
 }
 .check:checked,
 .check:indeterminate {
@@ -39,7 +43,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6h7' stroke='%23161512' stroke-width='2'/%3E%3C/svg%3E");
 }
 .check:focus-visible {
-    outline: 3px solid var(--ui-ink);
+    outline: 2px solid var(--ui-ink);
     outline-offset: 2px;
 }
 .check:disabled {
@@ -69,7 +73,7 @@
     text-underline-offset: 3px;
 }
 .link:focus-visible {
-    outline: 3px solid var(--ui-ink);
+    outline: 2px solid var(--ui-ink);
     outline-offset: 2px;
 }
 
@@ -393,9 +397,10 @@
     position: fixed;
     z-index: 1200;
     padding: 12px;
-    border: 2px solid var(--ui-line);
+    border: 1px solid var(--ui-float-line);
     border-radius: 10px;
     background: var(--ui-paper);
+    box-shadow: var(--ui-float-shadow);
 }
 /* 채널, 메모 작은 창: 칸 하나(트위치는 두 칸)와 저장 버튼 */
 .metaPanel {
@@ -551,7 +556,7 @@
     width: 100%;
     margin-top: 10px;
     padding: 6px 8px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: transparent;
     color: var(--ui-ink);
@@ -563,8 +568,10 @@
 .defaultColor:hover {
     background: var(--ui-soft);
 }
+/* 지금 기본 색이면 토글 묶음의 고른 칸처럼 노란 면. 검정 선은 쓰지 않는다 */
 .defaultColor.current {
-    border-color: var(--ui-ink);
+    border-color: var(--ui-muted);
+    background: var(--ui-soft);
     box-shadow: none;
 }
 

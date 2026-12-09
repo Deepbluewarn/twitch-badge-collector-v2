@@ -37,14 +37,14 @@
     flex-wrap: wrap;
     gap: 6px 4px;
     padding: 10px 12px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 10px;
     background: var(--ui-paper);
     font-size: 14px;
     cursor: text;
 }
 .line:focus-within {
-    border-color: var(--ui-ink);
+    border-color: var(--ui-muted);
 }
 .badge {
     display: grid;

@@ -23,7 +23,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px 8px 8px 10px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 10px;
     background: var(--ui-paper);
     font-family: var(--ui-font);

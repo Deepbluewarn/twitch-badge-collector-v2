@@ -7,7 +7,7 @@
     gap: 8px;
     height: 40px;
     padding: 0 4px 0 8px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     background: var(--ui-paper);
     color: var(--ui-ink);
@@ -49,10 +49,10 @@
     padding: 4px;
     overflow-y: auto;
     list-style: none;
-    border: 2px solid var(--ui-line);
+    border: 1px solid var(--ui-float-line);
     border-radius: 8px;
     background: var(--ui-paper);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--ui-float-shadow);
     box-sizing: border-box;
     font-family: var(--ui-font);
 }

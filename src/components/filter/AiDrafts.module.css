@@ -78,7 +78,7 @@
     gap: 6px;
     max-width: 100%;
     padding: 4px 10px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 999px;
     background: transparent;
     color: inherit;

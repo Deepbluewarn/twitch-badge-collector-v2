@@ -38,7 +38,7 @@
     align-items: center;
     gap: 5px;
     padding: 4px 10px;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 999px;
     background: transparent;
     color: inherit;
@@ -174,7 +174,7 @@
 }
 
 .preview[data-part='window'] {
-    outline: 3px solid var(--ui-yellow);
+    outline: 2px solid var(--ui-yellow);
     outline-offset: 2px;
 }
 
@@ -250,7 +250,7 @@
     width: 32px;
     height: 26px;
     padding: 0;
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 6px;
     background: none;
     cursor: pointer;
@@ -258,7 +258,7 @@
 
 
 .editor {
-    border: 2px solid var(--ui-line);
+    border: 1.5px solid var(--ui-field);
     border-radius: 8px;
     overflow: hidden;
     font-size: 13px;
