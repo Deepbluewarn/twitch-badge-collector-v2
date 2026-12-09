@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "デフォルト",
+        "target": "追加先のタブ",
         "add": "タブを追加",
         "all": "タブ {{count}}個",
         "menu": "タブメニュー",

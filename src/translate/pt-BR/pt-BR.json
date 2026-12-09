@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "Padrão",
+        "target": "Aba de destino",
         "add": "Adicionar aba",
         "all": "{{count}} abas",
         "menu": "Menu da aba",

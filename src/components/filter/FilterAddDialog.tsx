@@ -22,6 +22,7 @@ import { JevCard } from './JevCard';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import useCollectTabs from '@/hooks/useCollectTabs';
+import { TabTargetTitle } from '../collect-tabs/TabTargetChip';
 
 interface Props {
     open: boolean;
@@ -32,9 +33,11 @@ interface Props {
     editing?: CompositeFilterElement | null;
     /** 고칠 때 처음 초점을 둘 조건 id */
     focus?: string;
+    /** 새 필터가 들어갈 탭과 바꾸기. 제목 옆 칩으로 보인다(탭이 둘 이상일 때) */
+    target?: { value: string; onChange: (id: string) => void };
 }
 
-export default function FilterAddDialog({ open, onClose, initialDrafts, editing, focus }: Props) {
+export default function FilterAddDialog({ open, onClose, initialDrafts, editing, focus, target }: Props) {
     const { t } = useTranslation();
     const { globalSetting, dispatchGlobalSetting } = useGlobalSettingContext();
     const advancedFilter = editing ? 'on' : globalSetting.advancedFilter;
@@ -115,7 +118,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
             open={open}
             onClose={close}
             width="lg"
-            title={t(editing ? 'filter_dialog.edit_title' : 'setting.filter.filter_add')}
+            title={editing || !target ? t(editing ? 'filter_dialog.edit_title' : 'setting.filter.filter_add') : <TabTargetTitle title={t('setting.filter.filter_add')} tabs={tabs} value={target.value} onChange={target.onChange} />}
             bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>

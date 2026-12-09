@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "Par défaut",
+        "target": "Onglet de destination",
         "add": "Ajouter un onglet",
         "all": "{{count}} onglets",
         "menu": "Menu de l'onglet",

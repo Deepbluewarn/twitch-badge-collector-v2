@@ -1,0 +1,49 @@
+.title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+.root {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 220px;
+    height: 28px;
+    padding: 0 4px 0 10px;
+    border: 2px solid var(--ui-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ui-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.chip:hover {
+    border-color: var(--ui-ink);
+}
+.name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pop {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    width: 240px;
+    padding: 8px;
+    border: 1px solid var(--ui-float-line);
+    border-radius: 10px;
+    background: var(--ui-paper);
+    box-shadow: var(--ui-float-shadow);
+    font-size: 14px;
+    font-weight: 400;
+}

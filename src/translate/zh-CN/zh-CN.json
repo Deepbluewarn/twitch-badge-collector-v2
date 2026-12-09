@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "默认",
+        "target": "要添加到的标签页",
         "add": "添加标签页",
         "all": "{{count}} 个标签页",
         "menu": "标签页菜单",

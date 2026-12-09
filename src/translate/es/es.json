@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "Predeterminada",
+        "target": "Pestaña de destino",
         "add": "Añadir pestaña",
         "all": "{{count}} pestañas",
         "menu": "Menú de pestaña",

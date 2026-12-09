@@ -436,6 +436,7 @@
     },
     "collect_tab": {
         "default_name": "預設",
+        "target": "要加入的分頁",
         "add": "新增分頁",
         "all": "{{count}} 個分頁",
         "menu": "分頁選單",

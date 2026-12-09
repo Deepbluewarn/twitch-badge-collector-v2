@@ -437,6 +437,7 @@
     },
     "collect_tab": {
         "default_name": "Default",
+        "target": "Tab to add to",
         "add": "Add tab",
         "all": "{{count}} tabs",
         "menu": "Tab menu",

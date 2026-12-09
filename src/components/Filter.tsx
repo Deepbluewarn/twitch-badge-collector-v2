@@ -18,16 +18,18 @@ export default function Filter() {
     const { t } = useTranslation();
     const [addOpen, setAddOpen] = useState(false);
     const platform = globalSetting.platform;
-    // 수집 창 탭: 목록은 고른 탭의 필터만 보이고, 새 필터는 고른 탭에 들어간다
+    // 수집 창 탭: 목록은 고른 탭의 필터만 보이고, 새 필터는 고른 탭에 들어간다(추가 창 제목 옆 칩에서 바꿀 수 있다)
     const { tabs, setTabs } = useCollectTabs();
     const [pickedTab, setTabId] = useState('');
     const tabId = tabs.some(x => x.id === pickedTab) ? pickedTab : tabs[0].id;
+    const [addTab, setAddTab] = useState(tabId);
+    const openAdd = () => { setAddTab(tabId); setAddOpen(true); };
     const filterGroupHooks = useFilterGroupContext();
     const addContext = useMemo(() => ({
         ...filterGroupHooks,
         addCompositeFilters: (filters: Parameters<typeof filterGroupHooks.addCompositeFilters>[0]) =>
-            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId: f.tabId ?? tabId }))),
-    }), [filterGroupHooks, tabId]);
+            filterGroupHooks.addCompositeFilters(filters.map(f => ({ ...f, tabId: f.tabId ?? addTab }))),
+    }), [filterGroupHooks, addTab]);
     // JSON 붙여넣기로 받은 필터. 새 필터 추가 화면을 이것으로 채워 연다
     const [pasted, setPasted] = useState<FilterDraft[] | null>(null);
 
@@ -50,14 +52,14 @@ export default function Filter() {
                 </SettingRow>
             </SettingsCard>
             <SectionTitle actions={
-                <FilterEntryActions tabs={tabs} onAdd={() => setAddOpen(true)} onPasted={d => { setPasted(d); setAddOpen(true); }} />
+                <FilterEntryActions tabs={tabs} onAdd={openAdd} onPasted={d => { setPasted(d); openAdd(); }} />
             }>
                 {t('setting.filter.filter_list')}
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
             <SettingsCard className={s.list}><FilterGroupList tabs={tabs} setTabs={setTabs} tabId={tabId} onTabId={setTabId} /></SettingsCard>
             <FilterGroupContext.Provider value={addContext}>
-                <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} />
+                <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} target={{ value: addTab, onChange: setAddTab }} />
             </FilterGroupContext.Provider>
         </div>
     );

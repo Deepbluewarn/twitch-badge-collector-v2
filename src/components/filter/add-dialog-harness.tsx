@@ -18,7 +18,7 @@ import { DEFAULT_TABS } from '@/filter/tabs';
 // 배지 목록을 받으러 나가지 않게. 목록은 빈 채로 둔다
 vi.stubGlobal('fetch', async () => { throw new Error('no network in tests'); });
 
-export function renderAddDialog(setting: Partial<SettingInterface> = {}, initialDrafts?: FilterDraft[], edit?: { row: CompositeFilterElement; focus?: string; existing?: CompositeFilterElement[] }) {
+export function renderAddDialog(setting: Partial<SettingInterface> = {}, initialDrafts?: FilterDraft[], edit?: { row: CompositeFilterElement; focus?: string; existing?: CompositeFilterElement[] }, target?: { value: string; onChange: (id: string) => void }) {
     const added: CompositeFilterElement[] = [];
     const saved: CompositeFilterElement[] = [];
     const addAlert = vi.fn();
@@ -39,7 +39,7 @@ export function renderAddDialog(setting: Partial<SettingInterface> = {}, initial
                 <GlobalSettingContext.Provider value={{ globalSetting, dispatchGlobalSetting }}>
                     <FilterGroupContext.Provider value={ctx as any}>
                         <AlertContext.Provider value={{ alerts: [], setAlerts: vi.fn(), addAlert }}>
-                            <FilterAddDialog open onClose={onClose} initialDrafts={initialDrafts} editing={edit?.row} focus={edit?.focus} />
+                            <FilterAddDialog open onClose={onClose} initialDrafts={initialDrafts} editing={edit?.row} focus={edit?.focus} target={target} />
                         </AlertContext.Provider>
                     </FilterGroupContext.Provider>
                 </GlobalSettingContext.Provider>
