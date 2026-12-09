@@ -157,6 +157,22 @@ const defaultFilter: CompositeFilterElement[] = [
         ],
         "platform": "chzzk"
     },
+    // 다른 방송에 온 스트리머는 파트너나 챌린저 마크를 단다. 챌린저도 파트너만큼 자주 온다(2026-12-09 측정)
+    {
+        "filterType": "include",
+        "id": "Pv8921SgFWKxP7UGo9tED",
+        "filterNote": "",
+        "filters": [
+            {
+                "category": "badge",
+                "id": "4sU2qz0fD6_maRCjzhL69",
+                "type": "include",
+                "value": "https://ssl.pstatic.net/static/nng/glive/image/icon_challenger_mark.png",
+                "badgeName": "역할: 챌린저 마크"
+            }
+        ],
+        "platform": "chzzk"
+    },
     {
         "filterType": "include",
         "id": "E2dw_LqUT8kR6bVWVPmL3",

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import defaultFilter, { DONATION_TAB_ID, defaultTabs, installDefaults } from './defaultFilters';
 import { evaluateTabs } from './filter/tabs';
 import type { ChatInfo } from './interfaces/chat';
+import { migrateVerifiedMarkFilters } from './filter/verified-migration';
+import { VERIFIED_MARK_URL } from './platform/chzzk-verified';
 
 const tabs = () => defaultTabs('후원');
 
@@ -34,5 +36,18 @@ describe('installDefaults (새 설치 기본 필터와 탭)', () => {
         expect(evaluateTabs(chat({ kinds: ['donation'] }), chzzk, tabs()).tabIds).toEqual([DONATION_TAB_ID]);
         const streamer = chzzk.find(f => f.filters[0].badgeName === '역할: 스트리머')!.filters[0].value;
         expect(evaluateTabs(chat({ badges: [streamer] }), chzzk, tabs()).tabIds).toEqual(['default']);
+    });
+
+    it('치지직 놀러 온 스트리머는 파트너와 챌린저 마크 둘 다 기본 탭에 걸린다', () => {
+        const chzzk = defaultFilter.filter(f => f.platform === 'chzzk');
+        const chat = (badge: string) => ({ badges: [badge], textContents: [], nickName: 'a' }) as unknown as ChatInfo;
+        for (const url of [VERIFIED_MARK_URL.PARTNER, VERIFIED_MARK_URL.CHALLENGER]) {
+            expect(evaluateTabs(chat(url), chzzk, tabs()).tabIds).toEqual(['default']);
+        }
+        expect(evaluateTabs(chat(VERIFIED_MARK_URL.OFFICIAL), chzzk, tabs()).tabIds).toEqual([]);
+    });
+
+    it('옛 인증 마크 이전 처리는 기본 필터를 바꾸지 않는다', () => {
+        expect(migrateVerifiedMarkFilters(defaultFilter).changed).toBe(false);
     });
 });
