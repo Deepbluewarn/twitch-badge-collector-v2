@@ -27,12 +27,6 @@
     text-decoration: none;
 }
 
-.brand .version {
-    color: var(--ui-muted);
-    font-size: 12px;
-    font-weight: 700;
-}
-
 .brand img {
     width: 22px;
     height: 22px;
@@ -52,6 +46,12 @@
     display: flex;
     flex-direction: column;
     padding-top: 12px;
+}
+
+.version {
+    padding: 16px 14px 0;
+    color: var(--ui-muted);
+    font-size: 11px;
 }
 
 .item {
@@ -180,5 +180,10 @@
 
     .item.active {
         box-shadow: none;
+    }
+
+    /* 메뉴가 탭 줄이 되면 버전은 탭처럼 보이므로 숨긴다 */
+    .version {
+        display: none;
     }
 }

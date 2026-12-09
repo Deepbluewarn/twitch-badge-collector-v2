@@ -59,8 +59,6 @@ export default function SettingLayout() {
                 <a className={s.brand} href={siteUrl('/', 'settings_brand')} target="_blank" rel="noreferrer">
                     <img src={browser.runtime.getURL('/assets/icon.png' as any)} alt="" />
                     <span>{t('nav.title')}</span>
-                    {/* 버그 문의 때 찾기 쉽게. 팝업도 위쪽에 버전을 둔다 */}
-                    <span className={s.version}>v{browser.runtime.getManifest().version}</span>
                 </a>
                 <div className={s.search}>
                     <TextInput lead="search" value={q} placeholder={t('nav.search')} aria-label={t('nav.search')} onChange={e => setQ(e.target.value)} />
@@ -116,6 +114,8 @@ export default function SettingLayout() {
                             </a>
                         </>
                     )}
+                    {/* Discord, GitHub로 문의할 때 알려 줄 버전. 찾을 때만 보이면 되니 메뉴 맨 아래 작은 글자 */}
+                    <span className={s.version}>v{browser.runtime.getManifest().version}</span>
                 </nav>
                 <main className={s.main}>
                     {query ? (
