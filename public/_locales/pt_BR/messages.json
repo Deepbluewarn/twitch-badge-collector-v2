@@ -14,6 +14,9 @@
   "reset_chat_ratio": {
     "message": "Redefinir layout do chat"
   },
+  "resetRatioShort": {
+    "message": "Redefinir"
+  },
   "chatTime": {
     "message": "Mostrar horário do chat"
   },

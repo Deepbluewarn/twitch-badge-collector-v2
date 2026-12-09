@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
-import SocialFooter from "@/components/SocialFooter";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faDiscord, faGithub } from "@fortawesome/free-brands-svg-icons";
 import TranslationNotice from "@/components/TranslationNotice";
 import { GlobalSettingContext } from "@/context/GlobalSetting";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
@@ -12,13 +13,16 @@ import { Button, LinkButton, Stack, Switch, Tag } from "@/ui";
 import { CHANNEL_INFO_MESSAGE, setChannelOff, type ChannelInfo } from "@/utils/channel-off";
 import { fetchChzzkChannel } from "@/api/chzzk-channel";
 import { ChannelAvatar } from "@/components/filter/ChannelSearch";
-import { contactUrl, DONATE_URL, featureGuideUrl, hasFeatureGuide, siteUrl } from "@/utils/site-link";
+import { contactUrl, DISCORD_URL, DONATE_URL, featureGuideUrl, GITHUB_URL, hasFeatureGuide, siteUrl } from "@/utils/site-link";
 import "./popup.css";
 import DonateHeart from "@/components/DonateHeart";
 import { PopupTabRow } from "@/components/collect-tabs/PopupTabRow";
 
 
 /** 좌측 라벨(+선택 hint) + 우측 컨트롤 한 줄 레이아웃. */
+// 브랜드 아이콘(SVG)을 Material 아이콘 글자 폭에 맞춘다
+const BRAND_ICON = { width: '1em' };
+
 function SettingRow({ label, hint, children }: { label: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Stack dir='row' align='center' justify='space-between' gap={8}>
@@ -219,14 +223,15 @@ function Popup() {
 
 
       {/* 하단 한 줄: 비율 초기화(어디서나) + 사용 설명서, 문의(한국어 브라우저만, 페이지가 한국어뿐).
-          문의 페이지에 Discord, GitHub, 메일 경로가 같이 있다. 그 밖의 언어는 설명서, 문의 대신 socials 아이콘 */}
+          문의 페이지에 Discord, GitHub, 메일 경로가 같이 있다. 그 밖의 언어는 설명서, 문의 대신 Discord, GitHub */}
       <Stack dir='row' align='center' justify='space-between' style={{ marginTop: 4, borderTop: '1px solid var(--ui-hair)', paddingTop: 8 }}>
-        {/* 한국어는 설명서, 문의와 한 줄에 들어가게 짧은 이름 */}
+        {/* 오른쪽 링크 둘과 한 줄에 들어가게 짧은 이름 */}
         <Button variant='text' size='sm' icon='restart_alt' onClick={onRatioResetButtonClicked} style={{ color: 'var(--ui-muted)' }}>
-          {browser.i18n.getMessage(hasFeatureGuide() ? 'resetRatioShort' as any : 'reset_chat_ratio')}
+          {browser.i18n.getMessage('resetRatioShort' as any)}
         </Button>
-        {hasFeatureGuide() ? (
-          <Stack dir='row' align='center'>
+        {/* 설정 메뉴와 같은 글자 링크 */}
+        <Stack dir='row' align='center'>
+          {hasFeatureGuide() ? (<>
             <LinkButton variant='text' size='sm' icon='menu_book' href={featureGuideUrl('popup_guide')} target='_blank' rel='noreferrer'
               onClick={() => markUsage('guideOpen')} style={{ color: 'var(--ui-muted)' }}>
               {browser.i18n.getMessage('featureGuideShort' as any)}
@@ -234,10 +239,15 @@ function Popup() {
             <LinkButton variant='text' size='sm' icon='mail' href={contactUrl()} target='_blank' rel='noreferrer' style={{ color: 'var(--ui-muted)' }}>
               {browser.i18n.getMessage('contact' as any)}
             </LinkButton>
-          </Stack>
-        ) : (
-          <div><SocialFooter showExtensionInfo={false} /></div>
-        )}
+          </>) : (<>
+            <LinkButton variant='text' size='sm' icon={<FontAwesomeIcon icon={faDiscord} style={BRAND_ICON} />} href={DISCORD_URL} target='_blank' rel='noreferrer' style={{ color: 'var(--ui-muted)' }}>
+              Discord
+            </LinkButton>
+            <LinkButton variant='text' size='sm' icon={<FontAwesomeIcon icon={faGithub} style={BRAND_ICON} />} href={GITHUB_URL} target='_blank' rel='noreferrer' style={{ color: 'var(--ui-muted)' }}>
+              GitHub
+            </LinkButton>
+          </>)}
+        </Stack>
       </Stack>
     </Stack>
   );

@@ -18,13 +18,15 @@ export function Icon({ name, size, className, style }: { name: string; size?: nu
 
 // ── 버튼 ───────────────────────────
 type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger';
-type ButtonOwn = { variant?: ButtonVariant; size?: 'md' | 'sm'; icon?: string; block?: boolean };
+/** icon: Material 아이콘 이름, 또는 브랜드 아이콘처럼 글꼴에 없는 것은 요소 그대로. */
+type ButtonOwn = { variant?: ButtonVariant; size?: 'md' | 'sm'; icon?: string | React.ReactElement; block?: boolean };
+const iconOf = (icon: ButtonOwn['icon']) => typeof icon === 'string' ? <Icon name={icon} /> : icon;
 
 export function Button({ variant = 'secondary', size = 'md', icon, block, className, children, type = 'button', ...rest }:
     ButtonOwn & React.ButtonHTMLAttributes<HTMLButtonElement>) {
     return (
         <button type={type} className={cx(s.btn, variant !== 'secondary' && s[variant], size === 'sm' && s.sm, block && s.block, className)} {...rest}>
-            {icon && <Icon name={icon} />}
+            {icon && iconOf(icon)}
             {children != null && children !== false && <span className={s.label}>{children}</span>}
         </button>
     );
@@ -35,7 +37,7 @@ export function LinkButton({ variant = 'secondary', size = 'md', icon, block, cl
     ButtonOwn & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
     return (
         <a className={cx(s.btn, variant !== 'secondary' && s[variant], size === 'sm' && s.sm, block && s.block, className)} {...rest}>
-            {icon && <Icon name={icon} />}
+            {icon && iconOf(icon)}
             {children != null && children !== false && <span className={s.label}>{children}</span>}
         </a>
     );
@@ -46,7 +48,7 @@ export function LabelButton({ variant = 'secondary', size = 'md', icon, classNam
     ButtonOwn & React.LabelHTMLAttributes<HTMLLabelElement>) {
     return (
         <label className={cx(s.btn, variant !== 'secondary' && s[variant], size === 'sm' && s.sm, className)} {...rest}>
-            {icon && <Icon name={icon} />}
+            {icon && iconOf(icon)}
             {children != null && children !== false && <span className={s.label}>{children}</span>}
         </label>
     );

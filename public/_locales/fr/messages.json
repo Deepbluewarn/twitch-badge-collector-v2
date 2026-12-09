@@ -14,6 +14,9 @@
   "reset_chat_ratio": {
     "message": "Réinitialiser la disposition"
   },
+  "resetRatioShort": {
+    "message": "Réinitialiser"
+  },
   "chatTime": {
     "message": "Afficher l'heure"
   },

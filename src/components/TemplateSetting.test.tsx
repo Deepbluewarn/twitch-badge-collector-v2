@@ -8,7 +8,7 @@ import { DEFAULT_CHZZK_TEMPLATES, buildTemplates } from '@/render/chzzk-template
 import '@/translate/i18n';
 import { EditorView } from '@uiw/react-codemirror';
 
-// fake-browser엔 i18n과 일부 runtime API가 없다 — 하단 SocialFooter가 쓴다.
+// fake-browser엔 i18n과 일부 runtime API가 없다.
 vi.stubGlobal('browser', {
     ...fakeBrowser,
     i18n: { getMessage: () => '' },

@@ -14,6 +14,9 @@
   "reset_chat_ratio": {
     "message": "Скинути розміри чату"
   },
+  "resetRatioShort": {
+    "message": "Скинути"
+  },
   "chatTime": {
     "message": "Показувати час повідомлень"
   },

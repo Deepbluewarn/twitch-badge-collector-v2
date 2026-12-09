@@ -14,6 +14,9 @@
   "reset_chat_ratio": {
     "message": "重置聊天框比例"
   },
+  "resetRatioShort": {
+    "message": "重置比例"
+  },
   "chatTime": {
     "message": "显示聊天时间"
   },
