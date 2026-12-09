@@ -20,7 +20,13 @@
     /* 칸 테두리는 --ui-field, 버튼과 칩은 --ui-line. 둘 다 보라로 */
     --ui-line: var(--ai-line);
     --ui-field: var(--ai-line);
+    /* 선이 얇아 색이 흐르는 게 잘 안 보여 바탕에도 같은 색을 옅게. 바탕은 paper(밝게 #fff, 어둡게 #161512) 위에 섞는다 */
+    --ui-paper: color-mix(in srgb, var(--ai-line) 7%, #ffffff);
     animation: aiLine 6s ease-in-out infinite;
+}
+
+:global([data-theme='dark']) :global([data-ai]) > * {
+    --ui-paper: color-mix(in srgb, var(--ai-line) 14%, #161512);
 }
 
 :global([data-ai]) > :nth-child(2) {
