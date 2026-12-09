@@ -17,6 +17,15 @@
     border-bottom: 1px solid var(--ui-hair);
 }
 
+/* 로고 + "설정" 왼쪽, 버전 칩 오른쪽(팝업 머리와 같은 배치) */
+.brandCell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
 .brand {
     display: flex;
     align-items: center;
@@ -46,12 +55,6 @@
     display: flex;
     flex-direction: column;
     padding-top: 12px;
-}
-
-.version {
-    padding: 16px 14px 0;
-    color: var(--ui-muted);
-    font-size: 11px;
 }
 
 .item {
@@ -182,7 +185,7 @@
         box-shadow: none;
     }
 
-    /* 메뉴가 탭 줄이 되면 버전은 탭처럼 보이므로 숨긴다 */
+    /* 좁으면 "설정" 글자처럼 숨긴다 */
     .version {
         display: none;
     }

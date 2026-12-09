@@ -47,10 +47,10 @@ describe('SettingLayout 문의 경로와 버전', () => {
         expect(screen.queryByRole('link', { name: new RegExp(i18n.t('nav.contact')) })).toBeNull();
     });
 
-    it('본문 아래 아이콘 푸터 없이, 버전은 메뉴 맨 아래 작은 글자로(위쪽 제목 옆에는 두지 않는다)', () => {
+    it('본문 아래 아이콘 푸터 없이, 버전은 위쪽 막대의 칩으로(팝업 머리와 같게)', () => {
         renderLayout();
         expect(screen.queryByRole('link', { name: 'Email' })).toBeNull();
-        expect(nav().lastElementChild!.textContent).toBe('v9.8.7');
-        expect(screen.getByRole('banner').textContent).not.toContain('9.8.7');
+        expect(screen.getByRole('banner').textContent).toContain('v9.8.7');
+        expect(nav().textContent).not.toContain('9.8.7');
     });
 });

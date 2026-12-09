@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Icon, TextInput } from '@/ui';
+import { Icon, Tag, TextInput } from '@/ui';
 import { getPlatformConfig, manifestReady } from '@/platform/host-selectors';
 import { ensureRolloutBucket, isSocketRenderEnabled } from '@/content-scripts/chzzk/socket-mode';
 import { GeneralRow, searchGeneral } from './GeneralSetting';
@@ -56,10 +56,14 @@ export default function SettingLayout() {
     return (
         <div className={s.layout}>
             <header className={s.bar}>
-                <a className={s.brand} href={siteUrl('/', 'settings_brand')} target="_blank" rel="noreferrer">
-                    <img src={browser.runtime.getURL('/assets/icon.png' as any)} alt="" />
-                    <span>{t('nav.title')}</span>
-                </a>
+                <div className={s.brandCell}>
+                    <a className={s.brand} href={siteUrl('/', 'settings_brand')} target="_blank" rel="noreferrer">
+                        <img src={browser.runtime.getURL('/assets/icon.png' as any)} alt="" />
+                        <span>{t('nav.title')}</span>
+                    </a>
+                    {/* 팝업 머리와 같은 버전 칩. Discord, GitHub로 문의할 때 알려 줄 버전 */}
+                    <Tag tone="off" className={s.version}>v{browser.runtime.getManifest().version}</Tag>
+                </div>
                 <div className={s.search}>
                     <TextInput lead="search" value={q} placeholder={t('nav.search')} aria-label={t('nav.search')} onChange={e => setQ(e.target.value)} />
                 </div>
@@ -114,8 +118,6 @@ export default function SettingLayout() {
                             </a>
                         </>
                     )}
-                    {/* Discord, GitHub로 문의할 때 알려 줄 버전. 찾을 때만 보이면 되니 메뉴 맨 아래 작은 글자 */}
-                    <span className={s.version}>v{browser.runtime.getManifest().version}</span>
                 </nav>
                 <main className={s.main}>
                     {query ? (
