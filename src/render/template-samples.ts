@@ -72,6 +72,11 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
             // 인증된 방송인은 대부분 파트너 마크 (공식 마크는 기업, 기관 채널)
             chat: sample({ uid: 'sample-v', nickname: '파트너방송인', message: '오늘도 응원합니다', verified: true, verifiedMarkType: 'PARTNER', badges: [`${G}/icon/12m.png`] }),
         },
+        {
+            label: 'cheering',
+            // 응원 배경 효과가 켜진 사람 (효과가 끝나는 시각이 채팅 시각보다 뒤)
+            chat: sample({ uid: 'sample-ch', nickname: '응원단장', message: '오늘 경기 이기자!', chatBgUntil: now + 3600_000, badges: [`${G}/icon/12m.png`] }),
+        },
     ],
     donation: [
         {
@@ -102,6 +107,22 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
                 extras: { payAmount: 10000, donationType: 'MISSION_PARTICIPATION', missionText: '노래 한 곡 불러주세요', isAnonymous: false },
             }),
         },
+        {
+            label: 'donation_streak',
+            chat: sample({
+                uid: 'sample-st', type: 10, nickname: '꾸준한팬', message: '오늘도 왔어요',
+                badges: [`${G}/badge/fan_03.png`],
+                extras: { payAmount: 10000, donationType: 'CHAT', isAnonymous: false, continuousDonationDays: 3 },
+            }),
+        },
+        {
+            label: 'donation_party',
+            chat: sample({
+                uid: 'sample-pt', type: 10, nickname: '파티원', message: '같이 달려요',
+                badges: [`${G}/badge/fan_03.png`],
+                extras: { payAmount: 10000, donationType: 'PARTY', partyName: '같이달려', isAnonymous: false },
+            }),
+        },
     ],
     gift: [
         {
@@ -125,6 +146,13 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
                 extras: { giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: '운좋은시청자', giftTierName: '팬', giftTierNo: 1 },
             }),
         },
+        {
+            label: 'gift_channel_tier2',
+            chat: sample({
+                uid: 'sample-h2', type: 12, nickname: '큰손', message: '', badges: [`${G}/icon/12m.png`],
+                extras: { giftType: 'SUBSCRIPTION_GIFT', quantity: 10, giftTierName: '찐팬', giftTierNo: 2 },
+            }),
+        },
     ],
     subscription: [
         {
@@ -133,6 +161,14 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
                 uid: 'sample-g', type: 11, nickname: '오래된구독자', message: '1년 됐네요',
                 badges: [`${G}/icon/12m.png`],
                 extras: { month: 12, tierName: '팬', tierNo: 1 },
+            }),
+        },
+        {
+            label: 'subscription_tier2',
+            chat: sample({
+                uid: 'sample-g2', type: 11, nickname: '골드구독자', message: '2티어 올렸어요',
+                badges: [`${G}/icon/12m.png`],
+                extras: { month: 6, tierName: '찐팬', tierNo: 2 },
             }),
         },
     ],
@@ -161,6 +197,9 @@ export const TEMPLATE_FIELDS: { name: string; kinds?: ChzzkChatKind[] }[] = [
     { name: 'donation.mission', kinds: ['donation'] },
     { name: 'donation.participation', kinds: ['donation'] },
     { name: 'donation.missionText', kinds: ['donation'] },
+    { name: 'donation.party', kinds: ['donation'] },
+    { name: 'donation.partyName', kinds: ['donation'] },
+    { name: 'donation.streakDays', kinds: ['donation'] },
     { name: 'subscription.month', kinds: ['subscription'] },
     { name: 'subscription.tierName', kinds: ['subscription'] },
     { name: 'gift.toChannel', kinds: ['gift'] },

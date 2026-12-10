@@ -272,6 +272,122 @@
     line-height: 20px;
 }
 
+/* host 카드 장식 (2026-12-10 번들). 렌더러가 루트에 단 class로 그려 사용자 템플릿에도 붙는다.
+   색은 치지직 페이지의 변수를 그대로 써서 치지직이 바꾸면 같이 바뀐다. 뒤의 값은 변수가 없는 곳
+   (설정 페이지 미리보기)에서만 쓴다. 그림 주소와 따라 한 규칙은 ovm bundle 작업이 번들과 대조한다
+   (ops/watch/bundle.ts, MIRRORED_HOST_RULES). */
+
+/* 구독 2티어: 금메달과 브랜드 색 바탕 */
+.tbc-chat.tbc-chat--subscription.tbc-chat--tier2 {
+    --tbc-card-bg: var(--sem-color-surface-brand-weaker, #ddf4ea);
+    --tbc-card-detail-bg: var(--sem-color-surface-neutral-alpha-weakest, #0000000d);
+}
+.theme_dark .tbc-chat.tbc-chat--subscription.tbc-chat--tier2 {
+    --tbc-card-bg: var(--sem-color-surface-brand-weaker, #11382c);
+    --tbc-card-detail-bg: var(--sem-color-surface-neutral-alpha-weakest, #ffffff0d);
+}
+.tbc-chat--subscription.tbc-chat--tier2::before {
+    background-image: url("https://ssl.pstatic.net/static/nng/glive/chatting/gold_medal_image.png");
+}
+
+/* 채널 선물: 등급 색 바탕에 흰 글자, 오른쪽 위 구독권 그림 (2티어는 다른 색과 그림). 그림이 카드 위로 12px 나온다 */
+.tbc-chat.tbc-chat--channel-gift {
+    margin-top: 12px;
+    --tbc-card-bg: var(--sem-color-surface-function-subscribe-tier-1, #3e34af);
+    --tbc-card-color: var(--sem-color-content-neutral-primary-static, #fff);
+    --tbc-card-em: var(--sem-color-content-brand-strong-static, #00ffa3);
+}
+.tbc-chat.tbc-chat--channel-gift.tbc-chat--tier2 {
+    --tbc-card-bg: var(--sem-color-surface-function-subscribe-tier-2, #6f23cb);
+}
+.tbc-chat--channel-gift .tbc-chat-event-head {
+    padding-right: 99px;
+}
+.tbc-chat--channel-gift .tbc-chat-amount {
+    color: var(--tbc-card-em);
+}
+.tbc-chat--channel-gift::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    right: 0;
+    width: 96px;
+    height: 64px;
+    background: url("https://ssl.pstatic.net/static/nng/glive/chatting/gift_ticket_01.png") center / contain no-repeat;
+}
+.tbc-chat--channel-gift.tbc-chat--tier2::before {
+    background-image: url("https://ssl.pstatic.net/static/nng/glive/chatting/gift_ticket_02.png");
+}
+
+/* 연속 후원: 카드 아래쪽 불꽃 그림, 맨 아래 줄 오른쪽 끝에 "연속후원 N일". 카드 배경은 스타일 설정이
+   background로 덮어쓰므로 그림은 카드 뒤 겹(::before)에 둔다 */
+.tbc-chat--streak {
+    isolation: isolate;
+}
+.tbc-chat--streak::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: url("https://ssl.pstatic.net/static/nng/glive/image/bg_fire_pc.png") bottom / contain no-repeat;
+    pointer-events: none;
+}
+.tbc-chat-streak {
+    flex: none;
+    margin-left: auto;
+    /* host 13px/15px (본문 14px 기준) */
+    font-size: 0.9286em;
+    line-height: 1.154;
+    letter-spacing: -0.3px;
+    color: var(--sem-color-content-neutral-alpha-stronger-static, #fffc);
+}
+
+/* 이벤트 후원: 카드 오른쪽에 80px 그림, 그 자리만큼 이름 줄과 본문을 비운다 */
+.tbc-chat.tbc-chat--event {
+    min-height: 80px;
+    box-sizing: border-box;
+}
+.tbc-chat--event .tbc-chat-event-head,
+.tbc-chat--event .tbc-chat-text {
+    padding-right: 68px;
+}
+.tbc-chat--event.tbc-chat--streak .tbc-chat-event-head + .tbc-chat-event-foot {
+    padding-top: 20px;
+}
+.tbc-chat-event-image {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 80px;
+    height: 80px;
+    border-radius: 0 8px 8px 0;
+    object-fit: cover;
+}
+
+/* 응원 배경: 일반 채팅에 그라데이션 1px 테두리와 옅은 그라데이션 바탕. 항목 사이 선(::after)과 겹치지 않게 ::before로 */
+.tbc-chat.tbc-chat--cheering {
+    position: relative;
+    border-radius: 8px;
+    background: linear-gradient(45deg,
+        rgba(var(--local-color-live-chatting-cheering-gradient-start-rgb, 87, 65, 255), 0.2),
+        rgba(var(--local-color-live-chatting-cheering-gradient-end-rgb, 26, 175, 255), 0.149));
+}
+.tbc-chat--cheering::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(45deg,
+        var(--local-color-live-chatting-cheering-gradient-start, #5741ff),
+        var(--local-color-live-chatting-cheering-gradient-end, #1aafff));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
+
 /* 클린봇: 기본으로 가리고 클릭하면 원문을 이탤릭으로 (펼친 뒤엔 안내 문구를 숨김) */
 .tbc-chat-cleanbot,
 .tbc-chat-cleanbot > summary {

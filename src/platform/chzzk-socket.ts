@@ -68,6 +68,11 @@ export interface ChzzkSocketChat {
     nicknameColorCode?: string;
     /** 칭호 색 — 있으면 host가 닉네임 색보다 우선 적용. */
     titleColor?: string;
+    /**
+     * 응원 배경 효과가 끝나는 시각(ms, profile.streamingProperty.chatEffect.chatBg.until).
+     * host는 라이브 일반 채팅의 시각이 이보다 앞이면 그라데이션 테두리를 그린다.
+     */
+    chatBgUntil?: number;
     channelId?: string;
     /** 채팅 채널 id (예: "N2nQQh"). 닉네임 해시 색 계산에 쓰인다. */
     chatChannelId?: string;
@@ -144,6 +149,8 @@ export function normalizeChzzkMessage(raw: unknown): ChzzkSocketChat | null {
     const profile = parseMaybeJson(r.profile);
     const extras = parseMaybeJson(r.extras) ?? {};
     const emojis = (extras.emojis && typeof extras.emojis === 'object') ? extras.emojis as Record<string, string> : {};
+    // 숫자가 아니면(NaN) host 비교(msgTime < until)도 거짓이라 효과 없음으로 같다
+    const chatBgUntil = Number(profile?.streamingProperty?.chatEffect?.chatBg?.until);
 
     return {
         id: `${uid}_${time}`,
@@ -163,6 +170,7 @@ export function normalizeChzzkMessage(raw: unknown): ChzzkSocketChat | null {
         ...(profile?.streamingProperty?.nicknameColor?.colorCode
             ? { nicknameColorCode: profile.streamingProperty.nicknameColor.colorCode } : {}),
         ...(profile?.title?.color ? { titleColor: profile.title.color } : {}),
+        ...(chatBgUntil > 0 ? { chatBgUntil } : {}),
         ...(typeof extras.streamingChannelId === 'string' ? { channelId: extras.streamingChannelId } : {}),
         ...(chatChannelId ? { chatChannelId } : {}),
         extras,

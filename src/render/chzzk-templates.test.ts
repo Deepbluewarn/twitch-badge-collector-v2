@@ -35,7 +35,7 @@ describe('detectLook', () => {
     });
 });
 
-describe.each(['v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s)', (legacy) => {
+describe.each(['v2.32', 'v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s)', (legacy) => {
     it('예전 템플릿으로 만든 모양도 같은 모양으로 알아본다', () => {
         for (const look of ALL) expect(detectLook(buildTemplates(look, legacy))).toEqual(look);
     });
@@ -48,5 +48,22 @@ describe.each(['v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s)', (lega
     it('지금 모양이나 직접 고친 템플릿은 그대로 둔다', () => {
         expect(upgradeLegacyLook(DEFAULT_CHZZK_TEMPLATES)).toBeNull();
         expect(upgradeLegacyLook({ ...buildTemplates(DEFAULT_LOOK, legacy), chat: '<b>{{nickname}}</b>' })).toBeNull();
+    });
+});
+
+describe('v2.32 기본 템플릿', () => {
+    it('후원만 다르다 (파티 후원 갈래와 연속 후원이 없었다)', () => {
+        for (const look of ALL) {
+            const old = buildTemplates(look, 'v2.32');
+            const cur = buildTemplates(look);
+            expect(old.chat).toBe(cur.chat);
+            expect(old.subscription).toBe(cur.subscription);
+            expect(old.gift).toBe(cur.gift);
+            expect(old.donation).not.toBe(cur.donation);
+            expect(old.donation).not.toContain('donation.party');
+            expect(old.donation).not.toContain('donation.streakDays');
+            expect(cur.donation).toContain('donation.party');
+            expect(cur.donation).toContain('donation.streakDays');
+        }
     });
 });

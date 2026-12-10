@@ -116,7 +116,50 @@ describe('toChzzkChatView', () => {
             type: 12, uid: 'anonymous', anonymous: true, nickname: '', message: '',
             extras: { giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: '아리사', giftTierName: '무웅이', receiverVerifiedMark: false },
         }));
-        expect(v.gift).toEqual({ toChannel: false, quantity: 0, tierName: '무웅이', receiverNickname: '아리사' });
+        expect(v.gift).toEqual({ toChannel: false, quantity: 0, tierName: '무웅이', tier: 0, receiverNickname: '아리사' });
+    });
+
+    it('파티 후원 (실측 모양: donationType PARTY + partyName)', () => {
+        const v = toChzzkChatView(chat({
+            type: 10, message: '같이 달려요',
+            extras: { donationType: 'PARTY', partyName: '같이달려', partyNo: 24758, payAmount: 10000, continuousDonationDays: 4 },
+        }));
+        expect(v.donation).toMatchObject({ party: true, partyName: '같이달려', participation: false, mission: false });
+        // 연속 후원은 채팅 후원 카드에만 (host는 파티, 미션 카드에 그리지 않는다)
+        expect(v.donation!.streakDays).toBeUndefined();
+    });
+
+    it('연속 후원 일수는 2일 이상일 때만', () => {
+        const days = (n: unknown) => toChzzkChatView(chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 1000, continuousDonationDays: n } })).donation!.streakDays;
+        expect(days(3)).toBe(3);
+        expect(days(1)).toBeUndefined();
+        expect(days(0)).toBeUndefined();
+        expect(days(undefined)).toBeUndefined();
+    });
+
+    it('이벤트 후원 그림은 https 주소만, 채팅 후원에만', () => {
+        const skin = (url: unknown, donationType = 'CHAT') =>
+            toChzzkChatView(chat({ type: 10, extras: { donationType, payAmount: 1000, donationCampaignSkinUrl: url } })).donation!.eventSkinUrl;
+        expect(skin('https://ssl.pstatic.net/x.png')).toBe('https://ssl.pstatic.net/x.png');
+        expect(skin('javascript:alert(1)')).toBeUndefined();
+        expect(skin('http://x/y.png')).toBeUndefined();
+        expect(skin(null)).toBeUndefined();
+        expect(skin('https://ssl.pstatic.net/x.png', 'MISSION')).toBeUndefined();
+    });
+
+    it('구독, 채널 선물의 등급 번호', () => {
+        expect(toChzzkChatView(chat({ type: 11, extras: { month: 3, tierName: '찐팬', tierNo: 2 } })).subscription!.tier).toBe(2);
+        expect(toChzzkChatView(chat({ type: 12, extras: { giftType: 'SUBSCRIPTION_GIFT', quantity: 1, giftTierNo: 2 } })).gift!.tier).toBe(2);
+    });
+
+    it('응원 배경: 효과가 끝나기 전의 라이브 일반 채팅만', () => {
+        const on = (over: Partial<ChzzkSocketChat>) => toChzzkChatView(chat({ chatBgUntil: T + 1000, ...over })).cheering;
+        expect(on({})).toBe(true);
+        expect(on({ chatBgUntil: T - 1 })).toBe(false);
+        expect(on({ chatBgUntil: undefined })).toBe(false);
+        expect(on({ playerTime: 5000 })).toBe(false);
+        expect(on({ status: 'CBOTBLIND' })).toBe(false);
+        expect(on({ type: 10, extras: { payAmount: 1000 } })).toBe(false);
     });
 
     it('인증 마크 URL은 인증 사용자에게만', () => {
@@ -174,7 +217,7 @@ describe('renderChzzkChat', () => {
 
     it('선물 템플릿: 채널 선물은 보낸 사람 줄, 받은 사람 알림은 받는 사람이 주어', () => {
         const channel = renderChzzkChat(chat({ type: 12, message: '', extras: { giftType: 'SUBSCRIPTION_GIFT', quantity: 3, giftTierName: '팬' } }));
-        expect(channel.className).toBe('tbc-chat tbc-chat--gift');
+        expect(channel.className).toBe('tbc-chat tbc-chat--gift tbc-chat--channel-gift');
         expect(channel.querySelector('.tbc-chat-nick')!.textContent).toBe('시청자');
         expect(channel.querySelector('.tbc-chat-amount')!.textContent).toBe('팬 구독권 3개 선물');
 
@@ -182,6 +225,7 @@ describe('renderChzzkChat', () => {
             type: 12, uid: 'anonymous', anonymous: true, nickname: '', message: '',
             extras: { giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: '아리사', giftTierName: '무웅이' },
         }), { formatTime: () => '14:07' });
+        expect(receiver.className).toBe('tbc-chat tbc-chat--gift');
         expect(receiver.querySelector('.tbc-chat-nick')).toBeNull();
         expect(receiver.querySelector('.tbc-chat-gift-receiver')!.textContent).toBe('아리사');
         expect(receiver.textContent).toContain('님에게 무웅이 구독권 선물');
@@ -214,6 +258,70 @@ describe('renderChzzkChat', () => {
 
         const noAmount = renderChzzkChat(chat({ type: 10, message: '노래', extras: { donationType: 'MISSION_PARTICIPATION', payAmount: 0 } }));
         expect(noAmount.querySelectorAll('.tbc-chat-row')[1].textContent).toBe('상금을 추가했습니다.');
+    });
+
+    it('파티 후원: 미션 참여와 같은 카드에 "님이 / 파티 이름 파티에 / 금액 후원했습니다." + 메시지', () => {
+        const el = renderChzzkChat(chat({
+            type: 10, message: '같이 <b>달려요</b>',
+            extras: { donationType: 'PARTY', partyName: '같이<달려>', payAmount: 10000 },
+        }));
+        expect(el.className).toBe('tbc-chat tbc-chat--donation tbc-chat--participation tbc-chat--party');
+        expect(el.querySelector('.tbc-chat-event-head')!.textContent).toContain('시청자님이');
+        const rows = el.querySelectorAll('.tbc-chat-row');
+        expect(rows).toHaveLength(3);
+        expect(rows[0].querySelector('.tbc-chat-mission-name')!.textContent).toBe('같이<달려>');
+        expect(rows[0].textContent).toBe('같이<달려>파티에');
+        expect(rows[1].textContent).toBe('10,000후원했습니다.');
+        expect(rows[2].textContent).toBe('"같이 <b>달려요</b>"');
+        expect(el.querySelector('b')).toBeNull();
+        // 일반 후원 카드의 금액 줄은 없다
+        expect(el.querySelector('.tbc-chat-event-foot')).toBeNull();
+
+        const bare = renderChzzkChat(chat({ type: 10, message: '', extras: { donationType: 'PARTY', partyName: '파티', payAmount: 0 } }));
+        const bareRows = bare.querySelectorAll('.tbc-chat-row');
+        expect(bareRows).toHaveLength(2);
+        expect(bareRows[1].textContent).toBe('후원했습니다.');
+    });
+
+    it('연속 후원: 루트 표시와 맨 아래 줄의 "연속후원 N일" (금액이 없어도)', () => {
+        const el = renderChzzkChat(chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 10000, continuousDonationDays: 3 } }));
+        expect(el.classList.contains('tbc-chat--streak')).toBe(true);
+        expect(el.querySelector('.tbc-chat-event-foot .tbc-chat-amount')!.textContent).toBe('10,000');
+        expect(el.querySelector('.tbc-chat-event-foot .tbc-chat-streak')!.textContent).toBe('연속후원 3일');
+
+        const noAmount = renderChzzkChat(chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 0, continuousDonationDays: 2 } }));
+        expect(noAmount.querySelector('.tbc-chat-amount')).toBeNull();
+        expect(noAmount.querySelector('.tbc-chat-event-foot .tbc-chat-streak')!.textContent).toBe('연속후원 2일');
+
+        const once = renderChzzkChat(chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 1000, continuousDonationDays: 1 } }));
+        expect(once.classList.contains('tbc-chat--streak')).toBe(false);
+        expect(once.querySelector('.tbc-chat-streak')).toBeNull();
+    });
+
+    it('이벤트 후원: 루트 표시와 오른쪽 그림 (사용자 템플릿에도)', () => {
+        const c = chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 1000, donationCampaignSkinUrl: 'https://ssl.pstatic.net/skin.png' } });
+        for (const el of [renderChzzkChat(c), renderChzzkChat(c, { templates: { donation: '<b>{{nickname}}</b>' } })]) {
+            expect(el.classList.contains('tbc-chat--event')).toBe(true);
+            expect(el.firstElementChild!.matches('img.tbc-chat-event-image')).toBe(true);
+            expect(el.querySelector('.tbc-chat-event-image')!.getAttribute('src')).toBe('https://ssl.pstatic.net/skin.png');
+        }
+        const bad = renderChzzkChat(chat({ type: 10, extras: { payAmount: 1000, donationCampaignSkinUrl: 'javascript:x' } }));
+        expect(bad.classList.contains('tbc-chat--event')).toBe(false);
+        expect(bad.querySelector('.tbc-chat-event-image')).toBeNull();
+    });
+
+    it('2티어 구독과 2티어 채널 선물은 루트 표시, 받은 사람 알림은 표시 없음', () => {
+        expect(renderChzzkChat(chat({ type: 11, extras: { month: 3, tierNo: 2 } })).classList.contains('tbc-chat--tier2')).toBe(true);
+        expect(renderChzzkChat(chat({ type: 11, extras: { month: 3, tierNo: 1 } })).classList.contains('tbc-chat--tier2')).toBe(false);
+        expect(renderChzzkChat(chat({ type: 12, extras: { giftType: 'SUBSCRIPTION_GIFT', quantity: 1, giftTierNo: 2 } })).className)
+            .toBe('tbc-chat tbc-chat--gift tbc-chat--channel-gift tbc-chat--tier2');
+        expect(renderChzzkChat(chat({ type: 12, extras: { giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: 'a', giftTierNo: 2 } })).className)
+            .toBe('tbc-chat tbc-chat--gift');
+    });
+
+    it('응원 배경은 루트 표시', () => {
+        expect(renderChzzkChat(chat({ chatBgUntil: T + 1000 })).className).toBe('tbc-chat tbc-chat--chat tbc-chat--cheering');
+        expect(renderChzzkChat(chat({ chatBgUntil: T - 1000 })).className).toBe('tbc-chat tbc-chat--chat');
     });
 
     it('클린봇 채팅은 루트에 표시 클래스', () => {

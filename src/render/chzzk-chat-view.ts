@@ -54,16 +54,26 @@ export interface ChzzkChatView {
      * amountText는 "1,000치즈", amountNumber는 단위 없이 "1,000" (기본 템플릿은 치즈 아이콘 옆에 쓴다).
      * level은 금액 단계 0~4 (donationLevel) — 금액이 없으면 없다. 금액별 모양은 HTML에서 이걸로.
      * participation은 진행 중인 미션에 치즈를 보탠 후원(MISSION_PARTICIPATION). 미션 이름이 본문으로 온다.
+     * party는 파티 후원(PARTY). 파티 이름은 partyName, 본문은 후원 메시지.
+     * streakDays는 연속 후원 일수 — host처럼 2일 이상일 때만 있다.
+     * eventSkinUrl은 이벤트 후원 그림. 렌더러가 카드에 붙이는 장식이라 템플릿 안내에는 없다.
      */
-    donation?: { amount: number; amountText: string; amountNumber: string; level?: number; mission: boolean; participation: boolean; missionText?: string };
-    subscription?: { month: number; tierName: string };
+    donation?: {
+        amount: number; amountText: string; amountNumber: string; level?: number;
+        mission: boolean; participation: boolean; missionText?: string;
+        party: boolean; partyName?: string; streakDays?: number; eventSkinUrl?: string;
+    };
+    /** tier는 구독 등급 번호 (2면 host가 금메달과 강조 색으로 그린다). */
+    subscription?: { month: number; tierName: string; tier: number };
     /**
      * 구독권 선물 (type 12). 실측(2026-10-11)상 두 갈래로 온다:
      *  - 채널 선물(toChannel): 보낸 사람 프로필 + quantity
      *  - 받은 사람 알림: 받는 사람마다 한 건씩, 보낸 사람은 익명(프로필 없음) + receiverNickname
-     * tierName은 채널의 구독 등급 이름("○○이 구독권"의 ○○).
+     * tierName은 채널의 구독 등급 이름("○○이 구독권"의 ○○), tier는 그 번호.
      */
-    gift?: { toChannel: boolean; quantity: number; tierName: string; receiverNickname: string };
+    gift?: { toChannel: boolean; quantity: number; tierName: string; tier: number; receiverNickname: string };
+    /** 응원 배경 효과가 켜진 사람의 라이브 일반 채팅. 렌더러가 테두리 장식을 붙인다. */
+    cheering: boolean;
 }
 
 /** 뷰 모델 안의 날 HTML 필드 — compileTemplate의 rawAllowed. */
@@ -149,6 +159,11 @@ export function toChzzkChatView(chat: ChzzkSocketChat, opts: ChzzkViewOptions = 
     const x = chat.extras as Record<string, any>;
     const amount = Number(x.payAmount) || 0;
     const level = donationLevel(amount);
+    // 연속 후원 일수와 이벤트 그림은 host가 채팅 후원 카드에만 그린다 (미션, 미션 참여, 파티 카드엔 없음)
+    const plainDonation = !['MISSION', 'MISSION_PARTICIPATION', 'PARTY'].includes(x.donationType);
+    const streakDays = Number(x.continuousDonationDays) || 0;
+    const eventSkinUrl = typeof x.donationCampaignSkinUrl === 'string' && /^https:\/\//.test(x.donationCampaignSkinUrl)
+        ? x.donationCampaignSkinUrl : undefined;
 
     return {
         kind,
@@ -182,18 +197,30 @@ export function toChzzkChatView(chat: ChzzkSocketChat, opts: ChzzkViewOptions = 
                 mission: x.donationType === 'MISSION',
                 participation: x.donationType === 'MISSION_PARTICIPATION',
                 ...(typeof x.missionText === 'string' ? { missionText: x.missionText } : {}),
+                party: x.donationType === 'PARTY',
+                ...(typeof x.partyName === 'string' ? { partyName: x.partyName } : {}),
+                ...(plainDonation && streakDays > 1 ? { streakDays } : {}),
+                ...(plainDonation && eventSkinUrl ? { eventSkinUrl } : {}),
             },
         } : {}),
         ...(kind === 'subscription' ? {
-            subscription: { month: Number(x.month) || 0, tierName: typeof x.tierName === 'string' ? x.tierName : '' },
+            subscription: {
+                month: Number(x.month) || 0,
+                tierName: typeof x.tierName === 'string' ? x.tierName : '',
+                tier: Number(x.tierNo) || 0,
+            },
         } : {}),
         ...(kind === 'gift' ? {
             gift: {
                 toChannel: x.giftType === 'SUBSCRIPTION_GIFT',
                 quantity: Number(x.quantity) || 0,
                 tierName: typeof x.giftTierName === 'string' ? x.giftTierName : '',
+                tier: Number(x.giftTierNo) || 0,
                 receiverNickname: typeof x.receiverNickname === 'string' ? x.receiverNickname : '',
             },
         } : {}),
+        // host는 다시보기, 가려진 채팅에는 그리지 않는다
+        cheering: kind === 'chat' && chat.playerTime === undefined && chat.status === 'NORMAL'
+            && chat.chatBgUntil !== undefined && chat.time < chat.chatBgUntil,
     };
 }

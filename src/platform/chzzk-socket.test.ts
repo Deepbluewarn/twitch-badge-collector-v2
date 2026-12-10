@@ -116,6 +116,16 @@ describe('normalizeChzzkMessage', () => {
         });
     });
 
+    it('응원 배경이 끝나는 시각 (profile.streamingProperty.chatEffect.chatBg.until)', () => {
+        const until = (chatEffect: unknown) => normalizeChzzkMessage(liveBdy({}, profile({
+            streamingProperty: { nicknameColor: { colorCode: 'CC000' }, chatEffect },
+        })))!.chatBgUntil;
+        expect(until({ chatBg: { until: 1700000100000 } })).toBe(1700000100000);
+        expect(until(undefined)).toBeUndefined();
+        expect(until({ chatBg: { until: '2026-12-10' } })).toBeUndefined();
+        expect(normalizeChzzkMessage(liveBdy({}, null))!.chatBgUntil).toBeUndefined();
+    });
+
     it('15101 recent 항목 (userId/messageTime/content)', () => {
         const c = normalizeChzzkMessage({
             serviceId: 'game', channelId: 'CID', messageTime: 1700000000001, userId: 'u2',

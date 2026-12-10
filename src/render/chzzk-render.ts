@@ -74,9 +74,17 @@ export function renderChzzkChat(chat: ChzzkSocketChat, opts: RenderOptions = {})
     const root = document.createElement('div');
     root.className = `tbc-chat tbc-chat--${view.kind}`;
     if (view.cleanbot) root.classList.add('tbc-chat--cleanbot');
-    // 후원 카드 색은 금액 단계로 — 템플릿이 무엇이든 붙도록 루트에 단다. 미션 참여는 host처럼 단계 색 없이 기본 카드.
-    if (view.donation?.participation) root.classList.add('tbc-chat--participation');
-    else if (view.donation?.level !== undefined) root.classList.add(`tbc-chat--level${view.donation.level}`);
+    // 후원 카드 색은 금액 단계로 — 템플릿이 무엇이든 붙도록 루트에 단다. 미션 참여와 파티 후원은 host처럼
+    // 단계 색 없이 기본 카드 (host는 둘을 같은 "치즈 추가" 카드로 그린다).
+    if (view.donation?.participation || view.donation?.party) {
+        root.classList.add('tbc-chat--participation');
+        if (view.donation.party) root.classList.add('tbc-chat--party');
+    } else if (view.donation?.level !== undefined) root.classList.add(`tbc-chat--level${view.donation.level}`);
+    // host 카드 장식도 루트에 — 사용자 템플릿에도 같이 붙는다. 모양은 chzzk-chat.css가 host 값으로 그린다.
+    if (view.donation?.streakDays) root.classList.add('tbc-chat--streak');
+    if (view.cheering) root.classList.add('tbc-chat--cheering');
+    if (view.gift?.toChannel) root.classList.add('tbc-chat--channel-gift');
+    if (view.subscription?.tier === 2 || (view.gift?.toChannel && view.gift.tier === 2)) root.classList.add('tbc-chat--tier2');
     // 칭호가 있는 사람(스트리머·매니저 등)의 일반 채팅은 host가 본문을 칭호 색으로 칠한다.
     // 템플릿에 넣지 않고 루트 변수로 — 사용자 템플릿에도 같이 먹는다. 색 모양만 통과.
     if (view.kind === 'chat' && chat.titleColor && /^#[0-9a-fA-F]{3,8}$/.test(chat.titleColor)) {
@@ -85,6 +93,15 @@ export function renderChzzkChat(chat: ChzzkSocketChat, opts: RenderOptions = {})
     }
     root.appendChild(DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }));
     scrub(root);
+    // 이벤트 후원 그림은 카드 오른쪽 위 (host는 그림 자리만큼 이름 줄과 본문을 비운다). 주소는 뷰 모델이 https만 통과시킨다.
+    if (view.donation?.eventSkinUrl) {
+        root.classList.add('tbc-chat--event');
+        const img = document.createElement('img');
+        img.className = 'tbc-chat-event-image';
+        img.src = view.donation.eventSkinUrl;
+        img.alt = '';
+        root.prepend(img);
+    }
 
     root.setAttribute(CHAT_ATTR.KEY, chat.id);
     // 다시보기는 HTML 경로와 같이 영상 안의 위치를 시각으로 단다.
