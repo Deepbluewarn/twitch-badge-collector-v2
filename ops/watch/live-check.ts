@@ -29,7 +29,7 @@ import type { CheckReport, Finding } from './incidents.ts';
 import bundledManifest from '../../src/platform/bundled-selectors.prod.json' with { type: 'json' };
 import { hostChats, judgeMain, mergeStoreReport, type ContentSample, type MainRun, type OtaRevs, type PageObservation, type ShadowMismatch } from './main-path.ts';
 import { discoverVideos } from '../../scripts/canary/discover-channels.ts';
-import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
+import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRRORED_KIND, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
 import { CACHE_DIR, REPO, UA, attempt, fetchJson, isError, readJson, writeCheck, writeJson } from './state.ts';
 
 // Playwright 오류는 브라우저 실행 로그까지 붙어 길다. 첫 줄만 남긴다
@@ -527,6 +527,18 @@ async function main(): Promise<void> {
             title: `번들에서 확장이 기대던 이름이 사라짐: ${d.name}`,
             lines: [`${d.kind}, ${d.where}${d.detail ? `, ${d.detail}` : ''}`],
         }));
+        // 수집 창이 베낀 장식 규칙이 바뀌면 따로 알린다 (src/render/chzzk-chat.css의 host 카드 장식을 맞춘다).
+        // 그 변화를 담은 가장 최근 기록 하나를 다음 장식 변화가 올 때까지 열어 둔다
+        const mirrorChange = history.find((h) => h.diff.added[MIRRORED_KIND] || h.diff.removed[MIRRORED_KIND]);
+        const mirrored = mirrorChange
+            ? [...(mirrorChange.diff.added[MIRRORED_KIND] ?? []).map((r) => `+ ${r}`), ...(mirrorChange.diff.removed[MIRRORED_KIND] ?? []).map((r) => `- ${r}`)]
+            : [];
+        if (mirrorChange) findings.push({
+            key: `bundle-mirror:${mirrorChange.at}`,
+            level: 'info',
+            title: '수집 창이 따라 그리는 치지직 카드 장식이 바뀜',
+            lines: ['src/render/chzzk-chat.css의 host 카드 장식을 맞춘다', ...mirrored.map((l) => (l.length > 300 ? `${l.slice(0, 300)}…` : l))],
+        });
         // 가장 최근 변화 하나. 다음 변화가 오면 조용히 닫힌다
         if (history[0]) findings.push({ key: `bundle-change:${history[0].at}`, level: 'info', title: '치지직 번들 변화', lines: diffLines(history[0].diff).map((l) => (l.length > 300 ? `${l.slice(0, 300)}…` : l)) });
         writeCheck({ check: 'bundle', at: Date.now(), status: findings.length ? 'issue' : 'ok', findings });

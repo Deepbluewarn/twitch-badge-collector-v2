@@ -191,3 +191,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-08 | 사용 통계 집계(`ops/usage-report.ts`): v2.33.0 항목 8개(하루 tabSwitch, jevMake, aiPromptCopy, jsonPaste / 주간 filterKind, tabsAdded, tabPicker, jevOwnKey) 이름과 설명. day2 행도 주간처럼 항목마다 처음 보낸 버전(USAGE_SINCE)부터 분모에 넣는다 |
 | 2026-12-08 | AI로 만들기 감시 `jev`(`usage` 작업 안, `ops/watch/jev.ts`): Jev 호출 실패율, 전체 한도와 IP 한도 거절. IP 한도는 통신사 공유 IP(LTE) 사용자가 막히는지 보려는 참고 |
 | 2026-12-08 | `run.sh`: cron 환경에 `XDG_RUNTIME_DIR`를 넣음. 없어서 pull 뒤 상주 서비스(badge-mentions, badge-dashboard) 다시 띄우기가 11-29 뒤 한 번도 되지 않았다. 위 오타 수정도 그래서 반영되지 않았다 |
+| 2026-12-10 | bundle 작업: 수집 창 CSS(`src/render/chzzk-chat.css`)가 쓰는 host 그림 주소와 CSS 변수를 의존으로 본다(사라지면 위험). 수집 창이 따라 그리는 host 카드 장식 규칙(연속 후원, 이벤트 후원, 응원 배경, 메달, 구독권)의 본문을 신호로 모아 바뀌면 따로 알린다(`bundle-mirror:`, `MIRRORED_HOST_RULES`) |

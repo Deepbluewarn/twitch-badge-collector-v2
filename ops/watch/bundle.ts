@@ -22,6 +22,8 @@ export interface BundleSignals {
     socketCmds: Record<string, string>;
     eventTypes: string[];
     apiPaths: string[];
+    /** 수집 창이 따라 그리는 host 규칙 (해시를 뗀 원문). 옛 기록엔 없다 */
+    mirroredRules?: string[];
 }
 
 export interface Dependency {
@@ -42,6 +44,39 @@ export interface SignalDiff {
 
 // 치지직 자체 번들만 본다. 광고, 플레이어 SDK는 뺀다.
 export const isChzzkBundle = (url: string) => /ssl\.pstatic\.net\/static\/nng\/glive\/resource\/.*\.(js|css)(\?|$)/.test(url);
+
+/**
+ * 수집 창(src/render/chzzk-chat.css의 "host 카드 장식")이 크기, 여백, 그림 자리를 베껴 온 host 규칙.
+ * 모듈 해시는 배포마다 바뀌므로 기준 class로 그 모듈의 해시를 찾고, 같은 모듈의 classes가 든 규칙을 모은다.
+ * 색은 host 변수를 그대로 써서 여기서 보지 않는다(이름은 checkDependencies가 본다).
+ */
+export const MIRRORED_HOST_RULES: { anchor: string; classes: string[] }[] = [
+    // 채팅 후원 카드: 연속 후원 불꽃과 "연속후원 N일", 이벤트 후원 그림
+    { anchor: 'is_continuous', classes: ['is_continuous', 'event', 'event_image', 'description'] },
+    // 일반 채팅: 응원 배경
+    { anchor: 'type_cheering', classes: ['type_cheering'] },
+];
+/** diffSignals에서 따라 한 규칙의 변화 종류 이름. live-check가 따로 알린다 */
+export const MIRRORED_KIND = '수집 창이 따라 한 host 규칙';
+/** 그림 주소로 찾는 규칙: 구독 메달, 채널 선물 구독권, 연속 후원 불꽃 */
+const MIRRORED_IMAGES = /bg_fire_pc|gold_medal_image|silver_medal_image|gift_ticket_0\d/;
+
+const unhash = (s: string) => s.replace(/_([a-z][a-z0-9_]*?)_[a-z0-9]{5}_\d+(?![\w-])/g, '_$1_');
+
+export function mirroredRules(css: string): string[] {
+    const hashes = MIRRORED_HOST_RULES.map((m) => ({
+        hash: css.match(new RegExp(`\\._${m.anchor}_([a-z0-9]{5})_\\d+`))?.[1],
+        classes: m.classes,
+    }));
+    const out = new Set<string>();
+    // 가장 안쪽 규칙만 (@media 안의 규칙도 그 자체로 잡힌다)
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const [rule, selector] = [m[0].trim(), m[1]];
+        const byClass = hashes.some(({ hash, classes }) => hash && classes.some((c) => selector.includes(`_${c}_${hash}_`)));
+        if (byClass || MIRRORED_IMAGES.test(rule)) out.add(unhash(rule));
+    }
+    return [...out].sort();
+}
 
 function objectLiteralAround(text: string, marker: string): string | undefined {
     const at = text.indexOf(marker);
@@ -83,6 +118,7 @@ export function extractSignals(files: BundleFile[]): BundleSignals {
     return {
         files: own.map((f) => f.url.replace(/^https:\/\/ssl\.pstatic\.net\/static\/nng\/glive\/resource\/p\/static\//, '')),
         cssNames: [...cssNames].sort(),
+        mirroredRules: mirroredRules(css),
         msgTypes,
         socketCmds,
         eventTypes: eventTypes.sort(),
@@ -159,6 +195,7 @@ export async function checkDependencies(files: BundleFile[], signals: BundleSign
     for (const field of [...fields].sort()) {
         deps.push({ kind: '소켓 필드', name: field, where: 'chzzk-socket.ts', found: new RegExp(`\\b${field}\\b`).test(js) });
     }
+    deps.push(...chatCssDependencies(await fetchText(`${RAW}/src/render/chzzk-chat.css`), css, js));
     // 같은 이름을 여러 selector가 쓰면 한 줄로 합친다
     const merged = new Map<string, Dependency>();
     for (const d of deps) {
@@ -168,6 +205,23 @@ export async function checkDependencies(files: BundleFile[], signals: BundleSign
         else if (!prev) merged.set(key, d);
     }
     return [...merged.values()];
+}
+
+/**
+ * 수집 창 CSS가 기대는 host 그림 주소와 CSS 변수. 그림은 host가 다른 그림으로 바꾸면 옛 주소가 번들에서
+ * 사라지고, 변수는 이름이 바뀌면 우리 쪽이 기본값으로 떨어져 치지직과 어긋난다.
+ */
+export function chatCssDependencies(chatCss: string, css: string, js: string): Dependency[] {
+    const deps: Dependency[] = [];
+    const urls = new Set([...chatCss.matchAll(/https:\/\/ssl\.pstatic\.net\/static\/nng\/glive\/[^\s"')]+/g)].map((m) => m[0]));
+    for (const url of [...urls].sort()) {
+        deps.push({ kind: '그림 주소', name: url.replace(/^.*\/glive\//, ''), where: 'chzzk-chat.css', found: css.includes(url) || js.includes(url) });
+    }
+    const vars = new Set([...chatCss.matchAll(/var\((--(?:sem|local)-[\w-]+)/g)].map((m) => m[1]));
+    for (const name of [...vars].sort()) {
+        deps.push({ kind: 'CSS 변수', name, where: 'chzzk-chat.css', found: css.includes(`${name}:`) });
+    }
+    return deps;
 }
 
 /** 한 번이라도 찾았던 의존이 사라졌을 때만 위험으로 본다. seen은 이전 결과에서 이어받는다. */
@@ -194,6 +248,7 @@ export function diffSignals(prev: BundleSignals | undefined, cur: BundleSignals)
         '소켓 cmd': [Object.entries(prev.socketCmds).map(([k, v]) => `${k} ${v}`), Object.entries(cur.socketCmds).map(([k, v]) => `${k} ${v}`)],
         '이벤트 타입': [prev.eventTypes, cur.eventTypes],
         'API 경로': [prev.apiPaths, cur.apiPaths],
+        [MIRRORED_KIND]: [prev.mirroredRules ?? [], cur.mirroredRules ?? []],
     };
     for (const [kind, [a, b]] of Object.entries(sets)) {
         // 번들 일부를 못 받으면 집합이 통째로 비어 전부 사라진 것처럼 보인다. 그땐 비교하지 않는다
