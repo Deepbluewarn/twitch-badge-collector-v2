@@ -60,6 +60,14 @@ describe('styleCss', () => {
         expect(rulesFor(css, '--gift {').join()).toContain('background: #00112233');
     });
 
+    it('닉네임 색을 골라도 스텔스(투명 닉네임)는 투명으로 남는다', () => {
+        const css = styleCss(withStyle(DEFAULT_STYLE, { nick: { color: '#ff0000' } }));
+        const nick = css.indexOf('.tbc-chat-nick { ');
+        const stealth = css.indexOf('.tbc-chat-nick--stealth { color: transparent !important; }');
+        expect(rulesFor(css, '.tbc-chat-nick { ').join()).toContain('color: #ff0000 !important');
+        expect(stealth).toBeGreaterThan(nick);
+    });
+
     it('특징 설정', () => {
         const css = styleCss(withStyle(DEFAULT_STYLE, {
             line: { divider: true, zebra: true, marker: 'fill' }, badge: { firstOnly: true, verified: false },

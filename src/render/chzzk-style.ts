@@ -326,6 +326,8 @@ export function styleCss(input: TemplateStyle): string {
 
     // 닉네임 — 한 가지 색을 고르면 닉네임 효과(그라데이션·형광펜)도 뺀다
     rule(SEL.nick.text, [...textDecls('nick'), ...boxDecls('nick')]);
+    // 2티어 스텔스(투명 닉네임)는 고른 닉네임 색이 덮지 않게 늘 투명으로 둔다. 같은 특이도라 뒤에 둔다
+    rule('.tbc-chat-nick--stealth', ['color: transparent !important']);
     if (!st.nick.effects || st.nick.color) {
         rule('.tbc-chat-nick--gradient', ['background-image: none !important']);
         rule('.tbc-chat-nick--highlight', ['background-color: transparent !important']);
