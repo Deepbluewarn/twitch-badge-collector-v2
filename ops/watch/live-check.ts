@@ -29,12 +29,14 @@ import type { CheckReport, Finding } from './incidents.ts';
 import bundledManifest from '../../src/platform/bundled-selectors.prod.json' with { type: 'json' };
 import { hostChats, judgeMain, mergeStoreReport, type ContentSample, type MainRun, type OtaRevs, type PageObservation, type ShadowMismatch } from './main-path.ts';
 import { discoverVideos } from '../../scripts/canary/discover-channels.ts';
-import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRRORED_KIND, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
+import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRROR_DEP_KINDS, mirrorDrift, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
 import { CACHE_DIR, REPO, UA, attempt, fetchJson, isError, readJson, writeCheck, writeJson } from './state.ts';
 
 // Playwright 오류는 브라우저 실행 로그까지 붙어 길다. 첫 줄만 남긴다
 const firstLine = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
+/** 수집 창이 마지막으로 맞춘 치지직 장식 규칙 (scripts/mirror-host.ts --write가 쓴다). pull로 따라온다 */
+const mirrorBaseline = (): { rules: string[] } => JSON.parse(readFileSync(join(REPO_ROOT, 'src/render/chzzk-mirror-host.json'), 'utf8'));
 const MAIN = process.argv.includes('--main');
 // 주 경로 시험은 비교 도구 요약(30초마다)을 두 번은 받으려고 더 오래 본다
 const SECONDS = Number(process.argv.find((a) => a.startsWith('--seconds='))?.slice(10) ?? (MAIN ? 90 : 60));
@@ -521,23 +523,23 @@ async function main(): Promise<void> {
         const changed = Object.keys(diff.added).length + Object.keys(diff.removed).length > 0;
         const history = [...(changed ? [{ at: Date.now(), diff }] : []), ...(prev?.history ?? [])].slice(0, 30);
         writeJson('bundle', { at: Date.now(), signals, dependencies, diff, history } satisfies BundleResult);
+        // 수집 창 장식에 걸린 의존(그림, 변수, 데이터 필드)이 사라지면 mirror:로. 상황실이 notes에 이슈로 연다
         const findings: Finding[] = dependencies.filter((d) => d.status === 'gone').map((d) => ({
-            key: `bundle:gone:${d.name}`,
+            key: `${MIRROR_DEP_KINDS.has(d.kind) ? 'mirror:gone' : 'bundle:gone'}:${d.name}`,
             level: 'risk',
             title: `번들에서 확장이 기대던 이름이 사라짐: ${d.name}`,
-            lines: [`${d.kind}, ${d.where}${d.detail ? `, ${d.detail}` : ''}`],
+            lines: [`${d.kind}, ${d.where}${d.detail ? `, ${d.detail}` : ''}`, ...(MIRROR_DEP_KINDS.has(d.kind) ? ['대응: docs/chzzk-mirror.md'] : [])],
         }));
-        // 수집 창이 베낀 장식 규칙이 바뀌면 따로 알린다 (src/render/chzzk-chat.css의 host 카드 장식을 맞춘다).
-        // 그 변화를 담은 가장 최근 기록 하나를 다음 장식 변화가 올 때까지 열어 둔다
-        const mirrorChange = history.find((h) => h.diff.added[MIRRORED_KIND] || h.diff.removed[MIRRORED_KIND]);
-        const mirrored = mirrorChange
-            ? [...(mirrorChange.diff.added[MIRRORED_KIND] ?? []).map((r) => `+ ${r}`), ...(mirrorChange.diff.removed[MIRRORED_KIND] ?? []).map((r) => `- ${r}`)]
-            : [];
-        if (mirrorChange) findings.push({
-            key: `bundle-mirror:${mirrorChange.at}`,
-            level: 'info',
-            title: '수집 창이 따라 그리는 치지직 카드 장식이 바뀜',
-            lines: ['src/render/chzzk-chat.css의 host 카드 장식을 맞춘다', ...mirrored.map((l) => (l.length > 300 ? `${l.slice(0, 300)}…` : l))],
+        // 수집 창이 베낀 장식 규칙이 기준(마지막으로 맞춘 규칙)과 다르면 고칠 일. 기준을 갱신해 푸시하면 닫힌다
+        const drift = signals.mirroredRules?.length ? mirrorDrift(mirrorBaseline().rules, signals.mirroredRules) : { added: [], removed: [] };
+        if (drift.added.length + drift.removed.length) findings.push({
+            key: 'mirror:host-rules',
+            level: 'risk',
+            title: '수집 창이 따라 그리는 치지직 카드 장식 규칙이 바뀜',
+            lines: [
+                '대응: src/render/chzzk-chat.css의 host 카드 장식을 맞추고 `npx tsx scripts/mirror-host.ts --write`로 기준 갱신 (docs/chzzk-mirror.md)',
+                ...[...drift.removed.map((r) => `- ${r}`), ...drift.added.map((r) => `+ ${r}`)].map((l) => (l.length > 300 ? `${l.slice(0, 300)}…` : l)),
+            ],
         });
         // 가장 최근 변화 하나. 다음 변화가 오면 조용히 닫힌다
         if (history[0]) findings.push({ key: `bundle-change:${history[0].at}`, level: 'info', title: '치지직 번들 변화', lines: diffLines(history[0].diff).map((l) => (l.length > 300 ? `${l.slice(0, 300)}…` : l)) });

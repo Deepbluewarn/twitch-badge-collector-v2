@@ -135,6 +135,10 @@ async function main(): Promise<void> {
             if (code !== 0 && !alert) blindNote = output.trim().split('\n').at(-1) ?? `종료 코드 ${code}`;
         }
         for (const w of warnings) findings.push({ key: `socket:warn:${stableKey(w)}`, level: 'info', title: `소켓 카나리 처음 보는 값: ${w}` });
+        // 실제 패킷에서 수집 창 장식이 치지직과 다르게 그려짐 (docs/chzzk-mirror.md). 위험이라 notes에 이슈로 열린다
+        for (const m of output.matchAll(/\[socket-canary\] MIRROR (\S+) (.+)/g)) {
+            findings.push({ key: `mirror:contract:${m[1]}`, level: 'risk', title: `소켓 카나리 장식: ${m[2]}`, lines: ['대응: src/render/chzzk-chat-view.ts의 해당 필드 읽기, src/render/chzzk-mirror.ts의 판정 (docs/chzzk-mirror.md)'] });
+        }
         const rarePath = join(OUT_DIR, 'socket-rare.json');
         const rare = existsSync(rarePath) ? Object.keys(JSON.parse(readFileSync(rarePath, 'utf8'))) : [];
         for (const k of rare) findings.push({ key: `socket-rare:${k}`, level: 'info', title: `소켓 카나리: 처음 잡힌 드문 메시지 ${k}`, lines: [`모양: ovm ${rarePath}`] });

@@ -10,6 +10,8 @@
  * 순수 함수 — 네트워크 없이 테스트한다.
  */
 import { normalizeChzzkMessage, parseChzzkBlindEvent } from '../../src/platform/chzzk-socket.ts';
+import { toChzzkChatView } from '../../src/render/chzzk-chat-view.ts';
+import { CHZZK_MIRROR } from '../../src/render/chzzk-mirror.ts';
 
 /** 번들(vendor)의 채팅 클라이언트가 처리하는 cmd + 우리가 보내는 요청의 응답. 2026-10 확인. */
 export const KNOWN_CMDS = new Set([0, 10000, 10100, 15101, 93006, 93101, 93102, 94002, 94005, 94006, 94008, 94009, 94010, 94011, 94015]);
@@ -40,6 +42,8 @@ export interface RareShape {
     /** profile 키 목록. profile이 없으면 null. */
     profile: string[] | null;
     extras: Record<string, string>;
+    /** 응원 배경 같은 profile 안쪽 효과의 모양 (값 대신 종류). 효과가 없으면 없다 */
+    chatEffect?: unknown;
 }
 
 /**
@@ -67,8 +71,18 @@ function describeValue(key: string, v: unknown): string {
     return typeof v;
 }
 
+/** 값 대신 종류만 남긴 모양 (깊이 3까지) */
+function typeShape(v: unknown, depth = 0): unknown {
+    if (v === null || typeof v !== 'object') return v === null ? 'null' : typeof v;
+    if (Array.isArray(v)) return `array(${v.length})`;
+    if (depth >= 3) return 'object';
+    return Object.fromEntries(Object.keys(v).sort().map(k => [k, typeShape((v as Json)[k], depth + 1)]));
+}
+
 export function rareShape(it: Json, profile: Json | null, extras: Json | null): RareShape {
+    const effect = profile?.streamingProperty?.chatEffect;
     return {
+        ...(effect != null ? { chatEffect: typeShape(effect) } : {}),
         uid: (it.uid ?? it.userId) === 'anonymous' ? 'anonymous' : 'user',
         message: typeof (it.msg ?? it.content) === 'string' && (it.msg ?? it.content).trim() ? 'text' : 'empty',
         profile: profile ? Object.keys(profile).sort() : null,
@@ -105,6 +119,13 @@ export interface SocketCheckResult {
     };
     /** 드문 메시지 종류(rareKind)별 건수와 모양. 같은 모양은 한 번만. */
     rare: Record<string, { count: number; shapes: RareShape[] }>;
+    /**
+     * 수집 창이 따라 그리는 장식(src/render/chzzk-mirror.ts)마다: 그 장식이 실린 패킷 수, 우리 뷰 모델이
+     * 기대와 다르게 나온 수, 다른 이유(서로 다른 것 3개까지). 장식이 실린 패킷은 드문 메시지 mirror:<id>로도 모은다.
+     */
+    mirror: Record<string, { seen: number; failed: number; reasons: string[] }>;
+    /** mirror 중 기대와 다른 비율이 BROKEN_RATIO를 넘은 장식. 한 줄씩 */
+    mirrorFailures: { id: string; line: string }[];
 }
 
 type Json = Record<string, any>;
@@ -135,6 +156,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
     const unknownStatuses = new Set<string>();
     const unknownBlindTypes = new Set<string>();
     const rare: SocketCheckResult['rare'] = {};
+    const mirror: SocketCheckResult['mirror'] = {};
 
     let packets = 0, badJson = 0, connected = 0;
     let items = 0, parseFailed = 0, chats = 0, withBadges = 0;
@@ -181,6 +203,24 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
                     const r = (rare[kind] ??= { count: 0, shapes: [] });
                     r.count++;
                     if (!r.shapes.some(s => JSON.stringify(s) === JSON.stringify(shape))) r.shapes.push(shape);
+                }
+
+                const packet = { type: chat.type, profile: pr.value, extras: ex.value ?? {} };
+                let view: ReturnType<typeof toChzzkChatView> | undefined;
+                for (const m of CHZZK_MIRROR) {
+                    if (!m.present(packet)) continue;
+                    const r = (mirror[m.id] ??= { seen: 0, failed: 0, reasons: [] });
+                    r.seen++;
+                    view ??= toChzzkChatView(chat);
+                    const reason = m.expect(packet, chat, view);
+                    if (reason) {
+                        r.failed++;
+                        if (r.reasons.length < 3 && !r.reasons.includes(reason)) r.reasons.push(reason);
+                    }
+                    const shape = rareShape(it, pr.value, ex.value);
+                    const rr = (rare[`mirror:${m.id}`] ??= { count: 0, shapes: [] });
+                    rr.count++;
+                    if (rr.shapes.length < 10 && !rr.shapes.some(x => JSON.stringify(x) === JSON.stringify(shape))) rr.shapes.push(shape);
                 }
 
                 if (chat.type === 10) {
@@ -236,10 +276,43 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
     if (unknownBlindTypes.size) warnings.push(`처음 보는 blindType: ${[...unknownBlindTypes].join(', ')}`);
     if (nonHttpsBadges > 0) warnings.push(`https가 아닌 배지 URL ${nonHttpsBadges}건`);
 
+    // ---- 장식 ----
+    const mirrorFailures = Object.entries(mirror)
+        .filter(([, r]) => r.failed > 0 && r.failed / r.seen > BROKEN_RATIO)
+        .map(([id, r]) => ({
+            id,
+            line: `${CHZZK_MIRROR.find(m => m.id === id)!.name}: 실제 패킷 ${pct(r.failed, r.seen)}에서 수집 창이 치지직과 다르게 그림 (${r.reasons.join('; ')})`,
+        }));
+
     return {
         errors,
         warnings,
         stats: { channels: captures.length, connected, packets, chats, withBadges, badgeSources, byCmd, byMsgType },
         rare,
+        mirror,
+        mirrorFailures,
     };
 }
+
+/** 장식마다 마지막으로 실제 패킷을 본 판정. 드문 장식은 몇 시간에 한 번 보이므로 보인 실행에서만 바꾼다 */
+export interface MirrorVerdict {
+    at: string;
+    seen: number;
+    failed: number;
+    /** 기대와 다르게 그린 줄 (판정 통과면 없음) */
+    failure?: string;
+}
+
+/**
+ * 이번 실행의 판정을 지난 판정에 덮는다. 이번에 안 보인 장식은 지난 판정을 그대로 둔다. 그래서 실패한 장식은
+ * 다음에 실제 패킷으로 통과할 때까지 실패로 남는다 (사건이 저절로 "회복"으로 닫히지 않게).
+ */
+export function mergeMirrorVerdicts(prev: Record<string, MirrorVerdict>, run: SocketCheckResult, now: string): Record<string, MirrorVerdict> {
+    const next = { ...prev };
+    for (const [id, r] of Object.entries(run.mirror)) {
+        const failure = run.mirrorFailures.find(f => f.id === id)?.line;
+        next[id] = { at: now, seen: r.seen, failed: r.failed, ...(failure ? { failure } : {}) };
+    }
+    return next;
+}
+

@@ -1,7 +1,7 @@
 /**
  * 고칠 사건을 GitHub 이슈로 연다. 상황실(dispatch.ts)이 매번 장부를 맞춘 뒤 부른다.
  *
- * - 대상: 깨짐 사건 전부, 선택자 카나리(라이브, 다시보기)의 위험 사건. 확인 못 함 사건은 아니다
+ * - 대상: 깨짐 사건 전부, 선택자 카나리(라이브, 다시보기)의 위험 사건, 수집 창 장식 어긋남(mirror:). 확인 못 함 사건은 아니다
  * - 장부에 열린 대상 사건마다 이슈가 하나. 사건이 장부에서 사라지면(회복) 댓글을 달고 닫는다
  * - 본문 끝 표시(<!-- ops-alert key: ... -->)로 이슈를 찾는다. watch/issues.json이 사라져도 다시 잇는다
  * - 선택자 사건에 검증된 후보가 있으면 바꿀 JSON 줄(rev+1)을 본문에 넣는다. 처리는 로컬 스킬 .claude/skills/ops-alert
@@ -26,6 +26,8 @@ export interface IssueRef {
 export function isIssueWorthy(i: Incident): boolean {
     if (i.key.startsWith('blind:')) return false;
     if (i.level === 'broken') return true;
+    // 수집 창이 따라 그리는 치지직 장식이 어긋남 (docs/chzzk-mirror.md)
+    if (i.level === 'risk' && i.key.startsWith('mirror:')) return true;
     return i.level === 'risk' && (i.check === 'selector' || i.check === 'vod');
 }
 

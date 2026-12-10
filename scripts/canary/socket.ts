@@ -22,11 +22,13 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { collectChat, discoverLives } from '../capture/socket-client.ts';
-import { checkSocketCapture, type ChannelCapture, type RareShape, type SocketCheckResult } from './socket-check.ts';
+import { checkSocketCapture, mergeMirrorVerdicts, type ChannelCapture, type MirrorVerdict, type RareShape, type SocketCheckResult } from './socket-check.ts';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ALERT_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'canary-socket-alert.json');
 const RARE_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'socket-rare.json');
+/** 장식마다 마지막 판정 (socket-check.ts mergeMirrorVerdicts) */
+const MIRROR_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'socket-mirror.json');
 /** 종류마다 남기는 모양 수 */
 const RARE_SAMPLES = 10;
 const CHANNELS = Math.max(1, parseInt(process.env.SOCKET_CANARY_CHANNELS ?? '8', 10));
@@ -116,6 +118,16 @@ async function main() {
     console.log(`[socket-canary] ${summary(r)}`);
     r.errors.forEach(e => console.error(`[socket-canary] ERROR ${e}`));
     r.warnings.forEach(w => console.warn(`[socket-canary] WARN ${w}`));
+    // 수집 창 장식 판정 (src/render/chzzk-mirror.ts). canary.ts가 MIRROR 줄을 위험 사건 mirror:contract:<id>로 올린다
+    if (Object.keys(r.mirror).length) console.log(`[socket-canary] 장식 ${JSON.stringify(Object.fromEntries(Object.entries(r.mirror).map(([k, v]) => [k, `${v.failed}/${v.seen}`])))}`);
+    try {
+        const prev: Record<string, MirrorVerdict> = existsSync(MIRROR_FILE) ? JSON.parse(readFileSync(MIRROR_FILE, 'utf8')) : {};
+        const verdicts = mergeMirrorVerdicts(prev, r, new Date().toISOString());
+        writeFileSync(MIRROR_FILE, JSON.stringify(verdicts, null, 2));
+        for (const [id, v] of Object.entries(verdicts)) if (v.failure) console.warn(`[socket-canary] MIRROR ${id} ${v.failure} (판정 ${v.at})`);
+    } catch (err) {
+        console.error(`[socket-canary] socket-mirror.json 저장 실패: ${(err as Error).message}`);
+    }
     if (Object.keys(r.rare).length) console.log(`[socket-canary] 드문 메시지 ${JSON.stringify(Object.fromEntries(Object.entries(r.rare).map(([k, v]) => [k, v.count])))}`);
     try {
         saveRare(r.rare).forEach(k => console.log(`[socket-canary] RARE-NEW ${k}`));

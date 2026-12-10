@@ -14,6 +14,13 @@ describe('isIssueWorthy', () => {
         expect(isIssueWorthy(inc('blind:selector', { level: 'risk' }))).toBe(false);
         expect(isIssueWorthy(inc('deploy:1', { check: 'deploy', level: 'info' }))).toBe(false);
     });
+
+    it('수집 창 장식 어긋남(mirror:)은 위험이면 연다', () => {
+        expect(isIssueWorthy(inc('mirror:host-rules', { check: 'bundle', level: 'risk' }))).toBe(true);
+        expect(isIssueWorthy(inc('mirror:contract:streak', { check: 'socket', level: 'risk' }))).toBe(true);
+        expect(isIssueWorthy(inc('mirror:gone:partyName', { check: 'bundle', level: 'risk' }))).toBe(true);
+        expect(isIssueWorthy(inc('bundle:gone:x', { check: 'bundle', level: 'risk' }))).toBe(false);
+    });
 });
 
 describe('planIssues', () => {

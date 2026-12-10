@@ -116,6 +116,15 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
             }),
         },
         {
+            label: 'donation_event',
+            chat: sample({
+                uid: 'sample-ev', type: 10, nickname: '이벤트참여', message: '연말 이벤트 후원!',
+                badges: [`${G}/badge/fan_03.png`],
+                // 실제 이벤트 그림 주소는 아직 본 적이 없어 치지직의 구독권 그림으로 자리만 보인다
+                extras: { payAmount: 5000, donationType: 'CHAT', isAnonymous: false, donationCampaignSkinUrl: `${G}/chatting/gift_ticket_02.png` },
+            }),
+        },
+        {
             label: 'donation_party',
             chat: sample({
                 uid: 'sample-pt', type: 10, nickname: '파티원', message: '같이 달려요',

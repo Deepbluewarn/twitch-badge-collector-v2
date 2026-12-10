@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkSocketCapture, MIN_CHATS_FOR_BADGE_CHECK, type ChannelCapture } from './socket-check';
+import { checkSocketCapture, mergeMirrorVerdicts, MIN_CHATS_FOR_BADGE_CHECK, type ChannelCapture } from './socket-check';
 
 // 2026-10 실측 모양의 합성 패킷.
 const profile = (over: Record<string, unknown> = {}) => JSON.stringify({
@@ -159,5 +159,42 @@ describe('checkSocketCapture', () => {
             extras: { orderAmount: '5000', productName: 'string(3)', quantity: '1' },
         }]);
         expect(r.rare['gift:sender'].shapes[0].extras).toEqual({ giftType: '"SUBSCRIPTION_GIFT_RECEIVER"', receiverNickname: 'string(2)' });
+    });
+});
+
+describe('수집 창 장식 판정 (chzzk-mirror)', () => {
+    const donation = (extras: Record<string, unknown>) => item({ msgTypeCode: 10, extras: JSON.stringify({ payAmount: 1000, ...extras }) });
+    const cheering = (until: unknown) => item({ profile: profile({ streamingProperty: { nicknameColor: { colorCode: 'CC000' }, chatEffect: { chatBg: { until } } } }) });
+
+    it('장식이 실린 패킷을 세고 우리 뷰 모델이 기대대로면 통과', () => {
+        const r = checkSocketCapture([channel([chatPacket(
+            item(), donation({ donationType: 'CHAT', continuousDonationDays: 3 }), donation({ donationType: 'PARTY', partyName: '파티' }),
+            cheering(1_800_000_000_000),
+        )])]);
+        expect(r.mirror).toEqual({
+            streak: { seen: 1, failed: 0, reasons: [] },
+            party: { seen: 1, failed: 0, reasons: [] },
+            cheering: { seen: 1, failed: 0, reasons: [] },
+        });
+        expect(r.mirrorFailures).toEqual([]);
+        // 처음 보는 장식은 드문 메시지로도 모은다. 응원 배경은 효과의 모양(값 대신 종류)까지
+        expect(r.rare['mirror:cheering'].shapes[0].chatEffect).toEqual({ chatBg: { until: 'number' } });
+    });
+
+    it('형식이 추측과 다르면 실패 줄을 낸다', () => {
+        const r = checkSocketCapture([channel([chatPacket(cheering('2026-12-31T00:00:00'), donation({ donationType: 'PARTY', partyName: null }))])]);
+        expect(r.mirrorFailures.map(f => f.id).sort()).toEqual(['cheering', 'party']);
+        expect(r.mirrorFailures.find(f => f.id === 'cheering')!.line).toContain('응원 배경: 실제 패킷 1/1 (100%)');
+        expect(r.mirrorFailures.find(f => f.id === 'cheering')!.line).toContain('string "2026-12-31T00:00:00"');
+    });
+
+    it('판정은 그 장식이 보인 실행에서만 바뀐다 (안 보이면 실패가 남는다)', () => {
+        const fail = checkSocketCapture([channel([chatPacket(cheering('x'))])]);
+        const v1 = mergeMirrorVerdicts({}, fail, 't1');
+        expect(v1.cheering.failure).toBeDefined();
+        const quiet = checkSocketCapture([healthy()]);
+        expect(mergeMirrorVerdicts(v1, quiet, 't2').cheering).toEqual(v1.cheering);
+        const pass = checkSocketCapture([channel([chatPacket(cheering(1_800_000_000_000))])]);
+        expect(mergeMirrorVerdicts(v1, pass, 't3').cheering).toEqual({ at: 't3', seen: 1, failed: 0 });
     });
 });

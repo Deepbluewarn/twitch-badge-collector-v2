@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chatCssDependencies, diffSignals, MIRRORED_KIND, mirroredRules, type BundleSignals } from './bundle.ts';
+import { chatCssDependencies, diffSignals, extractSignals, MIRRORED_KIND, mirrorDrift, mirrorFieldDependencies, mirroredRules, type BundleSignals } from './bundle.ts';
+import { CHZZK_MIRROR } from '../../src/render/chzzk-mirror.ts';
 
 // 2026-12-10 번들에서 뽑은 규칙 모양 (해시는 배포마다 바뀐다)
 const css = (h: string, x = 'contain') => [
@@ -64,5 +65,32 @@ describe('chatCssDependencies', () => {
             { kind: '그림 주소', name: 'image/bg_fire_pc.png', where: 'chzzk-chat.css', found: true },
             { kind: 'CSS 변수', name: '--sem-color-surface-brand-weaker', where: 'chzzk-chat.css', found: true },
         ]);
+    });
+});
+
+describe('mirrorFieldDependencies', () => {
+    it('장식 목록의 데이터 필드마다 번들에 이름이 있는지', () => {
+        const deps = mirrorFieldDependencies('t.continuousDonationDays?t.continuousDonationDays:0;e.extras.partyName');
+        expect(deps).toHaveLength(CHZZK_MIRROR.flatMap((m) => m.fields).length);
+        expect(deps.find((d) => d.name === 'continuousDonationDays')).toMatchObject({ found: true, where: 'chzzk-mirror streak' });
+        expect(deps.find((d) => d.name === 'partyName')!.found).toBe(true);
+        expect(deps.find((d) => d.name === 'giftTierNo')!.found).toBe(false);
+    });
+});
+
+describe('mirrorDrift', () => {
+    it('기준에 없던 규칙과 사라진 규칙', () => {
+        expect(mirrorDrift(['a', 'b'], ['b', 'c'])).toEqual({ added: ['c'], removed: ['a'] });
+        expect(mirrorDrift(['a'], ['a'])).toEqual({ added: [], removed: [] });
+    });
+});
+
+describe('extractSignals — 후원 카드 갈래와 채팅 번역 키', () => {
+    it('donationType switch의 case와 live_chatting_ 키를 모은다', () => {
+        const js = 'case bv.DONATION:switch(e?.extras?.donationType){case`PARTY`:return a;case`MISSION`:return b;default:return null}'
+            + 'switch(x){case`NOT_DONATION`:1}$t(`live_chatting_add_cheese.party`);$t(`live_chatting_message.donation_label_video`)';
+        const s = extractSignals([{ url: 'https://ssl.pstatic.net/static/nng/glive/resource/p/static/js/a.js', text: js }]);
+        expect(s.donationTypes).toEqual(['MISSION', 'PARTY']);
+        expect(s.chatKeys).toEqual(['live_chatting_add_cheese.party', 'live_chatting_message.donation_label_video']);
     });
 });

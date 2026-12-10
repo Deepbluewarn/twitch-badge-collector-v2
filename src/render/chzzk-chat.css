@@ -275,7 +275,7 @@
 /* host 카드 장식 (2026-12-10 번들). 렌더러가 루트에 단 class로 그려 사용자 템플릿에도 붙는다.
    색은 치지직 페이지의 변수를 그대로 써서 치지직이 바꾸면 같이 바뀐다. 뒤의 값은 변수가 없는 곳
    (설정 페이지 미리보기)에서만 쓴다. 그림 주소와 따라 한 규칙은 ovm bundle 작업이 번들과 대조한다
-   (ops/watch/bundle.ts, MIRRORED_HOST_RULES). */
+   (목록 src/render/chzzk-mirror.ts, 기준 chzzk-mirror-host.json, 절차 docs/chzzk-mirror.md). */
 
 /* 구독 2티어: 금메달과 브랜드 색 바탕 */
 .tbc-chat.tbc-chat--subscription.tbc-chat--tier2 {

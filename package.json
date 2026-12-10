@@ -13,6 +13,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:visual": "playwright test -c tests/visual/playwright.config.ts",
     "check:i18n": "python3 scripts/check-i18n.py",
     "canary:chzzk": "tsx scripts/canary/chzzk.ts",
     "canary:socket": "tsx scripts/canary/socket.ts",

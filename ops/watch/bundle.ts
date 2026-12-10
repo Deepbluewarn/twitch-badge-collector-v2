@@ -8,6 +8,7 @@
  *
  * 의존 목록은 매번 GitHub master에서 받아 확장 코드와 저절로 맞춘다.
  */
+import { CHZZK_MIRROR } from '../../src/render/chzzk-mirror.ts';
 import { RAW, fetchJson, fetchText } from './state.ts';
 
 export interface BundleFile {
@@ -24,6 +25,10 @@ export interface BundleSignals {
     apiPaths: string[];
     /** 수집 창이 따라 그리는 host 규칙 (해시를 뗀 원문). 옛 기록엔 없다 */
     mirroredRules?: string[];
+    /** 채팅 목록이 후원 카드를 나누는 donationType 값. 새 값이면 새 후원 카드. 옛 기록엔 없다 */
+    donationTypes?: string[];
+    /** 채팅 화면 번역 키(live_chatting_*). 새 키면 채팅에 새 문구나 카드. 옛 기록엔 없다 */
+    chatKeys?: string[];
 }
 
 export interface Dependency {
@@ -46,20 +51,14 @@ export interface SignalDiff {
 export const isChzzkBundle = (url: string) => /ssl\.pstatic\.net\/static\/nng\/glive\/resource\/.*\.(js|css)(\?|$)/.test(url);
 
 /**
- * 수집 창(src/render/chzzk-chat.css의 "host 카드 장식")이 크기, 여백, 그림 자리를 베껴 온 host 규칙.
+ * 수집 창이 크기, 여백, 그림 자리를 베껴 온 host 규칙. 대상은 src/render/chzzk-mirror.ts 목록의 hostRules와 images.
  * 모듈 해시는 배포마다 바뀌므로 기준 class로 그 모듈의 해시를 찾고, 같은 모듈의 classes가 든 규칙을 모은다.
- * 색은 host 변수를 그대로 써서 여기서 보지 않는다(이름은 checkDependencies가 본다).
+ * 그림 주소가 든 규칙도 모은다. 색은 host 변수를 그대로 써서 여기서 보지 않는다(이름은 checkDependencies가 본다).
  */
-export const MIRRORED_HOST_RULES: { anchor: string; classes: string[] }[] = [
-    // 채팅 후원 카드: 연속 후원 불꽃과 "연속후원 N일", 이벤트 후원 그림
-    { anchor: 'is_continuous', classes: ['is_continuous', 'event', 'event_image', 'description'] },
-    // 일반 채팅: 응원 배경
-    { anchor: 'type_cheering', classes: ['type_cheering'] },
-];
-/** diffSignals에서 따라 한 규칙의 변화 종류 이름. live-check가 따로 알린다 */
+const MIRRORED_HOST_RULES = CHZZK_MIRROR.flatMap((m) => (m.hostRules ? [m.hostRules] : []));
+const MIRRORED_IMAGES = CHZZK_MIRROR.flatMap((m) => m.images ?? []);
+/** diffSignals에서 따라 한 규칙의 변화 종류 이름 */
 export const MIRRORED_KIND = '수집 창이 따라 한 host 규칙';
-/** 그림 주소로 찾는 규칙: 구독 메달, 채널 선물 구독권, 연속 후원 불꽃 */
-const MIRRORED_IMAGES = /bg_fire_pc|gold_medal_image|silver_medal_image|gift_ticket_0\d/;
 
 const unhash = (s: string) => s.replace(/_([a-z][a-z0-9_]*?)_[a-z0-9]{5}_\d+(?![\w-])/g, '_$1_');
 
@@ -73,9 +72,16 @@ export function mirroredRules(css: string): string[] {
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const [rule, selector] = [m[0].trim(), m[1]];
         const byClass = hashes.some(({ hash, classes }) => hash && classes.some((c) => selector.includes(`_${c}_${hash}_`)));
-        if (byClass || MIRRORED_IMAGES.test(rule)) out.add(unhash(rule));
+        if (byClass || MIRRORED_IMAGES.some((img) => rule.includes(`/glive/${img}`))) out.add(unhash(rule));
     }
     return [...out].sort();
+}
+
+/** 기준(src/render/chzzk-mirror-host.json, 우리가 마지막으로 맞춘 host 규칙)과 지금 번들의 차이 */
+export function mirrorDrift(baseline: string[], current: string[]): { added: string[]; removed: string[] } {
+    const before = new Set(baseline);
+    const after = new Set(current);
+    return { added: current.filter((r) => !before.has(r)), removed: baseline.filter((r) => !after.has(r)) };
 }
 
 function objectLiteralAround(text: string, marker: string): string | undefined {
@@ -115,6 +121,18 @@ export function extractSignals(files: BundleFile[]): BundleSignals {
         apiPaths.add(m[1].replace(/\$\{[^}]*\}/g, '{}'));
     }
 
+    // 후원 카드 갈래: `switch(e?.extras?.donationType){case`PARTY`:...` (라이브, 다시보기, 오버레이 목록)
+    const donationTypes = new Set<string>();
+    for (const m of js.matchAll(/switch\([\w$?.]*extras\??\.donationType\)\{/g)) {
+        const body = js.slice(m.index! + m[0].length, m.index! + m[0].length + 4000);
+        const stop = body.search(/default:/);
+        for (const c of (stop < 0 ? body : body.slice(0, stop)).matchAll(/case`([A-Z_]+)`:/g)) donationTypes.add(c[1]);
+    }
+
+    // 채팅 화면 번역 키: $t(`live_chatting_message.donation_label_party`)
+    const chatKeys = new Set<string>();
+    for (const m of js.matchAll(/`(live_chatting_[a-z_]+\.[\w.]+)`/g)) chatKeys.add(m[1]);
+
     return {
         files: own.map((f) => f.url.replace(/^https:\/\/ssl\.pstatic\.net\/static\/nng\/glive\/resource\/p\/static\//, '')),
         cssNames: [...cssNames].sort(),
@@ -123,6 +141,8 @@ export function extractSignals(files: BundleFile[]): BundleSignals {
         socketCmds,
         eventTypes: eventTypes.sort(),
         apiPaths: [...apiPaths].sort(),
+        donationTypes: [...donationTypes].sort(),
+        chatKeys: [...chatKeys].sort(),
     };
 }
 
@@ -196,6 +216,7 @@ export async function checkDependencies(files: BundleFile[], signals: BundleSign
         deps.push({ kind: '소켓 필드', name: field, where: 'chzzk-socket.ts', found: new RegExp(`\\b${field}\\b`).test(js) });
     }
     deps.push(...chatCssDependencies(await fetchText(`${RAW}/src/render/chzzk-chat.css`), css, js));
+    deps.push(...mirrorFieldDependencies(js));
     // 같은 이름을 여러 selector가 쓰면 한 줄로 합친다
     const merged = new Map<string, Dependency>();
     for (const d of deps) {
@@ -224,6 +245,17 @@ export function chatCssDependencies(chatCss: string, css: string, js: string): D
     return deps;
 }
 
+/** 따라 그리는 장식이 읽는 패킷 필드 (src/render/chzzk-mirror.ts). 번들에서 이름이 사라지면 필드가 옮겨진 것 */
+export function mirrorFieldDependencies(js: string): Dependency[] {
+    return CHZZK_MIRROR.flatMap((m) => m.fields.map((f) => ({
+        kind: MIRROR_FIELD_KIND, name: f, where: `chzzk-mirror ${m.id}`, found: new RegExp(`\\b${f}\\b`).test(js),
+    })));
+}
+
+/** 수집 창 장식에 걸린 의존. 사라지면 상황실이 notes에 이슈로 연다(mirror:gone:) */
+export const MIRROR_FIELD_KIND = '장식 데이터 필드';
+export const MIRROR_DEP_KINDS = new Set([MIRROR_FIELD_KIND, '그림 주소', 'CSS 변수']);
+
 /** 한 번이라도 찾았던 의존이 사라졌을 때만 위험으로 본다. seen은 이전 결과에서 이어받는다. */
 export function judgeDependencies(deps: Dependency[], prev: Dependency[] | undefined): Dependency[] {
     const seen = new Set((prev ?? []).filter((d) => d.status === 'ok' || d.status === 'gone').map((d) => `${d.kind} ${d.name}`));
@@ -249,6 +281,8 @@ export function diffSignals(prev: BundleSignals | undefined, cur: BundleSignals)
         '이벤트 타입': [prev.eventTypes, cur.eventTypes],
         'API 경로': [prev.apiPaths, cur.apiPaths],
         [MIRRORED_KIND]: [prev.mirroredRules ?? [], cur.mirroredRules ?? []],
+        '후원 카드 갈래': [prev.donationTypes ?? [], cur.donationTypes ?? []],
+        '채팅 번역 키': [prev.chatKeys ?? [], cur.chatKeys ?? []],
     };
     for (const [kind, [a, b]] of Object.entries(sets)) {
         // 번들 일부를 못 받으면 집합이 통째로 비어 전부 사라진 것처럼 보인다. 그땐 비교하지 않는다
