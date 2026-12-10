@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident } from './incidents.ts';
-import { isIssueWorthy, issueBody, judgeIssues, planIssues, selectorFix } from './issues.ts';
+import { forgetOtherRepo, isIssueWorthy, issueBody, judgeIssues, planIssues, selectorFix } from './issues.ts';
 
 const inc = (key: string, over: Partial<Incident> = {}): Incident => ({ key, check: 'selector', level: 'broken', title: '제목', lines: ['줄'], firstSeen: 0, lastSeen: 0, lastNotified: 0, ...over });
 const ref = (n: number) => ({ number: n, url: `https://github.com/x/y/issues/${n}` });
@@ -89,5 +89,15 @@ describe('judgeIssues', () => {
     it('네트워크, GitHub 장애는 확인 못 함', () => {
         const r = judgeIssues({ errors: [{ status: 502, message: 'GitHub GET /issues: 502' }] }, NOW);
         expect([r.status, r.findings.length]).toEqual(['error', 0]);
+    });
+});
+
+describe('forgetOtherRepo', () => {
+    it('이슈 리포를 옮기기 전의 이슈는 잊는다', () => {
+        const known = {
+            old: { number: 30, url: 'https://github.com/Deepbluewarn/twitch-badge-collector-v2/issues/30' },
+            cur: { number: 70, url: 'https://github.com/Deepbluewarn/badge-collector-notes/issues/70' },
+        };
+        expect(forgetOtherRepo(known)).toEqual({ cur: known.cur });
     });
 });

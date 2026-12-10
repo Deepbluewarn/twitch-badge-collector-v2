@@ -6,13 +6,14 @@
  * - 본문 끝 표시(<!-- ops-alert key: ... -->)로 이슈를 찾는다. watch/issues.json이 사라져도 다시 잇는다
  * - 선택자 사건에 검증된 후보가 있으면 바꿀 JSON 줄(rev+1)을 본문에 넣는다. 처리는 로컬 스킬 .claude/skills/ops-alert
  *
- * 토큰: ~/.config/badge-collector/ops.env GITHUB_ISSUES_TOKEN (이 리포만, Issues 읽기와 쓰기). 없으면 건너뛴다.
+ * 이슈는 비공개 notes 리포(ISSUES_REPO)에 연다. 코드와 문서는 이 리포에 있다.
+ * 토큰: ~/.config/badge-collector/ops.env GITHUB_ISSUES_TOKEN (notes 리포, Issues 읽기와 쓰기). 없으면 건너뛴다.
  * 토큰을 나중에 넣으면 그때 열려 있는 대상 사건의 이슈가 한꺼번에 열린다.
  * 토큰 상태는 보고서(checks/issues.json)로 남겨 다음 상황실 실행이 알린다(judgeIssues): 만료 7일 전, 거절(401)이면 위험.
  */
 import type { AutoFixProbe } from '../../scripts/canary/snapshot-types.ts';
 import { CHECK_LABEL, LEVEL_LABEL, type CheckReport, type Finding, type Incident } from './incidents.ts';
-import { REPO } from './state.ts';
+import { ISSUES_REPO } from './state.ts';
 
 export const LABEL = 'ops-alert';
 const MARKER = /<!-- ops-alert key: (.+?) -->/;
@@ -26,6 +27,11 @@ export function isIssueWorthy(i: Incident): boolean {
     if (i.key.startsWith('blind:')) return false;
     if (i.level === 'broken') return true;
     return i.level === 'risk' && (i.check === 'selector' || i.check === 'vod');
+}
+
+/** 지금 이슈 리포의 이슈만 남긴다 (주소로 판단) */
+export function forgetOtherRepo(known: Record<string, IssueRef>): Record<string, IssueRef> {
+    return Object.fromEntries(Object.entries(known).filter(([, r]) => r.url.startsWith(`https://github.com/${ISSUES_REPO}/issues/`)));
 }
 
 export interface IssuePlan {
@@ -94,7 +100,7 @@ export function issueBody(i: Incident, rev: number): { title: string; body: stri
         '## 처리',
         '',
         '- 세션에서 `ops-alert` 스킬로 처리한다. 선택자는 푸시가 곧 OTA 배포라 diff를 확인한 뒤 푸시한다',
-        '- 선택자 절차: docs/ota-selectors.md, 감시 구조: docs/monitoring.md',
+        '- 선택자 절차: 확장 리포(twitch-badge-collector-v2) docs/ota-selectors.md, 감시 구조: docs/monitoring.md',
         '- 확장 문제가 아니면 이유를 댓글로 남기고 닫는다(오탐으로 센다)',
         '',
         `<!-- ops-alert key: ${i.key} -->`,
@@ -148,7 +154,7 @@ class GitHubError extends Error {
 async function gh<T>(token: string, method: string, path: string, body: unknown, run: IssueRun): Promise<T> {
     let res: Response;
     try {
-        res = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
+        res = await fetch(`https://api.github.com/repos/${ISSUES_REPO}${path}`, {
             method,
             headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'badge-collector-ops', 'X-GitHub-Api-Version': '2022-11-28' },
             body: body === undefined ? undefined : JSON.stringify(body),
@@ -192,6 +198,8 @@ async function ensureLabels(token: string, labels: string[], run: IssueRun): Pro
  */
 export async function syncIssues(token: string, open: Record<string, Incident>, known: Record<string, IssueRef>, rev: number, log: (s: string) => void): Promise<{ known: Record<string, IssueRef>; links: Map<string, string>; run: IssueRun }> {
     const run: IssueRun = { errors: [] };
+    // 이슈 리포를 옮기기 전에 연 이슈는 잊는다. 번호로 다른 리포의 이슈를 닫지 않게
+    known = forgetOtherRepo(known);
     const next = { ...known };
     const links = new Map<string, string>(Object.entries(known).map(([k, r]) => [k, r.url]));
     let existing: Map<string, IssueRef>;

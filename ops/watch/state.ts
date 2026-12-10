@@ -15,6 +15,8 @@ export const CACHE_DIR = join(homedir(), '.cache/badge-collector');
 
 export const REPO = 'Deepbluewarn/twitch-badge-collector-v2';
 export const RAW = `https://raw.githubusercontent.com/${REPO}/master`;
+/** 상황실 이슈는 비공개 notes 리포에 연다 (2026-12-10, 공개 리포에 운영 이슈를 남기지 않는다) */
+export const ISSUES_REPO = 'Deepbluewarn/badge-collector-notes';
 export const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 
 export function readJson<T>(name: string): T | undefined {

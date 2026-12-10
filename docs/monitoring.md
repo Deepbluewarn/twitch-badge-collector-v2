@@ -22,7 +22,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 ├─ ~/.config/badge-collector/  비밀 값 (리포에 없음)
 │   ├─ community-watch.env      DISCORD_COMMUNITY_WEBHOOK (참고 알림, 하루 리포트), DISCORD_URGENT_WEBHOOK (긴급, 선택), DISCORD_MENTION_USER_ID (깨짐 때 멘션, 선택)
 │   ├─ cloudflare.env           CF_ACCOUNT_ID, CF_ANALYTICS_TOKEN (Account Analytics 읽기, 확장 익명 통계 조회)
-│   └─ ops.env                  OPS_HEALTHCHECK_URL (healthchecks.io, 11-14부터), GITHUB_ISSUES_TOKEN (이슈, 이 리포 Issues 읽기와 쓰기만)
+│   └─ ops.env                  OPS_HEALTHCHECK_URL (healthchecks.io, 11-14부터), GITHUB_ISSUES_TOKEN (이슈, notes 리포 Issues 읽기와 쓰기)
 ├─ ~/.config/analytics-mcp/adc.json   GA 인증 (사용자 refresh token)
 └─ ~/.local/state/badge-collector/    결과
     ├─ ops.log                  실행마다 한 줄
@@ -72,7 +72,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 - 깜빡이는 참고(드문 메시지, 처음 보는 값)는 닫힌 뒤 7일 안에 다시 보여도 알리지 않는다.
 - 장부가 없을 때(처음 켤 때, 지웠을 때)는 지금 보이는 것을 알리지 않고 장부에만 적는다.
 - 상황실이 실패하면 `run.sh`가 웹훅으로 "상황실 실패" 한 줄을 보낸다(1시간에 한 번까지).
-- 고칠 사건(깨짐 전부, 선택자 카나리의 위험)은 GitHub 이슈로도 연다(`ops/watch/issues.ts`, 라벨 `ops-alert`, `ops:<확인>`). 사건이 장부에서 사라지면 댓글을 달고 닫는다. 본문 끝 `<!-- ops-alert key: ... -->`로 이슈를 찾으므로 `watch/issues.json`이 사라져도 다시 잇는다. 선택자 사건에 검증된 후보가 있으면 바꿀 JSON 줄(rev+1)을 본문에 넣는다. Discord 알림에는 이슈 링크가 붙는다. 토큰이 없으면 이 단계만 건너뛴다. 토큰 상태는 보고서 `issues`로 남겨 다음 실행이 알린다: 만료 7일 전(`issues:token-expiring`), 거절 401(`issues:token`), 권한 모자람(`issues:permission`)은 위험. 처리는 로컬 스킬 `.claude/skills/ops-alert`.
+- 고칠 사건(깨짐 전부, 선택자 카나리의 위험)은 비공개 notes 리포(`Deepbluewarn/badge-collector-notes`)에 GitHub 이슈로도 연다(`ops/watch/issues.ts`, 라벨 `ops-alert`, `ops:<확인>`). 사건이 장부에서 사라지면 댓글을 달고 닫는다. 본문 끝 `<!-- ops-alert key: ... -->`로 이슈를 찾으므로 `watch/issues.json`이 사라져도 다시 잇는다. 선택자 사건에 검증된 후보가 있으면 바꿀 JSON 줄(rev+1)을 본문에 넣는다. Discord 알림에는 이슈 링크가 붙는다. 토큰이 없으면 이 단계만 건너뛴다. 토큰 상태는 보고서 `issues`로 남겨 다음 실행이 알린다: 만료 7일 전(`issues:token-expiring`), 거절 401(`issues:token`), 권한 모자람(`issues:permission`)은 위험. 처리는 로컬 스킬 `.claude/skills/ops-alert`.
 
 손으로 볼 때: `npx tsx ops/watch/dispatch.ts --dry-run` (보낼 알림만 출력, 장부와 기록은 그대로).
 
@@ -191,4 +191,5 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-08 | 사용 통계 집계(`ops/usage-report.ts`): v2.33.0 항목 8개(하루 tabSwitch, jevMake, aiPromptCopy, jsonPaste / 주간 filterKind, tabsAdded, tabPicker, jevOwnKey) 이름과 설명. day2 행도 주간처럼 항목마다 처음 보낸 버전(USAGE_SINCE)부터 분모에 넣는다 |
 | 2026-12-08 | AI로 만들기 감시 `jev`(`usage` 작업 안, `ops/watch/jev.ts`): Jev 호출 실패율, 전체 한도와 IP 한도 거절. IP 한도는 통신사 공유 IP(LTE) 사용자가 막히는지 보려는 참고 |
 | 2026-12-08 | `run.sh`: cron 환경에 `XDG_RUNTIME_DIR`를 넣음. 없어서 pull 뒤 상주 서비스(badge-mentions, badge-dashboard) 다시 띄우기가 11-29 뒤 한 번도 되지 않았다. 위 오타 수정도 그래서 반영되지 않았다 |
+| 2026-12-10 | 상황실 이슈를 비공개 notes 리포(`Deepbluewarn/badge-collector-notes`)에 연다(`ISSUES_REPO`). 공개 리포의 옛 상황실 이슈 #29-#32는 notes #63-#66으로 옮기고 지움. 이슈 장부에 다른 리포 이슈가 남아 있으면 잊는다(번호로 엉뚱한 이슈를 닫지 않게). `GITHUB_ISSUES_TOKEN`에 notes 리포 권한이 있어야 한다 |
 | 2026-12-10 | bundle 작업: 수집 창 CSS(`src/render/chzzk-chat.css`)가 쓰는 host 그림 주소와 CSS 변수를 의존으로 본다(사라지면 위험). 수집 창이 따라 그리는 host 카드 장식 규칙(연속 후원, 이벤트 후원, 응원 배경, 메달, 구독권)의 본문을 신호로 모아 바뀌면 따로 알린다(`bundle-mirror:`, `MIRRORED_HOST_RULES`) |

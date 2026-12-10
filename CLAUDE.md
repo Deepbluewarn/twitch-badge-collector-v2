@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Issue tracker
 
-Issues live in GitHub Issues at `Deepbluewarn/twitch-badge-collector-v2`, accessed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in the private repo `Deepbluewarn/badge-collector-notes` (`gh -R Deepbluewarn/badge-collector-notes`), not in this public repo. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
