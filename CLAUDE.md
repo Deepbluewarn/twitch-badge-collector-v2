@@ -53,7 +53,7 @@ node scripts/real-update-test.mjs /tmp/prev/*-chrome.zip .output/chrome-mv3 --so
 
 ### 치지직 카드 장식 (수집 창)
 
-수집 창은 치지직 카드 장식(연속 후원, 이벤트 후원, 응원 배경, 구독 메달, 채널 선물, 파티 후원)을 따라 그린다. 목록은 `src/render/chzzk-mirror.ts`, 어긋나면 ovm이 `mirror:` 이슈를 연다. 구조와 대응: `docs/chzzk-mirror.md`. 렌더러, 기본 템플릿, `src/render/chzzk-chat.css`를 고쳤으면 `npm run test:visual`을 돌린다(릴리스 전에도).
+수집 창은 치지직 카드 장식을 따라 그리고, 어긋나면 ovm이 notes에 `mirror:` 이슈를 연다. 장식을 더하거나 고칠 때, 이슈를 처리할 때: `docs/chzzk-mirror.md`. 관련 시험은 푸시 때 `.githooks/pre-push`가 저절로 돌린다.
 
 ### 치지직 배지 목록
 

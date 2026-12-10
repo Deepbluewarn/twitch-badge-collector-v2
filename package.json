@@ -17,7 +17,7 @@
     "check:i18n": "python3 scripts/check-i18n.py",
     "canary:chzzk": "tsx scripts/canary/chzzk.ts",
     "canary:socket": "tsx scripts/canary/socket.ts",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare && (git config core.hooksPath .githooks || true)"
   },
   "dependencies": {
     "@codemirror/lang-html": "6.4.12",
