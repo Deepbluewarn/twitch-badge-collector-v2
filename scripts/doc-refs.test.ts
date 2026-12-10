@@ -42,6 +42,8 @@ describe('문서 참조', () => {
             const text = readFileSync(f, 'utf8').split(/^## 변경 이력/m)[0];
             for (const m of text.matchAll(/`((?:src|ops|scripts|tests|docs|data|public|\.githooks)\/[^`\s<>*{}]*)`/g)) {
                 const p = m[1].replace(/[/:]$/, '');
+                // 보고서는 로컬에만 둔다(.gitignore). 새로 받은 리포에는 없다
+                if (p.startsWith('docs/reports/')) continue;
                 if (!OTHER_REPO.has(p) && !existsSync(p)) missing.push(`${f}: ${p}`);
             }
         }

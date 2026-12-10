@@ -43,8 +43,9 @@ canary-socket-alert.json
 # 스토어 대시보드에서 받은 통계 CSV (설치, 사용자 수), 커밋 금지
 .statics/
 
-# 작업 보고서, 시안 (내부 통계, 남의 확장 분석, 시청자 닉네임이 담긴 캡처). 이미 올라간 것만 추적하고 새 것은 로컬에만 둔다
-docs/reports/
+# 작업 보고서, 시안 (내부 통계, 운영 계획, 남의 확장 분석, 캡처)는 로컬에만 둔다. 코드가 근거로 가리키는 소켓 문서만 추적
+docs/reports/*
+!docs/reports/2026-10-10-chzzk-socket-protocol.md
 # 접은 Jev 실험 (매니저 도우미, 채팅 판정, 설정 말로 바꾸기 시험)
 scripts/jev/manager/
 scripts/jev/moderation/
