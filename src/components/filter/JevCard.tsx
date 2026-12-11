@@ -18,7 +18,7 @@ import { useAiContext } from './FilterEntryActions';
 import { markUsage } from '@/telemetry/usage-mark';
 import s from './JevCard.module.css';
 
-export function JevCard({ tabs, onResult, footer }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[], channel?: string) => void; footer?: React.ReactNode }) {
+export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[], channel?: string) => void }) {
     const { t, i18n } = useTranslation();
     const aiContext = useAiContext(tabs);
     const [st, setSt] = useState<JevState | null>(null);
@@ -159,7 +159,6 @@ export function JevCard({ tabs, onResult, footer }: { tabs: CollectTab[]; onResu
                 </div>
             )}
             {keyOpen && <KeyInput saved={st.apiKey} />}
-            {footer}
             {confirmDialog}
         </Card>
     );
