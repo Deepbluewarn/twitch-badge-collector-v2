@@ -94,7 +94,7 @@ jobs:
         run: |
           set -o pipefail
           if ! npx wxt submit --firefox-zip .output/*-firefox.zip --firefox-sources-zip .output/*-sources.zip 2>&1 | tee submit.log; then
-            grep -qi 'already exists' submit.log || exit 1
+            grep -qi 'already exists' submit.log || { node scripts/amo-why.mjs; exit 1; }
             echo "already submitted"
           fi
         env:
