@@ -19,6 +19,7 @@ import { badgeToFilter, setBadgeInSimpleFilter, setMultipleBadgesInFilterArray }
 import s from './FilterAddDialog.module.css';
 import { AiDraftBar, useFilterDrafts } from './AiDrafts';
 import { JevCard } from './JevCard';
+import { CardEcho, MadLib, SentenceBar, SummaryTop, useSummaryVariant } from './SummaryPrototype';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import useCollectTabs from '@/hooks/useCollectTabs';
@@ -60,6 +61,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
 
     // AI로 채운 필터들. 고른 하나를 고급 모드 폼에 띄우고, 나머지는 함께 추가한다
     const drafts = useFilterDrafts(filterInputList, setFilterInputList, filterInputListRef);
+    const variant = useSummaryVariant();
     const { tabs } = useCollectTabs();
     const showDrafts = (list: FilterDraft[]) => {
         // 조건이 여럿이고 일치, 불일치가 섞여 고급 모드로만 보인다
@@ -135,9 +137,11 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
             <div className={s.split}>
                 {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
                 <div className={`${s.left} ${s.leftGap}`}>
-                    {!editing && <JevCard tabs={tabs} onResult={loadDrafts} />}
+                    {!editing && <JevCard tabs={tabs} onResult={loadDrafts} footer={<CardEcho drafts={drafts} channel={channelState[0]} />} />}
                     {pending && <NicknamePickDialog items={pending.items} onDone={onPicked} />}
-                    <AiDraftBar drafts={drafts} tabs={tabs} />
+                    {variant === 'd' ? <SentenceBar drafts={drafts} channel={channelState[0]} /> : <AiDraftBar drafts={drafts} tabs={tabs} />}
+                    <SummaryTop on={drafts.on} type={drafts.type} rows={filterInputList} channel={channelState[0]} />
+                    <MadLib on={drafts.on} type={drafts.type} setType={drafts.setType} rows={filterInputList} setRows={setFilterInputList} channel={channelState[0]} />
 
                     {advancedFilter === 'on' ? (
                         <FilterInputFormList

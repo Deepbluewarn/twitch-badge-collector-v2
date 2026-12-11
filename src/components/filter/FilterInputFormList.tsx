@@ -21,6 +21,8 @@ import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import type { FilterDrafts } from './AiDrafts';
 import { KindValueInput, kindValues } from './KindInput';
+import { InlineSummary, confirmBody, useSummaryVariant } from './SummaryPrototype';
+import { useConfirm } from '@/ui/useConfirm';
 
 export default function FilterInputFormList(
     props: {
@@ -54,6 +56,9 @@ export default function FilterInputFormList(
         setOwnNote(props.edit.filterNote ?? '');
     }, [props.edit]);
     const [channel, setChannel] = props.channelState;
+    // PROTOTYPE f: AI로 채운 필터는 추가 전에 문장으로 확인
+    const variant = useSummaryVariant();
+    const [confirm, confirmDialog] = useConfirm();
 
     const { t } = useTranslation();
 
@@ -150,7 +155,7 @@ export default function FilterInputFormList(
                     props.afInputRow.length > 0 ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
                             {/* 요소끼리는 AND — 여러 개를 넣으면 "그중 하나"로 오해하기 쉬워 목록 위에 적는다 */}
-                            <p className={s.allMatch}>{t('filter_dialog.all_must_match')}</p>
+                            <InlineSummary className={s.allMatch} on={!!drafts} type={filterGroupType} rows={props.afInputRow} channel={channel} fallback={t('filter_dialog.all_must_match')} />
                             {
                                 props.afInputRow.map((input, i) => {
                                     return (
@@ -208,13 +213,21 @@ export default function FilterInputFormList(
                     </Button>}
                     <Button
                         disabled={props.afInputRow.length === 0}
-                        onClick={addFilter}
+                        onClick={async () => {
+                            if (variant === 'f' && drafts) {
+                                const list = [{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...drafts.others()];
+                                const ok = await confirm({ title: list.length > 1 ? `필터 ${list.length}개를 추가합니다` : '필터를 추가합니다', message: confirmBody(list, channel), confirmLabel: '추가', cancelLabel: '돌아가기' });
+                                if (!ok) return;
+                            }
+                            addFilter();
+                        }}
                         variant="primary"
                     >
                         {props.edit ? t('common.save') : drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
                     </Button>
                 </div>
             </div>
+            {confirmDialog}
         </Card>
     )
 }

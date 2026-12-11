@@ -11,6 +11,7 @@ import type { FilterDraft } from '@/filter/ai-json';
 import { Segmented } from '@/ui';
 import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 import s from './Filter.module.css';
+import { SummaryContext, VariantBar, readDemo, readVariant } from './filter/SummaryPrototype';
 
 /** 필터 설정 — 플랫폼은 설정 줄, 목록은 제목 오른쪽 동작 버튼 + 카드. 플랫폼 색은 포인트로만(선택 칸, 카드 위 띠, 제목 옆 칩). */
 export default function Filter() {
@@ -32,6 +33,9 @@ export default function Filter() {
     }), [filterGroupHooks, addTab]);
     // JSON 붙여넣기로 받은 필터. 새 필터 추가 화면을 이것으로 채워 연다
     const [pasted, setPasted] = useState<FilterDraft[] | null>(null);
+    // PROTOTYPE: 시안 바꾸기, ?demo=로 예시 초안을 채워 열기
+    const [variant, setVariant] = useState(readVariant);
+    React.useEffect(() => { const d = readDemo(); if (d) { setPasted(d); openAdd(); } }, []);
 
     React.useEffect(() => {
         document.title = `${t('setting.filter_setting')}- TBC`;
@@ -58,9 +62,12 @@ export default function Filter() {
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
             <SettingsCard className={s.list}><FilterGroupList tabs={tabs} setTabs={setTabs} tabId={tabId} onTabId={setTabId} /></SettingsCard>
+            <SummaryContext.Provider value={variant}>
             <FilterGroupContext.Provider value={addContext}>
                 <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} target={{ value: addTab, onChange: setAddTab }} />
             </FilterGroupContext.Provider>
+            </SummaryContext.Provider>
+            <VariantBar variant={variant} onChange={v => { setVariant(v); history.replaceState(null, '', `?variant=${v}${location.hash}`); }} />
         </div>
     );
 }
