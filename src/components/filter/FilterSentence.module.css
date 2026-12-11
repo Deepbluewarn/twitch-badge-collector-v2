@@ -1,0 +1,74 @@
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 표시 칸 높이를 글 한 줄 높이와 같게 두어 첫 줄 가운데에 맞춘다. 문장이 길어 줄이 바뀌면 둘째 줄부터는 글 칸 왼쪽에 맞춰 흐른다 */
+.line {
+    --line-h: 30px;
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    column-gap: 10px;
+    align-items: start;
+}
+
+.mark {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-top: calc((var(--line-h) - 26px) / 2);
+    border-radius: 999px;
+}
+
+.in {
+    background: var(--ui-ok-bg);
+    color: var(--ui-ok-fg);
+}
+
+.out {
+    background: var(--ui-bad-bg);
+    color: var(--ui-bad-fg);
+}
+
+.text {
+    margin: 0;
+    font-size: 15px;
+    line-height: var(--line-h);
+    color: var(--ui-ink);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.text b {
+    font-weight: 700;
+}
+
+.text .neg {
+    color: var(--ui-bad-fg);
+}
+
+/* 값 칩: 글줄 가운데에 맞춘다. 기준선에 맞추면 배지 그림이 든 칩은 그림 아래가 기준선이 되어 위로 뜬다 */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    margin: 0 1px;
+    padding: 0 7px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 6px;
+    background: var(--ui-tint);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.chip img {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}

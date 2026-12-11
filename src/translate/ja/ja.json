@@ -513,5 +513,40 @@
         "channel_title": "チャンネル '{{name}}' の確認",
         "channel_skip": "チャンネルを指定しない",
         "no_result": "「{{name}}」の検索結果がありません。"
+    },
+    "filter_sentence": {
+        "badge_has": "{{v}}バッジが<b>ある</b>",
+        "badge_has_and": "{{v}}バッジが<b>あり</b>",
+        "badge_lacks": "{{v}}バッジが<n>ない</n>",
+        "badge_lacks_and": "{{v}}バッジが<n>なく</n>",
+        "name_has": "ニックネームが{{v}}<b>の</b>",
+        "name_has_and": "ニックネームが{{v}}<b>で</b>",
+        "name_lacks": "ニックネームが{{v}}<n>ではない</n>",
+        "name_lacks_and": "ニックネームが{{v}}<n>ではなく</n>",
+        "keyword_has": "{{v}}を<b>含む</b>",
+        "keyword_has_and": "{{v}}を<b>含み</b>",
+        "keyword_lacks": "{{v}}を<n>含まない</n>",
+        "keyword_lacks_and": "{{v}}を<n>含まず</n>",
+        "text_has": "テキストを<b>含む</b>",
+        "text_has_and": "テキストを<b>含み</b>",
+        "kind_not": {
+            "donation": "{{v}}<n>ではない</n>",
+            "donation_and": "{{v}}<n>ではなく</n>",
+            "subscription": "{{v}}<n>ではない</n>",
+            "subscription_and": "{{v}}<n>ではなく</n>",
+            "bits": "{{v}}<n>ではない</n>",
+            "bits_and": "{{v}}<n>ではなく</n>"
+        },
+        "head_chat": "チャット",
+        "head_kind": "{{v}}チャット",
+        "head_emote_only": "{{v}}のチャット",
+        "join": "、",
+        "who": "{{mods}}{{head}}",
+        "where": "{{v}}チャンネルで",
+        "collect": "{{where}}{{who}}を<b>収集します</b>。",
+        "skip": "{{where}}{{who}}は<b>収集しません</b>。",
+        "confirm_one": "フィルターを追加します",
+        "confirm_many": "フィルターを{{count}}件追加します",
+        "add": "追加"
     }
 }

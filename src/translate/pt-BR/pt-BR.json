@@ -513,5 +513,40 @@
         "channel_title": "Confirmar o canal '{{name}}'",
         "channel_skip": "Não definir canal",
         "no_result": "Nenhum resultado para '{{name}}'."
+    },
+    "filter_sentence": {
+        "badge_has": "<b>têm</b> o emblema {{v}}",
+        "badge_lacks": "<n>não têm</n> o emblema {{v}}",
+        "name_has": "<b>são de</b> {{v}}",
+        "name_lacks": "<n>não são de</n> {{v}}",
+        "keyword_has": "<b>contêm</b> {{v}}",
+        "keyword_lacks": "<n>não contêm</n> {{v}}",
+        "text_has": "<b>contêm texto</b>",
+        "kind_not": {
+            "donation": "<n>não são</n> chats de {{v}}",
+            "subscription": "<n>não são</n> chats de {{v}}",
+            "bits": "<n>não são</n> chats de {{v}}",
+            "donation_and": "<n>não são</n> chats de {{v}}",
+            "subscription_and": "<n>não são</n> chats de {{v}}",
+            "bits_and": "<n>não são</n> chats de {{v}}"
+        },
+        "head_chat": "chats",
+        "head_kind": "chats de {{v}}",
+        "head_emote_only": "chats de {{v}}",
+        "join": " e ",
+        "who": "{{head}} que {{mods}}",
+        "where": " no canal {{v}}",
+        "collect": "<b>Coleta</b> {{who}}{{where}}.",
+        "skip": "<b>Não coleta</b> {{who}}{{where}}.",
+        "confirm_one": "Adicionar filtro",
+        "confirm_many": "Adicionar {{count}} filtros",
+        "add": "Adicionar",
+        "badge_has_and": "<b>têm</b> o emblema {{v}}",
+        "badge_lacks_and": "<n>não têm</n> o emblema {{v}}",
+        "name_has_and": "<b>são de</b> {{v}}",
+        "name_lacks_and": "<n>não são de</n> {{v}}",
+        "keyword_has_and": "<b>contêm</b> {{v}}",
+        "keyword_lacks_and": "<n>não contêm</n> {{v}}",
+        "text_has_and": "<b>contêm texto</b>"
     }
 }

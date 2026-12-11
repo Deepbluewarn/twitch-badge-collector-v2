@@ -514,5 +514,40 @@
         "channel_title": "Confirm channel '{{name}}'",
         "channel_skip": "Do not set a channel",
         "no_result": "No results for '{{name}}'."
+    },
+    "filter_sentence": {
+        "badge_has": "<b>have</b> the {{v}} badge",
+        "badge_lacks": "<n>don't have</n> the {{v}} badge",
+        "name_has": "<b>are from</b> {{v}}",
+        "name_lacks": "<n>are not from</n> {{v}}",
+        "keyword_has": "<b>contain</b> {{v}}",
+        "keyword_lacks": "<n>don't contain</n> {{v}}",
+        "text_has": "<b>contain text</b>",
+        "kind_not": {
+            "donation": "<n>are not</n> {{v}} chats",
+            "subscription": "<n>are not</n> {{v}} chats",
+            "bits": "<n>are not</n> {{v}} chats",
+            "donation_and": "<n>are not</n> {{v}} chats",
+            "subscription_and": "<n>are not</n> {{v}} chats",
+            "bits_and": "<n>are not</n> {{v}} chats"
+        },
+        "head_chat": "chats",
+        "head_kind": "{{v}} chats",
+        "head_emote_only": "{{v}} chats",
+        "join": " and ",
+        "who": "{{head}} that {{mods}}",
+        "where": " in the {{v}} channel",
+        "collect": "<b>Collects</b> {{who}}{{where}}.",
+        "skip": "<b>Does not collect</b> {{who}}{{where}}.",
+        "confirm_one": "Add this filter",
+        "confirm_many": "Add {{count}} filters",
+        "add": "Add",
+        "badge_has_and": "<b>have</b> the {{v}} badge",
+        "badge_lacks_and": "<n>don't have</n> the {{v}} badge",
+        "name_has_and": "<b>are from</b> {{v}}",
+        "name_lacks_and": "<n>are not from</n> {{v}}",
+        "keyword_has_and": "<b>contain</b> {{v}}",
+        "keyword_lacks_and": "<n>don't contain</n> {{v}}",
+        "text_has_and": "<b>contain text</b>"
     }
 }

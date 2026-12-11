@@ -513,5 +513,40 @@
         "channel_title": "'{{name}}' 채널 확인",
         "channel_skip": "채널 지정 안 함",
         "no_result": "'{{name}}' 검색 결과가 없습니다."
+    },
+    "filter_sentence": {
+        "badge_has": "{{v}} 배지가 <b>있는</b>",
+        "badge_has_and": "{{v}} 배지가 <b>있고</b>",
+        "badge_lacks": "{{v}} 배지가 <n>없는</n>",
+        "badge_lacks_and": "{{v}} 배지가 <n>없고</n>",
+        "name_has": "{{v}} 닉네임<b>인</b>",
+        "name_has_and": "{{v}} 닉네임<b>이고</b>",
+        "name_lacks": "{{v}} 닉네임이 <n>아닌</n>",
+        "name_lacks_and": "{{v}} 닉네임이 <n>아니고</n>",
+        "keyword_has": "{{v}} 글자가 <b>포함된</b>",
+        "keyword_has_and": "{{v}} 글자가 <b>포함되어 있고</b>",
+        "keyword_lacks": "{{v}} 글자가 <n>포함되지 않은</n>",
+        "keyword_lacks_and": "{{v}} 글자가 <n>포함되지 않고</n>",
+        "text_has": "텍스트가 <b>포함된</b>",
+        "text_has_and": "텍스트가 <b>포함되어 있고</b>",
+        "kind_not": {
+            "donation": "{{v}}이 <n>아닌</n>",
+            "donation_and": "{{v}}이 <n>아니고</n>",
+            "subscription": "{{v}}이 <n>아닌</n>",
+            "subscription_and": "{{v}}이 <n>아니고</n>",
+            "bits": "{{v}}가 <n>아닌</n>",
+            "bits_and": "{{v}}가 <n>아니고</n>"
+        },
+        "head_chat": "채팅",
+        "head_kind": "{{v}} 채팅",
+        "head_emote_only": "{{v}} 있는 채팅",
+        "join": " ",
+        "who": "{{mods}} {{head}}",
+        "where": "{{v}} 채널에서 ",
+        "collect": "{{where}}{{who}}을 <b>수집합니다</b>.",
+        "skip": "{{where}}{{who}}은 <b>수집하지 않습니다</b>.",
+        "confirm_one": "필터를 추가합니다",
+        "confirm_many": "필터 {{count}}개를 추가합니다",
+        "add": "추가"
     }
 }

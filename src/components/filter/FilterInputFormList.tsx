@@ -21,6 +21,7 @@ import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import type { FilterDrafts } from './AiDrafts';
 import { KindValueInput, kindValues } from './KindInput';
+import { useAddConfirm } from './FilterSentence';
 
 export default function FilterInputFormList(
     props: {
@@ -54,6 +55,8 @@ export default function FilterInputFormList(
         setOwnNote(props.edit.filterNote ?? '');
     }, [props.edit]);
     const [channel, setChannel] = props.channelState;
+    // AI로 채운 필터는 추가하기 전에 하는 일을 문장으로 확인받는다(뜻과 반대로 채웠을 때 알아보게)
+    const [confirmAdd, confirmDialog] = useAddConfirm(channel, globalSetting.platform);
 
     const { t } = useTranslation();
 
@@ -208,13 +211,17 @@ export default function FilterInputFormList(
                     </Button>}
                     <Button
                         disabled={props.afInputRow.length === 0}
-                        onClick={addFilter}
+                        onClick={async () => {
+                            if (drafts && !props.edit && !await confirmAdd([{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...drafts.others()])) return;
+                            addFilter();
+                        }}
                         variant="primary"
                     >
                         {props.edit ? t('common.save') : drafts && drafts.drafts.length > 1 ? t('common.add_filter_n', { count: drafts.drafts.length }) : t('common.add_filter')}
                     </Button>
                 </div>
             </div>
+            {confirmDialog}
         </Card>
     )
 }

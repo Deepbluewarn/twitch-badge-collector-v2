@@ -29,6 +29,12 @@ const draft = (rows: FilterDraft['rows'], over: Partial<FilterDraft> = {}): Filt
 
 const addButton = () => screen.getAllByRole('button').find(b => /^(Add Filter|Add \d+ filters?)$/i.test(b.textContent ?? '') || b.textContent === i18n.t('common.add_filter'))!;
 
+/** AI로 채운 필터는 추가 전에 확인 창이 뜬다 */
+async function confirmAdd() {
+    const dlg = await screen.findByRole('dialog', { name: /^(Add this filter|Add \d+ filters)$|필터/ });
+    fireEvent.click(within(dlg).getByRole('button', { name: i18n.t('filter_sentence.add') }));
+}
+
 async function makeWithJev(sentence = '문장') {
     fireEvent.change(await screen.findByPlaceholderText(i18n.t('jev_filter.placeholder')), { target: { value: sentence } });
     fireEvent.click(screen.getByRole('button', { name: i18n.t('jev_filter.make') }));
@@ -56,6 +62,7 @@ describe('AI로 채우기', () => {
         fireEvent.click(screen.getAllByRole('button', { pressed: false }).find(b => b.textContent?.includes('광고'))!);
         expect(screen.getByDisplayValue('광고')).toBeTruthy();
         fireEvent.click(addButton());
+        await confirmAdd();
         await waitFor(() => expect(added).toHaveLength(2));
         // 폼에 띄운 필터가 먼저 들어간다
         expect(added.map(f => [f.filterType, f.filters[0].value, f.filterNote])).toEqual([['exclude', '광고', ''], ['include', '공지', '메모']]);
@@ -82,9 +89,25 @@ describe('AI로 채우기', () => {
         fireEvent.click(await within(ch).findByRole('button', { name: '나나양' }));
         await waitFor(() => expect(screen.queryByRole('dialog', { name: /2\/2/ })).toBeNull());
         fireEvent.click(addButton());
+        await confirmAdd();
         await waitFor(() => expect(added).toHaveLength(1));
         expect(added[0].filters[0]).toMatchObject({ category: 'name', value: '홍길동', userId: 'id-홍길동' });
         expect(added[0]).toMatchObject({ filterChannelId: 'id-나나양', filterChannelName: '나나양' });
+    });
+
+    it('추가 전 확인 창에 필터마다 하는 일을 문장으로, 취소를 누르면 넣지 않는다', async () => {
+        const { added } = renderAddDialog({}, [draft([kw('a', '공지')]), draft([kw('b', '광고')], { type: 'exclude' })]);
+        await screen.findByDisplayValue('공지');
+        fireEvent.click(addButton());
+        const dlg = await screen.findByRole('dialog', { name: i18n.t('filter_sentence.confirm_many', { count: 2 }) });
+        expect(dlg.textContent).toContain(i18n.t('filter_sentence.collect', { who: '', where: '' }).replace(/<\/?b>/g, '').replace('.', '').trim());
+        expect(within(dlg).getByText('공지')).toBeTruthy();
+        expect(within(dlg).getByText('광고')).toBeTruthy();
+        fireEvent.click(within(dlg).getByRole('button', { name: i18n.t('common.cancel') }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: i18n.t('filter_sentence.confirm_many', { count: 2 }) })).toBeNull());
+        expect(added).toHaveLength(0);
+        // 폼은 그대로라 고쳐서 다시 추가할 수 있다
+        expect(screen.getByDisplayValue('공지')).toBeTruthy();
     });
 
     it('트위치는 계정 확인 없이 바로 채운다', async () => {

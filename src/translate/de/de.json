@@ -513,5 +513,40 @@
         "channel_title": "Kanal '{{name}}' bestätigen",
         "channel_skip": "Keinen Kanal festlegen",
         "no_result": "Keine Ergebnisse für „{{name}}“."
+    },
+    "filter_sentence": {
+        "badge_has": "das Abzeichen {{v}} <b>haben</b>",
+        "badge_lacks": "das Abzeichen {{v}} <n>nicht haben</n>",
+        "name_has": "<b>von</b> {{v}} <b>stammen</b>",
+        "name_lacks": "<n>nicht von</n> {{v}} stammen",
+        "keyword_has": "{{v}} <b>enthalten</b>",
+        "keyword_lacks": "{{v}} <n>nicht enthalten</n>",
+        "text_has": "Text <b>enthalten</b>",
+        "kind_not": {
+            "donation": "<n>keine</n> {{v}}-Chats sind",
+            "subscription": "<n>keine</n> {{v}}-Chats sind",
+            "bits": "<n>keine</n> {{v}}-Chats sind",
+            "donation_and": "<n>keine</n> {{v}}-Chats sind",
+            "subscription_and": "<n>keine</n> {{v}}-Chats sind",
+            "bits_and": "<n>keine</n> {{v}}-Chats sind"
+        },
+        "head_chat": "Chats",
+        "head_kind": "{{v}}-Chats",
+        "head_emote_only": "Chats mit {{v}}",
+        "join": " und ",
+        "who": "{{head}}, die {{mods}}",
+        "where": " im Kanal {{v}}",
+        "collect": "{{who}}{{where}} werden <b>gesammelt</b>.",
+        "skip": "{{who}}{{where}} werden <b>nicht gesammelt</b>.",
+        "confirm_one": "Filter hinzufügen",
+        "confirm_many": "{{count}} Filter hinzufügen",
+        "add": "Hinzufügen",
+        "badge_has_and": "das Abzeichen {{v}} <b>haben</b>",
+        "badge_lacks_and": "das Abzeichen {{v}} <n>nicht haben</n>",
+        "name_has_and": "<b>von</b> {{v}} <b>stammen</b>",
+        "name_lacks_and": "<n>nicht von</n> {{v}} stammen",
+        "keyword_has_and": "{{v}} <b>enthalten</b>",
+        "keyword_lacks_and": "{{v}} <n>nicht enthalten</n>",
+        "text_has_and": "Text <b>enthalten</b>"
     }
 }

@@ -513,5 +513,40 @@
         "channel_title": "Проверка канала '{{name}}'",
         "channel_skip": "Не задавать канал",
         "no_result": "По «{{name}}» ничего не найдено."
+    },
+    "filter_sentence": {
+        "badge_has": "<b>имеют</b> значок {{v}}",
+        "badge_lacks": "<n>не имеют</n> значка {{v}}",
+        "name_has": "<b>написаны</b> {{v}}",
+        "name_lacks": "<n>написаны не</n> {{v}}",
+        "keyword_has": "<b>содержат</b> {{v}}",
+        "keyword_lacks": "<n>не содержат</n> {{v}}",
+        "text_has": "<b>содержат текст</b>",
+        "kind_not": {
+            "donation": "<n>не являются</n> сообщениями «{{v}}»",
+            "subscription": "<n>не являются</n> сообщениями «{{v}}»",
+            "bits": "<n>не являются</n> сообщениями «{{v}}»",
+            "donation_and": "<n>не являются</n> сообщениями «{{v}}»",
+            "subscription_and": "<n>не являются</n> сообщениями «{{v}}»",
+            "bits_and": "<n>не являются</n> сообщениями «{{v}}»"
+        },
+        "head_chat": "сообщения",
+        "head_kind": "сообщения «{{v}}»",
+        "head_emote_only": "сообщения «{{v}}»",
+        "join": " и ",
+        "who": "{{head}}, которые {{mods}}",
+        "where": " на канале {{v}}",
+        "collect": "<b>Собирает</b> {{who}}{{where}}.",
+        "skip": "<b>Не собирает</b> {{who}}{{where}}.",
+        "confirm_one": "Добавить фильтр",
+        "confirm_many": "Добавить фильтры: {{count}}",
+        "add": "Добавить",
+        "badge_has_and": "<b>имеют</b> значок {{v}}",
+        "badge_lacks_and": "<n>не имеют</n> значка {{v}}",
+        "name_has_and": "<b>написаны</b> {{v}}",
+        "name_lacks_and": "<n>написаны не</n> {{v}}",
+        "keyword_has_and": "<b>содержат</b> {{v}}",
+        "keyword_lacks_and": "<n>не содержат</n> {{v}}",
+        "text_has_and": "<b>содержат текст</b>"
     }
 }

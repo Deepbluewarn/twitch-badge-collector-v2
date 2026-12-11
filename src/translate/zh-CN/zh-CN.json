@@ -513,5 +513,40 @@
         "channel_title": "确认频道 '{{name}}'",
         "channel_skip": "不指定频道",
         "no_result": "没有“{{name}}”的搜索结果。"
+    },
+    "filter_sentence": {
+        "badge_has": "<b>有</b>{{v}}徽章",
+        "badge_lacks": "<n>没有</n>{{v}}徽章",
+        "name_has": "昵称<b>是</b>{{v}}",
+        "name_lacks": "昵称<n>不是</n>{{v}}",
+        "keyword_has": "<b>包含</b>{{v}}",
+        "keyword_lacks": "<n>不包含</n>{{v}}",
+        "text_has": "<b>包含文字</b>",
+        "kind_not": {
+            "donation": "<n>不是</n>{{v}}",
+            "subscription": "<n>不是</n>{{v}}",
+            "bits": "<n>不是</n>{{v}}",
+            "donation_and": "<n>不是</n>{{v}}",
+            "subscription_and": "<n>不是</n>{{v}}",
+            "bits_and": "<n>不是</n>{{v}}"
+        },
+        "head_chat": "聊天",
+        "head_kind": "{{v}}聊天",
+        "head_emote_only": "{{v}}的聊天",
+        "join": "且",
+        "who": "{{mods}}的{{head}}",
+        "where": "在{{v}}频道中",
+        "collect": "{{where}}<b>收集</b>{{who}}。",
+        "skip": "{{where}}<b>不收集</b>{{who}}。",
+        "confirm_one": "添加过滤器",
+        "confirm_many": "添加 {{count}} 个过滤器",
+        "add": "添加",
+        "badge_has_and": "<b>有</b>{{v}}徽章",
+        "badge_lacks_and": "<n>没有</n>{{v}}徽章",
+        "name_has_and": "昵称<b>是</b>{{v}}",
+        "name_lacks_and": "昵称<n>不是</n>{{v}}",
+        "keyword_has_and": "<b>包含</b>{{v}}",
+        "keyword_lacks_and": "<n>不包含</n>{{v}}",
+        "text_has_and": "<b>包含文字</b>"
     }
 }

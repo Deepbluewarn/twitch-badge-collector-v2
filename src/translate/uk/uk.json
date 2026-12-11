@@ -513,5 +513,40 @@
         "channel_title": "Перевірка каналу '{{name}}'",
         "channel_skip": "Не задавати канал",
         "no_result": "За «{{name}}» нічого не знайдено."
+    },
+    "filter_sentence": {
+        "badge_has": "<b>мають</b> значок {{v}}",
+        "badge_lacks": "<n>не мають</n> значка {{v}}",
+        "name_has": "<b>написані</b> {{v}}",
+        "name_lacks": "<n>написані не</n> {{v}}",
+        "keyword_has": "<b>містять</b> {{v}}",
+        "keyword_lacks": "<n>не містять</n> {{v}}",
+        "text_has": "<b>містять текст</b>",
+        "kind_not": {
+            "donation": "<n>не є</n> повідомленнями «{{v}}»",
+            "subscription": "<n>не є</n> повідомленнями «{{v}}»",
+            "bits": "<n>не є</n> повідомленнями «{{v}}»",
+            "donation_and": "<n>не є</n> повідомленнями «{{v}}»",
+            "subscription_and": "<n>не є</n> повідомленнями «{{v}}»",
+            "bits_and": "<n>не є</n> повідомленнями «{{v}}»"
+        },
+        "head_chat": "повідомлення",
+        "head_kind": "повідомлення «{{v}}»",
+        "head_emote_only": "повідомлення «{{v}}»",
+        "join": " і ",
+        "who": "{{head}}, які {{mods}}",
+        "where": " на каналі {{v}}",
+        "collect": "<b>Збирає</b> {{who}}{{where}}.",
+        "skip": "<b>Не збирає</b> {{who}}{{where}}.",
+        "confirm_one": "Додати фільтр",
+        "confirm_many": "Додати фільтри: {{count}}",
+        "add": "Додати",
+        "badge_has_and": "<b>мають</b> значок {{v}}",
+        "badge_lacks_and": "<n>не мають</n> значка {{v}}",
+        "name_has_and": "<b>написані</b> {{v}}",
+        "name_lacks_and": "<n>написані не</n> {{v}}",
+        "keyword_has_and": "<b>містять</b> {{v}}",
+        "keyword_lacks_and": "<n>не містять</n> {{v}}",
+        "text_has_and": "<b>містять текст</b>"
     }
 }
