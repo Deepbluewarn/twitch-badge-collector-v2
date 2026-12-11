@@ -28,6 +28,8 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const [tip, setTip] = useState(false);
     /** hint_tab에 넣을 없는 탭 이름 */
     const [tabName, setTabName] = useState('');
+    /** hint_term에 넣을 값 */
+    const [term, setTerm] = useState('');
     const [keyOpen, setKeyOpen] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [confirm, confirmDialog] = useConfirm();
@@ -82,8 +84,9 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             const ctx = contextOf(input);
             const ask = st.apiKey ? directAsk(ctx, st.apiKey)
                 : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const { drafts, hints, channel, guessed, missingTab } = await planRequest(input, ask);
+            const { drafts, hints, channel, guessed, missingTab, term } = await planRequest(input, ask);
             setTabName(missingTab ?? '');
+            setTerm(term ?? '');
             // 만들지 않았어도 알린다. 이전 결과가 폼에 남으면 이번 문장으로 만든 것처럼 보인다
             onResult(drafts, channel);
             setMessages(hints.length ? hints.map(h => `hint_${h}` as const) : drafts.length ? [] : ['unclear']);
@@ -146,7 +149,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             {/* 따옴표 없이 고른 값은 틀릴 수 있다. 경고가 아니라 넌지시 */}
             {tip && <p className={s.tip}>{t('jev_filter.tip')}</p>}
             {messages.map(m => (
-                <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{t(`jev_filter.${m}`, { name: tabName })}</span></div>
+                <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{t(`jev_filter.${m}`, { name: tabName, value: term, interpolation: { escapeValue: false } })}</span></div>
             ))}
             {limit && (
                 <div className={s.limit}>

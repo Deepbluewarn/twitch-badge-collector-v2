@@ -494,6 +494,7 @@
         "hint_parts": "Up to 4 filters can be made at once. The request must be split.",
         "hint_channel": "The applied channel name is unclear. A channel name in quotes is needed. Example: only in the \"nana\" channel",
         "hint_channelManual": "Channels cannot be set from a sentence. Leave the channel out and select it under Applied channels below.",
+        "hint_term": "Cannot tell whether '{{value}}' is a nickname or a channel name. Example: chats from nickname \"{{value}}\" only, only in channel \"{{value}}\"",
         "tip": "Nicknames, text and channel names are more accurate in quotes.",
         "notice": "The sentence you enter is sent to Jev, an AI model by TypeSafe (USA). Filters are not added right away; they are filled into the form below.",
         "notice_ok": "OK",

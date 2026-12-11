@@ -96,6 +96,16 @@ export const FRESH_CASES: OddCase[] = [
     },
     { group: '채널', text: '"홍길동" 닉네임 채팅 모아줘. "나나양" 방송에서만', why: '닉네임과 채널', filters: [{ action: 'collect', atoms: [['name', '홍길동', 'has']] }], channel: '나나양' },
     { group: '채널', text: '"nana" 채널에서 구독 알림만 모아줘', why: '트위치는 검색이 없어 폼에서 고르게 안내', platform: 'twitch', filters: NONE, hint: 'channelManual' },
+    { group: '채널', text: '리제 채팅만 모아보고 싶어', why: '닉네임을 채널 이름으로도 골라 조건이 지워졌다(12-09 직접 써 봄)', filters: [{ action: 'collect', atoms: [['name', '리제', 'has']] }] },
+    { group: '채널', text: '리제 채팅 빼줘', why: '닉네임, 채널과 겹칠 수 있다', filters: [{ action: 'exclude', atoms: [['name', '리제', 'has']] }] },
+    { group: '채널', text: '우왁굳 채팅만 보고 싶어', why: '유명 스트리머 이름도 "OO 채팅"이면 닉네임', filters: [{ action: 'collect', atoms: [['name', '우왁굳', 'has']] }] },
+    // 12-11 질문 다듬을 때 쓴 문장
+    { group: '키워드와 닉네임', text: 'ㄹㅇ 채팅 빼', why: '이름이 아닌 말 뒤 채팅은 글자', filters: [{ action: 'exclude', atoms: [['keyword', 'ㄹㅇ', 'has']] }] },
+    { group: '키워드와 닉네임', text: '광고 채팅 안 보이게', why: '이름이 아닌 말 뒤 채팅은 글자', filters: [{ action: 'exclude', atoms: [['keyword', '광고', 'has']] }] },
+    { group: '키워드와 닉네임', text: '이모티콘만 있는 채팅 빼고 나머지 다 모아', why: '종류의 없는 쪽. 가진 쪽으로 읽으면 정반대 필터', filters: [{ action: 'collect', atoms: [['kind', 'emote_only', 'lacks']] }] },
+    { group: '키워드와 닉네임', text: '안녕이 들어간 채팅 빼줘', why: '"안녕 채팅 빼"가 안 될 때 다시 말할 문장', filters: [{ action: 'exclude', atoms: [['keyword', '안녕', 'has']] }] },
+    { group: '입력 예시', text: '2등 채팅 빼', why: '배지를 짧게 부름', filters: [{ action: 'exclude', atoms: [['badge', '기회를 노리는 2등', 'has']] }] },
+    { group: '채널', text: '리제 방송에서 리제 채팅만 모아줘', why: '같은 값이 채널이자 닉네임', filters: [{ action: 'collect', atoms: [['name', '리제', 'has']] }], channel: '리제' },
 
     {
         group: '키워드와 닉네임', text: '물음표가 포함된 채팅만 모아줘.', why: '글자를 말로 설명했다. "?"로 바꾸지 못하니 "물음표"를 채우고 폼에서 고친다(12-06 직접 써 봄)',

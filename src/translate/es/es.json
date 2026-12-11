@@ -493,6 +493,7 @@
         "hint_parts": "Se pueden crear hasta 4 filtros a la vez. Hay que dividir la petición.",
         "hint_channel": "No se sabe el nombre del canal. Hace falta un nombre de canal entre comillas. Ejemplo: solo en el canal \"nana\"",
         "hint_channelManual": "Los canales no se pueden indicar con una frase. Hay que quitar el canal y seleccionarlo abajo, en los canales aplicados.",
+        "hint_term": "No se sabe si '{{value}}' es un apodo o un nombre de canal. Ejemplo: solo chats del apodo \"{{value}}\", solo en el canal \"{{value}}\"",
         "tip": "Los apodos, textos y nombres de canal entre comillas dan resultados más precisos.",
         "notice": "La frase que escribes se envía a Jev, un modelo de IA de TypeSafe (EE. UU.). Los filtros no se añaden al instante: se rellenan en el formulario de abajo.",
         "notice_ok": "Aceptar",

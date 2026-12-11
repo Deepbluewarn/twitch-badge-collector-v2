@@ -493,6 +493,7 @@
         "hint_parts": "Es lassen sich bis zu 4 Filter auf einmal erstellen. Die Eingabe muss aufgeteilt werden.",
         "hint_channel": "Der Kanalname ist unklar. Ein Kanalname in Anführungszeichen ist nötig. Beispiel: nur im Kanal \"nana\"",
         "hint_channelManual": "Kanäle lassen sich nicht per Satz festlegen. Den Kanal weglassen und unten bei den Kanälen auswählen.",
+        "hint_term": "Unklar, ob '{{value}}' ein Nickname oder ein Kanalname ist. Beispiel: nur Chats von Nickname \"{{value}}\", nur im Kanal \"{{value}}\"",
         "tip": "Nicknames, Text und Kanalnamen in Anführungszeichen sind genauer.",
         "notice": "Der eingegebene Satz wird an Jev, ein KI-Modell von TypeSafe (USA), gesendet. Filter werden nicht sofort hinzugefügt, sondern unten ins Formular eingetragen.",
         "notice_ok": "OK",

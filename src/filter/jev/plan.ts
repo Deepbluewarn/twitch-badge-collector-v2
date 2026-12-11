@@ -53,6 +53,16 @@ const sure = (a?: JevAnswer) => (a?.noul ?? 0) >= 0.7;
 const MAX_PARTS = 4;
 const yes = (a?: JevAnswer) => (a?.noul ?? 0) >= 0.5;
 const picked = (a?: JevAnswer) => a?.choice && a.choice !== NO ? a.choice : undefined;
+/**
+ * term 답: 조건(닉네임, 글자)인지 채널인지. 한쪽이 0.2 넘게 앞서야 정한다(action과 같은 기준).
+ * 실측: "리제 채팅만 모아보고 싶어" 조건 0.80 채널 0.19, "리제 방송에서 리제 채팅만" 0.47 대 0.53
+ */
+function termSide(a?: JevAnswer): 'cond' | 'channel' | undefined {
+    const p = a?.probabilities ?? (a?.choice ? { [a.choice]: 1 } : {});
+    const cond = (p.name ?? 0) + (p.keyword ?? 0);
+    const ch = p.channel ?? 0;
+    return cond - ch >= 0.2 ? 'cond' : ch - cond >= 0.2 ? 'channel' : undefined;
+}
 
 export function contextOf(input: PlanInput): JevContext {
     return {
@@ -94,15 +104,16 @@ type Cond = { cat: Polarity; value: string; has?: boolean };
  *  parts: 조각이 MAX_PARTS를 넘었다
  *  channel: 특정 채널에서만 쓰라고 했는데 채널 이름을 못 골랐다
  *  channelManual: 채널을 말했지만 이 플랫폼은 검색이 없어 폼에서 고른다(트위치)
+ *  term: 따옴표 없는 값이 닉네임인지 채널 이름인지 갈렸다(term에 값)
  * 안내가 하나라도 있으면 필터를 하나도 만들지 않는다. 일부만 만들면 빠진 부분을 모른 채 추가하게 된다(12-06)
  * 값(키워드, 닉네임, 채널 이름)이 조금 틀린 것은 폼에 보이니 거절하지 않고 고치게 둔다.
  */
-export type Hint = 'edit' | 'quote' | 'action' | 'badge' | 'tab' | 'parts' | 'channel' | 'channelManual';
+export type Hint = 'edit' | 'quote' | 'action' | 'badge' | 'tab' | 'parts' | 'channel' | 'channelManual' | 'term';
 /**
  * channel: 필터를 적용할 채널 이름. 확장이 검색해서 고르게 한다.
  * guessed: 따옴표 없는 문장에서 값을 골랐다. 따옴표를 쓰면 더 정확하다고 넌지시 알린다
  */
-export interface Plan { drafts: FilterDraft[]; hints: Hint[]; channel?: string; guessed?: boolean; missingTab?: string }
+export interface Plan { drafts: FilterDraft[]; hints: Hint[]; channel?: string; guessed?: boolean; missingTab?: string; term?: string }
 
 /** 한 문장을 만드는 동안 조각끼리 나누는 것 */
 interface Shared {
@@ -125,7 +136,8 @@ export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
     let drafts = await planParts(input, ask, hints, st);
     // 채널은 문장 전체에 하나. 따옴표 값이 먼저, 없으면 낱말에서 고른 것. 검색이 없는 플랫폼은 폼에서 고르라고 안내한다
     let channel = Object.keys(st.kinds).find(v => quoteKind(st.kinds[v]) === 'channel');
-    if (!channel && hints.has('channel')) {
+    const free = !channel && hints.has('channel');
+    if (free) {
         channel = picked(st.channelName);
         if (channel) st.guessed = true;
     }
@@ -133,9 +145,19 @@ export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
         if (input.platform !== 'chzzk') { hints.delete('channel'); hints.add('channelManual'); }
         else if (channel) hints.delete('channel');
     }
-    // 채널 이름을 닉네임이나 글자 조건으로도 고르곤 한다("나나양 채널에서만")
-    if (channel) drafts = drafts.map(d => ({ ...d, rows: d.rows.filter(r => r.category === 'badge' || r.category === 'kind' || r.value !== channel) })).filter(d => d.rows.length);
-    if (hints.size || !drafts.length) return { drafts: [], hints: [...hints], ...(st.missingTab ? { missingTab: st.missingTab } : {}) };
+    // 따옴표 없는 값을 채널 이름으로도, 닉네임이나 글자 조건으로도 고르곤 한다. 무엇인지 따로 묻는다
+    let term: string | undefined;
+    // 문장에 두 번 나오면 채널이기도 하고 조건이기도 하다("리제 방송에서 리제 채팅만")
+    const both = !!channel && input.request.split(channel).length > 2;
+    if (free && channel && !both && drafts.some(d => d.rows.some(r => r.category !== 'badge' && r.category !== 'kind' && r.value === channel))) {
+        const side = termSide((await ask({ term: { t: 'term', value: channel } }, input.request)).term);
+        if (side === 'cond') { channel = undefined; hints.delete('channelManual'); }
+        else if (!side) { hints.add('term'); term = channel; }
+    }
+    if (channel && !both) drafts = drafts.map(d => ({ ...d, rows: d.rows.filter(r => r.category === 'badge' || r.category === 'kind' || r.value !== channel) })).filter(d => d.rows.length);
+    // 채널만 남고 조건이 없으면 필터가 아니다. 그 값을 조건으로 말했을 수 있다("리제 방송에서 리제 채팅만")
+    if (free && channel && !drafts.length && !hints.size) { hints.add('term'); term = channel; }
+    if (hints.size || !drafts.length) return { drafts: [], hints: [...hints], ...(st.missingTab ? { missingTab: st.missingTab } : {}), ...(term ? { term } : {}) };
     return { drafts, hints: [], ...(channel ? { channel } : {}), ...(st.guessed ? { guessed: true } : {}) };
 }
 
@@ -240,6 +262,9 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     // 글자나 닉네임 조건을 뚜렷하게 말했는데 값을 못 골랐다. 그것만 빼고 만들면 뜻보다 넓은 필터가 된다
     // 채널 이름("'나나양' 채널에서만")을 닉네임 조건으로 보기도 해서, 따옴표 채널 값이 있으면 따지지 않는다
     if (!conds.length && !kinds.includes('channel') && (sure(a.hasKeyword) || sure(a.hasName))) { hints.add('quote'); return []; }
+    // "매", "ㅋ"처럼 값만 입력했다. 모으거나 빼라는 말이 없으니 필터 요청이 아니다(12-11)
+    const bare = (t: string) => t.replace(/['"“”‘’「」,.!?\s]/g, '');
+    if (conds.some(c => (c.cat === 'keyword' || c.cat === 'name') && bare(c.value) === bare(request))) return [];
     const kind = picked(a.kind);
     if (kind && ctx.kinds.includes(kind)) conds.push({ cat: 'kind', value: kind });
     // 다른 조건을 하나도 못 찾았으면 배지 조건이 없다고 답했어도 배지를 묻는다(필터 요청이면 조건이 있어야 한다)

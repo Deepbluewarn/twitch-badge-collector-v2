@@ -36,6 +36,7 @@ export type QuestionSpec =
     | { t: 'hasName' }
     | { t: 'hasChannel' }
     | { t: 'quote'; value: string }
+    | { t: 'term'; value: string }
     | { t: 'keyword' }
     | { t: 'name' }
     | { t: 'channelName' }
@@ -45,7 +46,9 @@ export type QuestionSpec =
     | { t: 'badge'; except?: string }
     | { t: 'pol'; cat: Polarity; value: string };
 
-export interface JevQuestion { type: 'noul' | 'choice'; instructions: string; criteria?: Record<string, string> }
+/** 지시문과 보기 설명은 글이나 이름 붙은 묶음(JSON). 묶음은 항목 이름도 Jev에 보인다 */
+export type JevText = string | { [key: string]: JevText } | JevText[];
+export interface JevQuestion { type: 'noul' | 'choice'; instructions: JevText; criteria?: Record<string, JevText> }
 
 export const MAX_REQUEST = 200;
 export const MAX_TABS = 20;
@@ -56,7 +59,10 @@ export const MAX_QUESTIONS = 12;
 const INTRO = '사용자가 채팅 수집 필터를 말로 설명했다(`request`).';
 
 /** 배지 이름 대신 흔히 부르는 말. 배지 목록에 없는 상식이라 붙여 준다 */
-const ALIAS: Record<string, string> = { '채널 관리자': '매니저, 관리자로 부름', '스트리머': '방송인, 방장으로 부름' };
+const ALIAS: Record<string, string> = {
+    '채널 관리자': '매니저, 관리자로 부름', '스트리머': '방송인, 방장으로 부름',
+    '영광의 1등': '1등으로 부름', '기회를 노리는 2등': '2등으로 부름', '무한한 잠재력의 3등': '3등으로 부름',
+};
 
 const KIND_TEXT: Record<string, string> = {
     donation: '후원(치즈) 채팅',
@@ -117,9 +123,12 @@ function badgeCriteria(ctx: JevContext, except?: string) {
     return {
         ...Object.fromEntries(ctx.badges.filter(b => b.name !== except).map(b => [b.name,
             `「${b.name}」 (${b.group} 배지${b.condition ? `, ${b.condition}` : ''}${ALIAS[b.name] ? `, 흔히 ${ALIAS[b.name]}` : ''})`])),
-        [NO]: except ? '다른 배지는 말하지 않았다' : '어느 배지와도 관계없다',
+        [NO]: except ? '다른 배지는 말하지 않았다' : '요청이 배지나 역할을 말하지 않았거나, 말한 배지가 목록에 없다',
     };
 }
+
+/** 문장 속 값 하나가 무엇인지(quote, term) */
+const TERM_KINDS = { keyword: '채팅 본문에 들어 있는 글자', name: '채팅 작성자의 닉네임이나 아이디', channel: '필터를 적용할 방송 채널', [NO]: '어느 것도 아니다' };
 
 function fail(why: string): never { throw new Error(`jev question: ${why}`); }
 
@@ -145,17 +154,18 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
         case 'action':
             return {
                 type: 'choice',
-                instructions: `${INTRO} 조건에 맞는 채팅을 어떻게 하려는가?`,
+                // "A 말고 다"를 빼기로 읽었다. 글자 그대로 읽으므로 나머지를 보려는 것도 모으기라고 적는다(12-11)
+                instructions: `${INTRO} 요청은 수집 창에 채팅을 모으려는 것인가, 들어오지 못하게 빼려는 것인가?`,
                 criteria: {
-                    collect: '조건에 맞는 채팅을 수집 창에 모은다 (…만 보기, 모아줘, 보고 싶어)',
-                    exclude: '조건에 맞는 채팅을 수집 창에 들어오지 못하게 뺀다 (빼줘, 안 보이게, 무시)',
+                    collect: '수집 창에 채팅을 모은다 (…만 보기, 모아줘, 보고 싶어). "A 말고 다 보여줘", "A 빼고 나머지 모아"처럼 A를 뺀 나머지를 보려는 것도 모으기다. "매니저 채팅", "ㅋㅋ 쓴 사람"처럼 채팅이나 사람만 말해도 모으기다',
+                    exclude: '말한 채팅을 수집 창에 들어오지 못하게 뺀다 (빼줘, 안 보이게, 없애줘, 무시, 제외). 「~만 있는 채팅은 제외」도 빼기다. 뺀 나머지를 보겠다는 말이 없다',
                     edit: '이미 있는 필터를 고치거나 끄거나 지우려는 요청이다 ("ㅋㅋ 필터 지워줘", "매니저 필터를 제외로 바꿔줘"). 채팅을 빼 달라는 요청("ㅋㅋ 빼줘")은 해당하지 않는다',
-                    none: '채팅 필터와 관계없는 요청이다 (화면 위치나 크기 같은 설정, 질문, 잡담). "매니저 채팅", "후원 3위 배지"처럼 이름만 말해도 그 채팅을 모으려는 뜻이다',
+                    none: '채팅 필터와 관계없는 요청이다 (화면 위치나 크기 같은 설정, 질문, 잡담)',
                 },
             };
         case 'hasBadge':
             if (!ctx.badges.length) fail('no badges');
-            return { type: 'noul', instructions: `${INTRO} 요청에 채팅 작성자의 배지(역할, 스트리머, 매니저, 후원 순위, 구독 선물, 치트키, 업적, 인증 마크 등) 조건이 있는가? 채팅 종류(후원 채팅, 구독 알림 등)와 필터를 적용할 방송 채널은 배지가 아니다.` };
+            return { type: 'noul', instructions: `${INTRO} 요청에 채팅 작성자의 배지(역할, 스트리머, 매니저, 후원 순위, 구독 선물, 치트키, 업적, 인증 마크 등) 조건이 있는가? 「스트리머 채팅」, 「1등 채팅」처럼 역할이나 배지 이름만 말해도 해당한다. 채팅 종류(후원 채팅, 구독 알림 등), 필터를 적용할 방송 채널, 「스트리머라는 닉네임」처럼 닉네임으로 말한 것은 배지가 아니다.` };
         case 'twoBadges':
             if (!ctx.badges.length) fail('no badges');
             return { type: 'noul', instructions: `${INTRO} 요청이 서로 다른 배지나 역할을 두 가지 이상 말하는가?` };
@@ -167,20 +177,34 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 criteria: { any: '하나라도 가진 사람 (A와 B 채팅, A나 B)', all: '모두 가진 사람 (A이면서 B, 둘 다인 사람)' },
             };
         case 'hasKeyword':
-            return { type: 'noul', instructions: `${INTRO} 요청에 "채팅 본문에 어떤 글자가 들어 있는지"를 보는 조건이 있는가? 배지, 역할 같은 작성자 조건과 채팅 종류(후원, 구독 알림, 이모티콘만 있는 채팅 등)는 해당하지 않는다.` };
+            // 「OO 채팅」의 OO가 이름이 아닌 말이면 글자, 이름이면 닉네임(hasName). 경계는 예, 아니오 칸에 예시로(12-11)
+            return {
+                type: 'noul',
+                instructions: `${INTRO} 요청에 "채팅 본문에 어떤 글자가 들어 있는지"를 보는 조건이 있는가?`,
+                criteria: {
+                    true: { 뜻: '채팅 본문에 특정 글자나 말이 들어 있는지 본다', 예: ['「ㅋㅋ」 들어간 채팅', 'ㅋㅋ 채팅 없애줘', '안녕 채팅 빼', '광고 채팅'] },
+                    false: { 뜻: '글자 조건이 없다', 예: ['우왁굳 채팅(사람 이름 뒤 채팅은 그 사람이 쓴 채팅)', '매니저 채팅(역할)', '후원 채팅, 이모티콘만 있는 채팅(채팅 종류)'] },
+                },
+            };
         case 'hasChannel':
-            return { type: 'noul', instructions: `${INTRO} 요청이 필터를 특정 방송 채널에서만 쓰라고 말하는가?` };
+            return { type: 'noul', instructions: `${INTRO} 요청이 필터를 특정 방송 채널에서만 쓰라고 말하는가? 방송이나 채널이라는 말 없이 「OO 채팅」이라고만 했으면 OO가 쓴 채팅이라는 뜻이라 해당하지 않는다.` };
         case 'hasName':
-            return { type: 'noul', instructions: `${INTRO} 요청에 특정 닉네임이나 아이디를 가진 작성자를 가리키는 조건이 있는가? 매니저, 스트리머 같은 역할 이름은 닉네임이 아니다.` };
+            return {
+                type: 'noul',
+                instructions: `${INTRO} 요청에 특정 닉네임이나 아이디를 가진 작성자를 가리키는 조건이 있는가?`,
+                criteria: {
+                    true: { 뜻: '특정 사람이나 봇이 쓴 채팅을 가리킨다', 예: ['우왁굳 채팅', '리제 채팅 빼줘', 'nightbot 채팅', '침착맨이 쓴 채팅', '스트리머라는 닉네임 쓰는 사람'] },
+                    false: { 뜻: '특정 닉네임을 말하지 않았다', 예: ['ㅋㅋ 채팅, 안녕 채팅(이름이 아닌 말)', '매니저 채팅, 스트리머 채팅(역할)', '풍월량 방송에서(채널)'] },
+                },
+            };
         case 'quote':
             if (!quoted(ctx.request).includes(spec.value)) fail('quote');
-            return {
-                type: 'choice',
-                instructions: `${INTRO} 요청에서 따옴표로 감싼 「${spec.value}」는 무엇을 가리키는가?`,
-                criteria: { keyword: '채팅 본문에 들어 있는 글자', name: '채팅 작성자의 닉네임이나 아이디', channel: '필터를 적용할 방송 채널', [NO]: '어느 것도 아니다' },
-            };
+            return { type: 'choice', instructions: `${INTRO} 요청에서 따옴표로 감싼 「${spec.value}」는 무엇을 가리키는가?`, criteria: TERM_KINDS };
+        case 'term':
+            if (!ctx.request.includes(spec.value)) fail('term');
+            return { type: 'choice', instructions: `${INTRO} 요청에서 「${spec.value}」는 무엇을 가리키는가?`, criteria: TERM_KINDS };
         case 'keyword':
-            return { type: 'choice', instructions: `${INTRO} 채팅 본문에 들어 있는지 볼 글자(키워드)는 아래 중 어느 것인가? 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
+            return { type: 'choice', instructions: `${INTRO} 채팅 본문에 들어 있는지 볼 글자(키워드)는 아래 중 어느 것인가? 채팅에 실제로 적힐 글자만 고른다. 「OO라는 글자」, 「OO 들어간」, 「OO 채팅」이면 OO만 고른다. "채팅", "빼", "모아" 같은 요청하는 말과 누가 썼는지는 넣지 않는다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'name':
             return { type: 'choice', instructions: `${INTRO} 조건으로 말한 작성자 닉네임이나 아이디는 아래 중 어느 것인가? 역할 이름은 닉네임이 아니다. 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'channelName':
@@ -210,9 +234,15 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             if (spec.except !== undefined && !ctx.badges.some(b => b.name === spec.except)) fail('badge');
             return {
                 type: 'choice',
+                // "배지 말고"는 부정으로 읽힐 수 있어 "배지와 함께"로(12-11)
                 instructions: spec.except
-                    ? `${INTRO} 요청이 「${spec.except}」 배지 말고 또 다른 배지 조건을 말하는가? 말했다면 어느 배지인가?`
-                    : `${INTRO} 요청이 작성자 조건으로 언급한 치지직 배지는 어느 것인가? 그 배지를 가진 사람이든 없는 사람이든 언급했으면 고른다. 스트리머, 매니저 같은 역할도 배지로 구분한다. 여러 개면 먼저 말한 것.`,
+                    ? `${INTRO} 요청이 「${spec.except}」 배지와 함께 다른 배지 조건도 말하는가? 말했다면 그 다른 배지는 어느 것인가?`
+                    : {
+                        질문: '요청이 말한 배지나 역할은 아래 목록의 어느 것인가?',
+                        // 「스트리머 채팅」을 예로 들면 "파트너 스트리머"도 스트리머로 골랐다(12-11)
+                        기준: ['역할이나 배지를 짧게 불러도 그 배지다: 「1등 채팅」은 영광의 1등, 「매니저」는 채널 관리자, 「방장」은 스트리머', '가진 사람이든 없는 사람이든 말했으면 고른다', '여러 개면 먼저 말한 것'],
+                        배경: INTRO,
+                    },
                 criteria: badgeCriteria(ctx, spec.except),
             };
         case 'pol': {
@@ -225,8 +255,8 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             return {
                 type: 'choice',
                 instructions: `${INTRO} 이 요청의 ${what} 조건은 어떤 채팅을 가리키는가? 그 채팅을 모으려는지 빼려는지는 따지지 않는다. `
-                    + `대부분은 가진 쪽이다: "매니저 채팅", "매니저 채팅은 빼줘", "1등 배지 단 사람"은 모두 가진 사람. `
-                    + `"매니저 말고 다 모아", "스트리머는 빼고 매니저만"의 스트리머처럼 그것만 제외한 나머지를 말할 때만 없는 사람.`,
+                    + `대부분은 가진 쪽이다: "매니저 채팅", "매니저 채팅은 빼줘", "1등 배지 단 사람", "이모티콘만 있는 채팅은 제외"는 모두 가진 쪽. `
+                    + `"매니저 말고 다 모아", "매니저 빼고 나머지 다", "스트리머 채팅 말고 다 보여줘", "스트리머는 빼고 매니저만"의 스트리머, "이모티콘만 있는 채팅 빼고 나머지 다"처럼 그것만 뺀 나머지를 보려고 말한 것일 때만 없는 사람(없는 채팅)이다.`,
                 criteria: cat === 'badge' ? { has: '그 배지를 가진 사람', lacks: '그 배지가 없는 사람' }
                     : cat === 'name' ? { has: '그 닉네임인 사람', lacks: '그 닉네임이 아닌 사람' }
                     : cat === 'kind' ? { has: '그 종류의 채팅', lacks: '그 종류가 아닌 채팅' }

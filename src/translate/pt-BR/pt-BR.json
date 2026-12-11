@@ -493,6 +493,7 @@
         "hint_parts": "É possível criar até 4 filtros de uma vez. É preciso dividir o pedido.",
         "hint_channel": "O nome do canal não está claro. É preciso um nome de canal entre aspas. Exemplo: só no canal \"nana\"",
         "hint_channelManual": "Os canais não podem ser definidos por uma frase. É preciso retirar o canal e selecioná-lo abaixo, em canais aplicados.",
+        "hint_term": "Não é possível saber se '{{value}}' é um apelido ou um nome de canal. Exemplo: só chats do apelido \"{{value}}\", só no canal \"{{value}}\"",
         "tip": "Apelidos, textos e nomes de canal entre aspas dão resultados mais precisos.",
         "notice": "A frase digitada é enviada ao Jev, um modelo de IA da TypeSafe (EUA). Os filtros não são adicionados na hora: eles são preenchidos no formulário abaixo.",
         "notice_ok": "OK",

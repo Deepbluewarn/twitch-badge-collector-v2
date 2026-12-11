@@ -87,6 +87,16 @@ describe('JevCard', () => {
         expect(screen.queryByText(i18n.t('jev_filter.tip'))).toBeNull();
     });
 
+    it('닉네임인지 채널인지 갈린 값은 안내에 그대로 넣는다', async () => {
+        await state();
+        planRequest.mockResolvedValue({ drafts: [], hints: ['term'], term: 'A&B' });
+        await run();
+        const text = i18n.t('jev_filter.hint_term', { value: 'A&B', interpolation: { escapeValue: false } });
+        expect(text).toContain("'A&B'");
+        expect(await screen.findByText(text)).toBeTruthy();
+        expect(screen.queryByText(i18n.t('jev_filter.tip'))).toBeNull();
+    });
+
     it('내 키가 거절되면 알린다', async () => {
         await state({ apiKey: 'k' });
         planRequest.mockRejectedValue(new JevError('bad_key'));

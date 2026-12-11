@@ -493,6 +493,7 @@
         "hint_parts": "Jusqu'à 4 filtres peuvent être créés à la fois. La demande doit être divisée.",
         "hint_channel": "Le nom de la chaîne est inconnu. Un nom de chaîne entre guillemets est nécessaire. Exemple : seulement sur la chaîne \"nana\"",
         "hint_channelManual": "Les chaînes ne peuvent pas être définies par une phrase. Retirez la chaîne et sélectionnez-la ci-dessous, dans les chaînes appliquées.",
+        "hint_term": "Impossible de savoir si '{{value}}' est un pseudo ou un nom de chaîne. Exemple : seulement les messages du pseudo \"{{value}}\", seulement sur la chaîne \"{{value}}\"",
         "tip": "Les pseudos, textes et noms de chaîne entre guillemets donnent un résultat plus précis.",
         "notice": "La phrase saisie est envoyée à Jev, un modèle d'IA de TypeSafe (États-Unis). Les filtres ne sont pas ajoutés directement : ils sont remplis dans le formulaire ci-dessous.",
         "notice_ok": "OK",

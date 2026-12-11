@@ -136,6 +136,56 @@ describe('planFilters', () => {
         expect(plan).toMatchObject({ channel: '나나양', hints: [], guessed: true });
         expect(plan.drafts.map(x => x.rows.map(r => r.value))).toEqual([[MANAGER]]);
     });
+    it('값만 입력하면(모으거나 빼라는 말이 없으면) 만들지 않는다', async () => {
+        for (const text of ['매', "'ㅋㅋ'"]) {
+            const req = input(text);
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, hasKeyword: { noul: 0.81 }, keyword: { choice: text.replace(/'/g, '') }, q0: { choice: 'keyword' } }), { p0: { choice: 'has' } }], req);
+            expect(await planRequest(req, f.ask)).toEqual({ drafts: [], hints: [] });
+            expect(f.asked).toHaveLength(1);
+        }
+    });
+    describe('따옴표 없는 값을 닉네임으로도 채널로도 고르면 무엇인지 따로 묻는다', () => {
+        const req = input('리제 채팅만 모아보고 싶어');
+        const first = r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.8 }, name: { choice: '리제' }, channel: { noul: 0.76 }, channelName: { choice: '리제' } });
+        const run = (term: JevAnswers['term']) => {
+            const f = fake([first, { p0: { choice: 'has' } }, { term }], req);
+            return planRequest(req, f.ask).then(plan => ({ plan, asked: f.asked }));
+        };
+        it('조건 쪽이 앞서면 닉네임 조건으로 만들고 채널은 넣지 않는다', async () => {
+            const { plan, asked } = await run({ choice: 'name', probabilities: { name: 0.68, keyword: 0.12, channel: 0.19, [NO]: 0.01 } });
+            expect(asked[2]).toEqual({ term: { t: 'term', value: '리제' } });
+            expect(plan.channel).toBeUndefined();
+            expect(plan.drafts.map(x => x.rows.map(r => [r.category, r.value]))).toEqual([[['name', '리제']]]);
+        });
+        it('채널 쪽이 앞서도 남는 조건이 없으면 만들지 않고 값과 함께 안내한다', async () => {
+            const { plan } = await run({ choice: 'channel', probabilities: { name: 0.13, keyword: 0.08, channel: 0.78 } });
+            expect(plan).toEqual({ drafts: [], hints: ['term'], term: '리제' });
+        });
+        it('둘이 비슷하면 만들지 않고 안내한다', async () => {
+            const { plan } = await run({ choice: 'channel', probabilities: { name: 0.38, keyword: 0.09, channel: 0.53 } });
+            expect(plan).toEqual({ drafts: [], hints: ['term'], term: '리제' });
+        });
+        it('닉네임 조건을 못 잡아 채널만 남아도 값과 함께 안내한다', async () => {
+            const r = input('리제 방송에서 리제 채팅만 모아줘');
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.31 }, name: { choice: '리제' }, channel: { noul: 0.93 }, channelName: { choice: '리제' } }), { badge: { choice: NO } }], r);
+            expect(await planRequest(r, f.ask)).toEqual({ drafts: [], hints: ['term'], term: '리제' });
+        });
+        it('문장에 두 번 나오면 채널이자 조건이라 묻지 않고 둘 다 둔다', async () => {
+            const r = input('리제 방송에서 리제 채팅만 모아줘');
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.9 }, name: { choice: '리제' }, channel: { noul: 0.87 }, channelName: { choice: '리제' } }), { p0: { choice: 'has' } }], r);
+            const plan = await planRequest(r, f.ask);
+            expect(f.asked.some(x => 'term' in x)).toBe(false);
+            expect(plan).toMatchObject({ channel: '리제', hints: [] });
+            expect(plan.drafts.map(x => x.rows.map(r => [r.category, r.value]))).toEqual([[['name', '리제']]]);
+        });
+        it('겹치지 않으면 묻지 않는다', async () => {
+            const r = input('나나양 채널에서 매니저 채팅만 모아줘');
+            const f = fake([r1({ channel: { noul: 0.9 }, channelName: { choice: '나나양' } }), { badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' } }], r);
+            const plan = await planRequest(r, f.ask);
+            expect(f.asked.some(x => 'term' in x)).toBe(false);
+            expect(plan).toMatchObject({ channel: '나나양', hints: [] });
+        });
+    });
     it('따옴표 값마다 키워드인지 닉네임인지 묻는다', async () => {
         const req = input('"홍길동"이 쓴 "공지" 채팅 모아');
         const f = fake([r1({ hasBadge: { noul: 0.1 }, q0: { choice: 'name' }, q1: { choice: 'keyword' } }), { p0: { choice: 'has' }, p1: { choice: 'has' } }], req);
