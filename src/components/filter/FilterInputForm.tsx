@@ -23,6 +23,7 @@ import { NicknameInput } from './NicknameInput';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import { KindValueInput, kindValues } from './KindInput';
+import { useAddConfirm } from './FilterSentence';
 
 export default function FilterInputForm(
     props: {
@@ -65,6 +66,19 @@ export default function FilterInputForm(
     const onConditionChange = (value: FilterType) => {
         props.setFilterInput(l => l ? { ...l, type: value } : l);
     }
+
+    // 추가하기 전에 하는 일을 문장으로 확인받는다. 배지 이름과 키워드는 아직 칸에만 있어 여기서 읽어 넣는다
+    const [confirmAdd, confirmDialog] = useAddConfirm(channel, globalSetting.platform);
+    const preview = () => {
+        const input = props.filterInput;
+        if (!input) return [];
+        if (picked.length > 0) return picked.map(b => ({ type: input.type, rows: [{ ...b, type: 'include' as const }] }));
+        const typed = filterContentValue.current?.value;
+        const row = { ...input, type: 'include' as const,
+            ...(input.category === 'keyword' && typed !== undefined ? { value: typed } : {}),
+            ...(input.category === 'badge' && typed !== undefined ? { badgeName: typed } : {}) };
+        return [{ type: input.type, rows: [row] }];
+    };
 
     const addFilter = useCallback(() => {
         if (typeof props.filterInput === 'undefined') return;
@@ -169,12 +183,13 @@ export default function FilterInputForm(
                     <Button onClick={resetFilterInput} variant="text">
                         {t('common.reset')}
                     </Button>
-                    <Button onClick={addFilter} variant="primary">
+                    <Button onClick={async () => { if (await confirmAdd(preview())) addFilter(); }} variant="primary">
                         {picked.length > 1 ? t('common.add_filter_n', { count: picked.length }) : t('common.add_filter')}
                     </Button>
                 </div>
             </div>
 
+            {confirmDialog}
         </Card>
     )
 }

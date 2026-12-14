@@ -55,7 +55,7 @@ export default function FilterInputFormList(
         setOwnNote(props.edit.filterNote ?? '');
     }, [props.edit]);
     const [channel, setChannel] = props.channelState;
-    // AI로 채운 필터는 추가하기 전에 하는 일을 문장으로 확인받는다(뜻과 반대로 채웠을 때 알아보게)
+    // 추가하기 전에 하는 일을 문장으로 확인받는다(AI가 뜻과 반대로 채웠거나 일치/불일치를 헷갈렸을 때 알아보게)
     const [confirmAdd, confirmDialog] = useAddConfirm(channel, globalSetting.platform);
 
     const { t } = useTranslation();
@@ -212,7 +212,7 @@ export default function FilterInputFormList(
                     <Button
                         disabled={props.afInputRow.length === 0}
                         onClick={async () => {
-                            if (drafts && !props.edit && !await confirmAdd([{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...drafts.others()])) return;
+                            if (!props.edit && !await confirmAdd([{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...(drafts?.others() ?? [])])) return;
                             addFilter();
                         }}
                         variant="primary"

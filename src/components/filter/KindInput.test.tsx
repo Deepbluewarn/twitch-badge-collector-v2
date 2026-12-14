@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { fakeBrowser } from '@webext-core/fake-browser';
 import i18n from '@/translate/i18n';
 import type { CompositeFilterElement } from '@/interfaces/filter';
@@ -66,11 +66,15 @@ describe('추가 창의 채팅 종류', () => {
         return view;
     }
 
-    it.each(['off', 'on'] as const)('고급 모드 %s: 고르면 첫 종류, 바꾼 종류로 추가한다', async mode => {
+    it.each(['off', 'on'] as const)('고급 모드 %s: 고르면 첫 종류, 바꾼 종류로 추가한다. 직접 입력도 추가 전에 문장으로 확인', async mode => {
         const { added } = await chooseKind(mode, 'twitch');
         await pickOption(byText(i18n.t('filter.kind.bits')), i18n.t('filter.kind.subscription'));
         fireEvent.click(screen.getByRole('button', { name: i18n.t('common.add_filter') }));
-        expect(added.flatMap(f => f.filters.map(a => [a.category, a.value]))).toEqual([['kind', 'subscription']]);
+        const dlg = await screen.findByRole('dialog', { name: i18n.t('filter_sentence.confirm_one') });
+        expect(within(dlg).getByText(i18n.t('filter.kind.subscription'))).toBeTruthy();
+        expect(added).toHaveLength(0);
+        fireEvent.click(within(dlg).getByRole('button', { name: i18n.t('filter_sentence.add') }));
+        await waitFor(() => expect(added.flatMap(f => f.filters.map(a => [a.category, a.value]))).toEqual([['kind', 'subscription']]));
     });
 
     it('치지직은 후원부터, 비트는 없다', async () => {
