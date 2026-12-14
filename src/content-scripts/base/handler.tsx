@@ -53,6 +53,10 @@ export class Handle {
     }
 
     startDrag(e: MouseEvent | TouchEvent) {
+        // 막대 안에 붙은 탭 고르기 같은 버튼은 끌기 대상이 아니다. React의 stopPropagation은
+        // 이 리스너보다 늦게 돌아 막지 못한다 — 막지 않으면 첫 mousemove에 막대가 커서로
+        // 옮겨 가면서 누른 항목이 커서 밑에서 비켜나 클릭이 빠진다(notes #70).
+        if (e.target instanceof Element && e.target.closest('[data-tbc-no-drag]')) return;
         e.preventDefault();
 
         this.tbcContainer = document.getElementById(`${this.type}-container`);

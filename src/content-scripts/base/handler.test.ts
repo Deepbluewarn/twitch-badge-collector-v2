@@ -81,3 +81,28 @@ describe('Handle drag → containerRatio 저장', () => {
         expect(written).toHaveLength(0);
     });
 });
+
+describe('Handle 막대 안 버튼', () => {
+    beforeEach(() => { written.length = 0; });
+
+    // notes #70: 탭 고르기 목록 항목을 누르면 막대가 커서로 옮겨 가 첫 클릭이 빠지던 문제
+    it('data-tbc-no-drag 안에서 누르면 끌기가 시작되지 않는다', () => {
+        const parent = setupDom();
+        const handle = new Handle(makeAdapter(), '#tbc-chzzk-chat-list-container');
+        parent.prepend(handle.getHandle());
+        const picker = document.createElement('div');
+        picker.setAttribute('data-tbc-no-drag', '');
+        const item = document.createElement('button');
+        picker.appendChild(item);
+        handle.getHandle().appendChild(picker);
+
+        const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        item.dispatchEvent(down);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientY: 180 }));
+        window.dispatchEvent(new MouseEvent('mouseup'));
+
+        expect(down.defaultPrevented).toBe(false);
+        expect(document.getElementById('chzzk-container')!.classList.contains('freeze')).toBe(false);
+        expect(written).toHaveLength(0);
+    });
+});

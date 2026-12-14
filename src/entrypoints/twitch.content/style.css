@@ -81,3 +81,13 @@ html.tbcv2-channel-off #tbc-twitch-chat-list-wrapper {
 html.tbcv2-channel-off .tbcv2-highlight > :first-child:before {
     content: none;
 }
+
+/* 막대는 줄지 않고, 두 창은 내용 높이와 상관없이 비율대로만 줄게 한다. min-height가 auto면
+   채팅이 많은 창이 덜 줄어 탭을 바꿀 때마다 비율이 조금씩 달라진다(notes #70). */
+#handle-container {
+    flex-shrink: 0;
+}
+#twitch-container,
+#tbc-twitch-chat-list-wrapper {
+    min-height: 0;
+}

@@ -38,7 +38,7 @@ function backgroundOf(start: HTMLElement): string | undefined {
 /**
  * 수집 창에서 바로 탭 고르기(일반 설정에서 켠 사람만, #53 영역 4).
  *  - 합치기 모드: 손잡이 막대 오른쪽 끝. 버튼 가운데를 막대 선에 맞추고 테두리는 선과 같게.
- *    목록은 수집 창 쪽으로 열린다. 버튼을 눌러도 막대 끌기가 시작되지 않게 막는다.
+ *    목록은 수집 창 쪽으로 열린다. data-tbc-no-drag로 버튼과 목록 클릭이 막대 끌기가 되지 않게 한다.
  *  - 팝오버 모드: 창 머리 줄 왼쪽(닫기는 오른쪽 그대로). 테두리는 팝오버 창 테두리 색.
  * 수집 창 위쪽은 치지직 미션 띠와 미니 영상 창이 덮고, 아래 구석은 최근 채팅을 가려 이 두 자리만 쓴다.
  */
@@ -66,8 +66,7 @@ export function CollectTabPicker({ type, tabs, value, onPick }: {
     const up = !!container && container.getBoundingClientRect().top < handle.getBoundingClientRect().top;
     const line = handle.querySelector<HTMLElement>('#tbc-resize-handle');
     return createPortal(
-        <div style={{ position: 'absolute', right: 8, top: line ? line.offsetTop + 1 : '50%', transform: 'translateY(-50%)', zIndex: 12 }}
-            onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+        <div data-tbc-no-drag="" style={{ position: 'absolute', right: 8, top: line ? line.offsetTop + 1 : '50%', transform: 'translateY(-50%)', zIndex: 12 }}>
             <Picker tabs={tabs} value={value} onPick={onPick} up={up} right look={lineLook(handle)} />
         </div>, handle);
 }
