@@ -37,31 +37,56 @@ export interface PlanInput {
 }
 
 /**
+ * Jev 답(확률)을 자르는 기준값. 바꾸기 전에 scripts/jev/cut-sweep.ts로 값마다 맞음과 엉뚱한 필터 수를 본다.
+ * 2026-12-15 jev-1.14.0, 예문 169개 두 번: 아홉 값 모두 양옆으로 한 칸 옮겨도 두 번 다 나아지는 값이 없었다.
+ * 시험 스크립트만 값을 바꿔 넣는다.
+ */
+export const CUT = {
+    /** 조건이 있다고 본다 */
+    yes: 0.5,
+    /** 조건이 뚜렷하게 있다고 본다 */
+    sure: 0.7,
+    /** "없는 쪽"으로 본다(모으는 필터, 빼는 필터) */
+    lacks: 0.65,
+    lacksExclude: 0.85,
+    /** 1위가 "없다"여도 버금가는 배지를 쓴다 */
+    runnerUp: 0.25,
+    /** 문장을 자른다 */
+    split: 0.4,
+    /** 배지와 별개로 채팅 종류 조건도 있다고 본다 */
+    kindAlso: 0.75,
+    /** 모으기와 빼기가 이만큼 벌어져야 만든다 */
+    actionGap: 0.2,
+    /** 조건과 채널이 이만큼 벌어져야 정한다 */
+    termGap: 0.2,
+};
+
+/**
  * 없는 쪽은 드물어서 뚜렷할 때만. 빼는 필터에서 없는 쪽은 이중 부정("~아닌 채팅은 빼")이라 더 드물다.
  * 실측: 맞는 없음 0.74(스트리머는 빼고 매니저만), 틀린 없음 0.69(이모티콘만 있는 채팅은 제외)
  */
 const has = (x: JevAnswer | undefined, exclude: boolean) =>
-    (x?.probabilities?.lacks ?? (x?.choice === 'lacks' ? 1 : 0)) < (exclude ? 0.85 : 0.65);
+    (x?.probabilities?.lacks ?? (x?.choice === 'lacks' ? 1 : 0)) < (exclude ? CUT.lacksExclude : CUT.lacks);
 /** "없다"가 이겼어도 버금가는 배지가 뚜렷하면 그것(실측: 스트리머 0.41, 0.28) */
 const runnerUp = (x?: JevAnswer) => {
     const [name, p] = Object.entries(x?.probabilities ?? {}).filter(([k]) => k !== NO).sort((m, n) => n[1] - m[1])[0] ?? [];
-    return name && p >= 0.25 ? name : undefined;
+    return name && p >= CUT.runnerUp ? name : undefined;
 };
 /** 조건이 있다고 뚜렷하게 답한 것. 이만큼 확신하는데 값을 못 찾았으면 만들지 않고 안내한다 */
-const sure = (a?: JevAnswer) => (a?.noul ?? 0) >= 0.7;
+const sure = (a?: JevAnswer) => (a?.noul ?? 0) >= CUT.sure;
 /** 한 문장에서 만드는 필터 조각 수 */
 const MAX_PARTS = 4;
-const yes = (a?: JevAnswer) => (a?.noul ?? 0) >= 0.5;
+const yes = (a?: JevAnswer) => (a?.noul ?? 0) >= CUT.yes;
 const picked = (a?: JevAnswer) => a?.choice && a.choice !== NO ? a.choice : undefined;
 /**
- * term 답: 조건(닉네임, 글자)인지 채널인지. 한쪽이 0.2 넘게 앞서야 정한다(action과 같은 기준).
+ * term 답: 조건(닉네임, 글자)인지 채널인지. 한쪽이 CUT.termGap 넘게 앞서야 정한다.
  * 실측: "리제 채팅만 모아보고 싶어" 조건 0.80 채널 0.19, "리제 방송에서 리제 채팅만" 0.47 대 0.53
  */
 function termSide(a?: JevAnswer): 'cond' | 'channel' | undefined {
     const p = a?.probabilities ?? (a?.choice ? { [a.choice]: 1 } : {});
     const cond = (p.name ?? 0) + (p.keyword ?? 0);
     const ch = p.channel ?? 0;
-    return cond - ch >= 0.2 ? 'cond' : ch - cond >= 0.2 ? 'channel' : undefined;
+    return cond - ch >= CUT.termGap ? 'cond' : ch - cond >= CUT.termGap ? 'channel' : undefined;
 }
 
 export function contextOf(input: PlanInput): JevContext {
@@ -177,7 +202,7 @@ async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Share
     st.channelName = a.channelName;
     quotes.forEach((value, i) => { st.kinds[value] = a[`q${i}`]; });
     // 실측: 나눌 자리 0.48(ㅋㅋ 빼고 ㅎㅎ도 빼), 나누면 안 되는 자리 0.15 이하
-    const chosen = cuts.filter((_, i) => (a[`s${i}`]?.noul ?? 0) >= 0.4);
+    const chosen = cuts.filter((_, i) => (a[`s${i}`]?.noul ?? 0) >= CUT.split);
     if (!chosen.length) return planFilters(input, ask, hints, st);
     if (chosen.length >= MAX_PARTS) { hints.add('parts'); return []; }
     const bounds = [0, ...chosen, request.length];
@@ -235,14 +260,14 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     let action = a.action?.choice;
     if (action === 'edit') { hints.add('edit'); return []; }
     // "주간 후원 3위 배지"처럼 이름만 말하면 필터 요청이 아니라고 답하곤 한다. 조건이 뚜렷하면 필터 요청으로 본다
-    if (action === 'none' && [a.hasBadge, a.hasKeyword, a.hasName].some(x => (x?.noul ?? 0) >= 0.7)) {
+    if (action === 'none' && [a.hasBadge, a.hasKeyword, a.hasName].some(sure)) {
         const p = a.action?.probabilities ?? {};
         action = (p.exclude ?? 0) > (p.collect ?? 0) ? 'exclude' : 'collect';
     }
     if (action !== 'collect' && action !== 'exclude') return [];
     // 모으기와 빼기가 반반이면 반대로 만들 수 있다(실측: "싶어 근데 후원 알림은 빼고" 0.55 대 0.44). 안 만드는 편이 낫다
     const p = a.action?.probabilities;
-    if (a.action?.choice !== 'none' && p && Math.abs((p.collect ?? 0) - (p.exclude ?? 0)) < 0.2) { hints.add('action'); return []; }
+    if (a.action?.choice !== 'none' && p && Math.abs((p.collect ?? 0) - (p.exclude ?? 0)) < CUT.actionGap) { hints.add('action'); return []; }
 
     const conds: Cond[] = [];
     const kinds = quotes.map(value => quoteKind(st.kinds[value]));
@@ -289,7 +314,7 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
             // "후원 1등", "구독권 선물한 팬"의 후원, 구독은 배지 설명이지 채팅 종류가 아닐 때가 많다
             ...(kindCond ? { kindAlso: { t: 'kindAlso', kind: kindCond.value, badge: first } } : {}),
         } as Record<string, QuestionSpec>, ctx.request);
-        if (kindCond && (c.kindAlso?.noul ?? 0) < 0.75) conds.splice(conds.indexOf(kindCond), 1);
+        if (kindCond && (c.kindAlso?.noul ?? 0) < CUT.kindAlso) conds.splice(conds.indexOf(kindCond), 1);
         either = c.join?.choice === 'any';
         badges[0].has = has(c.p0, action === 'exclude');
         // 배지 이름을 키워드로도 골랐으면(치락실 TENGAI 1등 배지) 키워드는 뺀다
