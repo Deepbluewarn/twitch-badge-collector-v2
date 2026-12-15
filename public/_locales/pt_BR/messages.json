@@ -200,6 +200,9 @@
   "collectTabNoMatch": {
     "message": "Nenhuma aba encontrada."
   },
+  "chzzkClearFixedOverlay": {
+    "message": "Mostrar a janela de coleta abaixo dos cartões de missão e previsão"
+  },
   "collectTabPicker": {
     "message": "Escolher abas na janela de coleta"
   }

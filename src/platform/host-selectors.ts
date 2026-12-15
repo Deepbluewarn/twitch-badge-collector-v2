@@ -45,6 +45,10 @@ export interface PlatformHostConfig {
         pointButton?: string;
         pointButtonContainer?: string;
 
+        /** 채팅 상자 맨 위에 떠 있는 치지직 고정 영역(미션, 예측, 고정 채팅). 채팅 상자의 자식만 본다.
+         *  없으면 fixed-overlay.ts의 기본값 */
+        chatFixedOverlay?: string;
+
         /** chzzk 풀스크린 진입 시 aside-chatting에 추가되는 class의 substring.
          *  예전엔 `live_chatting_is_folded` prefix였으나 신 패턴에선 `_is_folded_`.
          *  `Array.classList.some(c => c.includes(foldedClassSubstring))` 식으로 사용. */

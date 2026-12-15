@@ -200,6 +200,9 @@
   "collectTabNoMatch": {
     "message": "Aucun onglet correspondant."
   },
+  "chzzkClearFixedOverlay": {
+    "message": "Afficher la fenêtre de collecte sous les cartes de mission et de prédiction"
+  },
   "collectTabPicker": {
     "message": "Choisir les onglets dans la fenêtre de collecte"
   }

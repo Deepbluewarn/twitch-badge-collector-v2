@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, settingsReducer } from './setting';
+import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setChzzkClearFixedOverlay, settingsReducer } from './setting';
 
 describe('missingMaxChats', () => {
     it('아무 설정도 없으면 새 설치라 100', () => {
@@ -37,5 +37,13 @@ describe('수집 창에서 탭 고르기 설정', () => {
         expect(initialState.collectTabPicker).toBe('off');
         expect(settingsReducer(initialState, setCollectTabPicker('on')).collectTabPicker).toBe('on');
         expect(settingsReducer({ ...initialState, collectTabPicker: 'on' }, setCollectTabPicker('x' as 'on')).collectTabPicker).toBe('off');
+    });
+});
+
+describe('미션, 예측 카드 아래부터 수집 창 표시 설정', () => {
+    it('기본은 끔(치지직 그대로), on만 켬으로 받는다', () => {
+        expect(initialState.chzzkClearFixedOverlay).toBe('off');
+        expect(settingsReducer(initialState, setChzzkClearFixedOverlay('on')).chzzkClearFixedOverlay).toBe('on');
+        expect(settingsReducer({ ...initialState, chzzkClearFixedOverlay: 'on' }, setChzzkClearFixedOverlay('x' as 'on')).chzzkClearFixedOverlay).toBe('off');
     });
 });

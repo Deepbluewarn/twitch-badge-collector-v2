@@ -45,6 +45,7 @@ export const initialState: SettingInterface = {
     floatingBgColor: '',
     chzzkChatSide: 'right',
     chzzkProfileCopyId: 'on',
+    chzzkClearFixedOverlay: 'off',
     chzzkCustomTemplate: 'off',
     anonymousStats: 'on',
     collectTabPicker: 'off',
@@ -66,6 +67,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_FLOATING_BG_COLOR: "SET_FLOATING_BG_COLOR",
     SET_CHZZK_CHAT_SIDE: "SET_CHZZK_CHAT_SIDE",
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID",
+    SET_CHZZK_CLEAR_FIXED_OVERLAY: "SET_CHZZK_CLEAR_FIXED_OVERLAY",
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE",
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS",
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER",
@@ -105,6 +107,9 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
         case actionTypes.SET_CHZZK_PROFILE_COPY_ID:
             // 'off'만 명시적으로 받는다. 끈 사람만 버튼을 안 붙인다.
             return { ...state, chzzkProfileCopyId: action.payload === 'off' ? 'off' : 'on' };
+        case actionTypes.SET_CHZZK_CLEAR_FIXED_OVERLAY:
+            // 'on'만 명시적으로 받는다. 켠 사람만 수집 창을 카드 아래로 내린다.
+            return { ...state, chzzkClearFixedOverlay: action.payload === 'on' ? 'on' : 'off' };
         case actionTypes.SET_CHZZK_CUSTOM_TEMPLATE:
             // 'on'만 명시적으로 받는다. 오타/undefined는 원본 우선(off)으로.
             return { ...state, chzzkCustomTemplate: action.payload === 'on' ? 'on' : 'off' };
@@ -136,6 +141,7 @@ const setDisplayMode = (displayMode: SettingInterface['displayMode']) => ({ type
 const setFloatingBgColor = (floatingBgColor: SettingInterface['floatingBgColor']) => ({ type: actionTypes.SET_FLOATING_BG_COLOR, payload: floatingBgColor });
 const setChzzkChatSide = (chzzkChatSide: SettingInterface['chzzkChatSide']) => ({ type: actionTypes.SET_CHZZK_CHAT_SIDE, payload: chzzkChatSide });
 const setChzzkProfileCopyId = (v: SettingInterface['chzzkProfileCopyId']) => ({ type: actionTypes.SET_CHZZK_PROFILE_COPY_ID, payload: v });
+const setChzzkClearFixedOverlay = (v: SettingInterface['chzzkClearFixedOverlay']) => ({ type: actionTypes.SET_CHZZK_CLEAR_FIXED_OVERLAY, payload: v });
 const setChzzkCustomTemplate = (v: SettingInterface['chzzkCustomTemplate']) => ({ type: actionTypes.SET_CHZZK_CUSTOM_TEMPLATE, payload: v });
 const setAnonymousStats = (v: SettingInterface['anonymousStats']) => ({ type: actionTypes.SET_ANONYMOUS_STATS, payload: v });
 const setCollectTabPicker = (v: SettingInterface['collectTabPicker']) => ({ type: actionTypes.SET_COLLECT_TAB_PICKER, payload: v });
@@ -144,6 +150,7 @@ const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes
 export {
     settingsReducer,
     setCollectTabPicker,
+    setChzzkClearFixedOverlay,
     setPosition,
     setPointBoxAuto,
     setDarkTheme,

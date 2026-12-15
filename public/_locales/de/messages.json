@@ -200,6 +200,9 @@
   "collectTabNoMatch": {
     "message": "Keine passenden Tabs."
   },
+  "chzzkClearFixedOverlay": {
+    "message": "Sammelfenster unter Missions- und Vorhersagekarten anzeigen"
+  },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster auswählen"
   }

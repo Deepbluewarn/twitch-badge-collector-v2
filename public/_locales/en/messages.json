@@ -209,6 +209,9 @@
   "collectTabNoMatch": {
     "message": "No matching tabs."
   },
+  "chzzkClearFixedOverlay": {
+    "message": "Show the collection window below mission and prediction cards"
+  },
   "collectTabPicker": {
     "message": "Pick tabs in the collection window"
   }

@@ -146,3 +146,9 @@ html.tbcv2-channel-off .tbcv2-highlight > :first-child:before {
 #tbc-chzzk-chat-list-wrapper {
     min-height: 0;
 }
+
+/* 치지직 고정 영역(미션, 예측)이 위에 놓인 수집 창을 덮는 만큼 내용을 내린다(fixed-overlay.ts, notes #69) */
+#chzzk-container > .tbcv2-local {
+    box-sizing: border-box;
+    padding-top: var(--tbcv2-fixed-inset, 0px);
+}

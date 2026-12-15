@@ -200,6 +200,9 @@
   "collectTabNoMatch": {
     "message": "Немає відповідних вкладок."
   },
+  "chzzkClearFixedOverlay": {
+    "message": "Показувати вікно збору під картками місій і прогнозів"
+  },
   "collectTabPicker": {
     "message": "Вибір вкладок у вікні збору"
   }
