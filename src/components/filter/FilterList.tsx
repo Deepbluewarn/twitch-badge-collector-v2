@@ -137,6 +137,17 @@ export function FilterList({ rows, adapter, actions, toolbarExtra, test, duplica
 
             <div className={s.table}>
                 {pageRows.length === 0 && <div className={s.empty}>{t('filter_list.empty')}</div>}
+                {/* 열 이름. 줄과 같은 틀(선택 칸 자리, 조건, 채널/메모/색, 수집 표시 자리)이라 칸이 그대로 맞는다. 색과 수집/제외는 값이 이름을 대신한다 */}
+                {pageRows.length > 0 && (
+                    <div className={`${s.row} ${s.headRow}`}>
+                        <span className={s.checkSpace} />
+                        <div className={s.main}>
+                            <div className={s.atoms}>{t('filter_list.condition')}</div>
+                            <div className={s.meta}><span>{t('common.channel')}</span><span>{t('common.note')}</span><span /></div>
+                        </div>
+                        <span className={`${s.tag} ${s.tagSpace}`} aria-hidden="true">{t('filter.action.include')}</span>
+                    </div>
+                )}
                 {pageRows.map(r => (
                     <FilterRow key={r.id} row={r} adapter={adapter} actions={actions} selected={selected.has(r.id)} onToggle={() => toggle(r.id)} test={test?.get(r.id)} duplicate={duplicates?.has(r.id)} />
                 ))}

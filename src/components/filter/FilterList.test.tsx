@@ -45,6 +45,13 @@ describe('FilterList', () => {
         expect(rowCheckboxes()).toHaveLength(5);
     });
 
+    it('필터가 있으면 열 이름(조건, 채널, 메모) 줄이 있고, 없으면 없다', () => {
+        const { rerender } = render(<FilterList rows={rows(2)} adapter={adapter} actions={actions()} />);
+        for (const k of ['filter_list.condition', 'common.channel', 'common.note']) expect(screen.getByText(i18n.t(k))).toBeTruthy();
+        rerender(<FilterList rows={[]} adapter={adapter} actions={actions()} />);
+        expect(screen.queryByText(i18n.t('common.note'))).toBeNull();
+    });
+
     it('10개 이하면 페이지당·페이지 이동을 숨긴다', () => {
         render(<FilterList rows={rows(7)} adapter={adapter} actions={actions()} />);
         expect(screen.queryByText(i18n.t('filter_list.per_page'))).toBeNull();

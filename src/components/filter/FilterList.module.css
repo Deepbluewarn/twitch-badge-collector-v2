@@ -146,6 +146,27 @@
     padding: 0 4px;
     border-bottom: 1px solid var(--ui-hair);
 }
+/* 열 이름 줄: 표가 스크롤돼도 위에 붙어 있다 */
+.row.headRow {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 32px;
+    background: var(--ui-paper);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-muted);
+}
+.row.headRow:hover {
+    background: var(--ui-paper);
+}
+.checkSpace {
+    flex: none;
+    width: 18px;
+}
+.tagSpace {
+    visibility: hidden;
+}
 .row:hover {
     background: var(--ui-soft);
 }
@@ -222,6 +243,8 @@
 /* 추가 버튼(+ 채널 등)은 글자 폭 그대로, 값은 칸을 채우고 넘치면 잘린다 */
 .meta > .reveal {
     justify-self: start;
+    /* 단추 상자가 아니라 글자를 열 이름과 같은 선에 둔다(눈은 테두리보다 글자를 본다). 여백 10 + 테두리 1.5 */
+    margin-left: -11.5px;
 }
 /* 목록이 좁으면(채널 목록 아래로 내려간 경우 등) 조건 칩 자리를 남기게 칸을 줄인다. 잘린 값은 툴팁으로 */
 .metaItem {
