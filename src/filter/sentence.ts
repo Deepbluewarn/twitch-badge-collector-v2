@@ -13,8 +13,8 @@ import type { AtomicFilterElement, FilterType } from '@/interfaces/filter';
 
 export type Tok =
     | { text: string; em?: 'strong' | 'neg' }
-    /** 값 칩. quote: 글로 쓸 때 따옴표로 감싼다(닉네임, 글자, 채널) */
-    | { value: string; quote: boolean; badge?: AtomicFilterElement };
+    /** 값 칩. quote: 글로 쓸 때 따옴표로 감싼다(닉네임, 글자, 채널). badge는 배지 그림, avatar는 고른 사람이나 채널의 프로필 사진 */
+    | { value: string; quote: boolean; badge?: AtomicFilterElement; avatar?: string };
 
 const MARK = '\u0001';
 const badgeName = (r: AtomicFilterElement) => (r.badgeName ?? r.value).replace(/^[^:]*: /, '');
@@ -43,7 +43,7 @@ function condition(t: TFunction, r: AtomicFilterElement, and: boolean): Tok[] {
     const form = (key: string) => `${key}${and ? '_and' : ''}`;
     switch (r.category) {
         case 'badge': return fill(t, form(has ? 'badge_has' : 'badge_lacks'), { v: [{ value: badgeName(r), quote: false, badge: r }] });
-        case 'name': return fill(t, form(has ? 'name_has' : 'name_lacks'), { v: [{ value: r.value, quote: true }] });
+        case 'name': return fill(t, form(has ? 'name_has' : 'name_lacks'), { v: [{ value: r.value, quote: true, ...(r.userImage ? { avatar: r.userImage } : {}) }] });
         case 'kind':
             if (r.value === 'emote_only') return fill(t, form('text_has'), {});
             return fill(t, form(`kind_not.${r.value}`), { v: [{ value: kindLabel(t, r.value), quote: false }] });
@@ -52,7 +52,7 @@ function condition(t: TFunction, r: AtomicFilterElement, and: boolean): Tok[] {
 }
 
 /** 값이 있는 조건으로 만든 문장 조각. 조건이 없으면 빈 목록 */
-export function filterSentence(t: TFunction, type: FilterType, rows: AtomicFilterElement[], channel?: { id: string; name: string }): Tok[] {
+export function filterSentence(t: TFunction, type: FilterType, rows: AtomicFilterElement[], channel?: { id: string; name: string; image?: string }): Tok[] {
     const list = rows.filter(r => r.value);
     if (!list.length) return [];
     const headRow = list.find(r => r.category === 'kind' && r.type !== 'exclude');
@@ -67,7 +67,7 @@ export function filterSentence(t: TFunction, type: FilterType, rows: AtomicFilte
         ? fill(t, clauseHead ? 'head_emote_only' : 'head_kind', { v: [{ value: kindLabel(t, headRow.value), quote: false }] })
         : fill(t, 'head_chat', {});
     const who = mods.length ? fill(t, 'who', { mods: modToks, head }) : head;
-    const where = channel?.id ? fill(t, 'where', { v: [{ value: channel.name || channel.id, quote: true }] }) : [];
+    const where = channel?.id ? fill(t, 'where', { v: [{ value: channel.name || channel.id, quote: true, ...(channel.image ? { avatar: channel.image } : {}) }] }) : [];
     return fill(t, type === 'exclude' ? 'skip' : 'collect', { who, where });
 }
 

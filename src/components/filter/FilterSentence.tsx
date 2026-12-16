@@ -8,18 +8,20 @@ import { Button, Dialog, Icon } from '@/ui';
 import { getAdapter, getBadgeSrcSet } from '@/platform';
 import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import { filterSentence, type Tok } from '@/filter/sentence';
+import { ChannelAvatar } from './ChannelSearch';
 import s from './FilterSentence.module.css';
 
 type Platform = CompositeFilterElement['platform'];
 interface Item { type: FilterType; rows: AtomicFilterElement[] }
-interface Channel { id: string; name: string }
+interface Channel { id: string; name: string; image?: string }
 
 function Toks({ toks, platform }: { toks: Tok[]; platform: Platform }) {
     return <>{toks.map((x, i) => {
         if ('text' in x) return x.em ? <b key={i} className={x.em === 'neg' ? s.neg : undefined}>{x.text}</b> : <React.Fragment key={i}>{x.text}</React.Fragment>;
         return (
             <span key={i} className={s.chip}>
-                {x.badge && <img srcSet={getBadgeSrcSet(getAdapter(platform), x.badge.value)} alt="" />}
+                {x.badge && <img className={s.badge} srcSet={getBadgeSrcSet(getAdapter(platform), x.badge.value)} alt="" />}
+                {x.avatar && <ChannelAvatar src={x.avatar} size={16} />}
                 {x.value}
             </span>
         );

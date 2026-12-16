@@ -60,6 +60,14 @@ describe('filterSentence (한국어)', () => {
         expect(filterSentence(i18n.getFixedT('ko'), 'include', [r('keyword', '')])).toEqual([]);
     });
 
+    it('고른 사람과 채널의 프로필 사진을 칩에 넘긴다', () => {
+        const toks = filterSentence(i18n.getFixedT('ko'), 'include', [{ ...NAME(), userImage: 'https://p/user.png' }], { id: 'c', name: '나나양', image: 'https://p/ch.png' });
+        expect(toks.filter(x => 'value' in x)).toEqual([
+            { value: '나나양', quote: true, avatar: 'https://p/ch.png' },
+            { value: '리제', quote: true, avatar: 'https://p/user.png' },
+        ]);
+    });
+
     it('강조와 값 칩', () => {
         const toks = filterSentence(i18n.getFixedT('ko'), 'include', [MGR(false)]);
         expect(toks).toContainEqual({ text: '없는', em: 'neg' });
