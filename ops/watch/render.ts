@@ -16,6 +16,7 @@ import type { CanaryResult } from './canary.ts';
 import type { DeployState } from './deploy.ts';
 import type { Heartbeat } from './heartbeat.ts';
 import type { Ratio, UsageSummary } from '../usage-report.ts';
+import { hintLabel, STEPS, type JevUsage } from '../jev-usage.ts';
 import type { TrafficReport } from './traffic.ts';
 import { REPO, readJson } from './state.ts';
 
@@ -69,6 +70,7 @@ interface Extra {
     canaries: CanaryResult[];
     heartbeat?: Heartbeat;
     usage?: UsageSummary | Err;
+    jevUsage?: JevUsage | Err;
     traffic?: TrafficReport;
 }
 const CANARY_LABEL = { selector: '선택자 카나리', vod: '다시보기 선택자 카나리', socket: '소켓 카나리' } as const;
@@ -192,6 +194,33 @@ const desc = (text: string) => `<p class="desc">${text}</p>`;
 /** 패널 제목 줄 바로 아래에 이 칸이 무엇인지 한 줄을 넣는다 */
 const withDesc = (html: string, text: string) => html.replace(/(<div class="panel-head">[\s\S]*?<\/div>)/, `$1${desc(text)}`);
 const big = (label: string, value: string, sub: string) => `<div class="big"><div class="label">${label}</div><div class="figure">${value}</div><div class="sub">${sub}</div></div>`;
+
+/** AI로 만들기 이용 분석(ADR 0003). 날짜는 중계 서버의 하루(UTC, 한국 9시부터) */
+function jevPanel(j: JevUsage | Err | undefined): string {
+    const head = (meta: string) => `<div class="panel-head"><h2>AI로 만들기</h2><span class="meta">${meta}</span></div>`;
+    if (!j) return '';
+    if (isErr(j)) return `<section class="panel wide">${head('')}<p class="err">${esc(j.error)}</p></section>`;
+    const days = [...j.days].reverse();
+    if (!days.some((d) => d.makes)) return `<section class="panel wide">${head(`${ago(j.at)} 갱신`)}<p class="meta">아직 기록이 없다</p></section>`;
+    const p = (a: number, b: number) => (b ? pct(a / b) : '-');
+    const rows = days.map((d) => {
+        const hints = Object.entries(d.hints).sort((a, b) => b[1] - a[1]).map(([h, n]) => `${esc(hintLabel(h))} ${n}`).join(', ');
+        const added = d.decision.added;
+        return `<tr><td>${esc(d.day.slice(5))}</td><td class="n">${d.makes}</td>
+<td class="n">${p(d.outcome.filled, d.makes)}</td><td class="n">${p(d.outcome.hint, d.makes)}</td><td class="n">${p(d.outcome.unclear, d.makes)}</td><td class="n">${p(d.outcome.error, d.makes)}</td>
+<td>${hints || '-'}</td>
+<td class="n">${p(added, d.outcome.filled)}</td><td class="n">${p(d.edited, added)}</td><td class="n">${d.decision.cancelled}</td><td class="n">${d.decision.abandoned}</td><td class="n">${d.decision.remade}</td>
+${STEPS.map((k) => `<td class="n">${d.installs[k] ?? 0}</td>`).join('')}
+<td class="n">${d.avgCalls ? d.avgCalls.toFixed(1) : '-'}</td><td class="n">${d.avgMs ? `${(d.avgMs / 1000).toFixed(1)}초` : '-'}</td></tr>`;
+    }).join('');
+    return `<section class="panel wide">${head(`${ago(j.at)} 갱신`)}
+${desc('만들기 결과와 채운 필터를 어떻게 했는지, 하루에 몇 번 쓰는지(ADR 0003). 날짜는 중계 서버의 하루라 한국 9시에 바뀐다. 통계를 켠 Chrome, Edge에서 중계 서버로 만든 것만. 판단 기준: 4주 뒤 채움이 절반에 못 미치거나 채운 것 중 추가가 절반에 못 미치면 질문을 다시 다듬거나 접을지 본다.')}
+<div style="overflow-x:auto"><table><thead><tr><th>날</th><th class="n">만들기</th><th class="n">채움</th><th class="n">만들지 않음</th><th class="n">조건 없음</th><th class="n">오류</th><th>만들지 않은 이유</th>
+<th class="n">추가</th><th class="n">고쳐서</th><th class="n">취소</th><th class="n">떠남</th><th class="n">다시 만듦</th>
+${STEPS.map((k) => `<th class="n">${k}번 이상</th>`).join('')}<th class="n">호출</th><th class="n">시간</th></tr></thead><tbody>${rows}</tbody></table></div>
+${desc('추가는 채운 것 중 추가한 비율, 고쳐서는 추가 중 AI가 채운 것을 바꾼 비율. "k번 이상"은 그날 k번 이상 만든 설치 수(20은 하루 한도). 호출과 시간은 만들기 한 번 평균.')}
+</section>`;
+}
 
 function usageTab(u: UsageSummary | Err | undefined, storeUsers: number | null): string {
     if (!u) return '<p class="meta">아직 통계를 읽지 않음 (usage 작업, 5분마다)</p>';
@@ -593,6 +622,7 @@ ${withDesc(bundleSec, '치지직 웹 코드(번들)에 확장이 기대는 이�
 </div>
 </section>
 <section class="tab" id="tab-usage" hidden>
+${jevPanel(extra.jevUsage)}
 ${usageTab(extra.usage, storeUsers)}
 </section>
 <section class="tab" id="tab-store" hidden>
@@ -640,6 +670,7 @@ async function main(): Promise<void> {
         canaries: (['selector', 'vod', 'socket'] as const).map((k) => readJson<CanaryResult>(`canary-${k}`)).filter((c): c is CanaryResult => !!c),
         heartbeat: readJson<Heartbeat>('heartbeat'),
         usage: readJson<UsageSummary | Err>('usage'),
+        jevUsage: readJson<JevUsage | Err>('jev-usage'),
         traffic: readJson<TrafficReport>('traffic'),
     };
     const reasons = reasonsOf(readJson<Ledger>('incidents'));

@@ -13,6 +13,7 @@
  */
 import { SITE, STORE, dateHourToKst, kstDate, report, sendDiscord } from './common.ts';
 import { fetchUsage, usageLine } from './usage-report.ts';
+import { fetchJevUsage, jevLine } from './jev-usage.ts';
 
 const DAY = 86_400_000;
 const AVG_DAYS = 7;
@@ -86,6 +87,13 @@ async function main(): Promise<void> {
         lines.push(usageLine(await fetchUsage(yesterday)));
     } catch (err) {
         lines.push(`확장 사용 통계를 못 읽음: ${err instanceof Error ? err.message : err}`);
+    }
+    // AI로 만들기 한 줄(그날 만들기가 없으면 없음). 날은 중계 서버의 하루(UTC, 한국 9시부터)라 어제 9시부터 오늘 9시까지다
+    try {
+        const line = jevLine(await fetchJevUsage(), yesterday);
+        if (line) lines.push(line);
+    } catch (err) {
+        lines.push(`AI로 만들기 통계를 못 읽음: ${err instanceof Error ? err.message : err}`);
     }
 
     await sendDiscord(lines);
