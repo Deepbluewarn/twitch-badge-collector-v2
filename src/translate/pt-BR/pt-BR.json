@@ -477,7 +477,7 @@
     "jev_filter": {
         "title": "Criar com IA",
         "experimental": "Experimental",
-        "note": "Usa o Jev, um modelo de IA da TypeSafe.",
+        "note": "Usa o Jev, um modelo de IA da <site>TypeSafe</site>.",
         "placeholder": "ex.: Coletar chats de moderadores e excluir chats do apelido \"joao\"",
         "make": "Criar",
         "making": "Criando",
@@ -489,7 +489,7 @@
         "hint_quote": "O valor de texto ou apelido não está claro. É preciso um valor entre aspas. Exemplo: excluir chats com \"kkk\"",
         "hint_action": "Não se sabe se é para coletar ou excluir. É preciso uma palavra como \"coletar\" ou \"excluir\".",
         "hint_badge": "Este emblema não está na lista. É preciso um nome de emblema da lista.",
-        "hint_tab": "A aba '{{name}}' não existe. Adicione a aba primeiro.",
+        "hint_tab": "A aba '{{name}}' não existe. <btn>Adicione a aba</btn> primeiro.",
         "hint_parts": "É possível criar até 4 filtros de uma vez. É preciso dividir o pedido.",
         "hint_channel": "O nome do canal não está claro. É preciso um nome de canal entre aspas. Exemplo: só no canal \"nana\"",
         "hint_channelManual": "Os canais não podem ser definidos por uma frase. É preciso retirar o canal e selecioná-lo abaixo, em canais aplicados.",

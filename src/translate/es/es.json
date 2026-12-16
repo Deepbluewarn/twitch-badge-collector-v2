@@ -477,7 +477,7 @@
     "jev_filter": {
         "title": "Crear con IA",
         "experimental": "Experimental",
-        "note": "Usa Jev, un modelo de IA de TypeSafe.",
+        "note": "Usa Jev, un modelo de IA de <site>TypeSafe</site>.",
         "placeholder": "p. ej. Recoger los chats de moderadores y excluir los chats del apodo \"juan\"",
         "make": "Crear",
         "making": "Creando",
@@ -489,7 +489,7 @@
         "hint_quote": "No se sabe el valor de texto o apodo. Hace falta un valor entre comillas. Ejemplo: excluir chats con \"jaja\"",
         "hint_action": "No se sabe si recopilar o excluir. Hace falta una palabra como \"recopilar\" o \"excluir\".",
         "hint_badge": "Esta insignia no está en la lista. Hace falta un nombre de insignia de la lista.",
-        "hint_tab": "La pestaña '{{name}}' no existe. Primero añade la pestaña.",
+        "hint_tab": "La pestaña '{{name}}' no existe. Primero <btn>añade la pestaña</btn>.",
         "hint_parts": "Se pueden crear hasta 4 filtros a la vez. Hay que dividir la petición.",
         "hint_channel": "No se sabe el nombre del canal. Hace falta un nombre de canal entre comillas. Ejemplo: solo en el canal \"nana\"",
         "hint_channelManual": "Los canales no se pueden indicar con una frase. Hay que quitar el canal y seleccionarlo abajo, en los canales aplicados.",

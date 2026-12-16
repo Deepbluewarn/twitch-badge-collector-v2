@@ -1,15 +1,19 @@
 // @vitest-environment happy-dom
 /** AI로 만들기 카드(#53 영역 5): 첫 이용 확인, 안내 문구, 한도와 쿨타임 */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { COLLECT_TABS_KEY } from '@/filter/tabs';
 import { fakeBrowser } from '@webext-core/fake-browser';
 import i18n from '@/translate/i18n';
-import type { Plan } from '@/filter/jev/plan';
+import type { Ask, Plan } from '@/filter/jev/plan';
 import { JevError, type JevState } from '@/filter/jev/client';
 
 vi.stubGlobal('browser', fakeBrowser);
-const planRequest = vi.fn<() => Promise<Plan>>();
-vi.mock('@/filter/jev/plan', async orig => ({ ...await orig<typeof import('@/filter/jev/plan')>(), planRequest: () => planRequest() }));
+const planRequest = vi.fn<(input?: unknown, ask?: Ask) => Promise<Plan>>();
+vi.mock('@/filter/jev/plan', async orig => ({ ...await orig<typeof import('@/filter/jev/plan')>(), planRequest: (input: unknown, ask: Ask) => planRequest(input, ask) }));
+// 이용 기록은 보낸 것만 본다(모양은 events.test.ts)
+const sendJevEvent = vi.fn();
+vi.mock('@/filter/jev/events', async orig => ({ ...await orig<typeof import('@/filter/jev/events')>(), sendJevEvent: (ev: unknown) => sendJevEvent(ev) }));
 vi.mock('./FilterEntryActions', async orig => ({
     ...await orig<typeof import('./FilterEntryActions')>(),
     useAiContext: () => async () => ({ platform: 'chzzk', badges: [], kinds: [], tabs: [], defaultTabName: '' }),
@@ -57,7 +61,7 @@ describe('JevCard', () => {
         const drafts = [{ type: 'include' as const, rows: [{ id: 'a', category: 'keyword' as const, type: 'include' as const, value: '공지' }] }];
         planRequest.mockResolvedValue({ drafts, hints: [], channel: '나나양', guessed: true });
         const onResult = await run();
-        await waitFor(() => expect(onResult).toHaveBeenCalledWith(drafts, '나나양'));
+        await waitFor(() => expect(onResult).toHaveBeenCalledWith(drafts, '나나양', expect.any(String)));
         expect(screen.getByText(i18n.t('jev_filter.tip'))).toBeTruthy();
     });
 
@@ -74,17 +78,70 @@ describe('JevCard', () => {
         await state();
         const onResult = await run();
         expect(await screen.findByText(i18n.t('jev_filter.unclear'))).toBeTruthy();
-        expect(screen.getByText(i18n.t('jev_filter.tip'))).toBeTruthy();
-        expect(onResult).toHaveBeenCalledWith([], undefined);
+        // 따옴표 안내는 경고 안, 바로 아래 줄에 하나만
+        const tips = screen.getAllByText(i18n.t('jev_filter.tip'));
+        expect(tips).toHaveLength(1);
+        expect(tips[0].closest('div')?.textContent).toContain(i18n.t('jev_filter.unclear'));
+        expect(onResult).toHaveBeenCalledWith([], undefined, expect.any(String));
     });
 
     it('만들지 않은 이유는 경고로, 없는 탭은 이름을 넣어', async () => {
         await state();
         planRequest.mockResolvedValue({ drafts: [], hints: ['tab', 'badge'], missingTab: '후원' });
         await run();
-        expect(await screen.findByText(i18n.t('jev_filter.hint_tab', { name: '후원' }))).toBeTruthy();
+        const plain = i18n.t('jev_filter.hint_tab', { name: '후원' }).replace(/<\/?btn>/g, '');
+        expect(await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.textContent === plain)).toBeTruthy();
         expect(screen.getByText(i18n.t('jev_filter.hint_badge'))).toBeTruthy();
         expect(screen.queryByText(i18n.t('jev_filter.tip'))).toBeNull();
+    });
+
+    it('이용 기록: 중계 서버로 만들면 결과를 보내고 결과와 같은 만들기 번호를 넘긴다, 내 키로 만들면 보내지 않는다', async () => {
+        sendJevEvent.mockClear();
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ answers: {} }), { status: 200 })));
+        const plan: Plan = { drafts: [{ type: 'include', rows: [{ id: 'a', category: 'keyword', type: 'include', value: 'ㅋㅋ' }] }], hints: [] };
+        planRequest.mockImplementation(async (_input, ask) => { await ask!({ action: { t: 'action' } }, '문장'); return plan; });
+        await state();
+        const onResult = await run();
+        await waitFor(() => expect(onResult).toHaveBeenCalled());
+        expect(sendJevEvent).toHaveBeenCalledOnce();
+        const ev = sendJevEvent.mock.calls[0][0];
+        expect(ev).toMatchObject({ kind: 'make', outcome: 'filled', drafts: 1, calls: 1, conds: { keyword: 1 } });
+        expect(onResult.mock.calls[0][2]).toBe(ev.id);
+        cleanup();
+
+        sendJevEvent.mockClear();
+        await state({ apiKey: 'my-key' });
+        const own = await run();
+        await waitFor(() => expect(own).toHaveBeenCalled());
+        expect(sendJevEvent).not.toHaveBeenCalled();
+        expect(own.mock.calls[0][2]).toBeUndefined();
+        vi.unstubAllGlobals();
+        vi.stubGlobal('browser', fakeBrowser);
+        planRequest.mockReset();
+    });
+
+    it('설명 문장의 TypeSafe는 공식 사이트로 새 탭에서 열린다', async () => {
+        await state();
+        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        const link = await screen.findByRole('link', { name: 'TypeSafe' });
+        expect(link.getAttribute('href')).toBe('https://typesafe.ai');
+        expect(link.getAttribute('target')).toBe('_blank');
+    });
+
+    it('없는 탭 안내의 링크를 누르면 그 이름을 채운 탭 추가 창이 뜨고, 추가하면 탭이 생기고 안내가 사라진다', async () => {
+        await state();
+        planRequest.mockResolvedValue({ drafts: [], hints: ['tab'], missingTab: '나나' });
+        await run();
+        const link = await screen.findByRole('button', { name: i18n.t('jev_filter.hint_tab', { name: '나나' }).match(/<btn>(.*)<\/btn>/)![1] });
+        fireEvent.click(link);
+        const dlg = await screen.findByRole('dialog', { name: i18n.t('collect_tab.add') });
+        expect(within(dlg).getByDisplayValue('나나')).toBeTruthy();
+        fireEvent.click(within(dlg).getByRole('button', { name: i18n.t('collect_tab.add') }));
+        await waitFor(async () => {
+            const saved = (await fakeBrowser.storage.local.get(COLLECT_TABS_KEY))[COLLECT_TABS_KEY] as { name: string }[];
+            expect(saved.map(x => x.name)).toContain('나나');
+        });
+        expect(screen.queryByRole('button', { name: i18n.t('jev_filter.hint_tab', { name: '나나' }).match(/<btn>(.*)<\/btn>/)![1] })).toBeNull();
     });
 
     it('닉네임인지 채널인지 갈린 값은 안내에 그대로 넣는다', async () => {

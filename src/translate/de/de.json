@@ -477,7 +477,7 @@
     "jev_filter": {
         "title": "Mit KI erstellen",
         "experimental": "Experimentell",
-        "note": "Verwendet Jev, ein KI-Modell von TypeSafe.",
+        "note": "Verwendet Jev, ein KI-Modell von <site>TypeSafe</site>.",
         "placeholder": "z. B. Moderatoren-Chats sammeln, Chats von Nickname \"max\" ausschließen",
         "make": "Erstellen",
         "making": "Wird erstellt",
@@ -489,7 +489,7 @@
         "hint_quote": "Der Text- oder Nickname-Wert ist unklar. Ein Wert in Anführungszeichen ist nötig. Beispiel: Chats mit \"lol\" ausschließen",
         "hint_action": "Unklar, ob gesammelt oder ausgeschlossen werden soll. Ein Wort wie \"sammeln\" oder \"ausschließen\" ist nötig.",
         "hint_badge": "Dieses Abzeichen ist nicht in der Liste. Ein Abzeichenname aus der Liste ist nötig.",
-        "hint_tab": "Der Tab '{{name}}' existiert nicht. Den Tab zuerst hinzufügen.",
+        "hint_tab": "Der Tab '{{name}}' existiert nicht. Den <btn>Tab zuerst hinzufügen</btn>.",
         "hint_parts": "Es lassen sich bis zu 4 Filter auf einmal erstellen. Die Eingabe muss aufgeteilt werden.",
         "hint_channel": "Der Kanalname ist unklar. Ein Kanalname in Anführungszeichen ist nötig. Beispiel: nur im Kanal \"nana\"",
         "hint_channelManual": "Kanäle lassen sich nicht per Satz festlegen. Den Kanal weglassen und unten bei den Kanälen auswählen.",

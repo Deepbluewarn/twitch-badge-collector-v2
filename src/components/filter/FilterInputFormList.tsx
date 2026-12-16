@@ -35,6 +35,8 @@ export default function FilterInputFormList(
         drafts?: FilterDrafts,
         /** 이미 있는 필터를 고칠 때. 같은 id로 덮어쓰고 탭, 색 같은 나머지는 그대로 둔다 */
         edit?: CompositeFilterElement,
+        /** AI로 채운 필터를 확인 창에서 추가하거나 취소했다(이용 기록) */
+        onAiDecision?: (decision: 'added' | 'cancelled', list: { type: FilterType; rows: AtomicFilterElement[] }[]) => void,
     }
 ) {
     const { globalSetting } = useGlobalSettingContext();
@@ -212,8 +214,10 @@ export default function FilterInputFormList(
                     <Button
                         disabled={props.afInputRow.length === 0}
                         onClick={async () => {
-                            if (!props.edit && !await confirmAdd([{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...(drafts?.others() ?? [])])) return;
-                            addFilter();
+                            const list = [{ type: filterGroupType, rows: [...props.filterInputListRef.current] }, ...(drafts?.others() ?? [])];
+                            const ok = !!props.edit || await confirmAdd(list);
+                            if (drafts && !props.edit) props.onAiDecision?.(ok ? 'added' : 'cancelled', list);
+                            if (ok) addFilter();
                         }}
                         variant="primary"
                     >

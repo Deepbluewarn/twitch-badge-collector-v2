@@ -13,7 +13,7 @@ import type { Ask, JevAnswers } from './plan';
 export const FILTER_JEV_KEY = 'filterJev';
 /** 설치 ID. 중계 서버가 하루 한도를 세는 데만 쓴다(서버엔 날짜를 섞은 해시만 남는다). 처음 요청할 때 만든다 */
 const CLIENT_KEY = 'filterJevClient';
-const RELAY_URL = import.meta.env.WXT_FILTER_JEV_URL || 'https://badgecollector.dev/api/filter-jev';
+export const RELAY_URL = import.meta.env.WXT_FILTER_JEV_URL || 'https://badgecollector.dev/api/filter-jev';
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 export const JEV_MODEL = 'jev-latest';
 export const JEV_ORIGINS = ['https://api.typesafe.ai/*'];
@@ -57,7 +57,7 @@ export class JevError extends Error {
     constructor(public reason: JevFailure, public quota: JevQuota = {}) { super(reason); }
 }
 
-async function clientId(): Promise<string> {
+export async function clientId(): Promise<string> {
     const v = (await browser.storage.local.get(CLIENT_KEY))[CLIENT_KEY];
     if (typeof v === 'string') return v;
     const id = crypto.randomUUID();

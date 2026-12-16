@@ -478,7 +478,7 @@
     "jev_filter": {
         "title": "Create with AI",
         "experimental": "Experimental",
-        "note": "Uses Jev, an AI model by TypeSafe.",
+        "note": "Uses Jev, an AI model by <site>TypeSafe</site>.",
         "placeholder": "e.g. Collect manager chats, exclude chats from nickname \"john\"",
         "make": "Create",
         "making": "Creating",
@@ -490,7 +490,7 @@
         "hint_quote": "The text or nickname value is unclear. A value in quotes is needed. Example: Exclude chats containing \"lol\"",
         "hint_action": "It is unclear whether to collect or exclude. A word like \"collect\" or \"exclude\" is needed.",
         "hint_badge": "This badge is not in the badge list. A badge name from the list is needed.",
-        "hint_tab": "The '{{name}}' tab does not exist. Add the tab first.",
+        "hint_tab": "The '{{name}}' tab does not exist. <btn>Add the tab</btn> first.",
         "hint_parts": "Up to 4 filters can be made at once. The request must be split.",
         "hint_channel": "The applied channel name is unclear. A channel name in quotes is needed. Example: only in the \"nana\" channel",
         "hint_channelManual": "Channels cannot be set from a sentence. Leave the channel out and select it under Applied channels below.",

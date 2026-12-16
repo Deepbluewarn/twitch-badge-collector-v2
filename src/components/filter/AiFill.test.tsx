@@ -15,6 +15,9 @@ vi.mock('./FilterEntryActions', async orig => ({
     ...await orig<typeof import('./FilterEntryActions')>(),
     useAiContext: () => async () => ({ platform: 'chzzk', badges: [], kinds: [], tabs: [], defaultTabName: '' }),
 }));
+// 이용 기록은 보낸 것만 본다(모양과 순서는 events.test.ts)
+const sendJevEvent = vi.fn();
+vi.mock('@/filter/jev/events', async orig => ({ ...await orig<typeof import('@/filter/jev/events')>(), sendJevEvent: (ev: unknown) => sendJevEvent(ev) }));
 const search = vi.fn(async (q: string) => [{ id: `id-${q}`, name: `${q}`, imageUrl: '', verified: undefined }]);
 vi.mock('@/api/chzzk-channel', async orig => ({
     ...await orig<typeof import('@/api/chzzk-channel')>(),
@@ -45,6 +48,7 @@ describe('AI로 채우기', () => {
         fakeBrowser.reset();
         planRequest.mockReset();
         search.mockClear();
+        sendJevEvent.mockClear();
         await fakeBrowser.storage.local.set({ filterJev: { apiKey: '', quota: {}, noticeSeen: true } });
     });
     afterEach(cleanup);
@@ -108,6 +112,41 @@ describe('AI로 채우기', () => {
         expect(added).toHaveLength(0);
         // 폼은 그대로라 고쳐서 다시 추가할 수 있다
         expect(screen.getByDisplayValue('공지')).toBeTruthy();
+    });
+
+    it('이용 기록: Jev로 채운 필터를 그대로 추가하면 추가, 취소한 뒤 고쳐서 추가하면 취소와 고쳐서 추가', async () => {
+        renderAddDialog({ platform: 'twitch' });
+        planRequest.mockResolvedValueOnce({ drafts: [draft([kw('a', 'ㅋㅋ')])], hints: [] });
+        await makeWithJev();
+        await screen.findByDisplayValue('ㅋㅋ');
+        fireEvent.click(addButton());
+        await confirmAdd();
+        await waitFor(() => expect(sendJevEvent).toHaveBeenCalled());
+        expect(sendJevEvent.mock.calls.map(c => c[0])).toEqual([expect.objectContaining({ kind: 'decision', decision: 'added', edited: false, drafts: 1, platform: 'twitch' })]);
+        cleanup();
+
+        sendJevEvent.mockClear();
+        renderAddDialog({ platform: 'twitch' });
+        planRequest.mockResolvedValueOnce({ drafts: [draft([kw('b', 'ㅋㅋ')])], hints: [] });
+        await makeWithJev();
+        const value = await screen.findByDisplayValue('ㅋㅋ');
+        fireEvent.click(addButton());
+        const dlg = await screen.findByRole('dialog', { name: i18n.t('filter_sentence.confirm_one') });
+        fireEvent.click(within(dlg).getByRole('button', { name: i18n.t('common.cancel') }));
+        fireEvent.change(value, { target: { value: 'ㅎㅎ' } });
+        fireEvent.click(addButton());
+        await confirmAdd();
+        await waitFor(() => expect(sendJevEvent).toHaveBeenCalledTimes(2));
+        expect(sendJevEvent.mock.calls.map(c => [c[0].decision, c[0].edited])).toEqual([['cancelled', false], ['added', true]]);
+    });
+
+    it('JSON 붙여넣기로 채운 필터는 결정 기록을 보내지 않는다', async () => {
+        renderAddDialog({}, [draft([kw('a', '공지')])]);
+        await screen.findByDisplayValue('공지');
+        fireEvent.click(addButton());
+        await confirmAdd();
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: i18n.t('filter_sentence.confirm_one') })).toBeNull());
+        expect(sendJevEvent).not.toHaveBeenCalled();
     });
 
     it('트위치는 계정 확인 없이 바로 채운다', async () => {

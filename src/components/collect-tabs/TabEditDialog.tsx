@@ -11,10 +11,12 @@ const COLORS = [DEFAULT_MARKER_COLOR, ...SWATCHES];
  * 탭 추가, 이름과 색 바꾸기. 색은 정하지 않는 것이 기본이다 — 탭 색은 필터 색보다 앞서서,
  * 늘 있으면 필터 색이 보이지 않는다.
  * @param tab 고칠 탭. 없으면 새 탭
+ * @param initialName 새 탭 이름 칸에 미리 넣을 값(AI로 만들기에서 말한 없는 탭)
  */
-export function TabEditDialog({ open, tab, onClose, onSave }: {
+export function TabEditDialog({ open, tab, initialName, onClose, onSave }: {
     open: boolean;
     tab?: CollectTab;
+    initialName?: string;
     onClose: () => void;
     onSave: (v: { name: string; color?: string }) => void;
 }) {
@@ -23,9 +25,9 @@ export function TabEditDialog({ open, tab, onClose, onSave }: {
     const [color, setColor] = useState<string | undefined>();
     useEffect(() => {
         if (!open) return;
-        setName(tab?.name ?? '');
+        setName(tab?.name ?? initialName ?? '');
         setColor(tab?.color);
-    }, [open, tab]);
+    }, [open, tab, initialName]);
     // 처음부터 있던 탭은 이름이 비어 "기본"으로 보인다 — 비운 채로 둘 수 있다
     const canSave = !!name.trim() || (!!tab && !tab.name);
     const save = () => {

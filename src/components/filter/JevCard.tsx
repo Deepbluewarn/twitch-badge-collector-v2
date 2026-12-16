@@ -4,7 +4,7 @@
  * 호출과 한도는 src/filter/jev/client.ts, 질문 순서는 plan.ts.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button, Card, Icon, Tag, TextInput, Tooltip } from '@/ui';
 import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
@@ -16,9 +16,26 @@ import {
 } from '@/filter/jev/client';
 import { useAiContext } from './FilterEntryActions';
 import { markUsage } from '@/telemetry/usage-mark';
+import { makeEvent, sendJevEvent } from '@/filter/jev/events';
+import useCollectTabs from '@/hooks/useCollectTabs';
+import { TabEditDialog } from '../collect-tabs/TabEditDialog';
 import s from './JevCard.module.css';
 
-export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (drafts: FilterDraft[], channel?: string) => void }) {
+/** 문장 안의 바깥 링크. 새 탭으로 */
+function ExternalLink({ href, children }: { href: string; children?: React.ReactNode }) {
+    return <a className={s.siteLink} href={href} target="_blank" rel="noreferrer">{children}</a>;
+}
+
+/** 안내 문장 안의 링크. Trans가 빈 <button />에는 글자를 넣지 않아 children을 받는 컴포넌트로 감싼다 */
+function InlineLink({ onClick, children }: { onClick: () => void; children?: React.ReactNode }) {
+    return <button type="button" className={s.inlineLink} onClick={onClick}>{children}</button>;
+}
+
+export function JevCard({ tabs, onResult }: {
+    tabs: CollectTab[];
+    /** makeId: 중계 서버로 만든 결과일 때 이용 기록의 만들기 번호(filter/jev/events.ts) */
+    onResult: (drafts: FilterDraft[], channel?: string, makeId?: string) => void;
+}) {
     const { t, i18n } = useTranslation();
     const aiContext = useAiContext(tabs);
     const [st, setSt] = useState<JevState | null>(null);
@@ -28,6 +45,13 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
     const [tip, setTip] = useState(false);
     /** hint_tab에 넣을 없는 탭 이름 */
     const [tabName, setTabName] = useState('');
+    // 없는 탭을 말했으면 안내의 링크로 그 이름을 채운 탭 추가 창을 띄운다. 만들기는 횟수를 써서 다시 누르게 둔다
+    const { tabsRef, setTabs } = useCollectTabs();
+    const [tabDialog, setTabDialog] = useState(false);
+    const addTab = ({ name, color }: { name: string; color?: string }) => {
+        setTabs([...tabsRef.current, { id: crypto.randomUUID(), name, ...(color ? { color } : {}) }]);
+        setMessages(list => list.filter(m => m !== 'hint_tab'));
+    };
     /** hint_term에 넣을 값 */
     const [term, setTerm] = useState('');
     const [keyOpen, setKeyOpen] = useState(false);
@@ -78,21 +102,35 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
         markUsage('jevMake');
         setMessages([]);
         setTip(false);
+        // 이용 기록(중계 서버로 만들 때만): 만들기 번호, 걸린 시간, Jev 호출 수
+        const makeId = crypto.randomUUID();
+        const started = performance.now();
+        let calls = 0;
+        let platform = '';
+        const report = (o: { plan?: Awaited<ReturnType<typeof planRequest>>; error?: boolean }) => {
+            if (!st.apiKey && calls > 0) void sendJevEvent(makeEvent({ id: makeId, platform, request, calls, ms: performance.now() - started, ...o }));
+        };
         try {
             const ai = await aiContext();
+            platform = ai.platform;
             const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
             const ctx = contextOf(input);
-            const ask = st.apiKey ? directAsk(ctx, st.apiKey)
+            const base = st.apiKey ? directAsk(ctx, st.apiKey)
                 : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const { drafts, hints, channel, guessed, missingTab, term } = await planRequest(input, ask);
+            const ask: typeof base = (specs, req) => { calls++; return base(specs, req); };
+            const plan = await planRequest(input, ask);
+            const { drafts, hints, channel, guessed, missingTab, term } = plan;
+            report({ plan });
             setTabName(missingTab ?? '');
             setTerm(term ?? '');
             // 만들지 않았어도 알린다. 이전 결과가 폼에 남으면 이번 문장으로 만든 것처럼 보인다
-            onResult(drafts, channel);
+            onResult(drafts, channel, st.apiKey ? undefined : makeId);
             setMessages(hints.length ? hints.map(h => `hint_${h}` as const) : drafts.length ? [] : ['unclear']);
             // 조건을 못 찾은 것도 따옴표 없이 쓴 값 때문일 때가 많다("안녕 채팅 빼")
             setTip(!!guessed || (!hints.length && !drafts.length));
         } catch (e) {
+            // 한도 거절은 중계 서버가 따로 센다. 호출이 하나라도 지나간 뒤의 실패만
+            if (!(e instanceof JevError && e.reason === 'limit')) report({ error: true });
             if (e instanceof JevError) {
                 if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
                 else setMessages([e.reason]);
@@ -136,7 +174,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                 </Button>
             </div>
             <div className={s.foot}>
-                <span>{t('jev_filter.note')}</span>
+                <span><Trans i18nKey="jev_filter.note" components={{ site: <ExternalLink href="https://typesafe.ai" /> }} /></span>
                 {/* 남은 횟수 옆 ⓘ: 실험 기능이라 한도가 있다는 안내. 처음 쓰기 전(남은 횟수 모름)에도 ⓘ는 둔다. 내 키는 한도가 없어 없다 */}
                 {!ownKey && !limit && (
                     <Tooltip content={t('jev_filter.limit_reason')}>
@@ -146,10 +184,15 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
                     </Tooltip>
                 )}
             </div>
-            {/* 따옴표 없이 고른 값은 틀릴 수 있다. 경고가 아니라 넌지시 */}
-            {tip && <p className={s.tip}>{t('jev_filter.tip')}</p>}
+            {/* 따옴표 없이 고른 값은 틀릴 수 있다. 옅은 글자로는 지나쳐서(12-16) 본문 색에 아이콘을 붙인다.
+                아무것도 못 만들었으면 따옴표가 고칠 방법이라 경고 바로 아래에 둔다 */}
+            {tip && !messages.includes('unclear') && <p className={s.tip}><Icon name="lightbulb" size={16} /><span>{t('jev_filter.tip')}</span></p>}
             {messages.map(m => (
-                <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{t(`jev_filter.${m}`, { name: tabName, value: term, interpolation: { escapeValue: false } })}</span></div>
+                <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{m === 'hint_tab'
+                    ? <Trans i18nKey="jev_filter.hint_tab" values={{ name: tabName }} shouldUnescape
+                        components={{ btn: <InlineLink onClick={() => setTabDialog(true)} /> }} />
+                    : t(`jev_filter.${m}`, { name: tabName, value: term, interpolation: { escapeValue: false } })}
+                    {m === 'unclear' && tip && <span className={s.fix}>{t('jev_filter.tip')}</span>}</span></div>
             ))}
             {limit && (
                 <div className={s.limit}>
@@ -160,6 +203,7 @@ export function JevCard({ tabs, onResult }: { tabs: CollectTab[]; onResult: (dra
             )}
             {keyOpen && <KeyInput saved={st.apiKey} />}
             {confirmDialog}
+            <TabEditDialog open={tabDialog} initialName={tabName} onClose={() => setTabDialog(false)} onSave={addTab} />
         </Card>
     );
 }

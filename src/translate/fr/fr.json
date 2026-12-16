@@ -477,7 +477,7 @@
     "jev_filter": {
         "title": "Créer avec l'IA",
         "experimental": "Expérimental",
-        "note": "Utilise Jev, un modèle d'IA de TypeSafe.",
+        "note": "Utilise Jev, un modèle d'IA de <site>TypeSafe</site>.",
         "placeholder": "ex. Collecter les chats des modérateurs, exclure les chats du pseudo \"jean\"",
         "make": "Créer",
         "making": "Création",
@@ -489,7 +489,7 @@
         "hint_quote": "La valeur de texte ou de pseudo est inconnue. Une valeur entre guillemets est nécessaire. Exemple : exclure les chats contenant \"mdr\"",
         "hint_action": "Impossible de savoir s'il faut collecter ou exclure. Un mot comme \"collecter\" ou \"exclure\" est nécessaire.",
         "hint_badge": "Ce badge n'est pas dans la liste. Un nom de badge de la liste est nécessaire.",
-        "hint_tab": "L'onglet « {{name}} » n'existe pas. Ajoutez d'abord l'onglet.",
+        "hint_tab": "L'onglet « {{name}} » n'existe pas. <btn>Ajoutez d'abord l'onglet</btn>.",
         "hint_parts": "Jusqu'à 4 filtres peuvent être créés à la fois. La demande doit être divisée.",
         "hint_channel": "Le nom de la chaîne est inconnu. Un nom de chaîne entre guillemets est nécessaire. Exemple : seulement sur la chaîne \"nana\"",
         "hint_channelManual": "Les chaînes ne peuvent pas être définies par une phrase. Retirez la chaîne et sélectionnez-la ci-dessous, dans les chaînes appliquées.",

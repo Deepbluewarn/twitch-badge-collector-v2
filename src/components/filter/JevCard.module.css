@@ -55,9 +55,23 @@
 }
 
 .tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
     margin: 0;
-    color: var(--ui-muted);
-    font-size: 12px;
+    font-size: 13px;
+}
+
+.tip > :first-child {
+    flex: none;
+    color: #c77700;
+}
+
+/* "필터 조건을 찾지 못했습니다" 아래 줄의 따옴표 안내 */
+.fix {
+    display: block;
+    margin-top: 2px;
+    font-weight: 700;
 }
 
 .message {
@@ -68,6 +82,26 @@
 }
 
 /* 여기 뜨는 말은 모두 만들지 않은 이유라 경고. 색은 알림의 warning과 같다 */
+/* 아래 설명 문장 안의 바깥 링크(TypeSafe). 문장이 옅은 글자라 굵게 하지 않고 밑줄만 */
+.siteLink {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* 안내 문장 안의 링크(탭 추가 등). 문장과 같은 글자에 밑줄만 */
+.inlineLink {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
 .message > :first-child {
     flex: none;
     color: #c77700;

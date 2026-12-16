@@ -22,6 +22,7 @@ import { JevCard } from './JevCard';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import useCollectTabs from '@/hooks/useCollectTabs';
+import { createDecisionTracker, sendJevEvent } from '@/filter/jev/events';
 import { TabTargetTitle } from '../collect-tabs/TabTargetChip';
 
 interface Props {
@@ -61,18 +62,25 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
     // AI로 채운 필터들. 고른 하나를 고급 모드 폼에 띄우고, 나머지는 함께 추가한다
     const drafts = useFilterDrafts(filterInputList, setFilterInputList, filterInputListRef);
     const { tabs } = useCollectTabs();
+    // 이용 기록: AI로 만든 결과를 추가했는지, 고쳤는지, 취소하거나 닫았는지(filter/jev/events.ts)
+    const [decisions] = useState(() => createDecisionTracker(ev => void sendJevEvent(ev)));
+    const makeIdRef = useRef<string | undefined>(undefined);
     const showDrafts = (list: FilterDraft[]) => {
         // 조건이 여럿이고 일치, 불일치가 섞여 고급 모드로만 보인다
         dispatchGlobalSetting(setAdvancedFilter('on'));
         drafts.load(list);
+        // 닉네임, 채널 계정을 고른 뒤의 목록이 AI가 채운 원래 모습이다
+        if (makeIdRef.current) decisions.start(makeIdRef.current, globalSetting.platform, list);
+        else decisions.reset();
     };
     // AI가 넣은 닉네임과 적용 채널은 폼에 넣기 전에 검색 결과에서 계정을 고르게 한다(치지직만). 글자로 두면 닉네임을 바꿨을 때 안 맞는다
     const [pending, setPending] = useState<{ list: FilterDraft[]; items: PickItem[]; channel?: string } | null>(null);
-    const loadDrafts = (list: FilterDraft[], channel?: string) => {
+    const loadDrafts = (list: FilterDraft[], channel?: string, makeId?: string) => {
         if (!list.length) {
-            if (drafts.on) { drafts.clear(); setFilterInputList([]); }
+            if (drafts.on) { drafts.clear(); setFilterInputList([]); decisions.drop(); }
             return;
         }
+        makeIdRef.current = makeId;
         const names = [...new Set(list.flatMap(d => d.rows.filter(r => r.category === 'name' && !r.userId).map(r => r.value)))];
         const items: PickItem[] = [...names.map(value => ({ kind: 'name' as const, value })), ...(channel ? [{ kind: 'channel' as const, value: channel }] : [])];
         if (globalSetting.platform === 'chzzk' && items.length) setPending({ list, items, channel });
@@ -109,6 +117,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
     // 추가하지 않고 닫으면 AI로 채운 내용을 남기지 않는다
     useEffect(() => {
         if (open || !drafts.on) return;
+        decisions.decide('abandoned');
         drafts.clear();
         setFilterInputList([]);
     }, [open]);
@@ -148,6 +157,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
                             channelState={channelState}
                             drafts={drafts}
                             edit={editing ?? undefined}
+                            onAiDecision={(d, list) => decisions.decide(d, list)}
                         />
                     ) : (
                         <FilterInputForm
