@@ -1,5 +1,6 @@
 import { MatchPattern } from 'wxt/utils/match-patterns';
 import { FILTER_KEY, updateStoredFilters } from "@/filter/store";
+import { splitBadgeName } from "@/filter/badge-name";
 import defaultFilter, { installDefaults } from "@/defaultFilters";
 import { COLLECT_TABS_KEY } from "@/filter/tabs";
 import { DEFAULT_MAX_CHATS, missingMaxChats } from "@/reducer/setting";
@@ -125,9 +126,9 @@ export default defineBackground(() => {
       return {
         ...filterObj,
         filters: filterObj.filters.map(f => {
-          // badgeName은 `그룹: 이름`. 공식 이름 자체에 ':'가 들어간 배지가 있어 첫 ':' 뒤 전부를 쓴다.
-          const sep = f.badgeName?.indexOf(':') ?? -1;
-          const name = sep >= 0 ? f.badgeName!.slice(sep + 1).trim() : undefined;
+          // 그룹 없이 이름만 있는 조건은 건너뛴다
+          const parts = f.badgeName ? splitBadgeName(f.badgeName) : undefined;
+          const name = parts?.group !== undefined ? parts.name : undefined;
           return name && f.category === 'badge' && chzzkBadgeMap.has(name) ? { ...f, value: chzzkBadgeMap.get(name)! } : f;
         }),
       };

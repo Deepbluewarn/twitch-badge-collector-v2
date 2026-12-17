@@ -20,7 +20,7 @@ import { getAdapter, getBadgeSrcSet } from '@/platform';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import type { FilterDrafts } from './AiDrafts';
-import { KindValueInput, kindValues } from './KindInput';
+import { KindValueInput } from './KindInput';
 import { useAddConfirm } from './FilterSentence';
 
 export default function FilterInputFormList(
@@ -269,7 +269,7 @@ function AdvancedFilterInputForm(props: {
                 if (l.id === props.value.id) {
                     if (selectorType === 'category') {
                         // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
-                        if (newValue === 'kind') l.value = kindValues(globalSetting.platform)[0];
+                        if (newValue === 'kind') l.value = adapter.chatKinds[0];
                         else if (l.category === 'kind') l.value = '';
                         l.category = newValue as FilterCategory;
                         // 고른 사람은 닉네임 조건에만 붙는다

@@ -12,7 +12,7 @@ import s from "./FilterGroupList.module.css";
 import { Button } from "@/ui";
 import { isBroadFilter } from "@/filter/broad";
 import { matchesFilterSearch } from "@/filter/search";
-import { kindChipLabel } from "./KindInput";
+import { kindChipLabel } from "@/filter/kind-label";
 import { filterSignature, findDuplicateFilterIds } from "@/filter/duplicate";
 import { FilterSearch } from "./FilterSearch";
 import { ChannelRail, filterByView, useRailChannels, VIEW_ALL, VIEW_COMMON } from "./ChannelRail";

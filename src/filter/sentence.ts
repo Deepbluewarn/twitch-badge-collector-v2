@@ -10,6 +10,8 @@
  */
 import type { TFunction } from 'i18next';
 import type { AtomicFilterElement, FilterType } from '@/interfaces/filter';
+import { badgeShortName } from './badge-name';
+import { kindLabel } from './kind-label';
 
 export type Tok =
     | { text: string; em?: 'strong' | 'neg' }
@@ -17,8 +19,6 @@ export type Tok =
     | { value: string; quote: boolean; badge?: AtomicFilterElement; avatar?: string };
 
 const MARK = '\u0001';
-const badgeName = (r: AtomicFilterElement) => (r.badgeName ?? r.value).replace(/^[^:]*: /, '');
-const kindLabel = (t: TFunction, v: string) => t(`filter.kind.${v}`, { defaultValue: v });
 
 /** 틀을 조각으로. 자리({{이름}})는 slots의 조각 목록으로 바꾸고, <b>, <n>은 감싼 글에 강조를 단다 */
 function fill(t: TFunction, key: string, slots: Record<string, Tok[]>): Tok[] {
@@ -42,7 +42,7 @@ function condition(t: TFunction, r: AtomicFilterElement, and: boolean): Tok[] {
     const has = r.type !== 'exclude';
     const form = (key: string) => `${key}${and ? '_and' : ''}`;
     switch (r.category) {
-        case 'badge': return fill(t, form(has ? 'badge_has' : 'badge_lacks'), { v: [{ value: badgeName(r), quote: false, badge: r }] });
+        case 'badge': return fill(t, form(has ? 'badge_has' : 'badge_lacks'), { v: [{ value: badgeShortName(r), quote: false, badge: r }] });
         case 'name': return fill(t, form(has ? 'name_has' : 'name_lacks'), { v: [{ value: r.value, quote: true, ...(r.userImage ? { avatar: r.userImage } : {}) }] });
         case 'kind':
             if (r.value === 'emote_only') return fill(t, form('text_has'), {});

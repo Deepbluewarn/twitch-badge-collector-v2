@@ -15,7 +15,8 @@ import FilterInputFormList from './FilterInputFormList';
 import BadgeList from './BadgeList';
 import { ChannelInput, EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { siteUrl } from '@/utils/site-link';
-import { badgeToFilter, setBadgeInSimpleFilter, setMultipleBadgesInFilterArray } from './utils/badge-utils';
+import { setBadgeInSimpleFilter, setMultipleBadgesInFilterArray } from './utils/badge-utils';
+import { badgeCondition } from '@/filter/badge';
 import s from './FilterAddDialog.module.css';
 import { AiDraftBar, useFilterDrafts } from './AiDrafts';
 import { JevCard } from './JevCard';
@@ -192,7 +193,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
                             picked={multiBadge ? picked.map(b => b.value) : undefined}
                             onBadgeSelect={(badge) => {
                                 if (multiBadge) {
-                                    const f = badgeToFilter(badge, globalSetting.platform);
+                                    const f = badgeCondition(badge, globalSetting.platform);
                                     setPicked(list => list.some(b => b.value === f.value) ? list.filter(b => b.value !== f.value) : [...list, f]);
                                     return;
                                 }

@@ -23,7 +23,7 @@ import { EMPTY_CHANNEL, type ChannelValue } from './ChannelInput';
 import { NicknameInput } from './NicknameInput';
 import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
-import { KindValueInput, kindValues } from './KindInput';
+import { KindValueInput } from './KindInput';
 import { useAddConfirm } from './FilterSentence';
 
 export default function FilterInputForm(
@@ -216,7 +216,7 @@ function BasicFilterInputForm(
                 newL.category = newValue as FilterCategory;
                 // 키워드 칸에 적던 글자는 이어 가고, 고른 사람은 닉네임 조건에만 붙는다
                 // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
-                newL.value = newValue === 'kind' ? kindValues(globalSetting.platform)[0]
+                newL.value = newValue === 'kind' ? adapter.chatKinds[0]
                     : l.category === 'kind' ? '' : props.filterContentValue.current?.value ?? newL.value;
                 delete newL.userId;
                 delete newL.userImage;

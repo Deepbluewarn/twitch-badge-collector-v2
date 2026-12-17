@@ -15,7 +15,6 @@ import { fetchBadgesCached } from '@/utils/badgeCache';
 import { buildAiPrompt, parseAiJson, type AiContext, type FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
 import { ImportFilter, ExportFilter } from './FilterIO';
-import { kindValues } from './KindInput';
 import s from './FilterEntryActions.module.css';
 
 /** 프롬프트와 JSON 읽기에 쓰는 배지, 채팅 종류, 탭. 배지는 배지 고르기 화면과 같은 캐시를 쓴다 */
@@ -34,7 +33,7 @@ export function useAiContext(tabs: CollectTab[]): () => Promise<AiContext> {
     return async () => ({
         platform,
         badges: data ?? await fetchBadgesCached(adapter, query).catch(() => []),
-        kinds: kindValues(platform),
+        kinds: [...adapter.chatKinds],
         tabs,
         defaultTabName: t('collect_tab.default_name'),
     });

@@ -51,6 +51,7 @@ export class ChzzkAdapter implements PlatformAdapter {
     readonly supportsChannelBadgeQuery = false;
 
     readonly supportsChatPersistence = true;
+    readonly chatKinds = ['donation', 'subscription', 'emote_only'] as const;
 
     extract(node: Node): ChatInfo | undefined {
         const nodeElement = node as HTMLElement;

@@ -11,7 +11,8 @@ import type { FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
 import { Card } from '@/ui';
 import { TabDot, tabName } from '../collect-tabs/CollectTabParts';
-import { kindChipLabel } from './KindInput';
+import { kindChipLabel } from '@/filter/kind-label';
+import { badgeShortName } from '@/filter/badge-name';
 import s from './AiDrafts.module.css';
 
 const without = <T,>(set: Set<T>, v: T) => {
@@ -79,7 +80,7 @@ export type FilterDrafts = ReturnType<typeof useFilterDrafts>;
 /** 칩 글자. 예: 제외: 스트리머 + 불일치 후원 채팅 */
 function summary(t: TFunction, d: FilterDraft) {
     const rows = d.rows.map(a => {
-        const label = a.category === 'badge' ? (a.badgeName ?? '').replace(/^.*: /, '')
+        const label = a.category === 'badge' ? badgeShortName(a)
             : a.category === 'name' ? `@${a.value}`
             : a.category === 'kind' ? kindChipLabel(t, a.value) : `“${a.value}”`;
         return a.type === 'exclude' ? `${t('filter.category.exclude')} ${label}` : label;

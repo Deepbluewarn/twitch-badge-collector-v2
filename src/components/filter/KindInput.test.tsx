@@ -14,7 +14,9 @@ async function pickOption(trigger: HTMLElement, name: RegExp | string) {
 }
 
 const { renderAddDialog } = await import('./add-dialog-harness');
-const { kindValues, kindLabel, kindChipLabel } = await import('./KindInput');
+const { kindLabel, kindChipLabel } = await import('@/filter/kind-label');
+const { getAdapter } = await import('@/platform');
+const kindValues = (p: 'chzzk' | 'twitch') => [...getAdapter(p).chatKinds];
 const byText = (text: string) => screen.getAllByRole('combobox').find(c => c.textContent === text)!;
 
 const row = (value: string, category: 'kind' | 'keyword' = 'kind'): CompositeFilterElement => ({
@@ -44,7 +46,7 @@ describe('수정 창의 채팅 종류', () => {
     });
 });
 
-describe('kindValues, 이름', () => {
+describe('플랫폼별 채팅 종류(PlatformAdapter.chatKinds), 이름', () => {
     it('플랫폼마다 종류가 다르다', () => {
         expect(kindValues('chzzk')).toEqual(['donation', 'subscription', 'emote_only']);
         expect(kindValues('twitch')).toEqual(['bits', 'subscription', 'emote_only']);

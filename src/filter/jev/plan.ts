@@ -17,7 +17,7 @@
 import { nanoid } from 'nanoid';
 import type { BadgeInterface } from '@/interfaces/chat';
 import type { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/filter';
-import { badgeToFilter } from '@/components/filter/utils/badge-utils';
+import { badgeCondition } from '../badge';
 import type { FilterDraft } from '../ai-json';
 import type { CollectTab } from '../tabs';
 import { NO, cutPoints, quoted, type JevContext, type Polarity, type QuestionSpec } from './questions';
@@ -330,7 +330,7 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
 
     const row = (c: Cond): AtomicFilterElement => {
         const type = c.has === false ? 'exclude' : 'include';
-        if (c.cat === 'badge') return { ...badgeToFilter(input.badges.find(x => x.badgeName === c.value)!, input.platform), type };
+        if (c.cat === 'badge') return { ...badgeCondition(input.badges.find(x => x.badgeName === c.value)!, input.platform), type };
         return { id: nanoid(), category: c.cat === 'name' ? 'name' : c.cat, type, value: c.value };
     };
     const draft = (list: Cond[]): FilterDraft => ({

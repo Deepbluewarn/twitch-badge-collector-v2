@@ -19,6 +19,7 @@ export class TwitchAdapter implements PlatformAdapter {
     readonly supportsChannelBadgeQuery = false;
 
     readonly supportsChatPersistence = false;
+    readonly chatKinds = ['bits', 'subscription', 'emote_only'] as const;
 
     extract(node: Node): ChatInfo | undefined {
         const nodeElement = node as HTMLElement;

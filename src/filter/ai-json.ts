@@ -8,7 +8,7 @@
 import { nanoid } from 'nanoid';
 import type { BadgeInterface } from '@/interfaces/chat';
 import type { AtomicFilterElement, ChatKind, CompositeFilterElement, FilterType } from '@/interfaces/filter';
-import { badgeToFilter } from '@/components/filter/utils/badge-utils';
+import { badgeCondition } from './badge';
 import type { CollectTab } from './tabs';
 
 type Platform = CompositeFilterElement['platform'];
@@ -129,7 +129,7 @@ function toCondition(c: unknown, ctx: AiContext): AtomicFilterElement | null {
     switch (str(c.type)) {
         case 'badge': {
             const b = findBadge(value, ctx);
-            return b ? { ...badgeToFilter(b, ctx.platform), type } : null;
+            return b ? { ...badgeCondition(b, ctx.platform), type } : null;
         }
         case 'chat_kind':
             return ctx.kinds.includes(value as ChatKind) ? { id: nanoid(), category: 'kind', type, value } : null;

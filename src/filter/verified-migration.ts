@@ -1,4 +1,5 @@
 import type { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/filter';
+import { formatBadgeName, splitBadgeName } from './badge-name';
 import { LEGACY_VERIFIED_MARK_NAME, VERIFIED_MARK_GROUP, VERIFIED_MARK_NAME, VERIFIED_MARK_URL } from '@/platform/chzzk-verified';
 
 /**
@@ -7,18 +8,13 @@ import { LEGACY_VERIFIED_MARK_NAME, VERIFIED_MARK_GROUP, VERIFIED_MARK_NAME, VER
  */
 function isLegacyVerified(f: AtomicFilterElement): boolean {
     if (f.category !== 'badge') return false;
-    if (f.badgeName) {
-        const sep = f.badgeName.indexOf(':');
-        const name = (sep >= 0 ? f.badgeName.slice(sep + 1) : f.badgeName).trim();
-        return name === LEGACY_VERIFIED_MARK_NAME;
-    }
+    if (f.badgeName) return splitBadgeName(f.badgeName).name === LEGACY_VERIFIED_MARK_NAME;
     return f.value === VERIFIED_MARK_URL.OFFICIAL;
 }
 
 function asPartner(f: AtomicFilterElement): AtomicFilterElement {
-    const sep = f.badgeName?.indexOf(':') ?? -1;
-    const group = sep > 0 ? f.badgeName!.slice(0, sep).trim() : VERIFIED_MARK_GROUP;
-    return { ...f, value: VERIFIED_MARK_URL.PARTNER, badgeName: `${group}: ${VERIFIED_MARK_NAME.PARTNER}` };
+    const group = (f.badgeName && splitBadgeName(f.badgeName).group) || VERIFIED_MARK_GROUP;
+    return { ...f, value: VERIFIED_MARK_URL.PARTNER, badgeName: formatBadgeName(group, VERIFIED_MARK_NAME.PARTNER) };
 }
 
 /**

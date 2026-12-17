@@ -71,7 +71,7 @@ _Avoid_: missing, empty, null 필드.
 
 **Filter Category**:
 Which chat property an atomic Filter Element checks. One of `badge`, `name`, `keyword`, `kind`.
-`kind`(채팅 종류)는 후원, 구독 알림(선물 포함), 비트, 이모티콘만이다. 플랫폼마다 쓰는 값이 다르고(치지직은 비트 없음, 트위치는 후원 없음), 값을 못 읽으면 `unavailable`에 `kind`를 싣는다.
+`kind`(채팅 종류)는 후원, 구독 알림(선물 포함), 비트, 이모티콘만이다. 플랫폼마다 쓰는 값이 다르고(치지직은 비트 없음, 트위치는 후원 없음, `PlatformAdapter.chatKinds`), 값을 못 읽으면 `unavailable`에 `kind`를 싣는다.
 치지직 `name`은 사람으로 고를 수 있다(`userId` = userIdHash = 그 사람의 채널 ID). 그러면 `value`는 고른 때의 닉네임(표시용)이고 판정은 ID로 하므로 닉네임을 바꿔도 맞는다. 채팅에서 ID를 못 꺼내면(`ChatInfo.userId` 없음) 닉네임으로 맞춘다.
 
 **Channel Scope**:
@@ -104,6 +104,7 @@ _Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Gro
 - **Filter Group evaluation**: [src/filter/evaluate.ts](src/filter/evaluate.ts) — `evaluateFilterGroup(chat, filterGroup, channelId?) → boolean`. Pure function, no React/DOM. Called from `useArrayFilter` via a thin wrapper.
 - **Filter 저장소**: [src/filter/store.ts](src/filter/store.ts) — 필터(`filter`)와 **Collect Tab**(`collectTabs`)은 한 덩어리라 함께 읽고 함께 쓴다. 저장된 값은 `normalizeFilterGroup`으로 한 번 다듬는다(조건 없는 필터, 값이 문자열이 아닌 필터는 버리고, 플랫폼 없는 옛 필터는 트위치). React 밖(보관함 피드)은 `watchFilterState`, 팝업은 `useFilterState`, 설치와 업데이트 이전은 `updateStoredFilters`. 수집 창에 보이는 탭(`collectTabActive`)은 화면 상태라 `useActiveTab`이 따로 다룬다.
 - **Filter Group 명령**: [src/filter/commands.ts](src/filter/commands.ts) — `runFilterCommand(state, command) → 다음 상태 + 결과`. 필터와 탭을 바꾸는 일(추가, 고치기, 조건 빼기, 삭제, 탭 옮기기, 탭 지우기, 가져오기)은 모두 여기를 지난다. 같은 필터 기준은 [duplicate.ts](src/filter/duplicate.ts) 하나이고, 마지막 조건을 빼면 필터를 지운다. [useFilterGroup](src/hooks/useFilterGroup.ts)은 `run(command)`으로 명령을 돌려 저장하고 거절을 알리는 adapter다.
+- **배지 조건**: [src/filter/badge.ts](src/filter/badge.ts) `badgeCondition`이 배지를 atomic Filter Element로 만든다. 이름 "그룹: 이름"을 만들고 나누는 일은 의존성 없는 [src/filter/badge-name.ts](src/filter/badge-name.ts)(background 이전도 쓴다). 이름 자체에 ':'가 있는 배지가 있어 첫 ':'에서 나눈다.
 - **Filter validation**: [src/filter/validate.ts](src/filter/validate.ts) — `validateFilterList(filter)` returns `{valid:true}` or `{valid:false, error: FilterValidationError}` (error code, not localized string).
 - **Container layout**: [src/content-scripts/base/layout.ts](src/content-scripts/base/layout.ts) — `applyPosition`, `applyRatio`. Owns the 3 element ID convention, `order`/`height` rules.
 - **Platform adapters**: [src/platform/](src/platform/) — `PlatformAdapter` interface + `TwitchAdapter`/`ChzzkAdapter` impls. Each carries `extract`, `getCurrentChannelId`, `getPageMode`, `computeDragRatio`.

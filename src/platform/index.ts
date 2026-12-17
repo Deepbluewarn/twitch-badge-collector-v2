@@ -1,4 +1,5 @@
 import { ChatExtractor, BadgeInterface } from "@/interfaces/chat";
+import type { ChatKind } from "@/interfaces/filter";
 import { TwitchAdapter } from "./twitch";
 import { ChzzkAdapter } from "./chzzk";
 
@@ -83,6 +84,12 @@ export interface PlatformAdapter extends ChatExtractor {
      * Chzzk=true.
      */
     readonly supportsChatPersistence: boolean;
+
+    /**
+     * 채팅 종류(kind) 조건으로 고를 수 있는 값. 치지직은 비트가 없고 트위치는 후원 채팅이 없다.
+     * 치지직 구독 선물은 구독에 묶었다.
+     */
+    readonly chatKinds: readonly ChatKind[];
 }
 
 const adapters = {

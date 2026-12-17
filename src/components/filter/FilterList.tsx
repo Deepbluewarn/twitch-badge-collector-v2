@@ -8,7 +8,8 @@ import { ChannelAvatar } from './ChannelSearch';
 import { ChannelInput, ChannelValue, EMPTY_CHANNEL } from './ChannelInput';
 import { Button, Icon, Select, TextInput, Tooltip } from '@/ui';
 import { isBroadFilter } from '@/filter/broad';
-import { KIND_ICON, kindChipLabel } from './KindInput';
+import { KIND_ICON } from './KindInput';
+import { kindChipLabel } from '@/filter/kind-label';
 import s from './FilterList.module.css';
 
 /**
