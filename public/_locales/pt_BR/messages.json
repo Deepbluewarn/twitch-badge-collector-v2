@@ -201,7 +201,7 @@
     "message": "Nenhuma aba encontrada."
   },
   "chzzkClearFixedOverlay": {
-    "message": "Mostrar a janela de coleta abaixo dos cartões de missão e previsão"
+    "message": "Evitar que mensagens fixadas e missões cubram o chat coletado"
   },
   "collectTabPicker": {
     "message": "Escolher abas na janela de coleta"

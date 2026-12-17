@@ -201,7 +201,7 @@
     "message": "Keine passenden Tabs."
   },
   "chzzkClearFixedOverlay": {
-    "message": "Sammelfenster unter Missions- und Vorhersagekarten anzeigen"
+    "message": "Gesammelten Chat nicht von angehefteten Nachrichten und Missionen verdecken lassen"
   },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster auswählen"

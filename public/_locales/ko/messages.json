@@ -207,7 +207,7 @@
     "message": "맞는 탭이 없습니다."
   },
   "chzzkClearFixedOverlay": {
-    "message": "미션, 예측 카드 아래부터 수집 창 표시"
+    "message": "고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시"
   },
   "collectTabPicker": {
     "message": "수집 창에서 탭 고르기"

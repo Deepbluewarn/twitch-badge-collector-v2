@@ -210,7 +210,7 @@
     "message": "No matching tabs."
   },
   "chzzkClearFixedOverlay": {
-    "message": "Show the collection window below mission and prediction cards"
+    "message": "Keep collected chats clear of pinned messages and missions"
   },
   "collectTabPicker": {
     "message": "Pick tabs in the collection window"

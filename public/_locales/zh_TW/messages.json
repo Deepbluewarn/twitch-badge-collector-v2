@@ -201,7 +201,7 @@
     "message": "沒有符合的分頁。"
   },
   "chzzkClearFixedOverlay": {
-    "message": "在任務、預測卡片下方顯示收集視窗"
+    "message": "避免置頂訊息、任務遮住收集的聊天"
   },
   "collectTabPicker": {
     "message": "在收集視窗中選擇分頁"

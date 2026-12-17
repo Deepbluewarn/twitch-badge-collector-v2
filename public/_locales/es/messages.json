@@ -201,7 +201,7 @@
     "message": "No hay pestañas que coincidan."
   },
   "chzzkClearFixedOverlay": {
-    "message": "Mostrar la ventana de recolección debajo de las tarjetas de misiones y predicciones"
+    "message": "Evitar que los mensajes fijados y las misiones tapen el chat recolectado"
   },
   "collectTabPicker": {
     "message": "Elegir pestañas en la ventana de recolección"

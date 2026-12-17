@@ -40,7 +40,7 @@ describe('수집 창에서 탭 고르기 설정', () => {
     });
 });
 
-describe('미션, 예측 카드 아래부터 수집 창 표시 설정', () => {
+describe('고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시 설정', () => {
     it('기본은 끔(치지직 그대로), on만 켬으로 받는다', () => {
         expect(initialState.chzzkClearFixedOverlay).toBe('off');
         expect(settingsReducer(initialState, setChzzkClearFixedOverlay('on')).chzzkClearFixedOverlay).toBe('on');

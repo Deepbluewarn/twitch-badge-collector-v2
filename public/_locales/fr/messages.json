@@ -201,7 +201,7 @@
     "message": "Aucun onglet correspondant."
   },
   "chzzkClearFixedOverlay": {
-    "message": "Afficher la fenêtre de collecte sous les cartes de mission et de prédiction"
+    "message": "Empêcher les messages épinglés et les missions de masquer le chat collecté"
   },
   "collectTabPicker": {
     "message": "Choisir les onglets dans la fenêtre de collecte"

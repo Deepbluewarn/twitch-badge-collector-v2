@@ -201,7 +201,7 @@
     "message": "一致するタブがありません。"
   },
   "chzzkClearFixedOverlay": {
-    "message": "ミッション、予想カードの下から収集ウィンドウを表示"
+    "message": "固定メッセージ、ミッションに収集チャットが隠れないように表示"
   },
   "collectTabPicker": {
     "message": "収集ウィンドウでタブを選ぶ"
