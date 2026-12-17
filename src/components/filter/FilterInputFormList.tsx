@@ -22,6 +22,7 @@ import s from './FilterAddDialog.module.css';
 import type { FilterDrafts } from './AiDrafts';
 import { KindValueInput } from './KindInput';
 import { useAddConfirm } from './FilterSentence';
+import { changeCategory, draftsToFilters, setRowText } from '@/filter/draft';
 
 export default function FilterInputFormList(
     props: {
@@ -93,17 +94,7 @@ export default function FilterInputFormList(
             return;
         }
         const current = { type: filterGroupType, rows: [...props.filterInputListRef.current], note: filterGroupNote, tabId: drafts?.tabId };
-        const added = run({ type: 'add', filters: [current, ...(drafts?.others() ?? [])].map(d => ({
-            filterType: d.type,
-            id: nanoid(),
-            filterNote: d.note ?? '',
-            filters: d.rows,
-            ...(d.tabId ? { tabId: d.tabId } : {}),
-            platform: globalSetting.platform,
-            filterChannelId: channel.id,
-            filterChannelName: channel.name,
-            filterChannelImage: channel.image,
-        })) }).ok;
+        const added = run({ type: 'add', filters: draftsToFilters([current, ...(drafts?.others() ?? [])], channel, globalSetting.platform) }).ok;
         if (added) {
             resetFilterGroupInputList();
             setOwnNote('');
@@ -163,7 +154,6 @@ export default function FilterInputFormList(
                                             key={input.id}
                                             value={input}
                                             setInputList={props.setAfInputRow}
-                                            afInputListRef={props.filterInputListRef}
                                             nameFilterAvail={nameFilterAvail}
                                             labeled={i === 0}
                                             ai={drafts?.aiIds.has(input.id)}
@@ -233,7 +223,6 @@ export default function FilterInputFormList(
 function AdvancedFilterInputForm(props: {
     value: AtomicFilterElement,
     setInputList: React.Dispatch<React.SetStateAction<AtomicFilterElement[]>>,
-    afInputListRef: React.MutableRefObject<AtomicFilterElement[]>,
     nameFilterAvail: boolean
     /** 이름표는 첫 줄에만 보인다 — 아래 줄은 같은 열이라 머리글 하나로 충분하다. */
     labeled: boolean
@@ -243,46 +232,17 @@ function AdvancedFilterInputForm(props: {
     const {globalSetting} = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
     const { t } = useTranslation();
+    // 줄은 상태(목록) 하나에만 두고 새 객체로 바꾼다. ref는 상태를 따라간다(FilterInputFormList의 effect)
+    const update = (fn: (row: AtomicFilterElement) => AtomicFilterElement) => {
+        props.onTouch?.(props.value.id);
+        props.setInputList(list => list.map(l => l.id === props.value.id ? fn(l) : l));
+    };
     const inputChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const newValue = event.target.value;
-        props.onTouch?.(props.value.id);
-        const inputRef = props.afInputListRef.current;
-        const newInputRef = inputRef.map(l => {
-            if (l.id === props.value.id) {
-                if (l.category === 'badge') {
-                    l.badgeName = newValue;
-                } else {
-                    l.value = newValue;
-                }
-            }
-            return l;
-        });
-
-        props.afInputListRef.current = newInputRef;
-    }
-
-    const selectorChanged = (newValue: FilterCategory | FilterType, selectorType: FilterSelectorType) => {
-        props.onTouch?.(props.value.id);
-
-        props.setInputList(list => {
-            return list.map(l => {
-                if (l.id === props.value.id) {
-                    if (selectorType === 'category') {
-                        // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
-                        if (newValue === 'kind') l.value = adapter.chatKinds[0];
-                        else if (l.category === 'kind') l.value = '';
-                        l.category = newValue as FilterCategory;
-                        // 고른 사람은 닉네임 조건에만 붙는다
-                        delete l.userId;
-                        delete l.userImage;
-                    } else if (selectorType === 'type') {
-                        l.type = newValue as FilterType;
-                    }
-                }
-                return l;
-            });
-        });
-    }
+        const text = event.target.value;
+        update(l => setRowText(l, text));
+    };
+    const selectorChanged = (newValue: FilterCategory | FilterType, selectorType: FilterSelectorType) =>
+        update(l => selectorType === 'category' ? changeCategory(l, newValue as FilterCategory, globalSetting.platform) : { ...l, type: newValue as FilterType });
 
     const removeList = (id: string) => {
         props.setInputList(list => list.filter(l => l.id !== id));
@@ -323,12 +283,12 @@ function AdvancedFilterInputForm(props: {
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
                             {props.value.category === 'kind' ? (
                                 <KindValueInput platform={globalSetting.platform} value={props.value.value}
-                                    onChange={v => { props.onTouch?.(props.value.id); props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, value: v } : l)); }} />
+                                    onChange={v => update(l => ({ ...l, value: v }))} />
                             ) : props.value.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}
                                     value={props.value}
-                                    onChange={v => { props.onTouch?.(props.value.id); props.setInputList(list => list.map(l => l.id === props.value.id ? { ...l, ...v } : l)); }}
+                                    onChange={v => update(l => ({ ...l, ...v }))}
                                 />
                             ) : (
                                 <TextInput

@@ -102,10 +102,10 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
     useEffect(() => {
         if (open && initialDrafts?.length) loadDrafts(initialDrafts);
     }, [open, initialDrafts]);
-    // 고칠 필터를 열면 조건 줄과 적용 채널을 그 필터 것으로. 줄은 복사해 둔다(폼이 줄 객체를 직접 고친다)
+    // 고칠 필터를 열면 조건 줄과 적용 채널을 그 필터 것으로. 폼은 줄을 새 객체로 바꾸므로(src/filter/draft.ts) 저장된 필터는 그대로다
     useEffect(() => {
         if (!open || !editing) return;
-        const rows = editing.filters.map(a => ({ ...a }));
+        const rows = editing.filters;
         filterInputListRef.current = rows;
         setFilterInputList(rows);
         channelState[1]({ id: editing.filterChannelId ?? '', name: editing.filterChannelName ?? '', image: editing.filterChannelImage });

@@ -9,12 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, Divider, Field, IconButton, TextInput } from '@/ui';
 import {
     AtomicFilterElement,
-    CompositeFilterElement,
     FilterCategory,
     FilterType
 } from "../../interfaces/filter";
 import { useFilterGroupContext } from '../../context/FilterGroup';
-import { nanoid } from 'nanoid';
 import { FilterSelectorType, FilterCategorySelector, FilterTypeSegmented } from './FilterComponents';
 import { useGlobalSettingContext } from '../../context/GlobalSetting';
 import { defaultAtomicFilter } from '@/utils/utils-common';
@@ -25,6 +23,7 @@ import { useAlertContext } from '@/context/Alert';
 import s from './FilterAddDialog.module.css';
 import { KindValueInput } from './KindInput';
 import { useAddConfirm } from './FilterSentence';
+import { changeCategory, draftsToFilters } from '@/filter/draft';
 
 export default function FilterInputForm(
     props: {
@@ -40,7 +39,6 @@ export default function FilterInputForm(
     const { t } = useTranslation();
     const { globalSetting } = useGlobalSettingContext();
     const { run } = useFilterGroupContext();
-    const addCompositeFilters = (filters: CompositeFilterElement[]) => run({ type: 'add', filters }).ok;
     const { addAlert } = useAlertContext();
     const [filterGroupNote, setFilterGroupNote] = useState('');
     const filterContentValue = useRef<HTMLInputElement>(null);
@@ -82,61 +80,18 @@ export default function FilterInputForm(
         return [{ type: input.type, rows: [row] }];
     };
 
+    // 기본 모드에서 조건(atomic)은 늘 맞음이고, 고른 수집/제외는 필터(composite)의 것이다(preview). 배지를 여럿 고르면 배지마다 필터 하나
     const addFilter = useCallback(() => {
         if (typeof props.filterInput === 'undefined') return;
-        if (picked.length > 0) {
-            const added = addCompositeFilters(picked.map(b => ({
-                filterType: props.filterInput!.type,
-                id: nanoid(),
-                filterNote: filterGroupNote,
-                filters: [{ ...b, type: 'include' as const }],
-                platform: globalSetting.platform,
-                filterChannelId: channel.id,
-                filterChannelName: channel.name,
-                filterChannelImage: channel.image,
-            })));
-            if (added) {
-                setFilterGroupNote('');
-                setPicked([]);
-                props.setFilterInput(defaultAtomicFilter());
-                setChannel(EMPTY_CHANNEL);
-                addAlert({ serverity: 'success', message: t('alert.filter_added') });
-                props.onAddSuccess?.();
-            }
-            return;
-        }
-        // 닉네임 칸은 filterInput에 바로 쓴다. 배지 이름과 키워드 칸만 ref로 읽는다.
-        const contentValueRef = filterContentValue.current;
-        if (props.filterInput.category === 'badge') {
-            if (contentValueRef === null) return;
-            props.filterInput.badgeName = contentValueRef.value;
-        } else if (props.filterInput.category === 'keyword') {
-            if (contentValueRef === null) return;
-            props.filterInput.value = contentValueRef.value;
-        }
-
-        // 기본 모드에서 atomic 필터 type은 include로 고정. 사용자가 고른 type은 composite filterType.
-        const filterType = props.filterInput.type;
-        props.filterInput.type = 'include';
-
-        const added = addCompositeFilters([{
-            filterType: filterType,
-            id: nanoid(),
-            filterNote: filterGroupNote,
-            filters: [props.filterInput],
-            platform: globalSetting.platform,
-            filterChannelId: channel.id,
-            filterChannelName: channel.name,
-            filterChannelImage: channel.image,
-        }]);
-        if (added) {
-            setFilterGroupNote('');
-            props.setFilterInput(defaultAtomicFilter());
-            if (contentValueRef) contentValueRef.value = '';
-            setChannel(EMPTY_CHANNEL);
-            addAlert({ serverity: 'success', message: t('alert.filter_added') });
-            props.onAddSuccess?.();
-        }
+        const drafts = preview().map(d => ({ ...d, note: filterGroupNote }));
+        if (!run({ type: 'add', filters: draftsToFilters(drafts, channel, globalSetting.platform) }).ok) return;
+        setFilterGroupNote('');
+        setPicked([]);
+        props.setFilterInput(defaultAtomicFilter());
+        if (filterContentValue.current) filterContentValue.current.value = '';
+        setChannel(EMPTY_CHANNEL);
+        addAlert({ serverity: 'success', message: t('alert.filter_added') });
+        props.onAddSuccess?.();
     }, [props.filterInput, filterGroupNote, props.onAddSuccess, channel, picked])
 
     return (
@@ -211,19 +166,10 @@ function BasicFilterInputForm(
 
         props.setFilterInput(l => {
             if (!l) return l;
-            const newL = { ...l };
-            if (selectorType === 'category') {
-                newL.category = newValue as FilterCategory;
-                // 키워드 칸에 적던 글자는 이어 가고, 고른 사람은 닉네임 조건에만 붙는다
-                // 채팅 종류는 글자를 쓰지 않는다: 고르면 첫 종류로, 벗어나면 빈 칸으로
-                newL.value = newValue === 'kind' ? adapter.chatKinds[0]
-                    : l.category === 'kind' ? '' : props.filterContentValue.current?.value ?? newL.value;
-                delete newL.userId;
-                delete newL.userImage;
-            } else if (selectorType === 'type') {
-                newL.type = newValue as FilterType;
-            }
-            return newL;
+            // 키워드 칸에 적던 글자는 이어 간다(src/filter/draft.ts)
+            return selectorType === 'category'
+                ? changeCategory(l, newValue as FilterCategory, globalSetting.platform, props.filterContentValue.current?.value)
+                : { ...l, type: newValue as FilterType };
         });
     }
 

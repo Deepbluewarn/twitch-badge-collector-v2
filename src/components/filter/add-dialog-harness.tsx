@@ -20,13 +20,13 @@ import useFilterState from '@/hooks/useFilterState';
 // 배지 목록을 받으러 나가지 않게. 목록은 빈 채로 둔다
 vi.stubGlobal('fetch', async () => { throw new Error('no network in tests'); });
 
-export function renderAddDialog(setting: Partial<SettingInterface> = {}, initialDrafts?: FilterDraft[], edit?: { row: CompositeFilterElement; focus?: string; existing?: CompositeFilterElement[] }, target?: { value: string; onChange: (id: string) => void }) {
+export function renderAddDialog(setting: Partial<SettingInterface> = {}, initialDrafts?: FilterDraft[], edit?: { row: CompositeFilterElement; focus?: string; existing?: CompositeFilterElement[] }, target?: { value: string; onChange: (id: string) => void }, existing: CompositeFilterElement[] = []) {
     const added: CompositeFilterElement[] = [];
     const saved: CompositeFilterElement[] = [];
     const addAlert = vi.fn();
     const onClose = vi.fn();
     // 실제 명령(src/filter/commands.ts)을 돌린다. 수정 창의 같은 필터 거절도 실제 규칙으로
-    let state: FilterState = { filters: [...(edit?.existing ?? []), ...(edit ? [edit.row] : [])], tabs: DEFAULT_TABS };
+    let state: FilterState = { filters: [...existing, ...(edit?.existing ?? []), ...(edit ? [edit.row] : [])], tabs: DEFAULT_TABS };
     const run = (cmd: FilterCommand) => {
         const r = runFilterCommand(state, cmd);
         if (!r.ok) return r;
