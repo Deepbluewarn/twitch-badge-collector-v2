@@ -1,12 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import {
   QueryCache,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { getQueryParams } from "@/utils/utils-common";
+import { hashFromLegacy } from "./legacy-path";
 import "./setting.css";
 import useExtensionGlobalSetting from "@/hooks/useGlobalSettingExtension";
 import useFilterGroup from "@/hooks/useFilterGroup";
@@ -80,21 +80,25 @@ function Router() {
 
   return (
     <FilterGroupContext.Provider value={_filterGroupHooks}>
-      <MemoryRouter initialEntries={[`/${getQueryParams("initialPath")}`]}>
+      <HashRouter>
         <Routes>
           <Route element={<SettingLayout />}>
             <Route path="/filter" element={<Filter />} />
             <Route path="/general" element={<GeneralSetting />} />
             <Route path="/template" element={<TemplateSetting />} />
-            <Route path="/archive" element={<Archive />} />
-            <Route path="/my-chats" element={<Archive key="mine" mine />} />
+            <Route path="/archive/:channel?" element={<Archive />} />
+            <Route path="/my-chats/:channel?" element={<Archive key="mine" mine />} />
             <Route path="*" element={<Navigate to="/filter" replace />} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </HashRouter>
     </FilterGroupContext.Provider>
   );
 }
+
+// 화면 이동이 브라우저 기록에 남도록 해시 주소를 쓴다. 옛 주소로 열리면 먼저 바꿔 둔다
+const legacy = hashFromLegacy(window.location.href);
+if (legacy) history.replaceState(null, '', legacy);
 
 markUsage('settingOpen');
 

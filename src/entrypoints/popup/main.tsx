@@ -95,7 +95,7 @@ function ChannelPower({ info, setInfo }: { info: HostInfo | null | undefined; se
 function Popup() {
   const onPageButtonClicked = (path: string) => {
     browser.tabs.create({
-      url: browser.runtime.getURL(`/setting.html?initialPath=${path}`)
+      url: browser.runtime.getURL(`/setting.html#/${path}`)
     });
   };
 

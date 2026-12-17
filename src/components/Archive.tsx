@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { markUsage } from '@/telemetry/usage-mark';
 import { Button, Icon, IconButton, Select, Spinner, Switch, TextInput } from '@/ui';
 import {
@@ -201,7 +202,17 @@ export default function Archive({ mine = false }: { mine?: boolean }) {
     useEffect(() => { if (!mine) markUsage('archiveOpen'); }, []);
     const [setting, setSetting] = useArchiveSetting(store);
     const [rows, setRows] = useState<ChannelRow[] | null>(null);
-    const [selected, setSelected] = useState<string | null>(null);
+    // 보는 채널은 주소에 둔다(#/archive/채널). 브라우저 뒤로가기로 목록에 돌아가고, 새로고침해도 그 채널
+    const selected = useParams().channel ?? null;
+    const navigate = useNavigate();
+    const location = useLocation();
+    const base = mine ? '/my-chats' : '/archive';
+    const openChannel = (channel: string) => navigate(`${base}/${encodeURIComponent(channel)}`, { state: { fromList: true } });
+    // 목록에서 들어왔으면 기록을 하나 되돌린다. 주소로 바로 열었으면 목록으로 바꾼다(뒤로가기가 다시 채널로 오지 않게)
+    const closeChannel = () => {
+        if ((location.state as { fromList?: boolean } | null)?.fromList) navigate(-1);
+        else navigate(base, { replace: true });
+    };
     const [items, setItems] = useState<ArchivedChat[]>([]);
     const [total, setTotal] = useState(0);
     const [badgeCounts, setBadgeCounts] = useState<[string, number][]>([]);
@@ -241,8 +252,8 @@ export default function Archive({ mine = false }: { mine?: boolean }) {
     const reload = async () => {
         const list = await store.listChannels();
         setRows(list);
-        // 목록 화면에서 시작한다(채널을 누르면 하위 페이지). 보던 채널이 사라졌으면 목록으로
-        setSelected(sel => sel && list.some(r => r.channel === sel) ? sel : null);
+        // 보던 채널이 사라졌으면 목록으로
+        if (selected && !list.some(r => r.channel === selected)) closeChannel();
     };
     useEffect(() => { void reload(); }, []);
 
@@ -397,7 +408,10 @@ export default function Archive({ mine = false }: { mine?: boolean }) {
     // 보관 설정 + 채널 줄 목록. 채널을 누르면 하위 페이지
     return (
         <>
-            {!row ? (
+            {/* 주소로 채널을 바로 열면 목록을 읽는 동안 목록 화면이 잠깐 보이지 않게 */}
+            {selected && !rows ? (
+                <div className={s.center}><Spinner label={t('archive.loading')} /></div>
+            ) : !row ? (
                 <>
                     <p className={s.intro}>{t('archive.intro', { days: setting.days, cap: cap.label })}</p>
                     <SectionTitle>{t('archive.section_setting')}</SectionTitle>
@@ -433,7 +447,7 @@ export default function Archive({ mine = false }: { mine?: boolean }) {
                         {!rows && <SettingRow className={s.center}><Spinner label={t('archive.loading')} /></SettingRow>}
                         {rows && rows.length === 0 && <SettingRow className={ui.muted}>{t('archive.empty')}</SettingRow>}
                         {visibleRows.slice(shownPage * CHANNEL_PAGE, (shownPage + 1) * CHANNEL_PAGE).map(r => (
-                            <LinkRow key={r.channel} onClick={() => setSelected(r.channel)}>
+                            <LinkRow key={r.channel} onClick={() => openChannel(r.channel)}>
                                 <ChannelAvatar src={r.mode === 'live' ? info[r.channelId]?.image : undefined} size={32} />
                                 <RowLabel label={nameOf(r)} platform={r.platform} hint={t('archive.count', { count: r.count })} />
                             </LinkRow>
@@ -458,7 +472,7 @@ export default function Archive({ mine = false }: { mine?: boolean }) {
                 <>
                     <SubHeader title={<span className={s.subTitle}>
                         <ChannelAvatar src={row.mode === 'live' ? info[row.channelId]?.image : undefined} size={28} />{nameOf(row)}<PlatformChip platform={row.platform} />
-                    </span>} backLabel={t('common.close')} onBack={() => setSelected(null)}>
+                    </span>} backLabel={t('common.close')} onBack={closeChannel}>
                         <span className={ui.muted} style={{ fontSize: 13 }}>{t('archive.count', { count: row.count })}</span>
                         <IconButton icon="refresh" size="sm" label={t('archive.refresh')} disabled={loading} onClick={() => void refresh()} />
                     </SubHeader>

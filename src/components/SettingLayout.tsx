@@ -39,13 +39,6 @@ export default function SettingLayout() {
             setSocketRender(isSocketRenderEnabled(getPlatformConfig('chzzk').constants, null, bucket)));
     }, []);
 
-    // 새로고침해도 보던 화면으로 — 주소의 initialPath를 지금 화면으로 맞춘다
-    useEffect(() => {
-        const u = new URL(window.location.href);
-        u.searchParams.set('initialPath', location.pathname.replace(/^\//, ''));
-        history.replaceState(history.state, '', u);
-    }, [location.pathname]);
-
     const items = ITEMS.filter(i => !('socketOnly' in i) || socketRender);
     const current = items.find(i => location.pathname.startsWith(i.path));
     // 검색하면 화면과 상관없이 찾은 것만 — 메뉴 이름과 일반 설정 줄. 줄에는 어느 묶음인지 붙인다
