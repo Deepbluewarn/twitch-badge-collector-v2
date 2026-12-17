@@ -185,7 +185,7 @@ export function JevCard({ tabs, onResult }: {
                 )}
             </div>
             {/* 따옴표 없이 고른 값은 틀릴 수 있다. 옅은 글자로는 지나쳐서(12-16) 본문 색에 아이콘을 붙인다.
-                아무것도 못 만들었으면 따옴표가 고칠 방법이라 경고 바로 아래에 둔다 */}
+                아무것도 못 만들었으면 따옴표가 고칠 방법이라 경고 문장에 이어 붙인다 */}
             {tip && !messages.includes('unclear') && <p className={s.tip}><Icon name="lightbulb" size={16} /><span>{t('jev_filter.tip')}</span></p>}
             {messages.map(m => (
                 <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{m === 'hint_tab'

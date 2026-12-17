@@ -9,6 +9,10 @@
     gap: 20px;
     align-items: start;
 }
+/* 탭 줄이 없을 때(탭 하나) 플랫폼 띠와 띄운다 */
+.layout:first-child {
+    margin-top: 12px;
+}
 .layout.withRail {
     grid-template-columns: 220px minmax(0, 1fr);
 }

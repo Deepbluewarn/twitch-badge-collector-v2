@@ -78,7 +78,7 @@ describe('JevCard', () => {
         await state();
         const onResult = await run();
         expect(await screen.findByText(i18n.t('jev_filter.unclear'))).toBeTruthy();
-        // 따옴표 안내는 경고 안, 바로 아래 줄에 하나만
+        // 따옴표 안내는 경고 문장에 이어 하나만
         const tips = screen.getAllByText(i18n.t('jev_filter.tip'));
         expect(tips).toHaveLength(1);
         expect(tips[0].closest('div')?.textContent).toContain(i18n.t('jev_filter.unclear'));

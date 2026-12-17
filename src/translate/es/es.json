@@ -334,7 +334,7 @@
         "prev_page": "Página anterior",
         "next_page": "Página siguiente",
         "channel_all": "Todos los filtros",
-        "channel_none": "Sin canal (común)",
+        "channel_none": "Comunes a todos los canales",
         "open_channel": "Abrir canal",
         "broad": "Demasiado amplio",
         "broad_count": "{{count}} filtro(s) demasiado amplio(s)",

@@ -51,9 +51,10 @@ export function ChannelRail({ total, common, channels, view, onView }: {
             )}
             <div className={s.list}>
                 {!query && <>
-                    <Item on={view === VIEW_ALL} onClick={() => onView(VIEW_ALL)} count={total}><Icon name="inbox" className={s.icon} />{t('filter_list.channel_all')}</Item>
+                    <Item className={s.all} on={view === VIEW_ALL} onClick={() => onView(VIEW_ALL)} count={total}><Icon name="inbox" className={s.icon} />{t('filter_list.channel_all')}</Item>
+                    {/* 아래 줄이 채널이라는 걸 보이게 — 오른쪽 닉네임 칩(사진, 이름)과 같은 모양이라 사람 묶음으로 읽혔다 */}
+                    <div className={s.heading}>{t('common.channel')}</div>
                     <Item on={view === VIEW_COMMON} onClick={() => onView(VIEW_COMMON)} count={common}><Icon name="public" className={s.icon} />{t('filter_list.channel_none')}</Item>
-                    <div className={s.sep} />
                 </>}
                 {shown.map(c => (
                     <Item key={c.id} on={view === c.id} onClick={() => onView(c.id)} count={c.count}>
@@ -65,9 +66,9 @@ export function ChannelRail({ total, common, channels, view, onView }: {
     );
 }
 
-function Item({ on, onClick, count, children }: { on: boolean; onClick: () => void; count: number; children: React.ReactNode }) {
+function Item({ on, onClick, count, children, className = '' }: { on: boolean; onClick: () => void; count: number; children: React.ReactNode; className?: string }) {
     return (
-        <button type="button" className={`${s.item} ${on ? s.on : ''}`} onClick={onClick} aria-current={on ? 'true' : undefined}>
+        <button type="button" className={`${s.item} ${className} ${on ? s.on : ''}`} onClick={onClick} aria-current={on ? 'true' : undefined}>
             {children}<span className={s.count}>{count}</span>
         </button>
     );

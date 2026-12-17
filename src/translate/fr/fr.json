@@ -334,7 +334,7 @@
         "prev_page": "Page précédente",
         "next_page": "Page suivante",
         "channel_all": "Tous les filtres",
-        "channel_none": "Aucune chaîne (commun)",
+        "channel_none": "Communs à toutes les chaînes",
         "open_channel": "Ouvrir la chaîne",
         "broad": "Trop large",
         "broad_count": "{{count}} filtre(s) trop large(s)",

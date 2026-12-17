@@ -36,14 +36,15 @@
 }
 .item {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
     width: 100%;
     min-height: 34px;
-    padding: 4px 8px;
+    padding: 4px 12px 4px 16px;
     border: 0;
     border-radius: 8px;
-    background: transparent;
+    background-color: transparent;
     color: var(--ui-ink);
     font: inherit;
     font-size: 13px;
@@ -51,12 +52,20 @@
     text-align: left;
     cursor: pointer;
 }
+/* 모든 필터는 오른쪽 필터 목록 머리 줄(40, FilterList.module.css .toolbar)과 나란히. 강조 크기는 다른 줄과 같게 위아래 투명 테두리 */
+.item.all {
+    height: 40px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
+    /* 투명 테두리 안쪽(강조)의 모서리가 8px로 보이게, 세로 반지름은 테두리만큼 더한다 */
+    border-radius: 8px / 11px;
+}
 .item:hover {
-    background: var(--ui-soft);
+    background-color: var(--ui-soft);
 }
 .item.on,
 .item.on:hover {
-    background: var(--ui-yellow);
+    background-color: var(--ui-yellow);
     color: var(--ui-on-yellow);
 }
 .icon.icon {
@@ -77,10 +86,11 @@
 .on .count {
     color: inherit;
 }
-.sep {
-    height: 2px;
-    margin: 4px 8px;
-    background: var(--ui-hair);
+.heading {
+    padding: 14px 16px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-muted);
 }
 @media (max-width: 900px) {
     .list {

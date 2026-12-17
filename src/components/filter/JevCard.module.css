@@ -67,11 +67,9 @@
     color: #c77700;
 }
 
-/* "필터 조건을 찾지 못했습니다" 아래 줄의 따옴표 안내 */
-.fix {
-    display: block;
-    margin-top: 2px;
-    font-weight: 700;
+/* "필터 조건을 찾지 못했습니다"에 이어 붙는 따옴표 안내. 한 문단으로 읽히게 줄을 나누거나 굵게 하지 않는다 */
+.fix::before {
+    content: ' ';
 }
 
 .message {
