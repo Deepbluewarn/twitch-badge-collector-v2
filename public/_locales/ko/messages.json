@@ -51,7 +51,7 @@
     "message": "팝오버 배경색"
   },
   "startCapture": {
-    "message": "채팅 캡쳐 시작"
+    "message": "채팅 캡처 시작"
   },
   "clearCollectedChats": {
     "message": "저장된 채팅 초기화"
@@ -123,7 +123,7 @@
     "message": "$1개 선택됨"
   },
   "capturing": {
-    "message": "캡쳐 중..."
+    "message": "캡처 중..."
   },
   "downloadPng": {
     "message": "PNG 다운로드"

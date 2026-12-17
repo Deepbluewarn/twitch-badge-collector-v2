@@ -273,7 +273,7 @@ async function live() {
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: join(OUT, "pane.png"), clip: await chatBox() });
     console.log("saved pane");
-    // 7. 캡처: 팝업의 "채팅 캡쳐 시작"과 같은 메시지를 보내고 채팅 세 줄을 고른다
+    // 7. 캡처: 팝업의 "채팅 캡처 시작"과 같은 메시지를 보내고 채팅 세 줄을 고른다
     const sw = ctx.serviceWorkers()[0];
     await sw.evaluate(async () => {
       const [t] = await chrome.tabs.query({ url: "*://chzzk.naver.com/*" });
@@ -405,7 +405,7 @@ try {
   await p.getByPlaceholder("채팅").first().fill("구독하고 가세요");
   await p.waitForTimeout(800);
   await shot(p, "test", p.locator('section[aria-label="필터 시험"]'), { pad: 0 });
-  // 6. 팝업: 이 채널에서 사용, 채팅 캡쳐 시작
+  // 6. 팝업: 이 채널에서 사용, 채팅 캡처 시작
   await p.setViewportSize({ width: 320, height: 600 });
   await p.goto(`chrome-extension://${host}/popup.html`);
   await p.waitForTimeout(1500);
