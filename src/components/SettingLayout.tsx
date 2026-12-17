@@ -8,7 +8,7 @@ import { GeneralRow, searchGeneral } from './GeneralSetting';
 import { PlatformChip, SettingsCard } from './settings/SettingsUI';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faDiscord, faGithub } from '@fortawesome/free-brands-svg-icons';
-import { DISCORD_URL, DONATE_URL, GITHUB_URL, MONGLE_URL, contactUrl, hasFeatureGuide, siteUrl } from '@/utils/site-link';
+import { DISCORD_URL, DONATE_URL, GITHUB_URL, contactUrl, hasFeatureGuide, siteUrl } from '@/utils/site-link';
 import DonateHeart from './DonateHeart';
 import s from './SettingLayout.module.css';
 
@@ -86,12 +86,6 @@ export default function SettingLayout() {
                             <Icon name="open_in_new" />
                         </a>
                     )}
-                    {/* 같은 개발자의 확장 몽글. 다른 링크와 같은 줄 모양에 몽글 색(하늘색) 아이콘과 글자 */}
-                    <a className={`${s.item} ${s.mongle}`} href={MONGLE_URL} target="_blank" rel="noreferrer">
-                        <img src={browser.runtime.getURL('/assets/mongle.png' as any)} alt="" />
-                        <span>{t('nav.mongle')}</span>
-                        <Icon name="open_in_new" />
-                    </a>
                     {/* 문의: 한국어는 문의 페이지(Discord, GitHub, 메일을 같이 안내). 그 밖의 언어는 페이지를 못 읽으니 Discord, GitHub 바로 */}
                     {hasFeatureGuide() ? (
                         <a className={s.item} href={contactUrl('settings_contact')} target="_blank" rel="noreferrer">
