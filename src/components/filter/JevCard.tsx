@@ -17,7 +17,7 @@ import {
 import { useAiContext } from './FilterEntryActions';
 import { markUsage } from '@/telemetry/usage-mark';
 import { makeEvent, sendJevEvent } from '@/filter/jev/events';
-import useCollectTabs from '@/hooks/useCollectTabs';
+import { useFilterGroupContext } from '@/context/FilterGroup';
 import { TabEditDialog } from '../collect-tabs/TabEditDialog';
 import s from './JevCard.module.css';
 
@@ -46,10 +46,10 @@ export function JevCard({ tabs, onResult }: {
     /** hint_tab에 넣을 없는 탭 이름 */
     const [tabName, setTabName] = useState('');
     // 없는 탭을 말했으면 안내의 링크로 그 이름을 채운 탭 추가 창을 띄운다. 만들기는 횟수를 써서 다시 누르게 둔다
-    const { tabsRef, setTabs } = useCollectTabs();
+    const { run: runFilter } = useFilterGroupContext();
     const [tabDialog, setTabDialog] = useState(false);
     const addTab = ({ name, color }: { name: string; color?: string }) => {
-        setTabs([...tabsRef.current, { id: crypto.randomUUID(), name, ...(color ? { color } : {}) }]);
+        runFilter({ type: 'saveTab', tab: { id: crypto.randomUUID(), name, color } });
         setMessages(list => list.filter(m => m !== 'hint_tab'));
     };
     /** hint_term에 넣을 값 */

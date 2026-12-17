@@ -12,8 +12,10 @@ import { FilterGroupContext } from '@/context/FilterGroup';
 import { AlertContext } from '@/context/Alert';
 import FilterAddDialog from './FilterAddDialog';
 import type { FilterDraft } from '@/filter/ai-json';
-import { duplicateOf } from '@/filter/duplicate';
+import { runFilterCommand, type FilterCommand } from '@/filter/commands';
+import type { FilterState } from '@/filter/store';
 import { DEFAULT_TABS } from '@/filter/tabs';
+import useFilterState from '@/hooks/useFilterState';
 
 // 배지 목록을 받으러 나가지 않게. 목록은 빈 채로 둔다
 vi.stubGlobal('fetch', async () => { throw new Error('no network in tests'); });
@@ -23,16 +25,22 @@ export function renderAddDialog(setting: Partial<SettingInterface> = {}, initial
     const saved: CompositeFilterElement[] = [];
     const addAlert = vi.fn();
     const onClose = vi.fn();
-    const ctx = {
-        filterGroup: [], setFilterGroup: vi.fn(), upsertCompositeFilter: (f: CompositeFilterElement, opts?: { checkDuplicate?: boolean }) => {
-            if (opts?.checkDuplicate && duplicateOf(edit?.existing ?? [], f, DEFAULT_TABS)) return false;
-            saved.push(f);
-            return true;
-        }, removeSubFilter: vi.fn(), removeFilterField: vi.fn(),
-        checkFilter: vi.fn(), addCompositeFilters: (list: CompositeFilterElement[]) => { added.push(...list); return true; },
+    // 실제 명령(src/filter/commands.ts)을 돌린다. 수정 창의 같은 필터 거절도 실제 규칙으로
+    let state: FilterState = { filters: [...(edit?.existing ?? []), ...(edit ? [edit.row] : [])], tabs: DEFAULT_TABS };
+    const run = (cmd: FilterCommand) => {
+        const r = runFilterCommand(state, cmd);
+        if (!r.ok) return r;
+        if (cmd.type === 'add') added.push(...r.state.filters.filter(f => !state.filters.some(x => x.id === f.id)));
+        if (cmd.type === 'save') saved.push(cmd.filter);
+        state = r.state;
+        return r;
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     function Harness() {
+        // 탭은 가짜 저장소에서 읽는다(시험이 저장소에 탭을 넣어 둔다)
+        const { tabs } = useFilterState();
+        state = { ...state, tabs };
+        const ctx = { filterGroup: state.filters, tabs, filterGroupRef: { current: [] }, run, checkFilter: vi.fn() };
         const [globalSetting, dispatchGlobalSetting] = useReducer(settingsReducer, { ...initialState, platform: "chzzk", ...setting } as SettingInterface) as [SettingInterface, React.Dispatch<any>];
         return (
             <QueryClientProvider client={client}>

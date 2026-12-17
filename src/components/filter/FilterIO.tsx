@@ -7,15 +7,13 @@ import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import { useCallback, useRef } from "react";
 import { useAlertContext } from "@/context/Alert";
 import { Button, LabelButton } from "@/ui";
-import { exportFilters, importTabs, parseFilterImport, replacePlatformFilters } from "@/filter/import";
-import useCollectTabs from "@/hooks/useCollectTabs";
+import { exportFilters, parseFilterImport } from "@/filter/import";
 
 type IOProps = { size?: 'sm' | 'md'; variant?: 'secondary' | 'text'; /** 메뉴 안에 둘 때 끝나면 닫기 */ onDone?: () => void };
 
 export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
     const {globalSetting} = useGlobalSettingContext();
-    const { setFilterGroup } = useFilterGroupContext();
-    const { tabs, setTabs } = useCollectTabs();
+    const { run } = useFilterGroupContext();
     const { t } = useTranslation();
     const { addAlert } = useAlertContext();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -34,12 +32,9 @@ export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
             addAlert({ serverity: 'info', message: t('alert.no_platform_filters') });
             return;
         }
-        // 백업에 적힌 수집 창 탭 중 없는 것은 만든다
-        const { tabs: nextTabs, list } = importTabs(tabs, parsed.list);
-        if (nextTabs.length !== tabs.length) setTabs(nextTabs);
-        // 비우고 하나씩 넣으면 중간에 멈췄을 때 지운 필터가 그대로 사라진다. 한 번에 바꾼다.
-        setFilterGroup(prev => replacePlatformFilters(prev, list, platform));
-    }, [globalSetting.platform, tabs, setTabs]);
+        // 이 플랫폼 필터를 한 번에 바꾸고, 백업에 적힌 수집 창 탭 중 없는 것은 만든다(src/filter/commands.ts)
+        run({ type: 'import', filters: parsed.list, platform });
+    }, [globalSetting.platform, run]);
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const fileReader = new FileReader();
@@ -68,8 +63,7 @@ export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
 
 export function ExportFilter({ size, variant, onDone }: IOProps = {}) {
     const { globalSetting } = useGlobalSettingContext();
-    const { filterGroup } = useFilterGroupContext();
-    const { tabs } = useCollectTabs();
+    const { filterGroup, tabs } = useFilterGroupContext();
     const { t } = useTranslation();
 
     const today = new Date();

@@ -1,172 +1,105 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAlertContext } from "../context/Alert";
 import { ChatInfo } from "../interfaces/chat";
 import { CompositeFilterElement } from "../interfaces/filter";
 import { SettingInterface } from "@/interfaces/setting";
-import { atomicFiltersEqual } from "@/utils/utils-common";
-import { evaluateTabs, tabIdOf } from "@/filter/tabs";
-import { duplicateOf } from "@/filter/duplicate";
-import useCollectTabs from "./useCollectTabs";
-import { validateFilterList } from "@/filter/validate";
+import { DEFAULT_TABS, evaluateTabs } from "@/filter/tabs";
+import { FilterState, watchFilterState, writeFilterState } from "@/filter/store";
+import { FilterCommand, FilterCommandResult, FilterRejection, runFilterCommand } from "@/filter/commands";
 import { markUsage } from "@/telemetry/usage-mark";
 
+/** run()의 결과. undo는 저장소 최신 상태에 이 명령만 되돌린다 */
+export type FilterRunResult =
+    | (Omit<Extract<FilterCommandResult, { ok: true }>, 'undo' | 'state'> & { undo?: () => void })
+    | Extract<FilterCommandResult, { ok: false }>;
+
+const EMPTY: FilterState = { filters: [], tabs: DEFAULT_TABS };
+
 /**
- * 사용자의 Filter Group 상태를 관리한다.
+ * 사용자의 Filter Group과 수집 창 탭. 저장소(src/filter/store.ts)를 따라가고, 바꾸는 일은 run(명령)으로만 한다
+ * (src/filter/commands.ts). 이 hook은 명령 결과를 저장하고 거절 알림을 띄우는 일만 한다.
  *
- * - 마운트 시 `browser.storage.local`의 `filter` 키에서 필터를 로드
- * - filterGroup이 바뀌면 (extStorageReadOnly=false인 경우) storage에 다시 저장
- * - `filterGroupRef`는 *현재 platform*으로 필터링된 부분집합만 보유.
- *   `evaluateFilterGroup`이 React 외부의 MutationObserver 콜백에서 호출되어
- *   render 사이의 closure가 stale state를 잡지 않도록 하기 위함.
- * - 판정은 수집 창 탭마다 따로 한다(useCollectTabs).
+ * - `filterGroupRef`는 *현재 platform*으로 거른 부분집합. `checkFilter`가 React 밖 MutationObserver 콜백에서
+ *   불려도 최신 값을 보게 한다.
+ * - 자기가 쓴 값이 저장소 변경으로 돌아오면 무시한다. 그사이 다른 명령을 돌렸으면 옛 값으로 되돌아가기 때문.
  *
  * @param platform 현재 Host page의 platform. ref에 담길 필터를 이 platform으로 한정.
- * @param extStorageReadOnly true면 mutation을 storage에 다시 쓰지 않음.
- *   `storage.onChanged` 콜백 안에서 호출할 때 무한 루프 방지용. 기본 true.
  */
-export default function useFilterGroup(
-    platform: SettingInterface['platform'],
-    extStorageReadOnly: boolean = true,
-) {
-    const [filterGroup, setFilterGroup] = React.useState<CompositeFilterElement[]>([]);
+export default function useFilterGroup(platform: SettingInterface['platform']) {
+    const [state, setState] = React.useState<FilterState>(EMPTY);
+    const stateRef = useRef<FilterState>(EMPTY);
+    const loaded = useRef(false);
+    /** 쓴 뒤 아직 돌아오지 않은 값(JSON). 돌아온 변경이 이 중 하나면 내가 쓴 것 */
+    const pending = useRef<string[]>([]);
     const filterGroupRef = useRef<CompositeFilterElement[]>([]);
-    const isFilterInitialized = useRef(false);
-    // 불러온 값 그대로 다시 쓰는 건 수정이 아니다 — 사용 통계의 filterEdit은 내용이 바뀔 때만
-    const savedJson = useRef<string | null>(null);
     const { addAlert } = useAlertContext();
     const { t } = useTranslation();
-    const { tabsRef } = useCollectTabs();
 
-    // 마운트 시 storage에서 초기 로드.
-    // 외부 변경 구독은 read-only 모드(예: content script)에만 — write 모드(setting 페이지)는
-    // 자기 변경만 처리하면 되므로 listener 자체 등록 X. Firefox에서 self-write echo가
-    // writingRef 보호를 우회하여 무한 루프 일으키는 케이스 차단.
+    const platformRef = useRef(platform);
+    const apply = useCallback((next: FilterState) => {
+        stateRef.current = next;
+        filterGroupRef.current = next.filters.filter(af => af.platform === platformRef.current);
+        setState(next);
+    }, []);
+
+    useEffect(() => watchFilterState(next => {
+        const json = JSON.stringify(next);
+        const mine = pending.current.indexOf(json);
+        if (mine >= 0) {
+            pending.current.splice(0, mine + 1);
+            return;
+        }
+        loaded.current = true;
+        apply(next);
+    }), [apply]);
+
     useEffect(() => {
-        browser.storage.local.get("filter").then((res) => {
-            // 신규 설치/데이터 없음 시 res.filter undefined → 이후 .filter() 호출에서 crash.
-            setFilterGroup(res.filter ?? []);
-            savedJson.current = JSON.stringify(res.filter ?? []);
-            isFilterInitialized.current = true;
-        });
+        platformRef.current = platform;
+        filterGroupRef.current = stateRef.current.filters.filter(af => af.platform === platform);
+    }, [platform]);
 
-        if (!extStorageReadOnly) return;
-
-        const listener = (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>) => {
-            if (!('filter' in changes)) return;
-            const next = changes.filter.newValue as CompositeFilterElement[] | undefined;
-            if (!next) return;
-            setFilterGroup(next);
+    const commit = useCallback((next: FilterState) => {
+        const prev = stateRef.current;
+        apply(next);
+        const changed = {
+            ...(next.filters !== prev.filters ? { filters: next.filters } : {}),
+            ...(next.tabs !== prev.tabs ? { tabs: next.tabs } : {}),
         };
-        browser.storage.local.onChanged.addListener(listener);
-        return () => browser.storage.local.onChanged.removeListener(listener);
-    }, [extStorageReadOnly]);
+        if (!Object.keys(changed).length) return;
+        if (changed.filters && JSON.stringify(next.filters) !== JSON.stringify(prev.filters)) markUsage('filterEdit');
+        pending.current.push(JSON.stringify(next));
+        void writeFilterState(changed);
+    }, [apply]);
 
-    // filterGroup 변경 시: (쓰기 모드면) storage 저장 + ref를 현재 platform으로 한정해 동기화
-    useEffect(() => {
-        filterGroupRef.current = filterGroup.filter(af => af.platform === platform);
-        if (!isFilterInitialized.current || extStorageReadOnly) return;
-        browser.storage.local.set({ filter: filterGroup });
-        const json = JSON.stringify(filterGroup);
-        if (json !== savedJson.current) markUsage('filterEdit');
-        savedJson.current = json;
-    }, [filterGroup, platform, extStorageReadOnly]);
+    const reject = useCallback((cmd: FilterCommand, reason: FilterRejection) => {
+        if (reason === 'not_found' || reason === 'last_tab') return;
+        const message = reason === 'duplicate' ? t('alert.filter_already_exist')
+            : reason === 'empty_sub_filter_value' && cmd.type === 'add' ? t('alert.no_value_filter')
+            : t(`alert.filter_validation.${reason}`);
+        addAlert({ message, serverity: 'warning' });
+    }, [addAlert, t]);
 
-    const addCompositeFilters = (newFilters: CompositeFilterElement[]) => {
-        for (let newFilter of newFilters) {
-            const empty = newFilter.filters.some(row => row.value === '');
-
-            if (empty) {
-                addAlert({
-                    message: t('alert.no_value_filter'),
-                    serverity: 'warning'
-                });
-                return false;
-            }
-
-            setFilterGroup(afLists => {
-                for (let af of afLists) {
-                    if (
-                        atomicFiltersEqual(af.filters, newFilter.filters) &&
-                        af.platform === newFilter.platform &&
-                        (af.filterChannelId ?? "") === (newFilter.filterChannelId ?? "") &&
-                        // 다른 탭에 같은 필터를 두는 것은 중복이 아니다
-                        tabIdOf(af, tabsRef.current) === tabIdOf(newFilter, tabsRef.current)
-                    ) {
-                        addAlert({
-                            message: t('alert.filter_already_exist'),
-                            serverity: 'warning'
-                        });
-                        return afLists;
-                    }
-                }
-
-                return [...afLists, newFilter];
-            });
+    const run = useCallback((cmd: FilterCommand): FilterRunResult => {
+        // 다 읽기 전에 쓰면 저장된 필터를 빈 목록 위의 결과로 덮는다
+        if (!loaded.current) return { ok: false, reason: 'not_found' };
+        const r = runFilterCommand(stateRef.current, cmd);
+        if (!r.ok) {
+            reject(cmd, r.reason);
+            return r;
         }
-        return true;
-    }
-
-    const upsertCompositeFilter = (newFilter: CompositeFilterElement, opts?: { checkDuplicate?: boolean }) => {
-        const result = validateFilterList(newFilter);
-
-        if (!result.valid) {
-            addAlert({
-                message: t(`alert.filter_validation.${result.error}`),
-                serverity: 'warning'
-            });
-            return false;
-        }
-        // 수정 창에서 고쳐 다른 필터와 같아지면 저장하지 않는다(새로 추가할 때와 같은 규칙).
-        // 색 바꾸기 같은 다른 저장은 보지 않는다 — 가져오기로 이미 겹친 필터의 색을 못 바꾸게 된다
-        if (opts?.checkDuplicate && duplicateOf(filterGroupRef.current, newFilter, tabsRef.current)) {
-            addAlert({ message: t('alert.filter_already_exist'), serverity: 'warning' });
-            return false;
-        }
-        setFilterGroup(afLists => {
-            const exists = afLists.some(af => af.id === newFilter.id);
-            if (exists) {
-                return afLists.map(af => af.id === newFilter.id ? newFilter : af);
-            } else {
-                return [...afLists, newFilter];
-            }
-        });
-
-        return true;
-    }
-
-    /** CompositeFilterElement의 특정 하위 필터(id) 삭제 */
-    const removeSubFilter = (filterListId: string, subFilterId: string) => {
-        setFilterGroup(afLists =>
-            afLists.map(list =>
-                list.id === filterListId
-                    ? { ...list, filters: list.filters.filter(f => f.id !== subFilterId) }
-                    : list
-            )
-        );
-    };
-
-    /**
-     * CompositeFilterElement의 특정 필드 값 제거
-     * @param fieldName 제거할 필드 이름 (예: 'filterChannelName', 'filterChannelId', 'filterNote')
-     */
-    const removeFilterField = (filterListId: string, fieldName: keyof CompositeFilterElement) => {
-        setFilterGroup(afLists =>
-            afLists.map(list =>
-                list.id === filterListId
-                    ? { ...list, [fieldName]: undefined }
-                    : list
-            )
-        );
-    };
+        commit(r.state);
+        // 몇 개는 넣고 몇 개는 같은 필터라 건너뛰었다
+        if (r.skipped > 0) addAlert({ message: t('alert.filter_already_exist'), serverity: 'warning' });
+        const { state: _, undo, ...rest } = r;
+        return { ...rest, ...(undo ? { undo: () => commit(undo(stateRef.current)) } : {}) };
+    }, [commit, reject, addAlert, t]);
 
     /** 탭마다 따로 판정한다(src/filter/tabs.ts). 탭이 하나면 예전 판정과 같다 */
-    const checkFilter = (chat: ChatInfo, channelId?: string | null) =>
-        evaluateTabs(chat, filterGroupRef.current, tabsRef.current, channelId);
+    const checkFilter = useCallback((chat: ChatInfo, channelId?: string | null) =>
+        evaluateTabs(chat, filterGroupRef.current, stateRef.current.tabs, channelId), []);
 
-    return {
-        filterGroup, filterGroupRef, setFilterGroup, addCompositeFilters,
-        upsertCompositeFilter, checkFilter,
-        removeSubFilter, removeFilterField,
-    };
+    return useMemo(() => ({
+        filterGroup: state.filters, tabs: state.tabs, filterGroupRef, run, checkFilter,
+    }), [state, run, checkFilter]);
 }

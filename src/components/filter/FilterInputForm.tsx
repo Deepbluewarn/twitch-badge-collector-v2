@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Card, Divider, Field, IconButton, TextInput } from '@/ui';
 import {
     AtomicFilterElement,
+    CompositeFilterElement,
     FilterCategory,
     FilterType
 } from "../../interfaces/filter";
@@ -38,7 +39,8 @@ export default function FilterInputForm(
 ) {
     const { t } = useTranslation();
     const { globalSetting } = useGlobalSettingContext();
-    const { addCompositeFilters } = useFilterGroupContext();
+    const { run } = useFilterGroupContext();
+    const addCompositeFilters = (filters: CompositeFilterElement[]) => run({ type: 'add', filters }).ok;
     const { addAlert } = useAlertContext();
     const [filterGroupNote, setFilterGroupNote] = useState('');
     const filterContentValue = useRef<HTMLInputElement>(null);

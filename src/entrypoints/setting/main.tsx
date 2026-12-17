@@ -76,7 +76,7 @@ function SettingTranslationNotice() {
 
 function Router() {
   const { globalSetting } = useGlobalSettingContext();
-  const _filterGroupHooks = useFilterGroup(globalSetting.platform, false);
+  const _filterGroupHooks = useFilterGroup(globalSetting.platform);
 
   return (
     <FilterGroupContext.Provider value={_filterGroupHooks}>

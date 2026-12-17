@@ -102,6 +102,8 @@ _Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Gro
 ## Domain modules
 
 - **Filter Group evaluation**: [src/filter/evaluate.ts](src/filter/evaluate.ts) — `evaluateFilterGroup(chat, filterGroup, channelId?) → boolean`. Pure function, no React/DOM. Called from `useArrayFilter` via a thin wrapper.
+- **Filter 저장소**: [src/filter/store.ts](src/filter/store.ts) — 필터(`filter`)와 **Collect Tab**(`collectTabs`)은 한 덩어리라 함께 읽고 함께 쓴다. 저장된 값은 `normalizeFilterGroup`으로 한 번 다듬는다(조건 없는 필터, 값이 문자열이 아닌 필터는 버리고, 플랫폼 없는 옛 필터는 트위치). React 밖(보관함 피드)은 `watchFilterState`, 팝업은 `useFilterState`, 설치와 업데이트 이전은 `updateStoredFilters`. 수집 창에 보이는 탭(`collectTabActive`)은 화면 상태라 `useActiveTab`이 따로 다룬다.
+- **Filter Group 명령**: [src/filter/commands.ts](src/filter/commands.ts) — `runFilterCommand(state, command) → 다음 상태 + 결과`. 필터와 탭을 바꾸는 일(추가, 고치기, 조건 빼기, 삭제, 탭 옮기기, 탭 지우기, 가져오기)은 모두 여기를 지난다. 같은 필터 기준은 [duplicate.ts](src/filter/duplicate.ts) 하나이고, 마지막 조건을 빼면 필터를 지운다. [useFilterGroup](src/hooks/useFilterGroup.ts)은 `run(command)`으로 명령을 돌려 저장하고 거절을 알리는 adapter다.
 - **Filter validation**: [src/filter/validate.ts](src/filter/validate.ts) — `validateFilterList(filter)` returns `{valid:true}` or `{valid:false, error: FilterValidationError}` (error code, not localized string).
 - **Container layout**: [src/content-scripts/base/layout.ts](src/content-scripts/base/layout.ts) — `applyPosition`, `applyRatio`. Owns the 3 element ID convention, `order`/`height` rules.
 - **Platform adapters**: [src/platform/](src/platform/) — `PlatformAdapter` interface + `TwitchAdapter`/`ChzzkAdapter` impls. Each carries `extract`, `getCurrentChannelId`, `getPageMode`, `computeDragRatio`.

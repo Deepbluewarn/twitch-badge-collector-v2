@@ -40,7 +40,7 @@ export default function FilterInputFormList(
     }
 ) {
     const { globalSetting } = useGlobalSettingContext();
-    const { addCompositeFilters, upsertCompositeFilter } = useFilterGroupContext();
+    const { run } = useFilterGroupContext();
     const { addAlert } = useAlertContext();
     const drafts = props.drafts?.on ? props.drafts : undefined;
     const [ownType, setOwnType] = React.useState<FilterType>('include');
@@ -80,7 +80,7 @@ export default function FilterInputFormList(
     }
     const addFilter = useCallback(() => {
         if (props.edit) {
-            const saved = upsertCompositeFilter({
+            const saved = run({ type: 'save', checkDuplicate: true, filter: {
                 ...props.edit,
                 filterType: filterGroupType,
                 filterNote: filterGroupNote,
@@ -88,12 +88,12 @@ export default function FilterInputFormList(
                 filterChannelId: channel.id,
                 filterChannelName: channel.name,
                 filterChannelImage: channel.image,
-            }, { checkDuplicate: true });
+            } }).ok;
             if (saved) props.onAddSuccess?.();
             return;
         }
         const current = { type: filterGroupType, rows: [...props.filterInputListRef.current], note: filterGroupNote, tabId: drafts?.tabId };
-        const added = addCompositeFilters([current, ...(drafts?.others() ?? [])].map(d => ({
+        const added = run({ type: 'add', filters: [current, ...(drafts?.others() ?? [])].map(d => ({
             filterType: d.type,
             id: nanoid(),
             filterNote: d.note ?? '',
@@ -103,7 +103,7 @@ export default function FilterInputFormList(
             filterChannelId: channel.id,
             filterChannelName: channel.name,
             filterChannelImage: channel.image,
-        })));
+        })) }).ok;
         if (added) {
             resetFilterGroupInputList();
             setOwnNote('');

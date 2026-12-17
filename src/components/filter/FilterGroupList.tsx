@@ -19,7 +19,8 @@ import { ChannelRail, filterByView, useRailChannels, VIEW_ALL, VIEW_COMMON } fro
 import { canReachChzzkApi, fetchChzzkChannel } from "@/api/chzzk-channel";
 import { useTranslation } from "react-i18next";
 import { useAlertContext } from "@/context/Alert";
-import { CollectTab, moveToTab, tabIdOf } from "@/filter/tabs";
+import { CollectTab, tabIdOf } from "@/filter/tabs";
+import type { FilterRunResult } from "@/hooks/useFilterGroup";
 import { CollectTabBar } from "../collect-tabs/CollectTabBar";
 import { TabEditDialog } from "../collect-tabs/TabEditDialog";
 import { tabName } from "../collect-tabs/CollectTabParts";
@@ -29,16 +30,14 @@ import { useConfirm } from "@/ui/useConfirm";
  * 지금 플랫폼의 필터 목록 + 필터 편집 대화상자. 목록 모양은 FilterList, 저장은 필터 그룹 context.
  * 수집 창 탭이 둘 이상이면 위에 탭 줄을 두고 고른 탭의 필터만 보인다(찾기, 중복, 필터 시험도 그 탭 안에서).
  */
-export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
-    tabs: CollectTab[];
-    setTabs: (tabs: CollectTab[]) => void;
+export function FilterGroupList({ tabId, onTabId }: {
     /** 고른 탭. 새 필터도 이 탭에 들어간다(Filter.tsx) */
     tabId: string;
     onTabId: (id: string) => void;
 }) {
     const { globalSetting } = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
-    const { filterGroup, setFilterGroup, upsertCompositeFilter, removeSubFilter, removeFilterField } = useFilterGroupContext();
+    const { filterGroup, tabs, run } = useFilterGroupContext();
     const platformFilters = useMemo(() => filterGroup.filter(f => f.platform === globalSetting.platform), [filterGroup, globalSetting.platform]);
     const tabFilters = useMemo(() => platformFilters.filter(f => tabIdOf(f, tabs) === tabId), [platformFilters, tabs, tabId]);
     const tabCounts = useMemo(() => {
@@ -73,7 +72,7 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
     // 채널을 지정한 필터가 없으면 채널 목록 없이 지금 모양 그대로
     const rail = channels.length > 0;
 
-    useChannelImages(globalSetting.platform, platformFilters, setFilterGroup);
+    useChannelImages(globalSetting.platform, platformFilters, images => run({ type: 'channelImages', images }));
 
     const { addAlert } = useAlertContext();
     const [testerOpen, setTesterOpen] = useState(false);
@@ -89,19 +88,13 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
     const [tabDialog, setTabDialog] = useState<{ tab?: CollectTab } | null>(null);
     const [confirm, confirmDialog] = useConfirm();
     const saveTab = ({ name, color }: { name: string; color?: string }) => {
-        const edit = tabDialog?.tab;
-        if (edit) {
-            setTabs(tabs.map(x => x.id === edit.id ? { id: x.id, name, ...(color ? { color } : {}) } : x));
-            return;
-        }
-        const id = crypto.randomUUID();
-        setTabs([...tabs, { id, name, ...(color ? { color } : {}) }]);
-        onTabId(id);
+        const id = tabDialog?.tab?.id ?? crypto.randomUUID();
+        run({ type: 'saveTab', tab: { id, name, color } });
+        if (!tabDialog?.tab) onTabId(id);
     };
-    // 탭을 지우면 탭 안의 필터도 함께 지운다(두 플랫폼 모두). 첫 탭으로 옮기면 그 탭의 제외 필터와 섞여
-    // 수집 결과가 말없이 바뀐다. 몇 초 동안 되돌릴 수 있다.
+    // 탭을 지우면 탭 안의 필터도 함께 지운다(두 플랫폼 모두, src/filter/commands.ts). 몇 초 동안 되돌릴 수 있다.
     const deleteTab = async (tab: CollectTab) => {
-        const inTab = filterGroup.map((r, i) => [i, r] as const).filter(([, r]) => tabIdOf(r, tabs) === tab.id);
+        const inTab = filterGroup.filter(r => tabIdOf(r, tabs) === tab.id);
         const name = tabName(tab, t('collect_tab.default_name'));
         const ok = await confirm({
             title: t('collect_tab.delete_title', { name }),
@@ -110,28 +103,20 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
             cancelLabel: t('common.cancel'),
         });
         if (!ok) return;
-        const prevTabs = tabs;
-        const ids = new Set(inTab.map(([, r]) => r.id));
-        setTabs(tabs.filter(x => x.id !== tab.id));
-        setFilterGroup(rows => rows.filter(r => !ids.has(r.id)));
-        onTabId(prevTabs.find(x => x.id !== tab.id)!.id);
+        const r = run({ type: 'deleteTab', id: tab.id });
+        if (!r.ok) return;
+        onTabId(tabs.find(x => x.id !== tab.id)!.id);
         addAlert({
             serverity: 'info',
             message: t('collect_tab.deleted', { name }),
             ttl: 8000,
-            action: {
-                label: t('filter_list.undo'),
-                onClick: () => {
-                    setTabs(prevTabs);
-                    setFilterGroup(rows => {
-                        const next = [...rows];
-                        for (const [i, r] of inTab) if (!next.some(x => x.id === r.id)) next.splice(Math.min(i, next.length), 0, r);
-                        return next;
-                    });
-                    onTabId(tab.id);
-                },
-            },
+            action: { label: t('filter_list.undo'), onClick: () => { r.undo?.(); onTabId(tab.id); } },
         });
+    };
+    // 지운 것을 알리고 몇 초 동안 되돌릴 수 있게 한다
+    const undoable = (r: FilterRunResult, message: string) => {
+        if (!r.ok || !r.undo) return;
+        addAlert({ serverity: 'info', message, ttl: 8000, action: { label: t('filter_list.undo'), onClick: r.undo } });
     };
     const multiTab = tabs.length > 1;
 
@@ -141,51 +126,28 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
             const id = nanoid();
             setEditing({ row: { ...row, filters: [...row.filters, { id, category: 'keyword', type: 'include', value: '' }] }, focus: id });
         },
-        removeAtom: (row, atomId) => removeSubFilter(row.id, atomId),
-        setChannel: (row, c) => upsertCompositeFilter({ ...row, filterChannelId: c.id, filterChannelName: c.name, filterChannelImage: c.image }),
-        removeChannel: (row) => {
-            removeFilterField(row.id, 'filterChannelId');
-            removeFilterField(row.id, 'filterChannelName');
-            removeFilterField(row.id, 'filterChannelImage');
+        // 마지막 조건을 빼면 필터째 지운다(조건 없는 필터는 모든 채팅에 맞는다)
+        removeAtom: (row, atomId) => {
+            const r = run({ type: 'removeCondition', id: row.id, conditionId: atomId });
+            if (r.ok && r.removedFilter) undoable(r, t('filter_list.deleted', { count: 1 }));
         },
-        setNote: (row, note) => upsertCompositeFilter({ ...row, filterNote: note }),
-        removeNote: (row) => removeFilterField(row.id, 'filterNote'),
-        rotateType: (row) => setFilterGroup(rows => rows.map(r => (r.id === row.id ? { ...r, filterType: rotateFilterType(r.filterType) } : r))),
-        setColor: (row, color) => upsertCompositeFilter({ ...row, markerColor: color }),
-        removeColor: (row) => removeFilterField(row.id, 'markerColor'),
+        setChannel: (row, c) => run({ type: 'patch', id: row.id, patch: { filterChannelId: c.id, filterChannelName: c.name, filterChannelImage: c.image } }),
+        removeChannel: (row) => run({ type: 'patch', id: row.id, patch: { filterChannelId: undefined, filterChannelName: undefined, filterChannelImage: undefined } }),
+        setNote: (row, note) => run({ type: 'patch', id: row.id, patch: { filterNote: note } }),
+        removeNote: (row) => run({ type: 'patch', id: row.id, patch: { filterNote: undefined } }),
+        rotateType: (row) => run({ type: 'patch', id: row.id, patch: { filterType: rotateFilterType(row.filterType) } }),
+        setColor: (row, color) => run({ type: 'patch', id: row.id, patch: { markerColor: color } }),
+        removeColor: (row) => run({ type: 'patch', id: row.id, patch: { markerColor: undefined } }),
         // 선택 삭제는 몇 초 동안 되돌릴 수 있다 — 전체 선택으로 수백 개를 잘못 지우면 복구할 길이 없어서.
         deleteMany: (ids) => {
-            const removed = filterGroup.map((r, i) => [i, r] as const).filter(([, r]) => ids.has(r.id));
-            if (!removed.length) return;
-            setFilterGroup(rows => rows.filter(r => !ids.has(r.id)));
-            addAlert({
-                serverity: 'info',
-                message: t('filter_list.deleted', { count: removed.length }),
-                ttl: 8000,
-                action: {
-                    label: t('filter_list.undo'),
-                    // 원래 자리에 다시 끼운다(앞 번호부터 넣어야 뒤 번호가 맞는다). 그사이 같은 필터가 다시 생겼으면 건너뛴다.
-                    onClick: () => setFilterGroup(rows => {
-                        const next = [...rows];
-                        for (const [i, r] of removed) if (!next.some(x => x.id === r.id)) next.splice(Math.min(i, next.length), 0, r);
-                        return next;
-                    }),
-                },
-            });
+            const r = run({ type: 'delete', ids });
+            if (r.ok) undoable(r, t('filter_list.deleted', { count: r.count }));
         },
-        // 옮긴 필터는 이 탭에서 사라진다. 몇 초 동안 되돌릴 수 있다(원래 tabId가 없던 필터는 없는 채로)
+        // 옮긴 필터는 이 탭에서 사라진다. 몇 초 동안 되돌릴 수 있다
         moveMany: (ids, to) => {
             const target = tabs.find(x => x.id === to);
-            if (!target) return;
-            const moved = moveToTab(filterGroup, ids, to);
-            if (!moved.count) return;
-            setFilterGroup(moved.apply);
-            addAlert({
-                serverity: 'info',
-                message: t('filter_list.moved', { name: tabName(target, t('collect_tab.default_name')), count: moved.count }),
-                ttl: 8000,
-                action: { label: t('filter_list.undo'), onClick: () => setFilterGroup(moved.undo) },
-            });
+            const r = run({ type: 'move', ids, to });
+            if (r.ok && target) undoable(r, t('filter_list.moved', { name: tabName(target, t('collect_tab.default_name')), count: r.count }));
         },
         explainBroad: () => addAlert({ serverity: 'warning', message: t('filter_list.broad_explain') }),
         explainDuplicate: () => addAlert({ serverity: 'info', message: t('filter_list.duplicate_explain') }),
@@ -239,7 +201,7 @@ export function FilterGroupList({ tabs, setTabs, tabId, onTabId }: {
  * 채널 사진이 없는 치지직 필터(검색 전에 만든 것)에 사진을 채운다. 치지직 탭이 열려 있거나 권한을 받았을 때만.
  * 한 번 물어본 채널은 이 페이지에서 다시 묻지 않는다(사진이 없는 채널도 있다).
  */
-function useChannelImages(platform: string, filters: CompositeFilterElement[], setFilterGroup: ReturnType<typeof useFilterGroupContext>['setFilterGroup']) {
+function useChannelImages(platform: string, filters: CompositeFilterElement[], fill: (images: Map<string, string>) => void) {
     const tried = useRef(new Set<string>());
     const missing = useMemo(() => platform !== 'chzzk' ? [] : [...new Set(filters
         .filter(f => f.filterChannelId && !f.filterChannelImage).map(f => f.filterChannelId!))]
@@ -260,8 +222,7 @@ function useChannelImages(platform: string, filters: CompositeFilterElement[], s
                 if (cancelled) return;
             }
             if (!images.size) return;
-            setFilterGroup(rows => rows.map(r => r.platform === 'chzzk' && r.filterChannelId && !r.filterChannelImage && images.has(r.filterChannelId)
-                ? { ...r, filterChannelImage: images.get(r.filterChannelId) } : r));
+            fill(images);
         })();
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps

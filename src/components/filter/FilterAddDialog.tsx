@@ -21,7 +21,7 @@ import { AiDraftBar, useFilterDrafts } from './AiDrafts';
 import { JevCard } from './JevCard';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
-import useCollectTabs from '@/hooks/useCollectTabs';
+import { useFilterGroupContext } from '@/context/FilterGroup';
 import { createDecisionTracker, sendJevEvent } from '@/filter/jev/events';
 import { TabTargetTitle } from '../collect-tabs/TabTargetChip';
 
@@ -61,7 +61,7 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
 
     // AI로 채운 필터들. 고른 하나를 고급 모드 폼에 띄우고, 나머지는 함께 추가한다
     const drafts = useFilterDrafts(filterInputList, setFilterInputList, filterInputListRef);
-    const { tabs } = useCollectTabs();
+    const { tabs } = useFilterGroupContext();
     // 이용 기록: AI로 만든 결과를 추가했는지, 고쳤는지, 취소하거나 닫았는지(filter/jev/events.ts)
     const [decisions] = useState(() => createDecisionTracker(ev => void sendJevEvent(ev)));
     const makeIdRef = useRef<string | undefined>(undefined);

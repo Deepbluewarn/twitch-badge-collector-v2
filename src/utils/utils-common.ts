@@ -55,39 +55,6 @@ export function getErrorMessage(error: unknown) {
   return String(error);
 }
 
-export function filterGroupEqual(
-  a: AtomicFilterElement,
-  b: AtomicFilterElement
-) {
-  return (
-    // Object.keys(a).length === Object.keys(b).length &&
-    Object.keys(a).every((p) => {
-      if (p === "id" || typeof a[p] === "undefined" || typeof b[p] === "undefined") {
-        return true;
-      } else {
-        return a[p] === b[p];
-      }
-    })
-  );
-}
-
-export function atomicFiltersEqual(
-  a: AtomicFilterElement[],
-  b: AtomicFilterElement[]
-) {
-  return (
-    a.length === b.length && a.every((o, idx) => filterGroupEqual(o, b[idx]))
-  );
-}
-
-export const objectsEqual = (o1: never, o2: never) =>
-  Object.keys(o1).length === Object.keys(o2).length &&
-  Object.keys(o1).every((p) => o1[p] === o2[p]);
-
-export const arraysEqual = (a1: never[], a2: never[]) =>
-  a1.length === a2.length &&
-  a1.every((o: never, idx: number) => objectsEqual(o, a2[idx]));
-
 export function inIframe() {
   try {
     return window.self !== window.top;

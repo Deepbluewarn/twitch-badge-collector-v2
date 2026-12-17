@@ -2,7 +2,8 @@ import {
     TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, type TbcSocketChatMessage,
 } from '@/interfaces/chat-attributes';
 import type { CompositeFilterElement } from '@/interfaces/filter';
-import { COLLECT_TABS_KEY, CollectTab, DEFAULT_TABS, evaluateTabs, normalizeTabs } from '@/filter/tabs';
+import { CollectTab, DEFAULT_TABS, evaluateTabs } from '@/filter/tabs';
+import { watchFilterState } from '@/filter/store';
 import { toChatInfo, type ChzzkSocketChat } from '@/platform/chzzk-socket';
 import { kindOf } from '@/render/chzzk-chat-view';
 import type { ArchiveEntry, ArchiveRecorder } from './archive-recorder';
@@ -147,18 +148,21 @@ export function startChzzkArchiveFeed(
     mine?: ArchiveRecorder,
 ): () => void {
     let filters: CompositeFilterElement[] = [];
-    const set = (v: unknown) => {
-        filters = Array.isArray(v) ? (v as CompositeFilterElement[]).filter(f => f.platform === 'chzzk') : [];
-    };
     let tabs = DEFAULT_TABS;
-    const onStorage = (changes: Record<string, { newValue?: unknown }>) => {
-        if ('filter' in changes) set(changes.filter.newValue);
-        if (COLLECT_TABS_KEY in changes) tabs = normalizeTabs(changes[COLLECT_TABS_KEY].newValue);
+    let waiting: TbcSocketChatMessage[] | null = [];
+    // 다 읽은 뒤(실패해도) 모아 둔 메시지를 판정한다. 필터를 못 읽으면 아무것도 안 걸린다
+    const release = () => {
+        const q = waiting ?? [];
+        waiting = null;
+        q.forEach(m => feed.handle(m));
     };
-    browser.storage.local.onChanged.addListener(onStorage);
+    const stopWatch = watchFilterState(state => {
+        filters = state.filters.filter(f => f.platform === 'chzzk');
+        tabs = state.tabs;
+        if (waiting) release();
+    }, release);
 
     const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId, mine, () => tabs);
-    let waiting: TbcSocketChatMessage[] | null = [];
     const onMessage = (e: MessageEvent) => {
         const action = e.data?.action;
         if (e.source !== window || (action !== TBC_SOCKET_CHAT_ACTION && action !== TBC_SOCKET_REPLAY_ACTION)) return;
@@ -170,18 +174,9 @@ export function startChzzkArchiveFeed(
     window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
     window.postMessage({ action: TBC_SOCKET_REPLAY_REQUEST }, '*');
 
-    browser.storage.local.get(['filter', COLLECT_TABS_KEY])
-        .then(r => { set(r.filter); tabs = normalizeTabs(r[COLLECT_TABS_KEY]); })
-        .catch(() => { /* 필터 없음 = 아무것도 안 걸림 */ })
-        .finally(() => {
-            const q = waiting ?? [];
-            waiting = null;
-            q.forEach(m => feed.handle(m));
-        });
-
     return () => {
         window.removeEventListener('message', onMessage);
-        browser.storage.local.onChanged.removeListener(onStorage);
+        stopWatch();
         for (const r of [recorder, mine]) {
             if (!r) continue;
             void r.flush();

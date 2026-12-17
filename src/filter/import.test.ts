@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exportFilters, importTabs, parseFilterImport, replacePlatformFilters } from './import';
+import { exportFilters, importTabs, parseFilterImport } from './import';
 import { CompositeFilterElement } from '@/interfaces/filter';
 
 const composite = (id: string, value: unknown, over: Record<string, unknown> = {}) => ({
@@ -43,23 +43,6 @@ describe('parseFilterImport', () => {
     });
 });
 
-describe('replacePlatformFilters', () => {
-    const cur = [
-        composite('t1', 'tw', { platform: 'twitch' }),
-        composite('c1', 'old'),
-    ] as CompositeFilterElement[];
-
-    it('지금 플랫폼 필터만 바꾸고 다른 플랫폼은 그대로', () => {
-        const next = replacePlatformFilters(cur, [composite('c2', 'new')] as CompositeFilterElement[], 'chzzk');
-        expect(next.map(f => f.id)).toEqual(['t1', 'c2']);
-    });
-    it('가져온 것끼리 겹치면 하나만', () => {
-        const dup = [composite('c2', 'same'), composite('c3', 'same')] as CompositeFilterElement[];
-        dup[1].filters[0].id = dup[0].filters[0].id;
-        expect(replacePlatformFilters(cur, dup, 'chzzk').map(f => f.id)).toEqual(['t1', 'c2']);
-    });
-});
-
 describe('수집 창 탭 내보내기와 가져오기', () => {
     const tabs = [{ id: 'default', name: '' }, { id: 'don', name: '후원', color: '#f00' }];
     const f = (id: string, tabId?: string) => ({ ...composite(id, 'ㅋ'), ...(tabId ? { tabId } : {}) }) as CompositeFilterElement;
@@ -81,10 +64,5 @@ describe('수집 창 탭 내보내기와 가져오기', () => {
         const r = importTabs(tabs, [f('a')]);
         expect(r.tabs).toEqual(tabs);
         expect(r.list[0].tabId).toBeUndefined();
-    });
-
-    it('탭이 다르면 같은 필터도 중복이 아니다', () => {
-        const merged = replacePlatformFilters([], [f('a'), f('b', 'don')], 'chzzk');
-        expect(merged).toHaveLength(2);
     });
 });

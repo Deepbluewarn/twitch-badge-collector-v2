@@ -16,7 +16,7 @@ import { useConfirm } from '@/ui/useConfirm';
 import { captureChats } from '@/utils/captureChat';
 import { fetchBadgesCached } from '@/utils/badgeCache';
 import { getAdapter } from '@/platform';
-import type { CompositeFilterElement } from '@/interfaces/filter';
+import { readFilterState } from '@/filter/store';
 import s from './Archive.module.css';
 
 /** 예전 트위치 보관분엔 이미지 주소 대신 배지 식별자가 들어 있다 — 깨진 이미지로 그리지 않는다 */
@@ -114,7 +114,7 @@ function useBadgeNames(): (url: string) => string | undefined {
         let alive = true;
         (async () => {
             const m = new Map<string, string>();
-            const filter = ((await browser.storage.local.get('filter')).filter ?? []) as CompositeFilterElement[];
+            const { filters: filter } = await readFilterState();
             for (const g of filter) for (const a of g.filters ?? []) {
                 if (a.category === 'badge' && a.badgeName && a.value) m.set(badgeKey(a.value), a.badgeName);
             }

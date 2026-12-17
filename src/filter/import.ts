@@ -1,6 +1,5 @@
 import { nanoid } from 'nanoid';
 import { AtomicFilterElement, ChatKindArr, CompositeFilterElement, FilterCategoryArr, TypeArr } from '@/interfaces/filter';
-import { atomicFiltersEqual } from '@/utils/utils-common';
 import { migrateVerifiedMarkFilters } from './verified-migration';
 import { CollectTab, tabIdOf } from './tabs';
 
@@ -41,21 +40,6 @@ export function parseFilterImport(text: string): ParsedFilterImport {
     const valid = raw.map(toComposite).filter((c): c is CompositeFilterElement => c !== null);
     // 예전 백업의 "인증 마크"(종류 구분 전)는 파트너 마크로 바꿔 넣는다
     return { ok: true, list: migrateVerifiedMarkFilters(valid).list, skipped: raw.length - valid.length };
-}
-
-/** 지금 플랫폼의 필터를 가져온 것으로 바꾼다. 다른 플랫폼 필터는 그대로, 가져온 것끼리 겹치면 하나만. */
-export function replacePlatformFilters(current: CompositeFilterElement[], imported: CompositeFilterElement[], platform: CompositeFilterElement['platform']): CompositeFilterElement[] {
-    const next = current.filter(f => f.platform !== platform);
-    for (const f of imported) {
-        if (f.platform !== platform) continue;
-        const dup = next.some(af =>
-            af.platform === f.platform &&
-            (af.filterChannelId ?? '') === (f.filterChannelId ?? '') &&
-            (af.tabId ?? '') === (f.tabId ?? '') &&
-            atomicFiltersEqual(af.filters, f.filters));
-        if (!dup) next.push(f);
-    }
-    return next;
 }
 
 /** 백업 파일의 필터 한 줄. 탭 이름과 색을 같이 적어, 탭이 없는 곳에 가져와도 탭을 만든다 */

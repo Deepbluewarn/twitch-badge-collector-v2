@@ -19,6 +19,7 @@ vi.mock('./FilterEntryActions', async orig => ({
     useAiContext: () => async () => ({ platform: 'chzzk', badges: [], kinds: [], tabs: [], defaultTabName: '' }),
 }));
 const { JevCard } = await import('./JevCard');
+const { FilterGroupTestProvider } = await import('./filter-group-harness');
 
 const state = (over: Partial<JevState> = {}) => fakeBrowser.storage.local.set({ filterJev: { apiKey: '', quota: {}, noticeSeen: true, ...over } });
 const saved = async () => (await fakeBrowser.storage.local.get('filterJev')).filterJev as JevState;
@@ -28,7 +29,7 @@ const limitText = (kind: string, time: string) => `${i18n.t(`jev_filter.${kind}_
 const makeButton = () => screen.getAllByRole('button').find(b => b.textContent?.includes(i18n.t('jev_filter.make')))!;
 
 async function run(onResult = vi.fn(), sentence = '문장') {
-    render(<JevCard tabs={[]} onResult={onResult} />);
+    render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={onResult} /></FilterGroupTestProvider>);
     fireEvent.change(await input(), { target: { value: sentence } });
     fireEvent.click(makeButton());
     return onResult;
@@ -122,7 +123,7 @@ describe('JevCard', () => {
 
     it('설명 문장의 TypeSafe는 공식 사이트로 새 탭에서 열린다', async () => {
         await state();
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         const link = await screen.findByRole('link', { name: 'TypeSafe' });
         expect(link.getAttribute('href')).toBe('https://typesafe.ai');
         expect(link.getAttribute('target')).toBe('_blank');
@@ -178,7 +179,7 @@ describe('JevCard', () => {
         const texts = new Set<string>();
         for (const kind of ['global', 'ip', 'user'] as const) {
             await state({ quota: { limit: { kind, resetAt } } });
-            render(<JevCard tabs={[]} onResult={vi.fn()} />);
+            render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
             texts.add((await screen.findByText(limitText(kind, time))).textContent!);
             cleanup();
         }
@@ -187,7 +188,7 @@ describe('JevCard', () => {
 
     it('한도 안내의 API 키 등록 버튼은 키 입력을 연다', async () => {
         await state({ quota: { limit: { kind: 'global', resetAt: Date.now() + 3_600_000 } } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         const keyButton = () => screen.queryByRole('button', { name: new RegExp(`${i18n.t('jev_filter.limit_key_button')}$`) });
         const keyToggle = () => screen.getAllByRole('button').find(b => b.hasAttribute('aria-expanded'))!;
         await waitFor(() => expect(keyButton()).not.toBeNull());
@@ -200,18 +201,18 @@ describe('JevCard', () => {
 
     it('남은 횟수는 그날 안에서만 보인다(어제 남은 횟수, 한도에 걸려 저장된 0을 다음 날 보이지 않는다)', async () => {
         await state({ quota: { remaining: 0, resetAt: Date.now() - 1000 } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         await input();
         expect(screen.queryByText(i18n.t('jev_filter.remaining', { n: 0 }))).toBeNull();
         cleanup();
         await state({ quota: { remaining: 3, resetAt: Date.now() + 60_000 } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         expect(await screen.findByText(i18n.t('jev_filter.remaining', { n: 3 }))).toBeTruthy();
     });
 
     it('쿨타임 동안 버튼에 남은 초, 남은 횟수는 중계 서버를 쓸 때만', async () => {
         await state({ quota: { cooldownUntil: Date.now() + 5_000, remaining: 7, resetAt: Date.now() + 60_000 } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         fireEvent.change(await input(), { target: { value: '문장' } });
         const button = screen.getAllByRole('button').find(b => /\d/.test(b.textContent ?? '') && b.textContent !== i18n.t('jev_filter.key'))!;
         expect(button.textContent).toMatch(/[45]/);
@@ -219,14 +220,14 @@ describe('JevCard', () => {
         expect(screen.getByText(i18n.t('jev_filter.remaining', { n: 7 }))).toBeTruthy();
         cleanup();
         await state({ apiKey: 'k', quota: { remaining: 7, resetAt: Date.now() + 60_000 } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         await input();
         expect(screen.queryByText(i18n.t('jev_filter.remaining', { n: 7 }))).toBeNull();
     });
 
     it('남은 횟수 옆 ⓘ에 올리면 실험 기능 한도 안내가 뜬다', async () => {
         await state({ quota: { remaining: 7, resetAt: Date.now() + 60_000 } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         const info = (await screen.findByText(i18n.t('jev_filter.remaining', { n: 7 }))).closest('[tabindex]')!;
         fireEvent.mouseEnter(info.parentElement!);
         expect(screen.getByRole('tooltip').textContent).toBe(i18n.t('jev_filter.limit_reason'));
@@ -235,24 +236,24 @@ describe('JevCard', () => {
     it('처음 쓰기 전에도 ⓘ는 있고, 내 키를 쓰거나 한도에 걸리면 없다', async () => {
         const info = () => screen.queryByLabelText(i18n.t('jev_filter.limit_reason'));
         await state();
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         await input();
         expect(info()).not.toBeNull();
         cleanup();
         await state({ apiKey: 'k' });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         await input();
         expect(info()).toBeNull();
         cleanup();
         await state({ quota: { limit: { kind: 'user', resetAt: Date.now() + 60_000 } } });
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         await input();
         expect(info()).toBeNull();
     });
 
     it('글자를 고른 채 따옴표를 누르면 감싼다', async () => {
         await state();
-        render(<JevCard tabs={[]} onResult={vi.fn()} />);
+        render(<FilterGroupTestProvider><JevCard tabs={[]} onResult={vi.fn()} /></FilterGroupTestProvider>);
         const el = await input();
         fireEvent.change(el, { target: { value: '홍길동 채팅 빼' } });
         el.setSelectionRange(0, 3);

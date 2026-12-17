@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import type { CompositeFilterElement } from '@/interfaces/filter';
+import { useState } from 'react';
 import { activeTabOf, visibleTabs } from '@/filter/tabs';
-import useCollectTabs from '@/hooks/useCollectTabs';
+import useActiveTab from '@/hooks/useActiveTab';
+import useFilterState from '@/hooks/useFilterState';
 import { TabDot, TabPickerList, tabName } from './CollectTabParts';
 
 /**
@@ -11,12 +11,9 @@ import { TabDot, TabPickerList, tabName } from './CollectTabParts';
  */
 export function PopupTabRow({ platform, channelId }: { platform?: string; channelId?: string | null }) {
     const msg = (k: string) => browser.i18n.getMessage(k as any);
-    const { tabs, active, setActive } = useCollectTabs();
-    const [filters, setFilters] = useState<CompositeFilterElement[]>([]);
+    const { tabs, filters } = useFilterState();
+    const { active, setActive } = useActiveTab();
     const [open, setOpen] = useState(false);
-    useEffect(() => {
-        browser.storage.local.get('filter').then(r => setFilters(Array.isArray(r.filter) ? r.filter : [])).catch(() => {});
-    }, []);
     const shown = platform ? visibleTabs(tabs, filters, platform, channelId) : tabs;
     if (shown.length < 2) return null;
     const cur = activeTabOf(shown, active);

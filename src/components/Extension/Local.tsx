@@ -16,7 +16,7 @@ import { captureChats } from "@/utils/captureChat";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { markUsage } from "@/telemetry/usage-mark";
 
-import useCollectTabs from "@/hooks/useCollectTabs";
+import useActiveTab from "@/hooks/useActiveTab";
 import { activeTabOf, visibleTabs } from "@/filter/tabs";
 import { CollectTabPicker } from "./CollectTabPicker";
 
@@ -34,8 +34,8 @@ export default function Local({
     adapter: PlatformAdapter,
 }) {
     const { globalSetting } = useGlobalSettingContext();
-    const { checkFilter, filterGroup } = useFilterGroup(type, true);
-    const { tabs, active, setActive } = useCollectTabs();
+    const { checkFilter, filterGroup, tabs } = useFilterGroup(type);
+    const { active, setActive } = useActiveTab();
     const containerRef = useRef<HTMLDivElement>(null);
     const currentTimeRef = useRef<number>(0);
     const maxNumChats = maxChatsOf(globalSetting.maximumNumberChats);

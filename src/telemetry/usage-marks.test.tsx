@@ -12,11 +12,12 @@ const markUsage = vi.fn();
 vi.mock('@/telemetry/usage-mark', async orig => ({ ...await orig<typeof import('./usage-mark')>(), markUsage: (f: string) => markUsage(f) }));
 vi.mock('@/context/Alert', () => ({ useAlertContext: () => ({ addAlert: vi.fn() }) }));
 vi.mock('@/context/GlobalSetting', () => ({ useGlobalSettingContext: () => ({ globalSetting: { platform: 'chzzk' } }) }));
+vi.mock('@/context/FilterGroup', () => ({ useFilterGroupContext: () => ({ run: vi.fn(), tabs: [], filterGroup: [] }) }));
 vi.mock('@/utils/badgeCache', () => ({ fetchBadgesCached: async () => [] }));
 vi.mock('@/components/filter/FilterIO', () => ({ ImportFilter: () => null, ExportFilter: () => null }));
 vi.mock('@/filter/jev/plan', async orig => ({ ...await orig<typeof import('@/filter/jev/plan')>(), planRequest: async () => ({ drafts: [], hints: [] }) }));
 
-const { default: useCollectTabs } = await import('@/hooks/useCollectTabs');
+const { default: useActiveTab } = await import('@/hooks/useActiveTab');
 const { FilterEntryActions } = await import('@/components/filter/FilterEntryActions');
 const { JevCard } = await import('@/components/filter/JevCard');
 
@@ -27,7 +28,7 @@ describe('그날 한 일 표시', () => {
     afterEach(cleanup);
 
     it('수집 창이나 팝업에서 탭을 바꾸면 tabSwitch', () => {
-        const { result } = renderHook(() => useCollectTabs());
+        const { result } = renderHook(() => useActiveTab());
         act(() => result.current.setActive('donation'));
         expect(markUsage).toHaveBeenCalledWith('tabSwitch');
     });

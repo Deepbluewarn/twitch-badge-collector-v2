@@ -1,5 +1,5 @@
 import { MatchPattern } from 'wxt/utils/match-patterns';
-import { CompositeFilterElement } from "@/interfaces/filter";
+import { FILTER_KEY, updateStoredFilters } from "@/filter/store";
 import defaultFilter, { installDefaults } from "@/defaultFilters";
 import { COLLECT_TABS_KEY } from "@/filter/tabs";
 import { DEFAULT_MAX_CHATS, missingMaxChats } from "@/reducer/setting";
@@ -92,25 +92,25 @@ export default defineBackground(() => {
     await browser.storage.local.set(missing);
   }
 
-  // 구버전 필터엔 platform 필드가 없음 → twitch로 간주. 네트워크 불필요.
-  async function normalizeFilterPlatform() {
-    const filter: CompositeFilterElement[] = (await browser.storage.local.get('filter')).filter;
+  // 저장된 필터를 다듬어 다시 쓴다(플랫폼 없는 옛 필터는 트위치, 조건 없는 필터는 삭제. src/filter/store.ts).
+  // 필터가 아예 없으면 기본 필터. 네트워크 불필요.
+  async function normalizeStoredFilters() {
+    if (!(FILTER_KEY in await browser.storage.local.get(FILTER_KEY))) {
+      await browser.storage.local.set({ [FILTER_KEY]: defaultFilter });
+      return;
+    }
+    await updateStoredFilters(() => null);
+  }
 
-    const updatedFilter = filter ? filter.map((f) => {
-      f.platform = !f.platform ? 'twitch' : f.platform;
-      return f;
-    }) : defaultFilter;
-
-    await browser.storage.local.set({ filter: updatedFilter });
+  async function migrateVerifiedFilters() {
+    await updateStoredFilters(filters => {
+      const { list, changed } = migrateVerifiedMarkFilters(filters);
+      return changed ? list : null;
+    });
   }
 
   // chzzk 배지 이미지 URL은 서버에서 바뀔 수 있어 install/update마다 재동기화.
   // 필터 매칭은 이미지 URL 기준이라, 실패하면 URL이 바뀐 배지의 필터는 다음 동기화까지 안 걸린다.
-  async function migrateVerifiedFilters() {
-    const filter: CompositeFilterElement[] = (await browser.storage.local.get('filter')).filter ?? [];
-    const { list, changed } = migrateVerifiedMarkFilters(filter);
-    if (changed) await browser.storage.local.set({ filter: list });
-  }
 
   async function syncChzzkBadgeImages() {
     const groups = await fetchChzzkBadgeGroups();
@@ -120,27 +120,18 @@ export default defineBackground(() => {
       chzzkBadgeMap.set(b.name, b.imageUrl);
     }));
 
-    const filter: CompositeFilterElement[] = (await browser.storage.local.get('filter')).filter ?? [];
-
-    const updatedFilter = filter.map(filterObj => {
-      if (filterObj.platform !== 'chzzk') {
-        return filterObj;
-      }
-      filterObj.filters = filterObj.filters.map(f => {
-        // badgeName은 `그룹: 이름`. 공식 이름 자체에 ':'가 들어간 배지가 있어 첫 ':' 뒤 전부를 쓴다.
-        const sep = f.badgeName?.indexOf(':') ?? -1;
-        const name = sep >= 0 ? f.badgeName!.slice(sep + 1).trim() : undefined;
-
-        if (name && f.category === 'badge' && chzzkBadgeMap.has(name)) {
-          f.value = chzzkBadgeMap.get(name)!;
-        }
-
-        return f;
-      })
-      return filterObj;
-    })
-
-    await browser.storage.local.set({ filter: updatedFilter });
+    await updateStoredFilters(filters => filters.map(filterObj => {
+      if (filterObj.platform !== 'chzzk') return filterObj;
+      return {
+        ...filterObj,
+        filters: filterObj.filters.map(f => {
+          // badgeName은 `그룹: 이름`. 공식 이름 자체에 ':'가 들어간 배지가 있어 첫 ':' 뒤 전부를 쓴다.
+          const sep = f.badgeName?.indexOf(':') ?? -1;
+          const name = sep >= 0 ? f.badgeName!.slice(sep + 1).trim() : undefined;
+          return name && f.category === 'badge' && chzzkBadgeMap.has(name) ? { ...f, value: chzzkBadgeMap.get(name)! } : f;
+        }),
+      };
+    }));
   }
 
   // 보관함·내 채팅 기간 만료 — 시작할 때와, 쓰는 중에는 한 시간에 한 번
@@ -169,13 +160,13 @@ export default defineBackground(() => {
 
   browser.runtime.onInstalled.addListener(async function (details) {
     if (details.reason === "install") {
-      const next = installDefaults(await browser.storage.local.get(['filter', COLLECT_TABS_KEY]));
+      const next = installDefaults(await browser.storage.local.get([FILTER_KEY, COLLECT_TABS_KEY]));
       if (next) await browser.storage.local.set(next);
     }
 
     // 네트워크 없이 되는 것부터 — 아래 fetch가 죽어도 설정/필터는 유효한 상태로 남는다.
     await ensureDefaultSettings();
-    await normalizeFilterPlatform();
+    await normalizeStoredFilters();
     // 치지직 인증 마크가 파트너, 챌린저, 공식으로 나뉘었다. 예전 "인증 마크"(지금의 파트너) 필터를 바꾼다 (다시 돌려도 그대로)
     await migrateVerifiedFilters().catch(e => console.warn('[tbcv2 bg] migrateVerifiedFilters failed', e));
     // 배지 목록이 바뀌는 업데이트가 있다(인증 마크 나누기 등) — 7일 보관본을 비워 선택 화면이 새 목록을 받게
