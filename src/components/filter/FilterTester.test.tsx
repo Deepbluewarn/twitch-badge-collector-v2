@@ -53,6 +53,17 @@ describe('필터 시험', () => {
 
     afterEach(cleanup);
 
+    it('결과 색은 수집 창처럼 탭 색이 필터 색보다 앞선다', () => {
+        const colored: CompositeFilterElement[] = [{ ...rules[0], markerColor: '#00ff00' }];
+        const input = { ...EMPTY_TEST, nickname: 'abc' };
+        let color = '';
+        function Probe({ tab }: { tab?: string }) { color = useFilterTest(input, colored, adapter, tab).color; return null; }
+        const { rerender } = render(<Probe />);
+        expect(color).toBe('#00ff00');
+        rerender(<Probe tab="#ff0000" />);
+        expect(color).toBe('#ff0000');
+    });
+
     it('아무것도 안 넣으면 수집 안 됨', () => {
         render(<Harness />);
         expect(verdict()).toContain(i18n.t('filter_test.not_collected'));

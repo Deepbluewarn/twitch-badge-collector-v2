@@ -78,7 +78,7 @@ export function FilterGroupList({ tabId, onTabId }: {
     const [testerOpen, setTesterOpen] = useState(false);
     // 시험 입력은 닫아도 남겨 둔다 — 필터를 고치고 다시 열어 같은 채팅으로 확인하게.
     const [testInput, setTestInput] = useState<TestInput>(EMPTY_TEST);
-    const testResult = useFilterTest(testInput, tabFilters, adapter);
+    const testResult = useFilterTest(testInput, tabFilters, adapter, tabs.find(x => x.id === tabId)?.color);
     // 조건, 채널, 메모를 누르면 필터 추가 창을 그 필터로 채워 연다(#53 수정 화면). focus는 처음 초점을 둘 조건
     const [editing, setEditing] = useState<{ row: CompositeFilterElement; focus?: string } | null>(null);
 

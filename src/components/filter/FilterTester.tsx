@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlatformAdapter } from '@/platform';
-import { evaluateFilterGroup } from '@/filter/evaluate';
+import { explainFilterGroup } from '@/filter/evaluate';
 import type { BadgeInterface, ChatInfo } from '@/interfaces/chat';
 import type { CompositeFilterElement } from '@/interfaces/filter';
 import { Icon, IconButton, Select } from '@/ui';
@@ -12,7 +12,7 @@ import s from './FilterTester.module.css';
 /**
  * 필터 시험 — 채팅 한 줄(배지·닉네임·내용)을 만들면 지금 필터로 수집되는지 바로 보여 준다.
  * 필터 목록 옆 칸에 열리고, 열려 있는 동안 목록의 각 줄도 결과에 맞춰 칠한다(useFilterTest → FilterList).
- * 판정은 실제와 같은 evaluateFilterGroup. 실행 버튼 없이 입력할 때마다 바뀐다.
+ * 판정과 줄마다, 조건마다 결과는 explainFilterGroup(수집 창과 같은 판정)을 읽기만 한다. 실행 버튼 없이 입력할 때마다 바뀐다.
  */
 
 export type Verdict = 'collected' | 'excluded' | 'not_collected';
@@ -33,7 +33,8 @@ export interface TestInput {
 
 export const EMPTY_TEST: TestInput = { nickname: '', message: '', badges: [] };
 
-export function useFilterTest(input: TestInput, rules: CompositeFilterElement[], adapter: PlatformAdapter) {
+/** tabColor: 고른 탭의 색. 수집 창처럼 탭 색이 있으면 필터 색보다 앞선다 */
+export function useFilterTest(input: TestInput, rules: CompositeFilterElement[], adapter: PlatformAdapter, tabColor?: string) {
     return useMemo(() => {
         const chat: ChatInfo = {
             badges: input.badges.map(b => adapter.getBadgeIdentity(b.badgeImage.badge_img_url_1x)),
@@ -42,18 +43,15 @@ export function useFilterTest(input: TestInput, rules: CompositeFilterElement[],
             nickName: input.nickname,
         };
         const { channelId } = input;
-        const final = evaluateFilterGroup(chat, rules, channelId);
+        const final = explainFilterGroup(chat, rules, channelId);
         const rows = new Map<string, RowTest>();
         const included: CompositeFilterElement[] = [];
         const excluded: CompositeFilterElement[] = [];
         for (const r of rules) {
-            const atoms = new Map<string, boolean>();
-            for (const a of r.filters) {
-                if (a.type === 'sleep') continue;
-                atoms.set(a.id, evaluateFilterGroup(chat, [{ ...r, filterType: 'include', filterChannelId: undefined, filters: [a] }]).pass);
-            }
-            const active = r.filterType !== 'sleep' && (!r.filterChannelId || r.filterChannelId === channelId);
-            const hit = active && evaluateFilterGroup(chat, [{ ...r, filterType: 'include' }], channelId).pass;
+            const trace = final.composites.get(r.id)!;
+            const atoms = trace.conditions;
+            const active = !trace.skip;
+            const hit = active && trace.matched;
             // '아님' 조건은 그 값이 없는 거의 모든 채팅에서 참이라, 그것만 맞은 걸 "일부 맞음"으로 띄우면
             // 빈 채팅에서도 강조된다. '맞음' 조건이 하나라도 맞았을 때만 일부 맞음으로 본다.
             const some = r.filters.some(a => a.type === 'include' && atoms.get(a.id));
@@ -63,8 +61,8 @@ export function useFilterTest(input: TestInput, rules: CompositeFilterElement[],
             if (state === 'exclude') excluded.push(r);
         }
         const verdict: Verdict = final.pass ? 'collected' : excluded.length ? 'excluded' : 'not_collected';
-        return { verdict, color: final.markerColor || DEFAULT_MARKER_COLOR, included, excluded, rows };
-    }, [input, rules, adapter]);
+        return { verdict, color: (final.pass && tabColor) || final.markerColor || DEFAULT_MARKER_COLOR, included, excluded, rows };
+    }, [input, rules, adapter, tabColor]);
 }
 
 export type FilterTestResult = ReturnType<typeof useFilterTest>;

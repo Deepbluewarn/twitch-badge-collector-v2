@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateFilterGroup } from './evaluate';
+import { evaluateFilterGroup, explainFilterGroup } from './evaluate';
 import { CompositeFilterElement, AtomicFilterElement, FilterType } from '@/interfaces/filter';
 import { ChatInfo } from '@/interfaces/chat';
 
@@ -385,5 +385,32 @@ describe('kind 조건', () => {
     it('종류를 못 읽었으면 불일치 조건이 든 필터는 건너뛴다', () => {
         const g = [composite({ filters: [atom({ category: 'badge', value: 'b' }), kindAtom('emote_only', 'exclude')] })];
         expect(evaluateFilterGroup(chat({ badges: ['b'], unavailable: ['kind'] }), g).pass).toBe(false);
+    });
+});
+
+describe('explainFilterGroup', () => {
+    const group = [
+        composite({ id: 'inc', filters: [atom({ id: 'k', value: '안녕' })], markerColor: '#0f0' }),
+        composite({ id: 'ch', filterChannelId: 'other', filters: [atom({ id: 'k2', value: '안녕' })] }),
+        composite({ id: 'un', filters: [atom({ id: 'n', category: 'name', type: 'exclude', value: 'x' }), atom({ id: 'k3', value: '안녕' })] }),
+        composite({ id: 'off', filterType: 'sleep', filters: [atom({ id: 'k4', value: '안녕' }), atom({ id: 's', type: 'sleep', value: 'z' })] }),
+        composite({ id: 'exc', filterType: 'exclude', filters: [atom({ id: 'k5', value: '광고' })] }),
+    ];
+
+    it('판정은 evaluateFilterGroup과 같다', () => {
+        for (const c of [chat(), chat({ textContents: ['안녕'] }), chat({ textContents: ['안녕 광고'] }), chat({ textContents: ['안녕'], unavailable: ['name'] })]) {
+            const { composites: _, ...verdict } = explainFilterGroup(c, group, 'me');
+            expect(verdict).toEqual(evaluateFilterGroup(c, group, 'me'));
+        }
+    });
+
+    it('composite마다 빠진 이유와 조건별 결과. 꺼진 조건은 빠진다', () => {
+        const r = explainFilterGroup(chat({ textContents: ['안녕'], unavailable: ['name'] }), group, 'me');
+        expect(r.composites.get('inc')).toEqual({ skip: null, matched: true, conditions: new Map([['k', true]]) });
+        expect(r.composites.get('ch')!.skip).toBe('channel');
+        expect(r.composites.get('un')!.skip).toBe('unavailable');
+        expect(r.composites.get('off')!.skip).toBe('sleep');
+        expect([...r.composites.get('off')!.conditions.keys()]).toEqual(['k4']);
+        expect(r.composites.get('exc')!.matched).toBe(false);
     });
 });
