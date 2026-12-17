@@ -9,14 +9,14 @@ import { Button, Card, Icon, Tag, TextInput, Tooltip } from '@/ui';
 import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
-import { contextOf, planRequest, type Hint } from '@/filter/jev/plan';
+import type { Hint } from '@/filter/jev/plan';
+import { makeFilters } from '@/filter/jev/make';
 import { MAX_REQUEST } from '@/filter/jev/questions';
 import {
-    FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, JevError, directAsk, getJevState, relayAsk, remainingNow, updateJevState, type JevFailure, type JevState,
+    FILTER_JEV_KEY, JEV_KEY_URL, JEV_ORIGINS, getJevState, remainingNow, updateJevState, type JevFailure, type JevState,
 } from '@/filter/jev/client';
 import { useAiContext } from './FilterEntryActions';
 import { markUsage } from '@/telemetry/usage-mark';
-import { makeEvent, sendJevEvent } from '@/filter/jev/events';
 import { useFilterGroupContext } from '@/context/FilterGroup';
 import { TabEditDialog } from '../collect-tabs/TabEditDialog';
 import s from './JevCard.module.css';
@@ -102,42 +102,22 @@ export function JevCard({ tabs, onResult }: {
         markUsage('jevMake');
         setMessages([]);
         setTip(false);
-        // 이용 기록(중계 서버로 만들 때만): 만들기 번호, 걸린 시간, Jev 호출 수
-        const makeId = crypto.randomUUID();
-        const started = performance.now();
-        let calls = 0;
-        let platform = '';
-        const report = (o: { plan?: Awaited<ReturnType<typeof planRequest>>; error?: boolean }) => {
-            if (!st.apiKey && calls > 0) void sendJevEvent(makeEvent({ id: makeId, platform, request, calls, ms: performance.now() - started, ...o }));
-        };
         try {
-            const ai = await aiContext();
-            platform = ai.platform;
-            const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
-            const ctx = contextOf(input);
-            const base = st.apiKey ? directAsk(ctx, st.apiKey)
-                : relayAsk(ctx, ai.platform, q => updateJevState(x => ({ ...x, quota: q })));
-            const ask: typeof base = (specs, req) => { calls++; return base(specs, req); };
-            const plan = await planRequest(input, ask);
-            const { drafts, hints, channel, guessed, missingTab, term } = plan;
-            report({ plan });
+            // 고르는 Jev, 한도 저장, 이용 기록 규칙은 src/filter/jev/make.ts
+            const r = await makeFilters(request, st.apiKey, tabs, aiContext);
+            if (!r.ok) {
+                // 한도는 저장된 한도로 화면이 막는다
+                if (r.failure !== 'limit') setMessages([r.failure]);
+                return;
+            }
+            const { drafts, hints, channel, guessed, missingTab, term } = r.plan;
             setTabName(missingTab ?? '');
             setTerm(term ?? '');
             // 만들지 않았어도 알린다. 이전 결과가 폼에 남으면 이번 문장으로 만든 것처럼 보인다
-            onResult(drafts, channel, st.apiKey ? undefined : makeId);
+            onResult(drafts, channel, r.makeId);
             setMessages(hints.length ? hints.map(h => `hint_${h}` as const) : drafts.length ? [] : ['unclear']);
             // 조건을 못 찾은 것도 따옴표 없이 쓴 값 때문일 때가 많다("안녕 채팅 빼")
             setTip(!!guessed || (!hints.length && !drafts.length));
-        } catch (e) {
-            // 한도 거절은 중계 서버가 따로 센다. 호출이 하나라도 지나간 뒤의 실패만
-            if (!(e instanceof JevError && e.reason === 'limit')) report({ error: true });
-            if (e instanceof JevError) {
-                if (e.reason === 'limit') await updateJevState(x => ({ ...x, quota: { ...x.quota, ...e.quota } }));
-                else setMessages([e.reason]);
-            } else {
-                console.warn('[tbcv2] jev failed', e);
-                setMessages(['failed']);
-            }
         } finally {
             setBusy(false);
             setNow(Date.now());

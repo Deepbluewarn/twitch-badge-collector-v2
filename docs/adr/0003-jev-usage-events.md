@@ -26,7 +26,7 @@ Status: accepted (2026-12-16)
 - 익명 사용 통계([0001](0001-anonymous-usage-stats.md))를 따른다. 설정에서 끈 사람과 Firefox는 보내지 않는다.
 - 서버는 오늘 만들기를 한 설치의 기록만 받는다. 모양이 틀리거나 모르는 코드는 버린다. 가짜 기록을 줄이려는 것이다.
 - 서버 환경 변수 `FILTER_JEV_EVENTS=off`면 받지 않는다(확장 배포 없이 멈춘다).
-- 빼려면 확장의 `src/filter/jev/events.ts`와 부르는 곳(JevCard의 make, FilterAddDialog와 FilterInputFormList의 decision)을 지운다. 서버의 `body.event` 처리는 남겨도 해가 없다.
+- 빼려면 확장의 `src/filter/jev/events.ts`와 부르는 곳(`src/filter/jev/make.ts`의 make, FilterAddDialog와 FilterInputFormList의 decision)을 지운다. 서버의 `body.event` 처리는 남겨도 해가 없다.
 
 ## 고지
 
