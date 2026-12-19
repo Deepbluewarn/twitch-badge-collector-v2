@@ -476,7 +476,7 @@
     "jev_filter": {
         "title": "AI로 만들기",
         "experimental": "실험 기능",
-        "note": "<site>TypeSafe</site>의 AI 모델 Jev를 사용합니다.",
+        "note": "<site>TypeSafe</site>의 AI 모델 Jev를 사용합니다. API 키 없이 사용할 수 있습니다.",
         "placeholder": "예: 매니저 채팅 모으고, \"홍길동\" 닉네임 채팅은 제외",
         "make": "만들기",
         "making": "만드는 중",

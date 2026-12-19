@@ -477,7 +477,7 @@
     "jev_filter": {
         "title": "Create with AI",
         "experimental": "Experimental",
-        "note": "Uses Jev, an AI model by <site>TypeSafe</site>.",
+        "note": "Uses Jev, an AI model by <site>TypeSafe</site>. No API key required.",
         "placeholder": "e.g. Collect manager chats, exclude chats from nickname \"john\"",
         "make": "Create",
         "making": "Creating",

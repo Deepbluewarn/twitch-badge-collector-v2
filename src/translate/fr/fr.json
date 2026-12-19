@@ -476,7 +476,7 @@
     "jev_filter": {
         "title": "Créer avec l'IA",
         "experimental": "Expérimental",
-        "note": "Utilise Jev, un modèle d'IA de <site>TypeSafe</site>.",
+        "note": "Utilise Jev, un modèle d'IA de <site>TypeSafe</site>. Aucune clé d'API requise.",
         "placeholder": "ex. Collecter les chats des modérateurs, exclure les chats du pseudo \"jean\"",
         "make": "Créer",
         "making": "Création",

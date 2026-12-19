@@ -476,7 +476,7 @@
     "jev_filter": {
         "title": "Mit KI erstellen",
         "experimental": "Experimentell",
-        "note": "Verwendet Jev, ein KI-Modell von <site>TypeSafe</site>.",
+        "note": "Verwendet Jev, ein KI-Modell von <site>TypeSafe</site>. Kein API-Schlüssel erforderlich.",
         "placeholder": "z. B. Moderatoren-Chats sammeln, Chats von Nickname \"max\" ausschließen",
         "make": "Erstellen",
         "making": "Wird erstellt",

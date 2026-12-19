@@ -476,7 +476,7 @@
     "jev_filter": {
         "title": "用 AI 建立",
         "experimental": "實驗功能",
-        "note": "使用 <site>TypeSafe</site> 的 AI 模型 Jev。",
+        "note": "使用 <site>TypeSafe</site> 的 AI 模型 Jev。無需 API 金鑰。",
         "placeholder": "例: 收集管理員的聊天，排除暱稱 \"小明\" 的聊天",
         "make": "建立",
         "making": "建立中",

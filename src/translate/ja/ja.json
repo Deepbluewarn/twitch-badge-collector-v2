@@ -476,7 +476,7 @@
     "jev_filter": {
         "title": "AIで作成",
         "experimental": "試験機能",
-        "note": "<site>TypeSafe</site>のAIモデルJevを使用します。",
+        "note": "<site>TypeSafe</site>のAIモデルJevを使用します。APIキーなしで使用できます。",
         "placeholder": "例: マネージャーのチャットを集めて、ニックネーム \"太郎\" のチャットは除外",
         "make": "作成",
         "making": "作成中",
