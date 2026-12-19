@@ -186,6 +186,42 @@ describe('planFilters', () => {
             expect(plan).toMatchObject({ channel: '나나양', hints: [] });
         });
     });
+    describe('따옴표 없이 고른 값을 기준으로 나머지 낱말도 같은 값인지 묻는다', () => {
+        const req = input('지누 나나양 탬탬버린 세 명의 채팅을 모아줘');
+        const first = r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.9 }, name: { choice: '지누' } });
+        it('2차에 낱말마다 끼워 묻고, 새 값이 있으면 방향만 한 번 더 묻는다', async () => {
+            const f = fake([first, { p0: { choice: 'has' }, an1: { noul: 0.9 }, an2: { noul: 0.8 }, an3: { noul: 0.1 } }, { p0: { choice: 'has' }, p1: { choice: 'has' } }], req);
+            const d = await planFilters(req, f.ask);
+            expect(f.asked[1]).toMatchObject({ an1: { t: 'also', cat: 'name', anchor: '지누', at: 1 } });
+            expect(f.asked[1]).not.toHaveProperty('an0');
+            expect(f.asked).toHaveLength(3);
+            expect(d.map(x => x.rows.map(r => r.value))).toEqual([['지누'], ['나나양'], ['탬탬버린']]);
+        });
+        it('같은 값이 더 없으면 호출이 늘지 않는다', async () => {
+            const f = fake([first, { p0: { choice: 'has' } }], req);
+            expect(await planFilters(req, f.ask)).toHaveLength(1);
+            expect(f.asked).toHaveLength(2);
+        });
+        it('따옴표 값이면 묻지 않는다', async () => {
+            const q = input("'지누' 채팅 모아줘");
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, q0: { choice: 'name' } }), { p0: { choice: 'has' } }], q);
+            await planFilters(q, f.ask);
+            expect(Object.keys(f.asked[1]).some(k => k.startsWith('a'))).toBe(false);
+        });
+        it('낱말 끝 조사를 뗀 값으로 넣는다', async () => {
+            const r = input('지누랑 나나양이 쓴 채팅 모아');
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.9 }, name: { choice: '지누' } }),
+                { p0: { choice: 'has' }, an1: { noul: 0.9 } }, { p0: { choice: 'has' } }], r);
+            expect((await planFilters(r, f.ask)).map(x => x.rows.map(r => r.value))).toEqual([['지누'], ['나나양']]);
+        });
+    });
+    it('글자를 늘어놓으면 하나라도 들어간 채팅이라 필터를 나누고, 없는 쪽은 한 필터', async () => {
+        const req = input("'ㅋㅋ', 'ㅎㅎ' 들어간 채팅 빼");
+        const two = (pol: string) => fake([r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 }, q0: { choice: 'keyword' }, q1: { choice: 'keyword' } }),
+            { p0: { choice: pol }, p1: { choice: pol } }], req);
+        expect((await planFilters(req, two('has').ask)).map(x => x.rows.map(r => r.value))).toEqual([['ㅋㅋ'], ['ㅎㅎ']]);
+        expect((await planFilters(req, two('lacks').ask)).map(x => x.rows.map(r => r.value))).toEqual([['ㅋㅋ', 'ㅎㅎ']]);
+    });
     it('따옴표 값마다 키워드인지 닉네임인지 묻는다', async () => {
         const req = input('"홍길동"이 쓴 "공지" 채팅 모아');
         const f = fake([r1({ hasBadge: { noul: 0.1 }, q0: { choice: 'name' }, q1: { choice: 'keyword' } }), { p0: { choice: 'has' }, p1: { choice: 'has' } }], req);
@@ -285,6 +321,26 @@ describe('planRequest', () => {
         expect(asked).toContain("'ㅋㅋ' 들어간 건 빼줘");
         expect(d.map(x => [x.type, x.rows.map(r => r.value)])).toEqual([['include', [MANAGER]], ['exclude', ['ㅋㅋ']]]);
     });
+    describe('앞 조각에서 말한 탭은 뒤 조각에도 이어진다', () => {
+        const run = async (text: string) => {
+            const ask = async (specs: Record<string, QuestionSpec>, request: string): Promise<JevAnswers> => {
+                if ('s0' in specs) return { s0: { noul: 0.9 }, q0: { choice: 'keyword' } };
+                if ('action' in specs) return request.includes('매니저') ? r1() : r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.1 } });
+                if ('badge' in specs) return { badge: { choice: '채널 관리자' } };
+                return { p0: { choice: 'has' } };
+            };
+            return (await planRequest(input(text), ask)).drafts.map(x => x.tabId);
+        };
+        it('뒤 조각이 탭을 말하지 않으면 앞의 탭', async () => {
+            expect(await run("후원 탭에 매니저 채팅은 모으고 'ㅋㅋ' 들어간 건 빼줘")).toEqual(['don', 'don']);
+        });
+        it('뒤 조각이 다른 탭을 말하면 그 탭', async () => {
+            expect(await run("후원 탭에 매니저 채팅은 모으고 기본 탭에서 'ㅋㅋ' 들어간 건 빼줘")).toEqual(['don', 'default']);
+        });
+        it('뒤 조각의 탭은 앞 조각으로 가지 않는다', async () => {
+            expect(await run("매니저 채팅은 모으고 후원 탭에서 'ㅋㅋ' 들어간 건 빼줘")).toEqual([undefined, 'don']);
+        });
+    });
     it('따옴표 값의 종류는 자르기 전에 문장 전체로 묻고 조각에서는 다시 묻지 않는다', async () => {
         const req = input("닉네임 '나나양'은 모으고 '홍길동'은 빼");
         const asked: Record<string, QuestionSpec>[] = [];
@@ -354,6 +410,7 @@ describe('questions', () => {
     it('따옴표가 없을 때 값 보기는 1에서 3 낱말 묶음과 조사를 뗀 것', () => {
         expect(spans('ㅋㅋ 들어간 채팅')).toEqual(['ㅋㅋ', 'ㅋㅋ 들어간', 'ㅋㅋ 들어간 채팅', '들어간', '들어간 채팅', '채팅']);
         expect(spans('나나양이 쓴')).toContain('나나양');
+        expect(spans('지누, 나나양 채팅')).not.toContain('지누 나나양');
     });
     it('문맥에 없는 값은 던진다', () => {
         expect(() => buildQuestions({ p: { t: 'pol', cat: 'keyword', value: '아무 글' } }, ctx)).toThrow();

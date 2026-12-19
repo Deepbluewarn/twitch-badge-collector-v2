@@ -44,7 +44,8 @@ export type QuestionSpec =
     | { t: 'kindAlso'; kind: string; badge: string }
     | { t: 'tab' }
     | { t: 'badge'; except?: string }
-    | { t: 'pol'; cat: Polarity; value: string };
+    | { t: 'pol'; cat: Polarity; value: string }
+    | { t: 'also'; cat: 'name' | 'keyword'; anchor: string; at: number };
 
 /** 지시문과 보기 설명은 글이나 이름 붙은 묶음(JSON). 묶음은 항목 이름도 Jev에 보인다 */
 export type JevText = string | { [key: string]: JevText } | JevText[];
@@ -53,8 +54,10 @@ export interface JevQuestion { type: 'noul' | 'choice'; instructions: JevText; c
 export const MAX_REQUEST = 200;
 export const MAX_TABS = 20;
 export const MAX_TAB_NAME = 30;
-/** 한 번에 보낼 수 있는 질문 수. 1차가 가장 많다(6 + 따옴표 4 + 채널 2, 따옴표가 없으면 따옴표 대신 낱말 2) */
-export const MAX_QUESTIONS = 12;
+/** 함께 말한 값을 낱말마다 묻는(also) 문장의 낱말 수 한도 */
+export const MAX_WORDS = 30;
+/** 한 번에 보낼 수 있는 질문 수. 1차는 많아야 12개(6 + 따옴표 4 + 채널 2), 2차는 배지와 방향에 낱말마다 also 하나 */
+export const MAX_QUESTIONS = 12 + MAX_WORDS;
 
 const INTRO = '사용자가 채팅 수집 필터를 말로 설명했다(`request`).';
 
@@ -84,20 +87,37 @@ export function quoted(text: string): string[] {
 const JOSA = /(이라는|라는|이랑|에서|으로|이면|인데|이나|은|는|이|가|을|를|에|의|도|만|로|랑|과|와|인|나)$/;
 
 /**
- * 따옴표가 없을 때의 값 보기: 1에서 3 낱말 묶음과 끝 조사를 뗀 것. Jev가 이 중에서 고른다.
+ * 따옴표가 없을 때의 값 보기: 문장 부호 사이에서 1에서 3 낱말 묶음과 끝 조사를 뗀 것. Jev가 이 중에서 고른다.
  * 조금 틀린 값("들어간"이 붙는 등)은 폼에서 고치게 두고 예외 규칙은 두지 않는다(12-06)
  */
 export function spans(text: string): string[] {
     const out = new Set<string>();
-    const words = text.replace(/['"“”‘’「」,.!?]/g, ' ').split(/\s+/).filter(Boolean);
-    for (let i = 0; i < words.length; i++) for (let n = 1; n <= 3 && i + n <= words.length; n++) {
-        const s = words.slice(i, i + n).join(' ');
-        out.add(s);
-        const bare = s.replace(JOSA, '');
-        if (bare) out.add(bare);
+    // 문장 부호를 넘어 잇지 않는다. "지누, 나나양"을 「지누 나나양」 한 값으로 고르곤 했다(12-19)
+    for (const part of text.split(/[,，.。!?;]/)) {
+        const words = part.replace(/['"“”‘’「」]/g, ' ').split(/\s+/).filter(Boolean);
+        for (let i = 0; i < words.length; i++) for (let n = 1; n <= 3 && i + n <= words.length; n++) {
+            const s = words.slice(i, i + n).join(' ');
+            out.add(s);
+            const bare = s.replace(JOSA, '');
+            if (bare) out.add(bare);
+        }
     }
     return [...out];
 }
+
+/** 띄어쓰기로 나눈 낱말. 앞뒤 문장 부호만 뗀다. 따옴표 값은 한 덩어리(뒤에 붙은 말까지) */
+export interface Word { value: string; from: number; to: number; quoted: boolean }
+export function words(text: string): Word[] {
+    const out: Word[] = [];
+    for (const m of text.matchAll(/(['"“‘「])([^'"”’」]+)['"”’」][^\s'"“”‘’「」]*|[^\s'"“”‘’「」]+/g)) {
+        const quoted = m[2] !== undefined;
+        const value = quoted ? m[2].trim() : m[0].replace(/^[,.!?，。;:]+|[,.!?，。;:]+$/g, '');
+        if (value) out.push({ value, from: m.index!, to: m.index! + m[0].length, quoted });
+    }
+    return out;
+}
+/** 낱말 끝 조사를 뗀 값(spans의 보기와 같은 규칙) */
+export const bareWord = (value: string) => value.replace(JOSA, '') || value;
 
 const spanCriteria = (list: string[]) => ({ ...Object.fromEntries(list.map(s => [s, `「${s}」`])), [NO]: '없다' });
 
@@ -204,9 +224,9 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
             if (!ctx.request.includes(spec.value)) fail('term');
             return { type: 'choice', instructions: `${INTRO} 요청에서 「${spec.value}」는 무엇을 가리키는가?`, criteria: TERM_KINDS };
         case 'keyword':
-            return { type: 'choice', instructions: `${INTRO} 채팅 본문에 들어 있는지 볼 글자(키워드)는 아래 중 어느 것인가? 채팅에 실제로 적힐 글자만 고른다. 「OO라는 글자」, 「OO 들어간」, 「OO 채팅」이면 OO만 고른다. "채팅", "빼", "모아" 같은 요청하는 말과 누가 썼는지는 넣지 않는다.`, criteria: spanCriteria(spans(ctx.request)) };
+            return { type: 'choice', instructions: `${INTRO} 채팅 본문에 들어 있는지 볼 글자(키워드)는 아래 중 어느 것인가? 채팅에 실제로 적힐 글자만 고른다. 「OO라는 글자」, 「OO 들어간」, 「OO 채팅」이면 OO만 고른다. 여러 개를 늘어놓았으면 그중 하나만 고른다. "채팅", "빼", "모아" 같은 요청하는 말과 누가 썼는지는 넣지 않는다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'name':
-            return { type: 'choice', instructions: `${INTRO} 조건으로 말한 작성자 닉네임이나 아이디는 아래 중 어느 것인가? 역할 이름은 닉네임이 아니다. 조사나 설명하는 말 없이 값만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
+            return { type: 'choice', instructions: `${INTRO} 조건으로 말한 작성자 닉네임이나 아이디는 아래 중 어느 것인가? 역할 이름은 닉네임이 아니다. 조사나 설명하는 말 없이 값만 고른다. 여러 명을 늘어놓았으면 그중 한 명만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'channelName':
             return { type: 'choice', instructions: `${INTRO} 필터를 적용할 방송 채널 이름은 아래 중 어느 것인가? "채널", "방송" 같은 말과 조사 없이 이름만 고른다.`, criteria: spanCriteria(spans(ctx.request)) };
         case 'kind':
@@ -245,6 +265,17 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                     },
                 criteria: badgeCriteria(ctx, spec.except),
             };
+        case 'also': {
+            const w = words(ctx.request)[spec.at];
+            if (!Number.isInteger(spec.at) || !w || !spans(ctx.request).includes(spec.anchor)) fail('also');
+            const marked = `${ctx.request.slice(0, w.from)}⟦${ctx.request.slice(w.from, w.to)}⟧${ctx.request.slice(w.to)}`;
+            const what = spec.cat === 'name' ? '닉네임' : '글자';
+            return {
+                type: 'noul',
+                instructions: `${INTRO} 요청은 ${what} 「${spec.anchor}」를 조건으로 말했다. 문장에서 ⟦ ⟧로 표시한 부분도 「${spec.anchor}」처럼 조건으로 말한 ${what} 값인가? `
+                    + `조건을 설명하는 말(닉네임, 사람, 글자, 들어간 등)이나 요청하는 말은 아니다. 문장: "${marked}"`,
+            };
+        }
         case 'pol': {
             const { cat, value } = spec;
             const ok = cat === 'badge' ? ctx.badges.some(b => b.name === value)

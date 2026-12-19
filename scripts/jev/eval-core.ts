@@ -27,6 +27,23 @@ export interface Step { request: string; questions: Record<string, QuestionSpec>
 
 const MGR = '채널 관리자';
 const MORE: Omit<Case, 'set'>[] = [
+    { text: '지누, 나나양, 탬탬버린 세 명의 채팅을 모아줘.', filters: [
+        { action: 'collect', atoms: [['name', '지누', 'has']] }, { action: 'collect', atoms: [['name', '나나양', 'has']] },
+        { action: 'collect', atoms: [['name', '탬탬버린', 'has']] }] },
+    { text: '후원 텝에 지누, 나나양 모으고 똘복이는 빼', tabs: ['후원'], filters: [
+        { action: 'collect', atoms: [['name', '지누', 'has']], tab: '후원' }, { action: 'collect', atoms: [['name', '나나양', 'has']], tab: '후원' },
+        { action: 'exclude', atoms: [['name', '똘복이', 'has']], tab: '후원' }] },
+    { text: '지누 채팅은 말고, 나나양 채팅만.', filters: [{ action: 'collect', atoms: [['name', '나나양', 'has'], ['name', '지누', 'lacks']] }],
+        alt: [[{ action: 'collect', atoms: [['name', '나나양', 'has']] }]] },
+    { text: '지누 나나양 탬탬버린 채팅 모아줘', filters: [
+        { action: 'collect', atoms: [['name', '지누', 'has']] }, { action: 'collect', atoms: [['name', '나나양', 'has']] },
+        { action: 'collect', atoms: [['name', '탬탬버린', 'has']] }] },
+    { text: 'ㅋㅋ ㅎㅎ 들어간 채팅 빼', filters: [
+        { action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }, { action: 'exclude', atoms: [['keyword', 'ㅎㅎ', 'has']] }] },
+    { text: '지누랑 나나양 채팅 모아', filters: [
+        { action: 'collect', atoms: [['name', '지누', 'has']] }, { action: 'collect', atoms: [['name', '나나양', 'has']] }] },
+    { text: 'ㅋㅋ, ㅎㅎ 들어간 채팅 빼', filters: [
+        { action: 'exclude', atoms: [['keyword', 'ㅋㅋ', 'has']] }, { action: 'exclude', atoms: [['keyword', 'ㅎㅎ', 'has']] }] },
     { text: '후원 채팅만 모아줘', filters: [{ action: 'collect', atoms: [['kind', 'donation', 'has']] }] },
     { text: '이모티콘만 있는 채팅은 안 보이게', filters: [{ action: 'exclude', atoms: [['kind', 'emote_only', 'has']] }] },
     { text: '매니저 채팅은 모으고, \'ㅋㅋ\' 들어간 채팅은 빼줘', filters: [

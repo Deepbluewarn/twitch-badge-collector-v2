@@ -20,7 +20,7 @@ import type { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/f
 import { badgeCondition } from '../badge';
 import type { FilterDraft } from '../ai-json';
 import type { CollectTab } from '../tabs';
-import { NO, cutPoints, quoted, type JevContext, type Polarity, type QuestionSpec } from './questions';
+import { MAX_WORDS, NO, bareWord, cutPoints, quoted, words, type JevContext, type Polarity, type QuestionSpec } from './questions';
 
 export interface JevAnswer { noul?: number; choice?: string; probabilities?: Record<string, number> }
 export type JevAnswers = Record<string, JevAnswer | undefined>;
@@ -57,6 +57,8 @@ export const CUT = {
     kindAlso: 0.75,
     /** 모으기와 빼기가 이만큼 벌어져야 만든다 */
     actionGap: 0.2,
+    /** 고른 값처럼 이 낱말도 같은 조건의 값이라고 본다 */
+    also: 0.5,
     /** 조건과 채널이 이만큼 벌어져야 정한다 */
     termGap: 0.2,
 };
@@ -208,7 +210,10 @@ async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Share
     const bounds = [0, ...chosen, request.length];
     const parts = bounds.slice(0, -1).map((from, i) => request.slice(from, bounds[i + 1]).trim())
         .map(part => part.replace(/^(그리고|또|근데|그런데|하지만|대신)\s+/, '').replace(/[,，.。;]+$/, '').trim()).filter(part => part.length >= 2);
-    const lists = await Promise.all(parts.map(part => planFilters({ ...input, request: part }, ask, hints, st)));
+    // 앞 조각에서 말한 탭은 뒤 조각에도 이어진다. 조각이 다른 탭을 말하면 거기서부터 바뀐다(12-19)
+    let carried: CollectTab | undefined;
+    const tabs = parts.map(part => (carried = takeTab({ ...input, request: part }).tab ?? carried));
+    const lists = await Promise.all(parts.map((part, i) => planFilters({ ...input, request: part }, ask, hints, st, false, tabs[i])));
     // 같은 말을 되풀이한 문장은 같은 필터가 여럿 나온다
     const seen = new Set<string>();
     return lists.flat().filter(d => {
@@ -233,11 +238,13 @@ function quoteKind(x?: JevAnswer): (typeof QUOTE_KINDS)[number] | undefined {
 }
 
 /**
- * whole: 문장 전체(자르지 않은 문장)라 채널 조건도 여기서 묻는다.
+ * whole: 문장 전체(자르지 않은 문장)라 채널 조건도 여기서 묻는다. carriedTab: 앞 조각에서 말한 탭.
  * 조각에 따옴표가 없으면 키워드와 닉네임을 낱말 보기에서 고른다. 조건이 있는지 답을 기다리지 않고 1차에 함께 묻는다
  */
-export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hint>(), st: Shared = { kinds: {}, guessed: false }, whole = false): Promise<FilterDraft[]> {
-    const { request, tab, unknown } = takeTab(input);
+export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hint>(), st: Shared = { kinds: {}, guessed: false }, whole = false, carriedTab?: CollectTab): Promise<FilterDraft[]> {
+    const taken = takeTab(input);
+    const { request, unknown } = taken;
+    const tab = taken.tab ?? carriedTab;
     if (request.length < 1) return [];
     if (unknown) { hints.add('tab'); st.missingTab = unknown; }
     const ctx = { ...contextOf(input), request };
@@ -297,8 +304,25 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     if (!conds.length && !wantBadge) return [];
 
     const pols = (list: Cond[]) => Object.fromEntries(list.map((c, i) => [`p${i}`, { t: 'pol', cat: c.cat, value: c.value } as QuestionSpec]));
-    const b = await ask({ ...(wantBadge ? { badge: { t: 'badge' } } : {}), ...pols(conds) } as Record<string, QuestionSpec>, ctx.request);
+    // 따옴표 없이 고른 닉네임, 글자는 하나뿐이다. 고른 값을 기준으로 나머지 낱말마다 "이것도 그런 값인가"를 2차에 끼워 묻는다(12-19)
+    const anchors = free ? conds.filter((c): c is Cond & { cat: 'name' | 'keyword' } => c.cat === 'name' || c.cat === 'keyword') : [];
+    const list = anchors.length ? words(request) : [];
+    const alsos = list.length <= MAX_WORDS ? anchors.flatMap(c => list.flatMap((w, i) =>
+        w.quoted || c.value.split(' ').includes(bareWord(w.value)) || c.value.split(' ').includes(w.value) ? []
+            : [[`a${c.cat[0]}${i}`, { t: 'also', cat: c.cat, anchor: c.value, at: i } as QuestionSpec] as const])) : [];
+    const b = await ask({ ...(wantBadge ? { badge: { t: 'badge' } } : {}), ...pols(conds), ...Object.fromEntries(alsos) } as Record<string, QuestionSpec>, ctx.request);
     conds.forEach((c, i) => { c.has = has(b[`p${i}`], action === 'exclude'); });
+    const added: Cond[] = [];
+    for (const [key, spec] of alsos) {
+        if (spec.t !== 'also' || (b[key]?.noul ?? 0) < CUT.also) continue;
+        const value = bareWord(list[spec.at].value);
+        if (!conds.some(c => c.value === value) && !added.some(c => c.value === value)) added.push({ cat: spec.cat, value });
+    }
+    if (added.length) {
+        const more = await ask(pols(added), ctx.request);
+        added.forEach((c, i) => { c.has = has(more[`p${i}`], action === 'exclude'); });
+        conds.push(...added);
+    }
 
     const badges: Cond[] = [];
     let either = false;
@@ -339,9 +363,14 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
         ...(tab ? { tabId: tab.id } : {}),
     });
     // 필터 안 조건은 모두 맞아야 한다. 한 사람이 두 닉네임일 수 없고, "스트리머와 매니저 채팅"은 하나라도 가진 사람이라 필터를 나눈다
-    const names = conds.filter(c => c.cat === 'name' && c.has !== false);
-    const rest = conds.filter(c => !names.includes(c));
-    const nameSets = names.length > 1 ? names.map(n => [n]) : [names];
+    // 글자도 늘어놓으면("'ㅋㅋ', 'ㅎㅎ' 빼") 하나라도 들어간 채팅이라 나눈다. 없는 쪽은 모두 없어야 해서 한 필터에 둔다
+    const sets = (cat: Polarity) => {
+        const list = conds.filter(c => c.cat === cat && c.has !== false);
+        return list.length > 1 ? list.map(c => [c]) : [list];
+    };
+    const nameSets = sets('name');
+    const keywordSets = sets('keyword');
+    const rest = conds.filter(c => !nameSets.flat().includes(c) && !keywordSets.flat().includes(c));
     const badgeSets = either && badges.length === 2 && badges.every(x => x.has) ? badges.map(x => [x]) : [badges];
-    return badgeSets.flatMap(bs => nameSets.map(ns => draft([...bs, ...ns, ...rest])));
+    return badgeSets.flatMap(bs => nameSets.flatMap(ns => keywordSets.map(ks => draft([...bs, ...ns, ...ks, ...rest]))));
 }

@@ -25,6 +25,7 @@ const GRID: Record<keyof typeof CUT, number[]> = {
     kindAlso: [0.35, 0.5, 0.65, 0.75, 0.85, 0.95],
     actionGap: [0, 0.1, 0.2, 0.3, 0.5, 0.7],
     termGap: [0, 0.1, 0.2, 0.3, 0.5],
+    also: [0.3, 0.4, 0.5, 0.6, 0.7],
 };
 
 const files = process.argv.slice(2);
