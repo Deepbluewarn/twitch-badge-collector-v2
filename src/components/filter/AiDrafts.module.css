@@ -1,44 +1,55 @@
-/* AI로 채운 칸의 테두리. 주 색(노랑)과 겹치지 않는 보라에서 연한 남색 사이로 천천히 오간다.
+/* AI로 채운 칸의 테두리. AI로 만들기 카드 테두리와 같은 두 색 사이로 천천히 오간다(서로 가까운 갈색 두 가지라 은은하게 보인다).
    칸마다 시작을 늦춰 색이 왼쪽에서 오른쪽으로 흐르게 보인다. 표시는 data-ai를 단 요소의 자식 칸에 붙는다 */
 @property --ai-line {
     syntax: '<color>';
     inherits: true;
-    initial-value: #9b6bff;
+    initial-value: #c2a274;
 }
 
 @keyframes aiLine {
     0%,
     100% {
-        --ai-line: #9b6bff;
+        --ai-line: #c2a274;
     }
     50% {
-        --ai-line: #8a9bff;
+        --ai-line: #e6d3b3;
+    }
+}
+
+@keyframes aiLineDark {
+    0%,
+    100% {
+        --ai-line: #73502e;
+    }
+    50% {
+        --ai-line: #4a321b;
     }
 }
 
 :global([data-ai]) > * {
-    /* 칸 테두리는 --ui-field, 버튼과 칩은 --ui-line. 둘 다 보라로 */
+    /* 칸 테두리는 --ui-field, 버튼과 칩은 --ui-line. 둘 다 갈색으로 */
     --ui-line: var(--ai-line);
     --ui-field: var(--ai-line);
     /* 선이 얇아 색이 흐르는 게 잘 안 보여 바탕에도 같은 색을 옅게. 바탕은 paper(밝게 #fff, 어둡게 #161512) 위에 섞는다 */
     --ui-paper: color-mix(in srgb, var(--ai-line) 7%, #ffffff);
-    animation: aiLine 6s ease-in-out infinite;
+    animation: aiLine 8s ease-in-out infinite;
 }
 
 :global([data-theme='dark']) :global([data-ai]) > * {
     --ui-paper: color-mix(in srgb, var(--ai-line) 14%, #161512);
+    animation-name: aiLineDark;
 }
 
 :global([data-ai]) > :nth-child(2) {
-    animation-delay: -0.8s;
+    animation-delay: -1s;
 }
 
 :global([data-ai]) > :nth-child(3) {
-    animation-delay: -1.6s;
+    animation-delay: -2s;
 }
 
 :global([data-ai]) > :nth-child(4) {
-    animation-delay: -2.4s;
+    animation-delay: -3s;
 }
 
 @media (prefers-reduced-motion: reduce) {

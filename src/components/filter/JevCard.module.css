@@ -4,6 +4,51 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
+    position: relative;
+    /* AI 칸 테두리 색. 서로 가까운 색이라 흐름이 은은하게 보인다 */
+    --jev-a: #f6eee0;
+    --jev-b: #e6d3b3;
+    --jev-c: #d2b88d;
+    --jev-d: #c2a274;
+}
+
+:global([data-theme='dark']) .card {
+    --jev-a: #3a2614;
+    --jev-b: #4a321b;
+    --jev-c: #5e4024;
+    --jev-d: #73502e;
+}
+
+/* AI 칸 표시: 1px 그라데이션 테두리. 넓게 깐 그라데이션이 좌우로 천천히 흐른다 */
+@keyframes jevFlow {
+    0%,
+    100% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--jev-a), var(--jev-b), var(--jev-c), var(--jev-d), var(--jev-c), var(--jev-b), var(--jev-a));
+    background-size: 300% 100%;
+    animation: jevFlow 16s ease-in-out infinite;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card::before {
+        animation: none;
+    }
 }
 
 .head {
