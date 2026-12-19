@@ -20,7 +20,7 @@ describe('filterSentence (한국어)', () => {
     it('조건 하나', () => {
         expect(ko([MGR()])).toBe('채널 관리자 배지가 있는 채팅을 수집합니다.');
         expect(ko([MGR(false)])).toBe('채널 관리자 배지가 없는 채팅을 수집합니다.');
-        expect(ko([NAME()])).toBe("'리제' 닉네임인 채팅을 수집합니다.");
+        expect(ko([NAME()])).toBe("닉네임이 '리제'인 채팅을 수집합니다.");
         expect(ko([NAME(false)])).toBe("'리제' 닉네임이 아닌 채팅을 수집합니다.");
         expect(ko([KW()])).toBe("'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
         expect(ko([KW(false)])).toBe("'ㅋㅋ' 글자가 포함되지 않은 채팅을 수집합니다.");
@@ -41,6 +41,7 @@ describe('filterSentence (한국어)', () => {
     });
 
     it('조건은 ~고로 잇고 마지막만 끝맺음꼴', () => {
+        expect(ko([NAME(), MGR()])).toBe("닉네임이 '리제'이고 채널 관리자 배지가 있는 채팅을 수집합니다.");
         expect(ko([MGR(), KW()])).toBe("채널 관리자 배지가 있고 'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
         expect(ko([KW(), MGR()])).toBe("'ㅋㅋ' 글자가 포함되어 있고 채널 관리자 배지가 있는 채팅을 수집합니다.");
         expect(ko([NAME(false), KW()])).toBe("'리제' 닉네임이 아니고 'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
