@@ -203,6 +203,21 @@ const defaultFilter: CompositeFilterElement[] = [
         "platform": "chzzk",
         "tabId": DONATION_TAB_ID
     },
+    {
+        "filterType": "include",
+        "id": "aZhKMnMLw5lhbHMDpOml4",
+        "filterNote": "",
+        "filters": [
+            {
+                "category": "kind",
+                "id": "RdDA24zCxveclWR8zKIN4",
+                "type": "include",
+                "value": "subscription"
+            }
+        ],
+        "platform": "chzzk",
+        "tabId": DONATION_TAB_ID
+    },
     // 트위치에는 후원 채팅이 없어 비트를 후원 탭에
     {
         "filterType": "include",
@@ -214,6 +229,21 @@ const defaultFilter: CompositeFilterElement[] = [
                 "id": "tVBMKk-9my-f7Yy7sX4zi",
                 "type": "include",
                 "value": "bits"
+            }
+        ],
+        "platform": "twitch",
+        "tabId": DONATION_TAB_ID
+    },
+    {
+        "filterType": "include",
+        "id": "dxWHwUi4leY2InNmmsZgO",
+        "filterNote": "",
+        "filters": [
+            {
+                "category": "kind",
+                "id": "bQWuKz4cGmJaCiZh8bkZi",
+                "type": "include",
+                "value": "subscription"
             }
         ],
         "platform": "twitch",

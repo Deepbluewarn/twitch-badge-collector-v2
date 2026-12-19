@@ -178,7 +178,7 @@ describe('setting-snapshot', () => {
             position: 'up', chatTime: 'off', maximumNumberChats: undefined, darkTheme: 'system', collectedChatMarker: 'on',
             jumpToBottomButton: 'on', chatPersistence: 'on', floatingBgColor: '', chzzkChatSide: 'right', pointBoxAuto: 'on',
             chzzkProfileCopyId: 'on',
-            // 새 설치는 기본 탭과 후원 탭, 후원 채팅(채팅 종류) 기본 필터로 시작한다
+            // 새 설치는 기본 탭과 후원 탭, 후원 채팅과 구독 알림(채팅 종류) 기본 필터로 시작한다
             collectTabs: defaultTabs('후원'), collectTabPicker: 'off', filterJev: { apiKey: '', quota: {}, noticeSeen: false },
         };
         expect(Object.values(settingFlags(s)).every(v => v === 0)).toBe(true);
