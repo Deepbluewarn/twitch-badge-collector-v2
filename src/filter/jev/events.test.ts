@@ -24,6 +24,7 @@ describe('makeEvent', () => {
     it('만들지 않음은 이유 코드, 이유가 없으면 조건 없음, 던지면 오류', () => {
         expect(makeEvent({ ...base, plan: { drafts: [], hints: ['tab'] } })).toMatchObject({ outcome: 'hint', hints: ['tab'], drafts: 0 });
         expect(makeEvent({ ...base, plan: { drafts: [], hints: [] } }).outcome).toBe('unclear');
+        expect(makeEvent({ ...base, plan: { drafts: [], hints: [], removals: [{ id: 'kk', p: 1 }], change: 'sleep' } }).outcome).toBe('filled');
         expect(makeEvent({ ...base, error: true }).outcome).toBe('error');
     });
 });

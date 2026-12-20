@@ -55,7 +55,8 @@ const CATS: Cat[] = ['badge', 'name', 'keyword', 'kind'];
 export function makeEvent(o: { id: string; platform: string; request: string; plan?: Plan; error?: boolean; calls: number; ms: number }): MakeEvent {
     const plan = o.plan;
     const rows = plan?.drafts.flatMap(d => d.rows) ?? [];
-    const outcome: MakeOutcome = o.error || !plan ? 'error' : plan.drafts.length ? 'filled' : plan.hints.length ? 'hint' : 'unclear';
+    // 지우기, 고치기 후보를 찾았으면 채운 것으로 센다(drafts는 0)
+    const outcome: MakeOutcome = o.error || !plan ? 'error' : plan.drafts.length || plan.removals?.length ? 'filled' : plan.hints.length ? 'hint' : 'unclear';
     return {
         kind: 'make', id: o.id, platform: o.platform, outcome,
         hints: plan?.hints ?? [],
