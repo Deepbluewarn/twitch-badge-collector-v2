@@ -185,3 +185,27 @@
     color: var(--ui-muted);
     cursor: help;
 }
+
+/* 지우기 요청의 후보. 체크한 것만 지운다 */
+.removals {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.removalsTitle {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.removal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.removal > :nth-child(2) {
+    flex: 1;
+    min-width: 0;
+}

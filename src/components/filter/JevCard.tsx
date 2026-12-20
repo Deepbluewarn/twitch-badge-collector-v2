@@ -2,14 +2,16 @@
  * 새 필터 추가 화면 맨 위 'AI로 만들기'(#53 영역 5, 실험 기능). 문장을 Jev로 필터 초안으로 바꿔 아래 폼을 채운다.
  * AI는 입력을 덜어 줄 뿐이라 채운 칸은 보라로 표시되고, 사용자가 확인한 뒤 추가한다.
  * 호출과 한도는 src/filter/jev/client.ts, 질문 순서는 plan.ts.
+ * 지우기 요청이면 지울 필터를 체크 목록으로 보여 주고, 누르면 지운다(필터 기록에 요청 문장으로 남는다. notes #79).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button, Card, Icon, Tag, TextInput, Tooltip } from '@/ui';
 import { useConfirm } from '@/ui/useConfirm';
 import type { FilterDraft } from '@/filter/ai-json';
-import type { CollectTab } from '@/filter/tabs';
-import type { Hint } from '@/filter/jev/plan';
+import { tabIdOf, type CollectTab } from '@/filter/tabs';
+import { CUT, type ChangeOp, type Hint } from '@/filter/jev/plan';
+import type { CompositeFilterElement } from '@/interfaces/filter';
 import { makeFilters } from '@/filter/jev/make';
 import { MAX_REQUEST } from '@/filter/jev/questions';
 import {
@@ -19,6 +21,9 @@ import { useAiContext } from './FilterEntryActions';
 import { markUsage } from '@/telemetry/usage-mark';
 import { useFilterGroupContext } from '@/context/FilterGroup';
 import { TabEditDialog } from '../collect-tabs/TabEditDialog';
+import { FilterSentence } from './FilterSentence';
+import { useAlertContext } from '@/context/Alert';
+import list from './FilterList.module.css';
 import s from './JevCard.module.css';
 
 /** 문장 안의 바깥 링크. 새 탭으로 */
@@ -30,6 +35,9 @@ function ExternalLink({ href, children }: { href: string; children?: React.React
 function InlineLink({ onClick, children }: { onClick: () => void; children?: React.ReactNode }) {
     return <button type="button" className={s.inlineLink} onClick={onClick}>{children}</button>;
 }
+
+/** 기존 필터에 할 일마다 실행 버튼 아이콘 */
+const CHANGE_ICON: Record<ChangeOp, string> = { remove: 'delete', sleep: 'block', include: 'check', exclude: 'remove', move: 'drive_file_move' };
 
 export function JevCard({ tabs, onResult }: {
     tabs: CollectTab[];
@@ -46,7 +54,24 @@ export function JevCard({ tabs, onResult }: {
     /** hint_tab에 넣을 없는 탭 이름 */
     const [tabName, setTabName] = useState('');
     // 없는 탭을 말했으면 안내의 링크로 그 이름을 채운 탭 추가 창을 띄운다. 만들기는 횟수를 써서 다시 누르게 둔다
-    const { run: runFilter } = useFilterGroupContext();
+    const { run: runFilter, filterGroup } = useFilterGroupContext();
+    const { addAlert } = useAlertContext();
+    /** 기존 필터를 지우거나 바꾸는 요청의 후보와 할 일 */
+    const [removals, setRemovals] = useState<{ filter: CompositeFilterElement; checked: boolean }[]>([]);
+    const [change, setChange] = useState<{ op: ChangeOp; moveTo?: string }>({ op: 'remove' });
+    const apply = () => {
+        const picked = removals.filter(r => r.checked).map(r => r.filter.id);
+        const ids = new Set(picked);
+        const { op, moveTo } = change;
+        if (op === 'remove' || op === 'move') {
+            const r = runFilter(op === 'remove' ? { type: 'delete', ids } : { type: 'move', ids, to: moveTo! });
+            if (!r.ok) return;
+        } else {
+            for (const id of picked) runFilter({ type: 'patch', id, patch: { filterType: op } });
+        }
+        addAlert({ serverity: 'success', message: t(op === 'remove' ? 'jev_filter.removed' : 'jev_filter.changed', { count: picked.length }) });
+        setRemovals([]);
+    };
     const [tabDialog, setTabDialog] = useState(false);
     const addTab = ({ name, color }: { name: string; color?: string }) => {
         runFilter({ type: 'saveTab', tab: { id: crypto.randomUUID(), name, color } });
@@ -102,15 +127,23 @@ export function JevCard({ tabs, onResult }: {
         markUsage('jevMake');
         setMessages([]);
         setTip(false);
+        setRemovals([]);
         try {
             // 고르는 Jev, 한도 저장, 이용 기록 규칙은 src/filter/jev/make.ts
-            const r = await makeFilters(request, st.apiKey, tabs, aiContext);
+            const r = await makeFilters(request, st.apiKey, tabs, aiContext, {}, filterGroup);
             if (!r.ok) {
                 // 한도는 저장된 한도로 화면이 막는다
                 if (r.failure !== 'limit') setMessages([r.failure]);
                 return;
             }
-            const { drafts, hints, channel, guessed, missingTab, term } = r.plan;
+            const { drafts, hints, channel, guessed, missingTab, term, removals: found, change: op, moveTo } = r.plan;
+            if (found?.length) {
+                setChange({ op: op ?? 'remove', moveTo });
+                const byId = new Map(filterGroup.map(f => [f.id, f]));
+                setRemovals(found.flatMap(x => { const filter = byId.get(x.id); return filter ? [{ filter, checked: x.p >= CUT.target }] : []; }));
+                onResult([], undefined, r.makeId);
+                return;
+            }
             setTabName(missingTab ?? '');
             setTerm(term ?? '');
             // 만들지 않았어도 알린다. 이전 결과가 폼에 남으면 이번 문장으로 만든 것처럼 보인다
@@ -166,6 +199,27 @@ export function JevCard({ tabs, onResult }: {
             </div>
             {/* 따옴표 없이 고른 값은 틀릴 수 있다. 옅은 글자로는 지나쳐서(12-16) 본문 색에 아이콘을 붙인다.
                 아무것도 못 만들었으면 따옴표가 고칠 방법이라 경고 문장에 이어 붙인다 */}
+            {removals.length > 0 && (
+                <div className={s.removals}>
+                    <span className={s.removalsTitle}>{change.op === 'remove' ? t('jev_filter.remove_title')
+                        : change.op === 'move' ? t('jev_filter.move_title', { tab: tabs.find(x => x.id === change.moveTo)?.name || t('collect_tab.default_name') })
+                        : t('jev_filter.change_title')}</span>
+                    {removals.map((r, i) => (
+                        <label key={r.filter.id} className={s.removal}>
+                            <input type="checkbox" className={list.check} checked={r.checked}
+                                onChange={e => setRemovals(rows => rows.map((x, k) => k === i ? { ...x, checked: e.target.checked } : x))} />
+                            <FilterSentence item={{ type: r.filter.filterType, rows: r.filter.filters }} platform={r.filter.platform}
+                                channel={r.filter.filterChannelId ? { id: r.filter.filterChannelId, name: r.filter.filterChannelName ?? '', image: r.filter.filterChannelImage } : undefined} />
+                            {tabs.length > 1 && <Tag>{tabs.find(x => x.id === tabIdOf(r.filter, tabs))?.name || t('collect_tab.default_name')}</Tag>}
+                        </label>
+                    ))}
+                    <div>
+                        <Button size="sm" icon={CHANGE_ICON[change.op]} disabled={!removals.some(r => r.checked)} onClick={apply}>
+                            {t(change.op === 'remove' ? 'jev_filter.remove_button' : `jev_filter.change_button_${change.op}`, { count: removals.filter(r => r.checked).length })}
+                        </Button>
+                    </div>
+                </div>
+            )}
             {tip && !messages.includes('unclear') && <p className={s.tip}><Icon name="lightbulb" size={16} /><span>{t('jev_filter.tip')}</span></p>}
             {messages.map(m => (
                 <div key={m} className={s.message}><Icon name="warning" size={18} /><span>{m === 'hint_tab'

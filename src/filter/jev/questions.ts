@@ -45,7 +45,13 @@ export type QuestionSpec =
     | { t: 'tab' }
     | { t: 'badge'; except?: string }
     | { t: 'pol'; cat: Polarity; value: string }
-    | { t: 'also'; cat: 'name' | 'keyword'; anchor: string; at: number };
+    | { t: 'also'; cat: 'name' | 'keyword'; anchor: string; at: number }
+    | { t: 'change' }
+    | { t: 'removeAll' }
+    | { t: 'findValue' }
+    | { t: 'findWhere' }
+    | { t: 'findState' };
+
 
 /** 지시문과 보기 설명은 글이나 이름 붙은 묶음(JSON). 묶음은 항목 이름도 Jev에 보인다 */
 export type JevText = string | { [key: string]: JevText } | JevText[];
@@ -294,6 +300,40 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                     : { has: '그 글자가 들어 있는 채팅', lacks: '그 글자가 없는 채팅' },
             };
         }
+        case 'change':
+            return {
+                type: 'choice',
+                instructions: `${INTRO} 요청은 이미 있는 필터를 어떻게 하려는 것인가?`,
+                criteria: {
+                    remove: '필터를 지운다',
+                    sleep: '필터를 끈다(비활성화)',
+                    include: '수집 필터로 바꾸거나, 꺼 둔 필터를 다시 켠다',
+                    exclude: '제외 필터로 바꾼다',
+                    move: '필터를 다른 탭으로 옮긴다',
+                    [NO]: '필터의 조건(닉네임, 글자, 배지 값)을 바꾸거나, 그 밖의 요청이다',
+                },
+            };
+        // 기존 필터 찾기. 지우기와 (나중의) 고치기가 함께 쓴다. 값과 가리키는 곳, 상태만 고르고 찾기는 확장이 한다(필터 내용은 보내지 않는다)
+        case 'findValue':
+            return {
+                type: 'choice',
+                instructions: `${INTRO} 요청이 가리키는 기존 필터를 찾을 값은 무엇인가? 닉네임, 글자, 메모, 채널 이름처럼 필터에 들어 있는 값만 고른다. 「필터」, 「닉네임」, 「메모」처럼 필터를 설명하는 말은 뺀다. 예: "홍길동 필터 지워줘"의 홍길동, "메모에 ㅇㅇ 적힌 필터 삭제"의 ㅇㅇ. 여러 개를 늘어놓았으면 그중 하나만 고른다. 값 없이 종류, 상태, 탭만 말했으면 없다.`,
+                criteria: spanCriteria(spans(ctx.request)),
+            };
+        case 'findWhere':
+            return {
+                type: 'choice',
+                instructions: `${INTRO} 요청은 기존 필터를 무엇으로 가리켰는가?`,
+                criteria: { name: '닉네임', keyword: '글자', badge: '배지', kind: '채팅 종류(후원, 구독, 이모티콘)', note: '메모', channel: '채널', [NO]: '말하지 않았다' },
+            };
+        case 'findState':
+            return {
+                type: 'choice',
+                instructions: `${INTRO} 요청은 기존 필터를 상태로 가리켰는가?`,
+                criteria: { sleep: '비활성화된 필터', include: '수집 필터', exclude: '제외 필터', [NO]: '말하지 않았다' },
+            };
+        case 'removeAll':
+            return { type: 'noul', instructions: `${INTRO} 요청은 말한 종류(닉네임, 글자, 배지, 채팅 종류)나 탭의 필터를 전부 지우라는 것인가? 닉네임 하나, 글자 하나처럼 특정 값의 필터만 지우라는 것이면 아니다.` };
         default:
             return fail('type');
     }

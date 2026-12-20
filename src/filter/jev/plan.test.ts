@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planFilters, planRequest, contextOf, takeTab, type Hint, type JevAnswers, type PlanInput } from './plan';
+import { CUT, planFilters, planRequest, contextOf, takeTab, type Hint, type JevAnswers, type PlanInput } from './plan';
 import { buildQuestions, cutPoints, quoted, spans, NO, type QuestionSpec } from './questions';
 import type { BadgeInterface } from '@/interfaces/chat';
 
@@ -396,6 +396,232 @@ describe('planRequest', () => {
         const ctx = contextOf(input('매니저 채팅, 후원 채팅'));
         expect(() => buildQuestions({ s: { t: 'split', at: 7 } }, ctx)).not.toThrow();
         expect(() => buildQuestions({ s: { t: 'split', at: 3 } }, ctx)).toThrow();
+    });
+});
+
+describe('지우기', () => {
+    const f = (id: string, filters: any[], over: Record<string, unknown> = {}): any =>
+        ({ id, filterType: 'exclude', filterNote: '', platform: 'chzzk', filters: filters.map((x, i) => ({ id: `${id}${i}`, type: 'include', ...x })), ...over });
+    const existing = [
+        f('kk', [{ category: 'keyword', value: 'ㅋㅋ' }]),
+        f('hh', [{ category: 'keyword', value: 'ㅎㅎ' }], { tabId: 'don' }),
+        f('jn', [{ category: 'name', value: '지누' }], { filterType: 'include' }),
+        f('nn', [{ category: 'name', value: '나나양' }], { filterType: 'include' }),
+        f('mg', [{ category: 'badge', value: MANAGER, badgeName: '역할:채널 관리자' }], { filterType: 'include' }),
+        f('dn', [{ category: 'kind', value: 'donation' }], { filterType: 'include', tabId: 'don' }),
+    ];
+    const edit = (over: JevAnswers = {}) => r1({ action: { choice: 'edit' }, hasBadge: { noul: 0.05 }, ...over });
+    const yesRemove = (over: JevAnswers = {}): JevAnswers => ({ change: { choice: 'remove' }, removeAll: { noul: 0.1 }, ...over });
+    /** 받은 질문 어디에도 필터 내용이 없어야 한다 */
+    const noFilterText = (asked: Record<string, QuestionSpec>[], req: PlanInput) => {
+        const text = JSON.stringify(asked.map(specs => buildQuestions(specs, contextOf(req))));
+        for (const x of ['ㅎㅎ', '나나양']) if (!req.request.includes(x)) expect(text).not.toContain(x);
+    };
+
+    it('Jev가 고른 값과 같은 필터를 코드가 찾아 체크해 둔다. 필터 내용은 Jev에 보내지 않는다', async () => {
+        const req = input('지누 필터 지워줘', { existing });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: '지누' } }), {}], req);
+        const plan = await planRequest(req, fk.ask);
+        expect(fk.asked).toHaveLength(3);
+        expect(plan).toEqual({ drafts: [], hints: [], removals: [{ id: 'jn', p: 1 }] });
+        noFilterText(fk.asked, req);
+    });
+
+    it('필터가 많아도 Jev 질문 수는 같다', async () => {
+        const many = Array.from({ length: 300 }, (_, i) => f(`n${i}`, [{ category: 'name', value: `사람${i}` }]));
+        const req = input('사람7 필터 지워줘', { existing: many });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: '사람7' } }), {}], req);
+        const plan = await planRequest(req, fk.ask);
+        expect(fk.asked).toHaveLength(3);
+        expect(fk.asked.every(q => Object.keys(q).length < 15)).toBe(true);
+        expect(plan.removals).toEqual([{ id: 'n7', p: 1 }]);
+    });
+
+    it('늘어놓은 값은 also로 함께 찾는다', async () => {
+        const req = input('지누랑 나나양 필터 지워줘', { existing });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: '지누' } }), { an1: { noul: 0.9 } }], req);
+        const plan = await planRequest(req, fk.ask);
+        expect(fk.asked[2]).toHaveProperty('an1');
+        expect(plan.removals?.map(r => r.id).sort()).toEqual(['jn', 'nn']);
+    });
+
+    it('닉네임과 글자를 바꿔 골라도 값으로 찾는다', async () => {
+        const req = input('나나양 필터 삭제', { existing });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: '나나양' }, findWhere: { choice: 'keyword' } }), {}], req);
+        expect((await planRequest(req, fk.ask)).removals).toEqual([{ id: 'nn', p: 1 }]);
+    });
+
+    it('배지와 채팅 종류도 값으로 찾는다', async () => {
+        const req = input('매니저 필터 지워', { existing });
+        const fk = fake([edit({ hasBadge: { noul: 0.9 } }), yesRemove({ badge: { choice: '채널 관리자' } })], req);
+        expect((await planRequest(req, fk.ask)).removals).toEqual([{ id: 'mg', p: 1 }]);
+        const req2 = input('후원 채팅 필터 지워', { existing });
+        const fk2 = fake([edit({ kind: { choice: 'donation' } }), yesRemove()], req2);
+        expect((await planRequest(req2, fk2.ask)).removals).toEqual([{ id: 'dn', p: 1 }]);
+    });
+
+    it('같은 값이 없으면 비슷한 값을 체크하지 않은 채 보여 준다', async () => {
+        const req = input('나나앙 필터 지워', { existing });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: '나나앙' } }), {}], req);
+        const plan = await planRequest(req, fk.ask);
+        expect(plan.removals?.map(r => r.id)).toEqual(['nn']);
+        expect(plan.removals![0].p).toBeLessThan(CUT.target);
+    });
+
+    it('말한 탭의 필터만 찾는다', async () => {
+        const req = input('기본 탭 ㅋㅋ 필터 지워', { existing: [...existing, f('kd', [{ category: 'keyword', value: 'ㅋㅋ' }], { tabId: 'don' })] });
+        const fk = fake([edit(), yesRemove({ findValue: { choice: 'ㅋㅋ' } }), {}], req);
+        expect((await planRequest(req, fk.ask)).removals).toEqual([{ id: 'kk', p: 1 }]);
+    });
+
+    it('값 없이 종류나 탭만 말하면 그 필터 전부. 전부라는 말이 있을 때만 체크', async () => {
+        const req = input('닉네임 필터 전부 삭제', { existing });
+        const fk = fake([edit(), yesRemove({ removeAll: { noul: 0.9 }, findWhere: { choice: 'name' } })], req);
+        expect((await planRequest(req, fk.ask)).removals).toEqual([{ id: 'jn', p: 1 }, { id: 'nn', p: 1 }]);
+        const req2 = input('후원 탭 필터 다 지워줘', { existing });
+        const fk2 = fake([edit(), yesRemove({ removeAll: { noul: 0.9 } })], req2);
+        expect((await planRequest(req2, fk2.ask)).removals?.map(r => r.id)).toEqual(['hh', 'dn']);
+    });
+
+    it('메모와 채널은 똑같으면 체크, 들어 있기만 하면 체크하지 않은 채로', async () => {
+        const memo = [...existing,
+            f('m1', [{ category: 'name', value: 'a' }], { filterNote: 'ㅇㅇ' }),
+            f('m2', [{ category: 'name', value: 'b' }], { filterNote: 'ㅇㅇ방송 손님' }),
+            f('c1', [{ category: 'name', value: 'c' }], { filterChannelId: 'x', filterChannelName: '감자TV' }),
+        ];
+        const req = input('메모에 ㅇㅇ 적힌 필터 지워줘', { existing: memo });
+        const plan = await planRequest(req, fake([edit(), yesRemove({ findValue: { choice: 'ㅇㅇ' }, findWhere: { choice: 'note' } })], req).ask);
+        expect(plan.removals).toEqual([{ id: 'm1', p: 1 }, { id: 'm2', p: CUT.target / 2 }]);
+        const req2 = input('감자TV 채널 필터 지워', { existing: memo });
+        const plan2 = await planRequest(req2, fake([edit(), yesRemove({ findValue: { choice: '감자TV' }, findWhere: { choice: 'channel' } })], req2).ask);
+        expect(plan2.removals).toEqual([{ id: 'c1', p: 1 }]);
+    });
+
+    it('상태를 말하면 그 상태의 필터 안에서 찾고, 상태만 말하면 그 상태 전부', async () => {
+        const withSleep = [...existing, f('sl', [{ category: 'keyword', value: 'ㅋㅋ' }], { filterType: 'sleep' })];
+        const req = input('꺼 둔 ㅋㅋ 필터 지워', { existing: withSleep });
+        const plan = await planRequest(req, fake([edit(), yesRemove({ findValue: { choice: 'ㅋㅋ' }, findState: { choice: 'sleep', probabilities: { sleep: 0.9 } } }), {}], req).ask);
+        expect(plan.removals).toEqual([{ id: 'sl', p: 1 }]);
+        const req2 = input('수집 필터 전부 지워', { existing: withSleep });
+        const plan2 = await planRequest(req2, fake([edit(), yesRemove({ removeAll: { noul: 0.9 }, findState: { choice: 'include', probabilities: { include: 0.9 } } })], req2).ask);
+        expect(plan2.removals?.map(r => r.id)).toEqual(['jn', 'nn', 'mg', 'dn']);
+    });
+
+    it('상태는 뚜렷할 때만 쓰고, 상태로 좁혀 못 찾으면 상태를 빼고 찾는다', async () => {
+        const req = input('지누 필터 지워', { existing });
+        const vague = await planRequest(req, fake([edit(), yesRemove({ findValue: { choice: '지누' }, findState: { choice: 'exclude', probabilities: { exclude: 0.46 } } }), {}], req).ask);
+        expect(vague.removals).toEqual([{ id: 'jn', p: 1 }]);
+        const wrong = await planRequest(req, fake([edit(), yesRemove({ findValue: { choice: '지누' }, findState: { choice: 'exclude', probabilities: { exclude: 0.9 } } }), {}], req).ask);
+        expect(wrong.removals).toEqual([{ id: 'jn', p: 1 }]);
+    });
+
+    it('없는 값이면 못 찾았다고 안내, 조건 값을 바꾸는 고치기는 안내', async () => {
+        const req = input('똘복이 필터 지워줘', { existing });
+        expect(await planRequest(req, fake([edit(), yesRemove({ findValue: { choice: '똘복이' } }), {}], req).ask)).toEqual({ drafts: [], hints: ['target'] });
+        const req2 = input('ㅋㅋ 필터를 ㅎㅎ로 바꿔줘', { existing });
+        expect((await planRequest(req2, fake([edit(), { change: { choice: NO } }], req2).ask)).hints).toEqual(['edit']);
+    });
+
+    describe('고치기: 찾은 필터에 할 일', () => {
+        const ask = (op: string, over: JevAnswers = {}) => yesRemove({ change: { choice: op }, ...over });
+
+        it('끄기, 수집으로, 제외로는 할 일과 대상을 함께 돌려준다', async () => {
+            const req = input('ㅋㅋ 필터 꺼줘', { existing });
+            expect(await planRequest(req, fake([edit(), ask('sleep', { findValue: { choice: 'ㅋㅋ' } }), {}], req).ask))
+                .toEqual({ drafts: [], hints: [], removals: [{ id: 'kk', p: 1 }], change: 'sleep' });
+            const req2 = input('매니저 필터를 제외로 바꿔줘', { existing });
+            const plan2 = await planRequest(req2, fake([edit({ hasBadge: { noul: 0.9 } }), ask('exclude', { badge: { choice: '채널 관리자' } })], req2).ask);
+            expect(plan2).toMatchObject({ removals: [{ id: 'mg', p: 1 }], change: 'exclude' });
+        });
+
+        it('바꿀 상태를 찾을 상태로 골라도 그 상태로 좁히지 않는다', async () => {
+            const req = input('매니저 필터를 제외로 바꿔줘', { existing });
+            const plan = await planRequest(req, fake([edit({ hasBadge: { noul: 0.9 } }), ask('exclude', { badge: { choice: '채널 관리자' }, findState: { choice: 'exclude', probabilities: { exclude: 0.84 } } })], req).ask);
+            expect(plan.removals).toEqual([{ id: 'mg', p: 1 }]);
+        });
+
+        it('되돌릴 수 있는 할 일은 상태로 고른 목록을 "전부" 없이도 체크해 둔다', async () => {
+            const withSleep = [...existing, f('s1', [{ category: 'keyword', value: 'ㄷㄷ' }], { filterType: 'sleep' })];
+            const req = input('꺼 둔 필터 다시 켜줘', { existing: withSleep });
+            const plan = await planRequest(req, fake([edit(), ask('include', { findState: { choice: 'sleep', probabilities: { sleep: 0.9 } } })], req).ask);
+            expect(plan).toMatchObject({ removals: [{ id: 's1', p: 1 }], change: 'include' });
+        });
+
+        it('이미 그 상태인 필터는 대상에서 뺀다', async () => {
+            const req = input('ㅋㅋ 필터 제외로 바꿔', { existing });
+            expect(await planRequest(req, fake([edit(), ask('exclude', { findValue: { choice: 'ㅋㅋ' } }), {}], req).ask)).toEqual({ drafts: [], hints: ['target'] });
+        });
+
+        it('탭 옮기기는 말한 탭이 옮길 곳이고, 모든 탭에서 찾는다', async () => {
+            const req = input('나나양 필터 후원 탭으로 옮겨', { existing });
+            expect(await planRequest(req, fake([edit(), ask('move', { findValue: { choice: '나나양' } }), {}], req).ask))
+                .toEqual({ drafts: [], hints: [], removals: [{ id: 'nn', p: 1 }], change: 'move', moveTo: 'don' });
+            const req2 = input('나나양 필터 옮겨줘', { existing });
+            expect((await planRequest(req2, fake([edit(), ask('move', { findValue: { choice: '나나양' } }), {}], req2).ask)).hints).toEqual(['edit']);
+        });
+    });
+
+    it('지우기와 다른 요청을 함께 하면 나눠 입력하라고 안내', async () => {
+        const req = input('ㅋㅋ 필터 지우고, 매니저 채팅 모아', { existing });
+        const plan = await planRequest(req, async (specs, request) => {
+            if ('s0' in specs) return { s0: { noul: 0.9 } };
+            if ('action' in specs) return request.includes('ㅋㅋ') ? edit() : r1();
+            if ('change' in specs) return yesRemove({ findValue: { choice: 'ㅋㅋ' } });
+            if ('badge' in specs && !('p0' in specs)) return { badge: { choice: '채널 관리자' } };
+            return { p0: { choice: 'has' } };
+        });
+        expect(plan).toEqual({ drafts: [], hints: ['mixed'] });
+    });
+
+    it('쉼표에서 잘려 지우기 조각이 일부만 남으면 문장 전체로 다시 묻는다', async () => {
+        const req = input('ㅋㅋ, ㅎㅎ 필터 삭제', { existing });
+        const asked: string[] = [];
+        const plan = await planRequest(req, async (specs, request) => {
+            if ('s0' in specs) return { s0: { noul: 0.9 } };
+            if ('action' in specs) {
+                asked.push(request);
+                return request === 'ㅋㅋ' ? r1({ action: { choice: NO } }) : edit();
+            }
+            if ('change' in specs) return yesRemove({ findValue: { choice: request === 'ㅎㅎ 필터 삭제' ? 'ㅎㅎ' : 'ㅋㅋ' }, findWhere: { choice: 'keyword' } });
+            return Object.fromEntries(Object.keys(specs).map(k => [k, { noul: k === 'ak1' ? 0.9 : 0.1 }]));
+        });
+        expect(asked).toContain('ㅋㅋ, ㅎㅎ 필터 삭제');
+        expect(plan.removals?.map(r => r.id).sort()).toEqual(['hh', 'kk']);
+    });
+
+    describe('그만 모으라는 요청은 같은 값만 모으는 필터를 지울 후보로', () => {
+        // "나나양 이제 안 모아도 돼"는 Jev가 닉네임 제외로 읽는다
+        const stop = (value: string, over: Partial<PlanInput> = {}) => {
+            const req = input(`${value} 이제 안 모아도 돼`, { existing, ...over });
+            return planRequest(req, async specs => {
+                if ('action' in specs) return r1({ action: { choice: 'exclude' }, hasBadge: { noul: 0.05 }, hasName: { noul: 0.9 }, name: { choice: value } });
+                return Object.fromEntries(Object.keys(specs).map(k => [k, k.startsWith('p') ? { choice: 'has' } : { noul: 0.05 }]));
+            });
+        };
+
+        it('제외 필터를 만들지 않고 그 필터를 체크해 둔다', async () => {
+            expect(await stop('나나양')).toEqual({ drafts: [], hints: [], removals: [{ id: 'nn', p: 1 }] });
+        });
+
+        it('모으는 필터가 없으면 예전처럼 제외 필터 초안', async () => {
+            const plan = await stop('똘복이');
+            expect(plan.removals).toBeUndefined();
+            expect(plan.drafts.map(d => [d.type, d.rows.map(r => [r.category, r.type, r.value])])).toEqual([['exclude', [['name', 'include', '똘복이']]]]);
+        });
+
+        it('조건이 둘인 필터, 채널을 지정한 필터는 지울 후보로 보지 않는다', async () => {
+            const two = [f('n2', [{ category: 'name', value: '나나양' }, { category: 'keyword', value: 'ㅋㅋ' }], { filterType: 'include' })];
+            expect((await stop('나나양', { existing: two })).drafts).toHaveLength(1);
+            const scoped = [f('nc', [{ category: 'name', value: '나나양' }], { filterType: 'include', filterChannelId: 'abc' })];
+            expect((await stop('나나양', { existing: scoped })).drafts).toHaveLength(1);
+        });
+    });
+
+    it('있는 필터를 넘기지 않으면 예전처럼 고치기 안내', async () => {
+        const req = input('ㅋㅋ 필터 지워');
+        const fk = fake([edit({ hasKeyword: { noul: 0.9 } })], req);
+        expect((await planRequest(req, fk.ask)).hints).toEqual(['edit']);
+        expect(fk.asked).toHaveLength(1);
     });
 });
 

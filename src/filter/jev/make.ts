@@ -1,5 +1,6 @@
 import type { AiContext } from '../ai-json';
 import type { CollectTab } from '../tabs';
+import type { CompositeFilterElement } from '@/interfaces/filter';
 import { contextOf, planRequest, type Ask, type Plan } from './plan';
 import { JevError, directAsk, relayAsk, updateJevState, type JevFailure } from './client';
 import { makeEvent, sendJevEvent } from './events';
@@ -39,6 +40,8 @@ export async function makeFilters(
     tabs: CollectTab[],
     getContext: () => Promise<AiContext>,
     deps: Partial<MakeDeps> = {},
+    /** 있는 필터(모든 플랫폼). 지우기 요청에 이 플랫폼 것만 넘긴다 */
+    existing: CompositeFilterElement[] = [],
 ): Promise<MakeResult> {
     const d = { ...realDeps, ...deps };
     const relayed = !apiKey;
@@ -52,7 +55,10 @@ export async function makeFilters(
     try {
         const ai = await getContext();
         platform = ai.platform;
-        const input = { request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName };
+        const input = {
+            request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName,
+            existing: existing.filter(f => f.platform === ai.platform),
+        };
         const ctx = contextOf(input);
         const base = relayed ? d.relay(ctx, ai.platform, q => d.update(x => ({ ...x, quota: q }))) : d.direct(ctx, apiKey);
         const ask: Ask = (specs, req) => { calls++; return base(specs, req); };

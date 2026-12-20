@@ -9,6 +9,8 @@
  *  2차: 배지(있을 때만 85개 목록), 키워드, 닉네임, 채팅 종류가 맞는 쪽인지(일치, 불일치)
  *  3차: 첫 배지가 맞는 쪽인지, 둘째 배지와 둘이 "하나라도"인지 "모두"인지(두 가지 이상 말했을 때만)
  *  4차: 둘째 배지가 맞는 쪽인지
+ *  지우기: 1차 동작이 고치기(edit)이고 있는 필터를 넘겼으면, 지우려는 요청인지와 말한 값(닉네임, 글자, 배지)을 묻고
+ *       코드가 그 값의 필터를 찾는다. 필터 내용은 Jev에 보내지 않는다(notes #79)
  * 메모는 비워 둔다(사용자가 남기는 칸이고, 조건은 목록에 보인다).
  *
  * 모호하면 추측하지 않고 그 조각은 만들지 않은 채 이유(Hint)를 남긴다. 확장은 이유마다 쓰는 법을 안내한다.
@@ -16,10 +18,11 @@
  */
 import { nanoid } from 'nanoid';
 import type { BadgeInterface } from '@/interfaces/chat';
-import type { AtomicFilterElement, CompositeFilterElement } from '@/interfaces/filter';
+import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import { badgeCondition } from '../badge';
 import type { FilterDraft } from '../ai-json';
-import type { CollectTab } from '../tabs';
+import { tabIdOf, type CollectTab } from '../tabs';
+import { badgeShortName } from '../badge-name';
 import { MAX_WORDS, NO, bareWord, cutPoints, quoted, words, type JevContext, type Polarity, type QuestionSpec } from './questions';
 
 export interface JevAnswer { noul?: number; choice?: string; probabilities?: Record<string, number> }
@@ -34,6 +37,8 @@ export interface PlanInput {
     kinds: string[];
     tabs: CollectTab[];
     defaultTabName: string;
+    /** 이 플랫폼의 있는 필터. 있으면 지우기 요청을 받는다 */
+    existing?: CompositeFilterElement[];
 }
 
 /**
@@ -61,6 +66,15 @@ export const CUT = {
     also: 0.5,
     /** 조건과 채널이 이만큼 벌어져야 정한다 */
     termGap: 0.2,
+    /** 지우기 후보 중 이 값 이상은 체크해 둔다(코드가 값이 같은 필터에 1, 비슷한 필터에 절반을 준다) */
+    target: 0.5,
+    /** 종류나 탭의 필터를 전부 지우라는 말로 본다 */
+    removeAll: 0.5,
+    /**
+     * 상태(비활성화, 수집, 제외)로 가리켰다고 본다. 말하지 않아도 0.4에서 0.5로 고르곤 한다.
+     * 실측: 말함 0.64(꺼 둔 필터 다), 0.96, 0.97 / 말하지 않음 최대 0.47(후원 탭 필터 다)
+     */
+    findState: 0.6,
 };
 
 /**
@@ -123,7 +137,9 @@ type Cond = { cat: Polarity; value: string; has?: boolean };
 
 /**
  * 만들지 못했거나 덜 만든 이유. 확장이 이유마다 안내한다.
- *  edit: 기존 필터를 고치거나 지우려는 요청(AI로 만들기는 추가만 한다)
+ *  edit: 기존 필터를 고치려는 요청(지우기만 한다)
+ *  target: 지우려는 요청인데 지울 필터를 찾지 못했다
+ *  mixed: 지우기와 다른 요청을 함께 했다
  *  quote: 키워드나 닉네임 조건을 말했는데 값을 못 골랐다
  *  action: 모을지 뺄지 갈렸다
  *  badge: 배지를 말했는데 목록에서 못 찾았다
@@ -135,12 +151,21 @@ type Cond = { cat: Polarity; value: string; has?: boolean };
  * 안내가 하나라도 있으면 필터를 하나도 만들지 않는다. 일부만 만들면 빠진 부분을 모른 채 추가하게 된다(12-06)
  * 값(키워드, 닉네임, 채널 이름)이 조금 틀린 것은 폼에 보이니 거절하지 않고 고치게 둔다.
  */
-export type Hint = 'edit' | 'quote' | 'action' | 'badge' | 'tab' | 'parts' | 'channel' | 'channelManual' | 'term';
+export type Hint = 'edit' | 'target' | 'mixed' | 'quote' | 'action' | 'badge' | 'tab' | 'parts' | 'channel' | 'channelManual' | 'term';
 /**
  * channel: 필터를 적용할 채널 이름. 확장이 검색해서 고르게 한다.
  * guessed: 따옴표 없는 문장에서 값을 골랐다. 따옴표를 쓰면 더 정확하다고 넌지시 알린다
  */
-export interface Plan { drafts: FilterDraft[]; hints: Hint[]; channel?: string; guessed?: boolean; missingTab?: string; term?: string }
+export interface Plan {
+    drafts: FilterDraft[]; hints: Hint[]; channel?: string; guessed?: boolean; missingTab?: string; term?: string;
+    /** 기존 필터에 할 일의 대상(removals)과 할 일(change, 없으면 지우기). move면 옮길 탭(moveTo) */
+    removals?: Removal[]; change?: ChangeOp; moveTo?: string;
+}
+/** 바꿀(지울) 필터 후보. p가 CUT.target 이상이면 체크해 둔다 */
+export interface Removal { id: string; p: number }
+/** 기존 필터에 할 일. 켜기는 수집으로 켠다(꺼짐은 끄기 전 상태를 기억하지 않는다) */
+export type ChangeOp = 'remove' | 'sleep' | 'include' | 'exclude' | 'move';
+const CHANGE_OPS: ChangeOp[] = ['remove', 'sleep', 'include', 'exclude', 'move'];
 
 /** 한 문장을 만드는 동안 조각끼리 나누는 것 */
 interface Shared {
@@ -151,6 +176,12 @@ interface Shared {
     guessed: boolean;
     /** 문장에서 말한 없는 탭 이름(안내에 쓴다) */
     missingTab?: string;
+    /** 기존 필터를 바꾸는 요청의 후보와 할 일 */
+    removals?: Removal[];
+    change?: ChangeOp;
+    moveTo?: string;
+    /** 문장을 조각으로 나눴다 */
+    split?: boolean;
 }
 
 /**
@@ -184,8 +215,44 @@ export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
     if (channel && !both) drafts = drafts.map(d => ({ ...d, rows: d.rows.filter(r => r.category === 'badge' || r.category === 'kind' || r.value !== channel) })).filter(d => d.rows.length);
     // 채널만 남고 조건이 없으면 필터가 아니다. 그 값을 조건으로 말했을 수 있다("리제 방송에서 리제 채팅만")
     if (free && channel && !drafts.length && !hints.size) { hints.add('term'); term = channel; }
+    if (st.removals) {
+        // 지우기는 그것만 한 요청일 때만. 다른 요청과 섞이면 하나씩 입력하게 한다
+        if (drafts.length) return { drafts: [], hints: ['mixed'] };
+        // 쉼표에서 잘려 지우기 조각이 일부만 남았다("ㅋㅋ, ㅎㅎ 필터 삭제"의 ㅋㅋ). 지우기는 문장 전체로 다시 묻는다
+        if (st.split) {
+            const again: Shared = { kinds: {}, guessed: false };
+            await planFilters(input, ask, new Set(), again);
+            st.removals = again.removals ?? [];
+            st.change = again.change;
+            st.moveTo = again.moveTo;
+        }
+        const op = st.change ?? 'remove';
+        return st.removals.length ? { drafts: [], hints: [], removals: st.removals, ...(op !== 'remove' ? { change: op } : {}), ...(st.moveTo ? { moveTo: st.moveTo } : {}) } : { drafts: [], hints: ['target'] };
+    }
     if (hints.size || !drafts.length) return { drafts: [], hints: [...hints], ...(st.missingTab ? { missingTab: st.missingTab } : {}), ...(term ? { term } : {}) };
+    const undo = channel ? undefined : undoCollect(drafts, input);
+    if (undo) return { drafts: [], hints: [], removals: undo };
     return { drafts, hints: [], ...(channel ? { channel } : {}), ...(st.guessed ? { guessed: true } : {}) };
+}
+
+/**
+ * 모으던 것을 그만 모으라는 요청("나나양 이제 안 모아도 돼")은 Jev가 제외로 읽는다. 같은 값만 모으는 필터가 있으면
+ * 제외 필터를 더해 둘이 맞서게 두지 않고 그 필터를 지울 후보로(체크해 둔다). 제외 초안이 모두 그런 필터를 찾을 때만.
+ * 초안에 탭이 있으면 그 탭의 필터만, 채널을 지정한 필터와 조건이 둘 이상인 필터는 보지 않는다.
+ */
+function undoCollect(drafts: FilterDraft[], input: PlanInput): Removal[] | undefined {
+    if (!input.existing?.length || drafts.some(d => d.type !== 'exclude' || d.rows.length !== 1)) return undefined;
+    const found: Removal[] = [];
+    for (const d of drafts) {
+        const [row] = d.rows;
+        if ((row.category !== 'name' && row.category !== 'keyword') || row.type !== 'include') return undefined;
+        const match = input.existing.filter(f => f.filterType === 'include' && !f.filterChannelId && f.filters.length === 1
+            && f.filters[0].category === row.category && f.filters[0].type === 'include' && norm(f.filters[0].value) === norm(row.value)
+            && (!d.tabId || tabIdOf(f, input.tabs) === d.tabId));
+        if (!match.length) return undefined;
+        found.push(...match.map(f => ({ id: f.id, p: 1 })));
+    }
+    return found;
 }
 
 async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Shared): Promise<FilterDraft[]> {
@@ -207,6 +274,7 @@ async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Share
     const chosen = cuts.filter((_, i) => (a[`s${i}`]?.noul ?? 0) >= CUT.split);
     if (!chosen.length) return planFilters(input, ask, hints, st);
     if (chosen.length >= MAX_PARTS) { hints.add('parts'); return []; }
+    st.split = true;
     const bounds = [0, ...chosen, request.length];
     const parts = bounds.slice(0, -1).map((from, i) => request.slice(from, bounds[i + 1]).trim())
         .map(part => part.replace(/^(그리고|또|근데|그런데|하지만|대신)\s+/, '').replace(/[,，.。;]+$/, '').trim()).filter(part => part.length >= 2);
@@ -265,7 +333,14 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     if (whole) st.channelName = a.channelName;
     if (sure(a.channel)) hints.add('channel');
     let action = a.action?.choice;
-    if (action === 'edit') { hints.add('edit'); return []; }
+    if (action === 'edit') {
+        const found = input.existing ? await planChange(input, ask, a, request, st, taken.tab) : undefined;
+        // 조각마다 할 일이 다르면("ㅋㅋ 필터 끄고 ㅎㅎ 필터 지워") 하나씩 입력하게 한다
+        if (found && st.change && st.change !== found.op) hints.add('mixed');
+        else if (found) { st.removals = [...(st.removals ?? []), ...found.targets]; st.change = found.op; st.moveTo = found.moveTo; }
+        else hints.add('edit');
+        return [];
+    }
     // "주간 후원 3위 배지"처럼 이름만 말하면 필터 요청이 아니라고 답하곤 한다. 조건이 뚜렷하면 필터 요청으로 본다
     if (action === 'none' && [a.hasBadge, a.hasKeyword, a.hasName].some(sure)) {
         const p = a.action?.probabilities ?? {};
@@ -305,19 +380,10 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
 
     const pols = (list: Cond[]) => Object.fromEntries(list.map((c, i) => [`p${i}`, { t: 'pol', cat: c.cat, value: c.value } as QuestionSpec]));
     // 따옴표 없이 고른 닉네임, 글자는 하나뿐이다. 고른 값을 기준으로 나머지 낱말마다 "이것도 그런 값인가"를 2차에 끼워 묻는다(12-19)
-    const anchors = free ? conds.filter((c): c is Cond & { cat: 'name' | 'keyword' } => c.cat === 'name' || c.cat === 'keyword') : [];
-    const list = anchors.length ? words(request) : [];
-    const alsos = list.length <= MAX_WORDS ? anchors.flatMap(c => list.flatMap((w, i) =>
-        w.quoted || c.value.split(' ').includes(bareWord(w.value)) || c.value.split(' ').includes(w.value) ? []
-            : [[`a${c.cat[0]}${i}`, { t: 'also', cat: c.cat, anchor: c.value, at: i } as QuestionSpec] as const])) : [];
-    const b = await ask({ ...(wantBadge ? { badge: { t: 'badge' } } : {}), ...pols(conds), ...Object.fromEntries(alsos) } as Record<string, QuestionSpec>, ctx.request);
+    const alsos = free ? alsoSpecs(conds, request) : [];
+    const b = await ask({ ...(wantBadge ? { badge: { t: 'badge' } } : {}), ...pols(conds), ...Object.fromEntries(alsos.map(x => [x.key, x.spec])) } as Record<string, QuestionSpec>, ctx.request);
     conds.forEach((c, i) => { c.has = has(b[`p${i}`], action === 'exclude'); });
-    const added: Cond[] = [];
-    for (const [key, spec] of alsos) {
-        if (spec.t !== 'also' || (b[key]?.noul ?? 0) < CUT.also) continue;
-        const value = bareWord(list[spec.at].value);
-        if (!conds.some(c => c.value === value) && !added.some(c => c.value === value)) added.push({ cat: spec.cat, value });
-    }
+    const added = alsoValues(alsos, b, conds);
     if (added.length) {
         const more = await ask(pols(added), ctx.request);
         added.forEach((c, i) => { c.has = has(more[`p${i}`], action === 'exclude'); });
@@ -373,4 +439,143 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     const rest = conds.filter(c => !nameSets.flat().includes(c) && !keywordSets.flat().includes(c));
     const badgeSets = either && badges.length === 2 && badges.every(x => x.has) ? badges.map(x => [x]) : [badges];
     return badgeSets.flatMap(bs => nameSets.flatMap(ns => keywordSets.map(ks => draft([...bs, ...ns, ...ks, ...rest]))));
+}
+
+/** 따옴표 없이 고른 닉네임, 글자를 기준으로 나머지 낱말마다 "이것도 그런 값인가"(also). 고른 값은 하나뿐이라 늘어놓은 값을 잡는다(12-19) */
+function alsoSpecs(conds: Cond[], request: string) {
+    const anchors = conds.filter((c): c is Cond & { cat: 'name' | 'keyword' } => c.cat === 'name' || c.cat === 'keyword');
+    const list = anchors.length ? words(request) : [];
+    if (list.length > MAX_WORDS) return [];
+    return anchors.flatMap(c => list.flatMap((w, i) =>
+        w.quoted || c.value.split(' ').includes(bareWord(w.value)) || c.value.split(' ').includes(w.value) ? []
+            : [{ key: `a${c.cat[0]}${i}`, spec: { t: 'also', cat: c.cat, anchor: c.value, at: i } as QuestionSpec, value: bareWord(w.value) }]));
+}
+/** also 답에서 새로 찾은 값 */
+function alsoValues(alsos: ReturnType<typeof alsoSpecs>, b: JevAnswers, conds: Cond[]): Cond[] {
+    const added: Cond[] = [];
+    for (const { key, spec, value } of alsos) {
+        if (spec.t !== 'also' || (b[key]?.noul ?? 0) < CUT.also) continue;
+        if (!conds.some(c => c.value === value) && !added.some(c => c.value === value)) added.push({ cat: spec.cat, value });
+    }
+    return added;
+}
+
+const norm = (v: string) => v.trim().toLowerCase();
+/** 고친 글자 수. 짧은 값끼리라 단순하게 센다 */
+function distance(a: string, b: string): number {
+    const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        let prev = row[0]++;
+        for (let j = 1; j <= b.length; j++) {
+            const cur = row[j];
+            row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+            prev = cur;
+        }
+    }
+    return row[b.length];
+}
+/** 말한 값과 비슷한 필터 값("지누꺼"와 지누, "나나앙"과 나나양). 한쪽이 다른 쪽을 품거나 세 글자에 하나 넘게 다르지 않다 */
+const near = (said: string, stored: string) => {
+    const [a, b] = [norm(said), norm(stored)];
+    return Math.min(a.length, b.length) >= 2 && (a.includes(b) || b.includes(a) || distance(a, b) <= Math.max(1, Math.floor(Math.max(a.length, b.length) / 3)));
+};
+/** 비슷한 값으로 찾은 후보는 체크하지 않은 채 이만큼만 보여 준다 */
+const MAX_NEAR = 5;
+
+/**
+ * 지우기(notes #79). 필터 내용은 Jev에 보내지 않는다. Jev는 문장에서 값(닉네임, 글자, 배지, 종류)만 추리고 코드가 필터를 찾는다.
+ * 지우려는 요청이 아니면(끄기, 바꾸기) undefined.
+ *  2차: 지우려는지, 전부인지, 찾을 값(문장의 낱말 중), 값이 가리키는 곳(닉네임, 글자, 배지, 채팅 종류, 메모, 채널), 상태, 배지. 값을 골랐으면 3차에 늘어놓은 값(also)
+ *  - 값이 같은 필터는 체크해 둔다. 닉네임과 글자는 서로 바꿔 골라도 찾는다
+ *  - 같은 값이 없으면 비슷한 값의 필터를 체크하지 않은 채 보여 준다
+ *  - 메모와 채널은 값이 똑같으면 체크, 들어 있기만 하면 체크하지 않은 채로. 문장의 말("적힌", "들어간")로 나누지 않는다
+ *  - 상태(비활성화, 수집, 제외)를 말했으면 그 상태의 필터 안에서만 찾는다. 상태만 말했으면 그 상태의 필터 모두
+ *  - 값 없이 종류나 탭만 말했으면("닉네임 필터 전부", "후원 탭 필터 다") 그 필터를 모두. 전부 지우라는 말이 없으면 체크하지 않는다
+ */
+/**
+ * 기존 필터를 바꾸는 요청. 할 일(지우기, 끄기, 수집으로, 제외로, 탭 옮기기)과 대상을 고른다.
+ * 그 밖의 고치기(조건 값 바꾸기)거나 옮길 탭을 말하지 않았으면 undefined(edit 안내).
+ * 탭 옮기기에서 말한 탭은 옮길 곳이라 찾을 범위로 쓰지 않는다. 이미 그 상태(그 탭)인 필터는 대상에서 뺀다.
+ */
+async function planChange(input: PlanInput, ask: Ask, a: JevAnswers, request: string, st: Shared, tab?: CollectTab): Promise<{ op: ChangeOp; targets: Removal[]; moveTo?: string } | undefined> {
+    const ctx = { ...contextOf(input), request };
+    const quotes = quoted(request);
+    const wantBadge = ctx.badges.length > 0 && yes(a.hasBadge);
+    // 1차 질문은 새 필터의 조건을 묻는 말이라 "nightbot 필터"의 값을 못 고르곤 한다. 찾을 값과 종류는 따로 묻는다
+    const b = await ask({
+        change: { t: 'change' }, removeAll: { t: 'removeAll' }, findWhere: { t: 'findWhere' }, findState: { t: 'findState' },
+        ...(quotes.length ? {} : { findValue: { t: 'findValue' } }),
+        ...(wantBadge ? { badge: { t: 'badge' } } : {}),
+    } as Record<string, QuestionSpec>, request);
+    const op = picked(b.change) as ChangeOp | undefined;
+    if (!op || !CHANGE_OPS.includes(op)) return undefined;
+    if (op === 'move' && !tab) return undefined;
+    // 바꿀 상태를 찾을 상태로 고르곤 한다("매니저 필터를 제외로 바꿔"의 제외). 할 일과 같은 상태는 찾을 때 쓰지 않는다
+    const sameAsOp = b.findState?.choice === op;
+    const targets = await findTargets(input, ask, a, sameAsOp ? { ...b, findState: undefined } : b, request, st, op === 'move' ? undefined : tab, wantBadge, op !== 'remove');
+    const pool = new Map((input.existing ?? []).map(f => [f.id, f]));
+    const useful = targets.filter(r => {
+        const f = pool.get(r.id);
+        return !f || (op === 'move' ? tabIdOf(f, input.tabs) !== tab!.id : op === 'remove' || f.filterType !== op);
+    });
+    return { op, targets: useful, ...(op === 'move' ? { moveTo: tab!.id } : {}) };
+}
+
+/** 찾기: Jev가 고른 값, 가리키는 곳, 상태로 기존 필터를 코드가 찾는다. 필터 내용은 Jev에 보내지 않는다 */
+/** undoable: 되돌릴 수 있는 할 일(끄기, 켜기, 옮기기)이면 종류, 탭, 상태로 고른 목록을 "전부"라는 말 없이도 체크해 둔다 */
+async function findTargets(input: PlanInput, ask: Ask, a: JevAnswers, b: JevAnswers, request: string, st: Shared, tab: CollectTab | undefined, wantBadge: boolean, undoable = false): Promise<Removal[]> {
+    const quotes = quoted(request);
+    const vals: Cond[] = [];
+    quotes.forEach(value => { const k = quoteKind(st.kinds[value]); if (k === 'keyword' || k === 'name') vals.push({ cat: k, value }); });
+    const said = picked(b.findValue);
+    const where = picked(b.findWhere);
+    const state = (b.findState?.probabilities?.[b.findState.choice ?? ''] ?? 0) >= CUT.findState ? picked(b.findState) as FilterType | undefined : undefined;
+    const kindSaid = where === 'note' || where === 'channel' ? undefined : where;
+    const tabPool = (input.existing ?? []).filter(f => !tab || tabIdOf(f, input.tabs) === tab.id);
+    // 상태로 좁혀 값으로 찾을 것이 없으면 상태를 빼고 다시 찾는다(상태를 잘못 골랐을 때 맞는 필터를 놓치지 않게)
+    const inTab = state ? tabPool.filter(f => f.filterType === state) : tabPool;
+    const all = (b.removeAll?.noul ?? 0) >= CUT.removeAll;
+    // 메모, 채널: 똑같으면 체크, 들어 있기만 하면 체크하지 않은 채로
+    const text = where === 'note' ? (f: CompositeFilterElement) => f.filterNote : where === 'channel' ? (f: CompositeFilterElement) => f.filterChannelName ?? '' : undefined;
+    if (text) {
+        const v = norm(said ?? quotes[0] ?? '');
+        if (!v) return [];
+        const find = (pool: CompositeFilterElement[]) => {
+            const same = pool.filter(f => norm(text(f)) === v);
+            const has = pool.filter(f => !same.includes(f) && norm(text(f)).includes(v));
+            return [...same.map(f => ({ id: f.id, p: 1 })), ...has.map(f => ({ id: f.id, p: CUT.target / 2 }))];
+        };
+        const found = find(inTab);
+        return found.length || !state ? found : find(tabPool);
+    }
+    if (said) {
+        const cat = kindSaid === 'keyword' ? 'keyword' : 'name';
+        vals.push({ cat, value: said });
+        // 늘어놓은 값("지누랑 나나양 필터")은 고른 값을 기준으로 낱말마다 묻는다
+        const alsos = alsoSpecs(vals, request);
+        if (alsos.length) vals.push(...alsoValues(alsos, await ask(Object.fromEntries(alsos.map(x => [x.key, x.spec])), request), vals));
+    }
+    const badge = wantBadge ? picked(b.badge) ?? runnerUp(b.badge) : undefined;
+    const kind = picked(a.kind);
+
+    const isText = (c: AtomicFilterElement) => c.category === 'name' || c.category === 'keyword';
+    // 고른 값에 조사나 다른 말이 붙곤 한다("나나양이랑", "광고 빼는"). 값 전체와 낱말마다 끝 조사를 뗀 것으로도 맞춰 본다
+    const forms = new Set(vals.flatMap(v => [v.value, bareWord(v.value), ...v.value.split(/\s+/).map(bareWord)]).map(norm));
+    const byValue = (pool: CompositeFilterElement[]): Removal[] => {
+        const exact = pool.filter(f => f.filters.some(c =>
+            (isText(c) && forms.has(norm(c.value)))
+            || (c.category === 'badge' && !!badge && badgeShortName(c) === badge)
+            || (c.category === 'kind' && !!kind && c.value === kind)));
+        if (exact.length) return exact.map(f => ({ id: f.id, p: 1 }));
+        return pool.filter(f => f.filters.some(c => isText(c) && vals.some(v => near(v.value, c.value)))).slice(0, MAX_NEAR).map(f => ({ id: f.id, p: CUT.target / 2 }));
+    };
+    const found = byValue(inTab);
+    if (found.length) return found;
+    if (state) { const loose = byValue(tabPool); if (loose.length) return loose; }
+    // 말한 값이 있는데 없는 필터다("똘복이 필터"). 전부 지우라는 말일 때만 종류로 넘어간다("닉네임 필터 전부"의 "닉네임"을 값으로 고르곤 한다)
+    if (vals.length && !all) return [];
+    const cats = new Set<string>(kindSaid ? [kindSaid] : []);
+    // 탭이나 상태만 말했으면 그 필터 전부. 탭도 상태도 종류도 없으면 고를 것이 없다
+    const list = cats.size ? inTab.filter(f => f.filters.some(c => cats.has(c.category))) : tab || state ? inTab : [];
+    return list.map(f => ({ id: f.id, p: all || undoable ? 1 : CUT.target / 2 }));
 }

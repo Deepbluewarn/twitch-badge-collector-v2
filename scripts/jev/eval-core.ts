@@ -84,21 +84,33 @@ export const CASES = ALL.filter(c => (!process.env.SET || c.set === process.env.
     && (!process.env.ONLY || process.env.ONLY.split('|').some(o => c.text.includes(o))));
 
 const data = JSON.parse(readFileSync('data/chzzk-badges.json', 'utf8')) as { groups: { title: string; badges: { name: string; imageUrl: string; condition?: string }[] }[] };
-const badges: BadgeInterface[] = data.groups.flatMap(g => g.badges.map(b => ({
+export const badges: BadgeInterface[] = data.groups.flatMap(g => g.badges.map(b => ({
     id: b.imageUrl, channel: g.title, badgeName: b.name, note: b.condition ?? '', filterType: 'include', badgeSetId: '',
     badgeImage: { badge_img_url_1x: b.imageUrl, badge_img_url_2x: b.imageUrl, badge_img_url_4x: b.imageUrl },
 })));
 
 export const usage = { tokens: 0, calls: 0 };
+// RELAY=http://localhost:8799/api/filter-jev 이면 Jev 대신 중계 서버로 보낸다(스토어 확장 출처). 사이트 배포 전 시험용
+const RELAY = process.env.RELAY;
+const relayClient = new WeakMap<Step[], { client: string; step: number }>();
 export async function jev(specs: Record<string, QuestionSpec>, request: string, base: PlanInput, log: Step[]): Promise<JevAnswers> {
-    if (!KEY) throw new Error('TYPESAFE_API_KEY 없음');
+    if (!KEY && !RELAY) throw new Error('TYPESAFE_API_KEY 없음');
     const ctx = { ...contextOf(base), request };
+    if (!relayClient.has(log)) relayClient.set(log, { client: crypto.randomUUID(), step: 0 });
+    const rc = relayClient.get(log)!;
+    rc.step++;
     for (let attempt = 0; ; attempt++) {
-        const r = await fetch('https://api.typesafe.ai/v1/systemone', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model: 'jev-latest', state: { request }, questions: buildQuestions(specs, ctx) }),
-        });
+        const r = RELAY
+            ? await fetch(RELAY, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', origin: 'chrome-extension://gbcdobpipglclbhabpkacoecddmopojp' },
+                body: JSON.stringify({ client: rc.client, step: rc.step, platform: base.platform, request, tabs: ctx.tabs, questions: specs }),
+            })
+            : await fetch('https://api.typesafe.ai/v1/systemone', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: 'jev-latest', state: { request }, questions: buildQuestions(specs, ctx) }),
+            });
         if ((r.status === 429 || r.status >= 500) && attempt < 4) { await new Promise(res => setTimeout(res, 1000 * 2 ** attempt)); continue; }
         if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
         const j = await r.json();

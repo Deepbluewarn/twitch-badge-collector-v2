@@ -260,4 +260,72 @@ describe('JevCard', () => {
         fireEvent.keyDown(el, { key: '"' });
         expect(el.value).toBe('"홍길동" 채팅 빼');
     });
+
+    describe('지우기', () => {
+        const f = (id: string, value: string, over: Record<string, unknown> = {}): any =>
+            ({ id, filterType: 'exclude', filterNote: '', platform: 'chzzk', filters: [{ id: `a-${id}`, category: 'keyword', type: 'include', value }], ...over });
+
+        it('있는 필터를 넘기고, 후보를 체크 목록으로 보여 준 뒤 체크한 것만 지운다', async () => {
+            await state();
+            await fakeBrowser.storage.local.set({ filter: [f('kk', 'ㅋㅋ'), f('hh', 'ㅎㅎ'), f('tw', 'lol', { platform: 'twitch' })] });
+            planRequest.mockResolvedValue({ drafts: [], hints: [], removals: [{ id: 'kk', p: 0.95 }, { id: 'hh', p: 0.3 }] });
+            const onResult = await run(vi.fn(), 'ㅋㅋ 필터 지워줘');
+            await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(2));
+            // 이 플랫폼 필터만 넘긴다
+            expect((planRequest.mock.calls[0][0] as any).existing.map((x: any) => x.id)).toEqual(['kk', 'hh']);
+            expect(onResult).toHaveBeenCalledWith([], undefined, expect.any(String));
+            const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+            expect(boxes.map(b => b.checked)).toEqual([true, false]);
+            expect(screen.queryByText(i18n.t('jev_filter.unclear'))).toBeNull();
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('jev_filter.remove_button', { count: 1 }) }));
+            await waitFor(async () => expect(((await fakeBrowser.storage.local.get('filter')).filter as any[]).map(x => x.id)).toEqual(['hh', 'tw']));
+            await waitFor(() => expect(screen.queryAllByRole('checkbox')).toHaveLength(0));
+        });
+
+        it('아무것도 체크하지 않으면 지우지 못한다', async () => {
+            await state();
+            await fakeBrowser.storage.local.set({ filter: [f('kk', 'ㅋㅋ')] });
+            planRequest.mockResolvedValue({ drafts: [], hints: [], removals: [{ id: 'kk', p: 0.3 }] });
+            await run();
+            const button = await screen.findByRole('button', { name: i18n.t('jev_filter.remove_button', { count: 0 }) });
+            expect((button as HTMLButtonElement).disabled).toBe(true);
+        });
+
+        it('지울 필터를 못 찾으면 안내', async () => {
+            await state();
+            planRequest.mockResolvedValue({ drafts: [], hints: ['target'] });
+            await run();
+            expect(await screen.findByText(i18n.t('jev_filter.hint_target'))).toBeTruthy();
+        });
+    });
+
+    describe('고치기', () => {
+        const f = (id: string, value: string, over: Record<string, unknown> = {}): any =>
+            ({ id, filterType: 'exclude', filterNote: '', platform: 'chzzk', filters: [{ id: `a-${id}`, category: 'keyword', type: 'include', value }], ...over });
+
+        it('끄기는 체크한 필터를 비활성화한다', async () => {
+            await state();
+            await fakeBrowser.storage.local.set({ filter: [f('kk', 'ㅋㅋ'), f('hh', 'ㅎㅎ')] });
+            planRequest.mockResolvedValue({ drafts: [], hints: [], removals: [{ id: 'kk', p: 1 }], change: 'sleep' });
+            await run(vi.fn(), 'ㅋㅋ 필터 꺼줘');
+            expect(await screen.findByText(i18n.t('jev_filter.change_title'))).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('jev_filter.change_button_sleep', { count: 1 }) }));
+            await waitFor(async () => expect(((await fakeBrowser.storage.local.get('filter')).filter as any[]).map(x => [x.id, x.filterType]))
+                .toEqual([['kk', 'sleep'], ['hh', 'exclude']]));
+        });
+
+        it('탭 옮기기는 옮길 탭 이름을 보여 주고 그 탭으로 옮긴다', async () => {
+            await state();
+            const tabs = [{ id: 'default', name: '' }, { id: 'don', name: '후원' }];
+            await fakeBrowser.storage.local.set({ filter: [f('kk', 'ㅋㅋ')], collectTabs: tabs });
+            planRequest.mockResolvedValue({ drafts: [], hints: [], removals: [{ id: 'kk', p: 1 }], change: 'move', moveTo: 'don' });
+            render(<FilterGroupTestProvider><JevCard tabs={tabs} onResult={vi.fn()} /></FilterGroupTestProvider>);
+            const el = await input();
+            fireEvent.change(el, { target: { value: 'ㅋㅋ 필터 후원 탭으로 옮겨' } });
+            fireEvent.keyDown(el, { key: 'Enter' });
+            expect(await screen.findByText(i18n.t('jev_filter.move_title', { tab: '후원' }))).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('jev_filter.change_button_move', { count: 1 }) }));
+            await waitFor(async () => expect(((await fakeBrowser.storage.local.get('filter')).filter as any[])[0].tabId).toBe('don'));
+        });
+    });
 });
