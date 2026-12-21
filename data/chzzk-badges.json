@@ -223,6 +223,20 @@
       ]
     },
     {
+      "id": "hall_of_fame",
+      "title": "명예의전당",
+      "badges": [
+        {
+          "name": "명예의전당 마스터",
+          "imageUrl": "https://ssl.pstatic.net/static/nng/glive/badge/hall_of_fame_master_2026_gold.png"
+        },
+        {
+          "name": "명예의전당",
+          "imageUrl": "https://ssl.pstatic.net/static/nng/glive/badge/hall_of_fame_2026_silver.png"
+        }
+      ]
+    },
+    {
       "id": "popup",
       "title": "팝업스토어",
       "badges": [
