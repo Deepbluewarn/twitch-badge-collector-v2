@@ -7,16 +7,20 @@
  *  - 업적 배지 API(/service/v1/badges/assets?badgeType=CHANNEL_ACHIEVEMENT): 아무도 채팅하지 않아도 나오자마자 보이고
  *    공식 이름(title)이 있다
  *
+ * harvester 배지의 공식 이름은 그 배지를 단 사람의 프로필 카드에서 찾는다(badge-name.ts). 찾은 이름은
+ * watch/badge-names.json에 두고 다시 찾지 않는다. 못 찾으면 이름 추정을 쓰고 다음 실행에서 다시 찾는다.
+ *
  * 배지마다 붙여 넣을 JSON 한 줄과 어느 그룹에 넣을지를 담는다. 목록 파일은 사람만 고친다(docs/chzzk-badges.md).
  * 상황실이 배지마다 한 번 알리고, 목록에 들어가면 조용히 닫는다.
  *
- * 상태: watch/new-badges.json
+ * 상태: watch/new-badges.json, watch/badge-names.json
  */
 import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { fetchJson, writeCheck, writeJson } from './state.ts';
+import { lookupNames, type BadgeName } from './badge-name.ts';
+import { fetchJson, readJson, writeCheck, writeJson } from './state.ts';
 
 const LIST_FILE = join(dirname(fileURLToPath(import.meta.url)), '../../data/chzzk-badges.json');
 const HARVESTER_FILE = join(homedir(), 'harvester/data/badges.json');
@@ -39,8 +43,12 @@ export interface NewBadge {
     imageUrl: string;
     /** 넣을 그룹 id 추정. 모르면 null */
     group: string | null;
-    /** 이름 추정. 모르면 '' */
+    /** 공식 이름, 없으면 추정. 모르면 '' */
     name: string;
+    /** 프로필 카드의 설명 */
+    description?: string;
+    /** 이름을 치지직에서 확인했는지. false면 추정 */
+    official: boolean;
     firstSeen: number;
     channels: number;
 }
@@ -88,18 +96,26 @@ async function main(): Promise<void> {
     const errors: string[] = [];
     const found: NewBadge[] = [];
 
+    const names = readJson<Record<string, BadgeName>>('badge-names') ?? {};
     if (existsSync(HARVESTER_FILE)) {
         const harvested = Object.values((JSON.parse(readFileSync(HARVESTER_FILE, 'utf8')) as { badges: Record<string, HarvestedBadge> }).badges);
-        for (const b of harvested) {
-            if (b.scope === 'SUBSCRIPTION' || b.imageUrls.some((u) => known.has(u))) continue;
-            found.push({ key: b.imageUrl, source: 'harvester', badgeId: b.badgeId, scope: b.scope, imageUrl: b.imageUrl, ...guess(b), firstSeen: b.firstSeen, channels: b.channels.length });
+        const fresh = harvested.filter((b) => b.scope !== 'SUBSCRIPTION' && !b.imageUrls.some((u) => known.has(u)));
+        const nameless = fresh.filter((b) => !names[b.imageUrl]);
+        if (nameless.length) {
+            Object.assign(names, await lookupNames(nameless));
+            writeJson('badge-names', names);
+        }
+        for (const b of fresh) {
+            const official = names[b.imageUrl];
+            const g = guess(b);
+            found.push({ key: b.imageUrl, source: 'harvester', badgeId: b.badgeId, scope: b.scope, imageUrl: b.imageUrl, group: g.group, name: official?.title ?? g.name, description: official?.description, official: !!official, firstSeen: b.firstSeen, channels: b.channels.length });
         }
     } else errors.push('harvester 데이터 없음');
 
     try {
         for (const a of await achievements()) {
             if (known.has(a.imageUrl)) continue;
-            found.push({ key: a.imageUrl, source: 'api', badgeId: a.badgeId, scope: 'ACHIEVEMENT', imageUrl: a.imageUrl, group: 'achievement', name: a.title, firstSeen: Date.now(), channels: 0 });
+            found.push({ key: a.imageUrl, source: 'api', badgeId: a.badgeId, scope: 'ACHIEVEMENT', imageUrl: a.imageUrl, group: 'achievement', name: a.title, official: true, firstSeen: Date.now(), channels: 0 });
         }
     } catch (e) {
         errors.push(`업적 배지 API: ${(e as Error).message}`);
@@ -123,6 +139,7 @@ async function main(): Promise<void> {
             lines: [
                 `${b.scope}${b.channels ? `, 채널 ${b.channels}곳` : ''}${b.source === 'api' ? ', 업적 API' : ''}`,
                 `그룹 \`${b.group ?? '새 그룹?'}\`에: \`${JSON.stringify({ name: b.name, imageUrl: b.imageUrl })}\``,
+                b.official ? `치지직 공식 이름${b.description ? `, 설명 ${b.description}` : ''}` : '공식 이름을 아직 못 찾음 (10분마다 다시 찾아 현황판에 표시)',
                 b.imageUrl,
                 '이름을 확인해 커밋하면 사이트와 확장에 몇 분 안에 반영된다 (docs/chzzk-badges.md)',
             ],
@@ -133,7 +150,8 @@ async function main(): Promise<void> {
     if (errors.length) process.exit(1);
 }
 
-main().catch((err) => {
+// 채팅 소켓이 듣는 시간까지 열려 있어 끝나면 바로 나간다
+main().then(() => process.exit(0)).catch((err) => {
     console.error(`[new-badges] ${new Date().toISOString()}`, err);
     process.exit(1);
 });

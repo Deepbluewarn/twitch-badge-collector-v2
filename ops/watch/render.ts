@@ -18,6 +18,7 @@ import type { Heartbeat } from './heartbeat.ts';
 import type { Ratio, UsageSummary } from '../usage-report.ts';
 import { hintLabel, STEPS, type JevUsage } from '../jev-usage.ts';
 import type { TrafficReport } from './traffic.ts';
+import type { BadgeName } from './badge-name.ts';
 import { REPO, readJson } from './state.ts';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/index.html');
@@ -450,7 +451,8 @@ ${hist.length ? hist.slice(0, 5).map((h) => `<div class="change"><div class="met
     let badges = '';
     if (info && !isErr(info.badges)) {
         const b = info.badges;
-        const card = (x: BadgeView) => `<li><img src="${esc(x.imageUrl)}" alt="" loading="lazy" width="32" height="32"><div><code>${esc(x.badgeId)}</code><div class="meta">${esc(x.scope)}, ${time(x.firstSeen)} 처음, 채널 ${x.channels}</div></div></li>`;
+        const badgeNames = readJson<Record<string, BadgeName>>('badge-names') ?? {};
+        const card = (x: BadgeView) => `<li><img src="${esc(x.imageUrl)}" alt="" loading="lazy" width="32" height="32"><div>${badgeNames[x.imageUrl] ? `${esc(badgeNames[x.imageUrl].title)} ` : ''}<code>${esc(x.badgeId)}</code><div class="meta">${badgeNames[x.imageUrl]?.description ? `${esc(badgeNames[x.imageUrl].description)}, ` : ''}${esc(x.scope)}, ${time(x.firstSeen)} 처음, 채널 ${x.channels}</div></div></li>`;
         badges = `<section class="panel"><div class="panel-head"><h2>배지</h2></div>
 <p class="figure-line"><span class="label">목록</span><span class="mono">${b.listed}</span></p>
 <p class="figure-line"><span class="label">harvester 공통 배지</span><span class="mono">${b.common}</span></p>

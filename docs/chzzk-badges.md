@@ -11,7 +11,9 @@
 harvester(ovm, 채팅 소켓 상시 연결)가 처음 보는 배지를 저장
 업적 배지는 치지직 API(/badges/assets)에 새로 올라옴
   → ovm badges 작업(10분마다)이 목록과 비교해 Discord로 알림          ops/watch/new-badges.ts
-     알림에 넣을 그룹과 붙여 넣을 JSON 한 줄이 있다 (업적 배지는 공식 이름까지)
+     알림에 넣을 그룹과 붙여 넣을 JSON 한 줄이 있다 (찾았으면 공식 이름까지)
+     채팅에는 배지 이름이 없어, 배지를 본 채널에서 단 사람을 찾아 프로필 카드의 이름을 읽는다  ops/watch/badge-name.ts
+     못 찾으면 이름을 비워 알리고 10분마다 다시 찾는다. 찾은 이름은 현황판 배지 칸에 나온다
   → 사람이 이름을 확인해 이 파일에 넣고 master에 커밋
   → site-rebuild.yml: 사이트 다시 빌드 + jsDelivr purge                 몇 분
   → 확장: 캐시 1시간이 지나 배지 화면을 열면 새 목록
