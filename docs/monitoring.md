@@ -15,7 +15,9 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 ├─ ~/badgecollector-site       사이트 리포 클론. channels 작업이 커밋하고 푸시한다 (deploy key ~/.ssh/badgecollector-site-deploy, ~/.ssh/config의 Host github-site)
 │   └─ ops/run.sh <작업>        cron 진입점. 작업을 돌리고 기록을 남긴다
 ├─ crontab                     ops/crontab 그대로
+├─ ~/development/twitch-badge-collector-v2   원격 Claude 작업용 클론 (아래 "원격 Claude"). ~/tbc와 따로 둔다
 ├─ systemd --user
+│   ├─ claude-remote            claude remote-control, 위 작업용 클론에서
 │   ├─ badge-dashboard          ops/watch/serve.ts, :3400
 │   ├─ badge-harvester          배지 수집 서버, :8787 (아래 "harvester")
 │   └─ badge-mentions           방송 언급 감시 (ops/watch/mentions.ts)
@@ -125,6 +127,23 @@ loginctl enable-linger $USER          # 로그아웃해도 사용자 서비스�
 
 - [ ] 개선 계획(`docs/reports/2026-11-13-ops-alert-plan.html`)의 2단계 이후: 실제 시험 비교 판정, OTA 반영 확인, 사용자 수집 비율 판정.
 
+## 원격 Claude
+
+밖에서 폰(Claude 앱 Code 탭)이나 claude.ai/code로 ovm의 Claude Code 세션을 열어 이 리포를 바로 고친다. 감시 알림을 받고 집 PC 없이 대응하려고 둔다.
+
+- 서비스 `claude-remote`가 `~/development/twitch-badge-collector-v2`에서 `claude remote-control --name ovm --permission-mode auto --spawn same-dir`를 띄워 둔다. 앱의 환경 목록에 "ovm"으로 보인다. 세션은 같은 폴더를 함께 쓰므로 스테이징은 파일을 지정해서 한다.
+- 작업용 클론은 로컬과 같은 경로다. `~/tbc`는 ops가 `pull --ff-only`하는 클론이라 거기서 작업하면 pull이 깨진다.
+- GitHub은 `gh auth login`(Deepbluewarn, https, workflow 범위 포함)과 `gh auth setup-git`. 푸시, notes 이슈가 로컬과 같이 된다.
+- Claude 메모리는 비공개 리포 `Deepbluewarn/tbc-claude-memory`로 로컬과 맞춘다. 두 기기의 `~/.claude/settings.json` hook이 `~/.claude/memory-sync.sh`를 부른다(세션 시작에 pull, 응답 끝에 커밋과 push). `MEMORY.md`는 union 병합이다. 동기화 기록은 메모리 폴더의 `.git/sync.log`.
+- 사용자 스킬 plain-writing은 `~/development/claude-skills` 클론의 링크다.
+
+```sh
+systemctl --user status claude-remote
+journalctl --user -u claude-remote -f       # 연결, 세션 생성
+```
+
+처음 설치: claude(`curl -fsSL https://claude.ai/install.sh | bash`, `~/.local/bin`)와 gh 바이너리를 `~/.local/bin`에 두고, 작업용 클론에서 `claude`를 한 번 띄워 폴더 신뢰와 `/login`을 한다. `claude remote-control`도 터미널에서 한 번 띄워 켜기 질문에 y로 답해야 서비스가 뜬다. 서비스 파일은 `~/.config/systemd/user/claude-remote.service`(리포 밖), node는 nvm `v24.22.0` 경로를 직접 쓴다.
+
 ## harvester
 
 치지직 채팅 소켓에 상시 붙어 배지를 모으는 Rust 서버(`~/development/chzzk-badge-harvester`, ovm `~/harvester`). 2026-10-25 00:57에 정상 종료되고 서비스 등록이 지워진 채로 8일 동안 아무도 몰랐다(이유 기록 없음). 2026-11-02에 다시 켰다. 이제 heartbeat가 서비스 상태를 보고 멈추면 알린다. 서비스 파일 원본은 `ops/systemd/badge-harvester.service`, 설정은 ovm `~/harvester/harvester.env`(토큰이 있어 권한 600), 데이터는 `~/harvester/data/badges.json`. 마지막 기록이 메모리 432MB, 스왑 246MB라 ovm 메모리를 가끔 본다.
@@ -195,3 +214,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-10 | bundle 작업: 수집 창 CSS(`src/render/chzzk-chat.css`)가 쓰는 host 그림 주소와 CSS 변수를 의존으로 본다(사라지면 위험). 수집 창이 따라 그리는 host 카드 장식 규칙(연속 후원, 이벤트 후원, 응원 배경, 메달, 구독권)의 본문을 신호로 모은다 |
 | 2026-12-10 | 수집 창 장식 감시 체계(`docs/chzzk-mirror.md`, ADR 0002): 장식 목록 `src/render/chzzk-mirror.ts` 하나에서 감시 대상을 뽑는다. bundle 작업은 장식 패킷 필드 의존, 베낀 규칙을 기준 파일과 비교(`mirror:host-rules`), 후원 카드 갈래와 채팅 번역 키 신호. 소켓 카나리는 장식이 실린 실제 패킷을 우리 뷰 모델로 판정(`mirror:contract:<id>`, `socket-mirror.json`). `mirror:` 위험은 notes 이슈로 연다 |
 | 2026-12-16 | AI로 만들기 이용 분석(`ops/jev-usage.ts`, ADR 0003): 확장이 보낸 만들기 결과(make)와 결정(decision), 1차 요청의 오늘 몇 번째(double5)를 날짜별로. 하루 리포트에 한 줄, 현황판 확장 사용 탭 맨 위에 8일 표 |
+| 2026-12-22 | 원격 Claude: ovm에 Claude Code와 gh를 설치하고 `claude-remote` 서비스로 remote-control을 상주시킴. 작업용 클론 `~/development/twitch-badge-collector-v2`, 메모리는 비공개 리포로 동기화 |
