@@ -69,6 +69,25 @@ test.beforeEach(async ({ page: p }) => {
     await p.evaluate(() => document.fonts.ready);
 });
 
+// 수집 창 목록은 flex 열이라 채팅이 넘치면 항목이 줄어든다. min-height를 정한 카드(이벤트 후원)는
+// 내용보다 작게 줄어 맨 아래 줄이 다음 카드 위로 넘쳤다 (v2.35.0)
+test('넘치는 수집 창에서도 카드가 줄지 않는다', async ({ page: p }) => {
+    await p.addStyleTag({ content: readFileSync(join(REPO_ROOT, 'src/entrypoints/chzzk.content/style.css'), 'utf8') });
+    const shrunk = await p.evaluate(() => {
+        const col = document.getElementById('dark')!;
+        const chats = [...col.querySelectorAll<HTMLElement>('.tbc-chat')];
+        const before = chats.map(c => c.getBoundingClientRect().height);
+        const list = document.createElement('div');
+        list.id = 'tbc-clone__chzzkui';
+        list.style.height = '200px';
+        list.append(...chats);
+        col.append(list);
+        return chats.map((c, i) => `${c.className}: ${before[i]} → ${c.getBoundingClientRect().height}`)
+            .filter((_, i) => chats[i].getBoundingClientRect().height < before[i]);
+    });
+    expect(shrunk).toEqual([]);
+});
+
 for (const theme of ['light', 'dark'] as const) {
     test(`채팅 샘플 (${theme})`, async ({ page: p }) => {
         for (const label of labels) {

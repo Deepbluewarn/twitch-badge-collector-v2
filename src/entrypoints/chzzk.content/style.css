@@ -20,6 +20,11 @@
     width: 100%;
     flex-direction: column-reverse;
 }
+/* 채팅이 창보다 많아지면 flex 항목이 줄어든다. 보통은 내용 높이 아래로 안 줄지만 min-height를 정한 카드
+   (이벤트 후원 80px)는 그 값까지 줄어 맨 아래 줄이 다음 카드 위로 넘친다 */
+#tbc-clone__chzzkui > * {
+    flex-shrink: 0;
+}
 
 .tbcv2-chat-time {
     /* 원본 복제의 닉네임 상자 맨 앞에 붙는 시각. 본문보다 작고 흐리게, 숫자 폭은 고르게
