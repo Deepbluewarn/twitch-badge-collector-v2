@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addRow, dayUntil, findSurges, hourKey, hoursBack, keyToMs, parseDcSearch, shiftDay, sum, type Cell, type HourKey } from './traffic-judge.ts';
+import { addRow, dayUntil, findSurges, hourKey, hoursBack, keyToMs, shiftDay, sum, type Cell, type HourKey } from './traffic-judge.ts';
 
 function quietWeek(until: HourKey, perHour = 2): Map<HourKey, Cell> {
     const cells = new Map<HourKey, Cell>();
@@ -49,22 +49,5 @@ describe('몰림', () => {
         const cells = quietWeek('2026-11-29 21', 1);
         for (let i = 0; i <= 7; i++) addRow(cells, `${shiftDay('2026-11-29', -i)} 21`, 'google', 'session_start', 9);
         expect(findSurges(cells, ['2026-11-29 21'])).toEqual([]);
-    });
-});
-
-describe('디시 검색', () => {
-    it('결과 목록을 읽는다', () => {
-        const html = `<ul><li>
-<a href="https://gall.dcinside.com/mgallery/board/view/?id=akane_lize&amp;no=490307" class="tit_txt">갤주님 <b>뱃지 콜렉터</b> 깔아주세요</a>
-<p class="link_dsc_txt">보니까 아가들 다 쓰더만</p>
-<p class="link_dsc_txt dsc_sub"><a class="sub_txt">아카네 리제</a><span class="date_time">2026.11.28 12:32</span></p>
-</li></ul>`;
-        expect(parseDcSearch(html)).toEqual([{
-            at: Date.parse('2026-11-28T12:32:00+09:00'),
-            gallery: '아카네 리제',
-            title: '갤주님 뱃지 콜렉터 깔아주세요',
-            body: '보니까 아가들 다 쓰더만',
-            link: 'https://gall.dcinside.com/mgallery/board/view/?id=akane_lize&no=490307',
-        }]);
     });
 });

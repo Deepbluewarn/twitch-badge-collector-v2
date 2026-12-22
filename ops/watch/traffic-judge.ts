@@ -111,37 +111,6 @@ export function findSurges(cells: Map<HourKey, Cell>, keys: HourKey[]): Surge[] 
     return out;
 }
 
-/** 디시 검색 결과의 "2026.11.29 17:15" (한국 시각) */
-export function parseDcTime(s: string): number | undefined {
-    const m = s.match(/(\d{4})\.(\d{2})\.(\d{2})\s+(\d{2}):(\d{2})/);
-    return m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`) : undefined;
-}
-
-export interface DcPost {
-    at: number;
-    gallery: string;
-    title: string;
-    body: string;
-    link: string;
-}
-
+/** HTML 조각에서 태그를 빼고 글자만 */
 export const decode = (s: string) =>
     s.replace(/<[^>]+>/g, '').replace(/&(lt|gt|amp|quot|#39|nbsp);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'", nbsp: ' ' })[e as string]!).trim();
-
-/** search.dcinside.com 최신순 결과 HTML에서 글 목록 */
-export function parseDcSearch(html: string): DcPost[] {
-    const out: DcPost[] = [];
-    for (const m of html.matchAll(/<li>\s*<a href="(https:\/\/gall[^"]+)"[^>]*class="tit_txt"[^>]*>([\s\S]*?)<\/a>([\s\S]*?)<\/li>/g)) {
-        const [, link, title, rest] = m;
-        const at = parseDcTime(rest.match(/class="date_time">([^<]+)/)?.[1] ?? '');
-        if (at === undefined) continue;
-        out.push({
-            at,
-            gallery: decode(rest.match(/class="sub_txt">([^<]+)/)?.[1] ?? ''),
-            title: decode(title),
-            body: decode(rest.match(/<p class="link_dsc_txt">([\s\S]*?)<\/p>/)?.[1] ?? '').slice(0, 200),
-            link: decode(link),
-        });
-    }
-    return out;
-}

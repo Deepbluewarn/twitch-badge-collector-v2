@@ -54,15 +54,13 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `channels` | 매일 5시 20분 | harvester 데이터로 사이트의 스트리머별 구독 배지 페이지 데이터(`badgecollector-site`의 `src/data/channels.json`)를 다시 만들고, 바뀐 채널이 있으면 사이트 리포에 푸시한다(`ops/watch/site-channels.sh`). 2분쯤 | 없음 (heartbeat가 멈춤을 잡는다) |
 | `heartbeat` | 10분 | `runs/*.json`을 보고 정해진 시간보다 오래 성공 못 한 작업, 멈춘 서비스를 찾는다. healthchecks.io에 신호(문제가 있으면 /fail) | `heartbeat`: 작업, 서비스마다 (위험) |
 | `pull` | 10분 | `git pull --ff-only`, `package-lock.json`이 바뀌었으면 `npm ci` | 없음 (heartbeat) |
-| `traffic` | 30분 (7분, 37분) | 스토어 GA 지난 9일을 한국 시각 시간 칸으로 묶어 오늘, 어제 같은 시각, 지난 7일 평균을 견주고 경로별로 나눈다. 최근 48시간에서 몰린 시간(6세션 이상이고 같은 시각 7일 평균과 시간 평균 중 큰 값의 3배 이상)을 고르고, 그 앞 3시간 디시 통합 검색 글(뱃지콜렉터, 뱃지컬렉터, 배지콜렉터)과 커뮤니티 감시 보관 글, 앞 1시간 방송 언급, 그 시각 치지직 인기 라이브를 원인 후보로 붙인다. 사이트는 경로, 페이지, 검색어, 나가는 링크. 현황판 "스토어와 유입", "badgecollector.dev" 탭 (`ops/watch/traffic.ts`, 판정 `traffic-judge.ts`). 인기 라이브는 72시간, 디시 글은 14일 `traffic-history.json`에 쌓는다 | `traffic`: 12시간 안의 몰림 (참고, `traffic:surge:<시각>`), 24시간 안의 디시 글 (참고, `traffic:dc:<주소>`) |
+| `traffic` | 30분 (7분, 37분) | 스토어 GA 지난 9일을 한국 시각 시간 칸으로 묶어 오늘, 어제 같은 시각, 지난 7일 평균을 견주고 경로별로 나눈다. 최근 48시간에서 몰린 시간(6세션 이상이고 같은 시각 7일 평균과 시간 평균 중 큰 값의 3배 이상)을 고르고, 그 앞 1시간 방송 언급, 그 시각 치지직 인기 라이브를 원인 후보로 붙인다. 사이트는 경로, 페이지, 검색어, 나가는 링크. 현황판 "스토어와 유입", "badgecollector.dev" 탭 (`ops/watch/traffic.ts`, 판정 `traffic-judge.ts`). 인기 라이브는 72시간 `traffic-history.json`에 쌓는다 | `traffic`: 12시간 안의 몰림 (참고, `traffic:surge:<시각>`) |
 | `spike` | 30분 | GA 실시간 30분 방문 20명 이상 (6시간 동안 같은 사건) | `spike` (참고) |
 | `mentions` (상주 서비스) | 20분마다 방송 다시 고름 | 시청자 100명 이상 치지직 라이브 전부(많아야 500개, 채팅 채널 있는 것만) 채팅을 계속 듣는다. 확장 이름(뱃지 콜렉터, badgecollector, 스토어 ID)이 나오면 강한 언급, 배지와 확장, 모아보기가 같이 나오면 약한 언급으로 `mentions.jsonl`에 남긴다. 약한 언급은 1분 기다렸다가 앞 2분, 뒤 1분 채팅(역할과 본문만)을 Jev에 넣어 채팅 수집 확장 얘기일 확률(`jev`)을 같이 남긴다(`mention-context.ts`, 기준 0.7). 언급된 채팅 본문만 남기고 닉네임, 사용자 ID는 남기지 않는다 (`ops/watch/mentions.ts`, 판정 `mention-match.ts`). 새벽 스토어 방문 몰림이 어느 방송 소개인지 그 시각에 잡으려고 둔다. 코드가 바뀌면 `pull`이 서비스를 다시 띄운다 | `mention`: 방송, 한국 시각 한 시간마다 (참고, `mention:<채널>:<YYYYMMDDHH>`). 강한 언급 1건 이상이거나 약한 언급 3건 이상(Jev가 0.7 미만으로 본 약한 언급은 세지 않는다). 6시간 지나면 보고서에서 빠진다 |
 | `stats` | 매일 10시 | 어제 스토어 페이지 방문, 유입 경로, 사이트 방문, 확장 사용자 수 한 줄 | 보고서 없이 Discord로 바로 (보고) |
 | `contact` | 매주 월요일 10시 5분 | badgecollector.dev/contact/ 익명 문의(Analytics Engine `tbc_contact`) 지난 7일치. Jev로 욕설, 스팸을 빼고 건수만 적는다 (`ops/contact-digest.ts`) | 보고서 없이 Discord로 바로 (보고). 문의가 없으면 보내지 않음 |
 
 같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`은 서로 끝나기를 기다린다(메모리 7GB).
-
-커뮤니티 언급 감시(`~/badge-collector-community-watch`, 이틀에 한 번 10시)는 이 리포 밖에 있고 crontab에만 같이 들어 있다.
 
 ### 알림 규칙 (상황실)
 
@@ -216,3 +214,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-16 | AI로 만들기 이용 분석(`ops/jev-usage.ts`, ADR 0003): 확장이 보낸 만들기 결과(make)와 결정(decision), 1차 요청의 오늘 몇 번째(double5)를 날짜별로. 하루 리포트에 한 줄, 현황판 확장 사용 탭 맨 위에 8일 표 |
 | 2026-12-22 | 원격 Claude: ovm에 Claude Code와 gh를 설치하고 `claude-remote` 서비스로 remote-control을 상주시킴. 작업용 클론 `~/development/twitch-badge-collector-v2`, 메모리는 비공개 리포로 동기화 |
 | 2026-12-22 | `badges`: 새 배지의 공식 이름과 설명을 프로필 카드에서 찾아 알림과 현황판에 넣는다. 채팅 패킷에는 이름이 없어 그동안 비워 두고 사람이 찾았다(명예의전당 배지) |
+| 2026-12-23 | 커뮤니티 언급 감시(`~/badge-collector-community-watch`, 보관본 포함)와 `traffic`의 디시 검색, 디시 글 알림을 제거. 두 달 동안 보관한 997건 중 확장 얘기는 20건 안팎이고 고칠 단서가 되는 글이 없었다. 방송 채팅 언급은 유지. `community-watch.env`는 다른 알림이 쓰므로 이름 그대로 둔다 |

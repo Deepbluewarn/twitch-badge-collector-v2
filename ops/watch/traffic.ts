@@ -1,6 +1,6 @@
 /**
  * 30분마다: 유입 보고서. 스토어 상세 페이지와 사이트 GA를 한국 시각으로 묶어 오늘과 어제 같은 시간을 견주고,
- * 몰린 시간이 있으면 그 시각 앞뒤의 원인 후보(디시 글, 방송 언급, 커뮤니티 감시 보관, 인기 라이브)를 붙인다.
+ * 몰린 시간이 있으면 그 시각 앞뒤의 원인 후보(방송 언급, 인기 라이브)를 붙인다.
  * 대화형 분석(/ga 스킬)으로 매번 손으로 하던 일을 옮겼다.
  *
  * GA는 3~4시간 늦게 집계된다. 그래서 몰림은 늦게 잡히고, 그 시각의 인기 라이브는 이 작업이 미리 모아 둔 목록으로 본다.
@@ -8,33 +8,29 @@
  *
  * 남기는 것
  *  - watch/traffic.json         현황판 "스토어와 유입", "badgecollector.dev" 탭
- *  - watch/traffic-history.json 인기 라이브 목록(72시간)과 본 디시 글(14일)
- *  - watch/checks/traffic.json  몰림(참고, traffic:surge:<시각>)과 이 확장 얘기인 디시 글(참고, traffic:dc:<주소>)
+ *  - watch/traffic-history.json 인기 라이브 목록(72시간)
+ *  - watch/checks/traffic.json  몰림(참고, traffic:surge:<시각>)
  *
  * 플래그: --dry-run  보고서를 쓰지 않고 출력만 (traffic.json은 쓴다)
  */
-import { existsSync, readdirSync, readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { SITE, STORE, dateHourToKstTime, realtime, report } from '../common.ts';
 import type { Finding } from './incidents.ts';
-import { matchMention, relevant, type Mention } from './mention-match.ts';
+import { relevant, type Mention } from './mention-match.ts';
 import { attempt, fetchJson, fetchText, readJson, writeCheck, writeJson } from './state.ts';
 import {
-    addRow, dayUntil, decode, findSurges, hourKey, hoursBack, keyToMs, parseDcSearch, shiftDay, sum, topSources,
-    type Cell, type DcPost, type HourKey, type Surge,
+    addRow, dayUntil, decode, findSurges, hourKey, hoursBack, keyToMs, shiftDay, sum, topSources,
+    type Cell, type HourKey, type Surge,
 } from './traffic-judge.ts';
 
 const HOUR = 3_600_000;
 const STATE = join(homedir(), '.local/state/badge-collector');
-const ARCHIVE = process.env.COMMUNITY_ARCHIVE_DIR ?? join(homedir(), '.local/share/badge-collector/archive');
-const DC_QUERIES = ['뱃지콜렉터', '뱃지컬렉터', '배지콜렉터'];
 /** 몰림을 보는 범위와 알림으로 남기는 범위 */
 const SURGE_WINDOW = 48;
 const ALERT_HOURS = 12;
 const LIVES_KEEP = 72 * HOUR;
-const DC_KEEP = 14 * 24 * HOUR;
-const DC_ALERT = 24 * HOUR;
 // /chat/은 숨긴 시험 페이지(사용자와 Claude의 시험), 나머지는 취약점 스캐너
 const SITE_NOISE = /^\/chat\/|\/\.|\.(php|aspx?|jsp|cgi|env|ini|bak|sql|ya?ml)$/i;
 
@@ -45,13 +41,11 @@ interface LiveSnap {
 
 interface History {
     lives: LiveSnap[];
-    dc: Record<string, DcPost & { firstSeen: number }>;
     /** 나가는 링크 주소 → 페이지 제목 */
     titles?: Record<string, string>;
 }
 
 export interface Candidate {
-    kind: 'dc' | 'mention' | 'archive';
     at: number;
     title: string;
     detail: string;
@@ -90,9 +84,7 @@ export interface TrafficReport {
         toChzzk: { from: string; clicks: number; channels: number }[];
     } | { error: string };
     community: {
-        dc: (DcPost & { firstSeen: number })[];
         mentions: { channel: string; link: string; strong: number; weak: number; last: number; text: string }[];
-        archive: Candidate[];
     };
 }
 
@@ -117,17 +109,6 @@ async function liveSnapshot(): Promise<LiveSnap> {
     };
 }
 
-async function dcPosts(): Promise<DcPost[]> {
-    const out: DcPost[] = [];
-    for (const q of DC_QUERIES) {
-        const path = encodeURIComponent(q).replace(/%/g, '.');
-        const posts = parseDcSearch(await fetchText(`https://search.dcinside.com/post/sort/latest/q/${path}`));
-        // "LD 콜렉터북" 같은 굿즈 글은 빼고 확장 이름이 나오는 글만
-        out.push(...posts.filter((p) => matchMention(`${p.title} ${p.body}`) === 'strong'));
-    }
-    return out;
-}
-
 function recentMentions(since: number): Mention[] {
     const file = join(STATE, 'mentions.jsonl');
     if (!existsSync(file)) return [];
@@ -139,27 +120,6 @@ function recentMentions(since: number): Mention[] {
             return [];
         }
     });
-}
-
-/** 커뮤니티 감시가 보관한 글 중 확장 이름이 나오는 것 (최근 3일 폴더) */
-function archived(): Candidate[] {
-    if (!existsSync(ARCHIVE)) return [];
-    const days = [0, 1, 2].map((i) => hourKey(Date.now() - i * 24 * HOUR).slice(0, 10));
-    const out: Candidate[] = [];
-    for (const dir of readdirSync(ARCHIVE)) {
-        if (!days.some((d) => dir.startsWith(`${d}_`))) continue;
-        try {
-            const meta = JSON.parse(readFileSync(join(ARCHIVE, dir, 'meta.json'), 'utf8')) as { site: string; title: string; pageTitle?: string; link: string; publishedAt?: string | null; archivedAt: string };
-            const text = existsSync(join(ARCHIVE, dir, 'page.txt')) ? readFileSync(join(ARCHIVE, dir, 'page.txt'), 'utf8') : '';
-            const hit = text.split('\n').find((line) => matchMention(line) === 'strong');
-            if (!hit) continue;
-            const at = meta.publishedAt ? Date.parse(`${meta.publishedAt.replace(' ', 'T')}${meta.publishedAt.length > 10 ? ':00' : 'T00:00:00'}+09:00`) : Date.parse(meta.archivedAt);
-            out.push({ kind: 'archive', at, title: meta.title || meta.pageTitle || meta.link, detail: `${meta.site}: ${hit.trim().slice(0, 120)}`, link: meta.link });
-        } catch {
-            // 보관 중인 폴더는 meta.json이 아직 없다
-        }
-    }
-    return out.sort((a, b) => b.at - a.at);
 }
 
 function referrerLabel(referrer: string): string {
@@ -243,15 +203,12 @@ async function pageTitle(url: string): Promise<string | undefined> {
     return title ? decode(title) : undefined;
 }
 
-/** 몰린 시각 앞뒤의 원인 후보. 글은 몰림 3시간 전부터, 방송 언급은 1시간 전부터 그 시간 끝까지 */
-function candidatesFor(key: HourKey, dc: DcPost[], mentions: Mention[], archive: Candidate[]): Candidate[] {
+/** 몰린 시각 앞뒤의 원인 후보. 방송 언급은 1시간 전부터 그 시간 끝까지 */
+function candidatesFor(key: HourKey, mentions: Mention[]): Candidate[] {
     const start = keyToMs(key);
     const end = start + HOUR;
-    const within = (at: number, before: number) => at >= start - before && at < end;
     return [
-        ...dc.filter((p) => within(p.at, 3 * HOUR)).map((p): Candidate => ({ kind: 'dc', at: p.at, title: p.title, detail: `디시 ${p.gallery}: ${p.body}`, link: p.link })),
-        ...archive.filter((a) => within(a.at, 3 * HOUR)),
-        ...mentions.filter((m) => within(m.at, HOUR) && relevant(m)).map((m): Candidate => ({ kind: 'mention', at: m.at, title: `${m.channelName} 방송 채팅 (${m.strength === 'strong' ? '이름' : `확프${m.jev === undefined ? '' : `, Jev ${m.jev.toFixed(2)}`}`})`, detail: m.text, link: `https://chzzk.naver.com/${m.channelId}` })),
+        ...mentions.filter((m) => m.at >= start - HOUR && m.at < end && relevant(m)).map((m): Candidate => ({ at: m.at, title: `${m.channelName} 방송 채팅 (${m.strength === 'strong' ? '이름' : `확프${m.jev === undefined ? '' : `, Jev ${m.jev.toFixed(2)}`}`})`, detail: m.text, link: `https://chzzk.naver.com/${m.channelId}` })),
     ].sort((a, b) => a.at - b.at);
 }
 
@@ -265,28 +222,17 @@ const hh = (key: HourKey) => `${key.slice(5, 10)} ${key.slice(11)}시`;
 
 async function main(): Promise<void> {
     const now = Date.now();
-    const history = readJson<History>('traffic-history') ?? { lives: [], dc: {} };
+    const history = readJson<History>('traffic-history') ?? { lives: [] };
 
-    const [cells, rt, snap, dc, siteReport] = await Promise.all([
+    const [cells, rt, snap, siteReport] = await Promise.all([
         storeCells(),
         attempt(() => realtime(STORE, ['eventName'], ['eventCount'])),
         attempt(liveSnapshot),
-        attempt(dcPosts),
         attempt(() => site(hourKey(now).slice(0, 10))),
     ]);
 
     if (!('error' in snap)) history.lives.push(snap);
     history.lives = history.lives.filter((s) => s.at >= now - LIVES_KEEP);
-    const fresh: DcPost[] = [];
-    if (!('error' in dc)) {
-        for (const p of dc) {
-            if (history.dc[p.link]) continue;
-            history.dc[p.link] = { ...p, firstSeen: now };
-            fresh.push(p);
-        }
-    }
-    for (const [link, p] of Object.entries(history.dc)) if (p.at < now - DC_KEEP) delete history.dc[link];
-
     // 제목은 한 번 읽으면 계속 쓴다. 지금 목록에 없는 주소는 버린다
     const titles: Record<string, string> = {};
     if (!('error' in siteReport)) {
@@ -310,14 +256,12 @@ async function main(): Promise<void> {
     const sourceNames = [...new Set([...Object.keys(t.sources), ...Object.keys(y.sources)])];
 
     const mentions = recentMentions(now - SURGE_WINDOW * HOUR - HOUR);
-    const archive = archived();
-    const dcAll = Object.values(history.dc);
     const recentKeys = hoursBack(hourKey(now), SURGE_WINDOW);
     const found = findSurges(cells, recentKeys);
     const surgeSet = new Set(found.map((s) => s.key));
     const surges: SurgeView[] = [...found].reverse().map((s) => ({
         ...s,
-        candidates: candidatesFor(s.key, dcAll, mentions, archive),
+        candidates: candidatesFor(s.key, mentions),
         lives: nearestLives(history.lives, s.key),
     }));
 
@@ -351,13 +295,11 @@ async function main(): Promise<void> {
         },
         site: siteReport,
         community: {
-            dc: dcAll.sort((a, b) => b.at - a.at).slice(0, 10),
             mentions: [...byChannel.values()].sort((a, b) => b.strong - a.strong || b.weak - a.weak).slice(0, 10),
-            archive: archive.slice(0, 10),
         },
     };
     writeJson('traffic', out);
-    writeJson('traffic-history', history);
+    writeJson('traffic-history', { lives: history.lives, titles: history.titles } satisfies History);
 
     const findings: Finding[] = [
         ...surges.filter((s) => keyToMs(s.key) >= now - ALERT_HOURS * HOUR).map((s): Finding => ({
@@ -366,20 +308,14 @@ async function main(): Promise<void> {
             title: `스토어 방문 몰림 ${hh(s.key)}: 세션 ${s.sessions}, 설치 ${s.installs} (몰림 기준 ${s.threshold})`,
             lines: [
                 `경로: ${s.sources.map(([src, a, b]) => `${src} ${a}(${b})`).join(', ')}`,
-                ...(s.candidates.length ? s.candidates.slice(0, 5).map((c) => `후보 ${hh(hourKey(c.at))}: ${c.title}${c.link ? ` ${c.link}` : ''}`) : ['후보 없음 (디시, 방송 언급, 커뮤니티 감시)']),
+                ...(s.candidates.length ? s.candidates.slice(0, 5).map((c) => `후보 ${hh(hourKey(c.at))}: ${c.title}${c.link ? ` ${c.link}` : ''}`) : ['방송 언급 없음']),
                 ...(s.lives.length ? [`그 시각 인기 라이브: ${s.lives.slice(0, 5).map((l) => `${l.name}(${l.viewers})`).join(', ')}`] : []),
             ],
-        })),
-        ...dcAll.filter((p) => p.at >= now - DC_ALERT).map((p): Finding => ({
-            key: `traffic:dc:${p.link}`,
-            level: 'info',
-            title: `디시 언급 (${p.gallery}): ${p.title}`,
-            lines: [p.body, p.link].filter(Boolean),
         })),
     ];
     writeCheck({ check: 'traffic', at: now, status: findings.length ? 'issue' : 'ok', findings });
 
-    console.log(`[traffic] ${new Date().toISOString()} until ${until ?? '-'}, today ${t.sessions}/${t.installs}, surges ${surges.length}, dc new ${fresh.length}${'error' in dc ? ` (dc error ${dc.error})` : ''}${'error' in siteReport ? ` (site error ${siteReport.error})` : ''}`);
+    console.log(`[traffic] ${new Date().toISOString()} until ${until ?? '-'}, today ${t.sessions}/${t.installs}, surges ${surges.length}${'error' in siteReport ? ` (site error ${siteReport.error})` : ''}`);
 }
 
 main().catch((err) => {

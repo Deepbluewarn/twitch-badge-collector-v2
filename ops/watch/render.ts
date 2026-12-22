@@ -301,10 +301,9 @@ function hourChart(hours: TrafficReport['store']['hours'], W = 1100, H = 200): s
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 스토어 페이지 방문">${grid}${bars}${labels}</svg>`;
 }
 
-const CANDIDATE_LABEL = { dc: '디시', mention: '방송', archive: '커뮤니티' } as const;
 const link = (url: string | undefined, text: string) => (url ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
 
-/** "스토어와 유입" 탭 위쪽: 오늘 비교, 경로, 시간별, 몰림과 후보, 커뮤니티 언급 */
+/** "스토어와 유입" 탭 위쪽: 오늘 비교, 경로, 시간별, 몰림과 후보, 방송 언급 */
 function trafficStore(t: TrafficReport | undefined): string {
     if (!t) return '<p class="meta">아직 유입 보고서 없음 (traffic 작업, 30분마다)</p>';
     const s = t.store;
@@ -329,22 +328,18 @@ ${hourChart(s.hours)}</section>`;
     const surgeItem = (g: TrafficReport['store']['surges'][number]) => `<li>${lamp('risk')}<div class="name">
 <div>${esc(`${g.key.slice(5, 10)} ${g.key.slice(11)}시`)} 세션 ${g.sessions}, 설치 ${g.installs} <span class="meta">기준 ${g.threshold}</span></div>
 <div class="meta mono">${esc(g.sources.map(([src, a, b]) => `${src} ${a}(${b})`).join(', '))}</div>
-${g.candidates.length ? `<ul class="cands">${g.candidates.map((c) => `<li><span class="tag">${CANDIDATE_LABEL[c.kind]}</span> <span class="meta mono">${time(c.at)}</span> ${link(c.link, c.title)}<div class="meta">${esc(c.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">후보 없음. 확장 이름이 나오지 않는 캡처 글일 수 있다.</p>'}
+${g.candidates.length ? `<ul class="cands">${g.candidates.map((c) => `<li><span class="meta mono">${time(c.at)}</span> ${link(c.link, c.title)}<div class="meta">${esc(c.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">방송 언급 없음</p>'}
 ${g.lives.length ? `<details><summary>그 시각 인기 라이브</summary><ul class="cands">${g.lives.map((l) => `<li>${esc(l.name)} <span class="meta">${l.viewers.toLocaleString()}명, ${esc(l.category)}</span><div class="meta">${esc(l.title)}</div></li>`).join('')}</ul></details>` : ''}
 </div></li>`;
     const surges = `<section class="panel wide"><div class="panel-head"><h2>몰림과 원인 후보</h2><span class="meta">최근 48시간</span></div>
-${desc('몰린 시간마다 그 앞 3시간의 디시 글과 커뮤니티 감시 보관 글, 앞 1시간의 방송 채팅 언급(약한 언급은 Jev가 채팅 수집 확장 얘기로 본 것만), 그 시각 치지직 인기 라이브.')}
+${desc('몰린 시간마다 그 앞 1시간의 방송 채팅 언급(약한 언급은 Jev가 채팅 수집 확장 얘기로 본 것만), 그 시각 치지직 인기 라이브.')}
 ${s.surges.length ? `<ul class="rows tall">${s.surges.map(surgeItem).join('')}</ul>` : '<p class="meta">몰림 없음</p>'}</section>`;
 
-    const c = t.community;
-    const community = `<section class="panel wide"><div class="panel-head"><h2>커뮤니티 언급</h2></div>
-${desc('확장 이름이 나온 글과 채팅. 디시는 통합 검색 최신순, 커뮤니티 감시는 최근 3일 보관분, 방송은 최근 24시간.')}
-<div class="split">
-<div><h3>디시</h3>${c.dc.length ? `<ul class="cands">${c.dc.map((p) => `<li><span class="meta mono">${time(p.at)}</span> ${link(p.link, p.title)}<div class="meta">${esc(p.gallery)}${p.body ? `: ${esc(p.body)}` : ''}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
-<div><h3>방송 채팅</h3>${c.mentions.length ? `<ul class="cands">${c.mentions.map((m) => `<li>${link(m.link, m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}
-<h3 style="margin-top:16px">커뮤니티 감시</h3>${c.archive.length ? `<ul class="cands">${c.archive.map((a) => `<li><span class="meta mono">${time(a.at)}</span> ${link(a.link, a.title)}<div class="meta">${esc(a.detail)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</div>
-</div></section>`;
-    return `<div class="grid two" style="margin-bottom:16px">${today}${sources}${hours}${surges}${community}</div>`;
+    const { mentions } = t.community;
+    const broadcast = `<section class="panel wide"><div class="panel-head"><h2>방송 언급</h2><span class="meta">최근 24시간</span></div>
+${desc('확장 이름이 나온 치지직 방송 채팅.')}
+${mentions.length ? `<ul class="cands">${mentions.map((m) => `<li>${link(m.link, m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</section>`;
+    return `<div class="grid two" style="margin-bottom:16px">${today}${sources}${hours}${surges}${broadcast}</div>`;
 }
 
 /** "badgecollector.dev" 탭 위쪽: 오늘 유입, 페이지, 검색어, 클릭 */
