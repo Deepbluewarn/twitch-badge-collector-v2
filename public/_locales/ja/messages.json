@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "固定メッセージ、ミッションに収集チャットが隠れないように表示"
   },
+  "chzzkScramble": {
+    "message": "チャットスクランブル"
+  },
   "collectTabPicker": {
     "message": "収集ウィンドウでタブを選ぶ"
   }

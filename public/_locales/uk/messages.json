@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Не перекривати зібраний чат закріпленими повідомленнями й місіями"
   },
+  "chzzkScramble": {
+    "message": "Скрембл чату"
+  },
   "collectTabPicker": {
     "message": "Вибір вкладок у вікні збору"
   }

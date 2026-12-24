@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Evitar que mensagens fixadas e missões cubram o chat coletado"
   },
+  "chzzkScramble": {
+    "message": "Chat scramble"
+  },
   "collectTabPicker": {
     "message": "Escolher abas na janela de coleta"
   }

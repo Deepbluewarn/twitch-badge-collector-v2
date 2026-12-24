@@ -212,6 +212,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Keep collected chats clear of pinned messages and missions"
   },
+  "chzzkScramble": {
+    "message": "Chat scramble"
+  },
   "collectTabPicker": {
     "message": "Pick tabs in the collection window"
   }

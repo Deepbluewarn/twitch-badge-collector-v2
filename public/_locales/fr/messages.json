@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Empêcher les messages épinglés et les missions de masquer le chat collecté"
   },
+  "chzzkScramble": {
+    "message": "Chat scramble"
+  },
   "collectTabPicker": {
     "message": "Choisir les onglets dans la fenêtre de collecte"
   }

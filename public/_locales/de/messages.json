@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Gesammelten Chat nicht von angehefteten Nachrichten und Missionen verdecken lassen"
   },
+  "chzzkScramble": {
+    "message": "Chat-Scramble"
+  },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster auswählen"
   }

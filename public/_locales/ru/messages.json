@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Не перекрывать собранный чат закреплёнными сообщениями и миссиями"
   },
+  "chzzkScramble": {
+    "message": "Скрембл чата"
+  },
   "collectTabPicker": {
     "message": "Выбор вкладок в окне сбора"
   }

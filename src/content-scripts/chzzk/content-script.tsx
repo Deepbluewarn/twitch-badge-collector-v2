@@ -20,6 +20,7 @@ import { myChatStore } from "@/archive/chat-archive";
 import { startChzzkArchiveFeed } from "@/archive/chzzk-archive-feed";
 import { setupProfileActions } from "./profile-actions";
 import { keepCollectClearOfFixedOverlay } from "./fixed-overlay";
+import { setupScramble } from "./scramble";
 
 async function bootstrap() {
     // 업데이트 전 버전의 스크립트를 물러나게 하고 남은 창을 치운 뒤, 연결이 끊기는지 지켜본다.
@@ -83,6 +84,8 @@ async function bootstrap() {
     });
     // 원래 채팅의 프로필 창에 "ID 복사"
     onTeardown(setupProfileActions());
+    // 원래 채팅의 닉네임을 가명으로, 배지는 숨김
+    onTeardown(setupScramble(() => adapter.getCurrentChannelId()));
 
     const SEL = getPlatformConfig('chzzk').selectors;
     // 미션, 예측 같은 치지직 고정 영역이 위에 놓인 수집 창을 덮지 않게 수집 창이 비킨다

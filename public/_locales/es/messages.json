@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "Evitar que los mensajes fijados y las misiones tapen el chat recolectado"
   },
+  "chzzkScramble": {
+    "message": "Chat scramble"
+  },
   "collectTabPicker": {
     "message": "Elegir pestañas en la ventana de recolección"
   }

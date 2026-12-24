@@ -157,3 +157,17 @@ html.tbcv2-channel-off .tbcv2-highlight > :first-child:before {
     box-sizing: border-box;
     padding-top: var(--tbcv2-fixed-inset, 0px);
 }
+
+/* 채팅 스크램블(scramble.ts): 원본 글자는 두고 가명을 덮어 보인다. 수집 창의 복제본과 꺼진 채널은 뺀다. */
+html[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-scramble-hide]:not(#tbc-clone__chzzkui *),
+html[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-alias]:not(#tbc-clone__chzzkui *) > * {
+    display: none !important;
+}
+html[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-alias]:not(#tbc-clone__chzzkui *)::after {
+    content: attr(data-tbc-alias);
+    color: var(--tbc-alias-light);
+    -webkit-text-fill-color: currentColor;
+}
+html.theme_dark[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-alias]:not(#tbc-clone__chzzkui *)::after {
+    color: var(--tbc-alias-dark);
+}

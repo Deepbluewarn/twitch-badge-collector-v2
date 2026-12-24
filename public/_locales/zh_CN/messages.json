@@ -203,6 +203,9 @@
   "chzzkClearFixedOverlay": {
     "message": "避免置顶消息、任务遮住收集的聊天"
   },
+  "chzzkScramble": {
+    "message": "聊天匿名化"
+  },
   "collectTabPicker": {
     "message": "在收集窗口中选择标签页"
   }
