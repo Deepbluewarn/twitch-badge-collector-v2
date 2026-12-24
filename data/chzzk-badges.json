@@ -219,6 +219,11 @@
           "name": "25년 올타임 시청자",
           "imageUrl": "https://ssl.pstatic.net/static/nng/glive/badge/recap_25.png",
           "condition": "2025년 채널 활동 상위 5명"
+        },
+        {
+          "name": "2026 모범학생",
+          "imageUrl": "https://ssl.pstatic.net/static/nng/glive/badge/recap_26.png",
+          "condition": "2026년 채널 시청, 후원, 클립 인기 상위 5명"
         }
       ]
     },
