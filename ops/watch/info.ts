@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { SITE, STORE, dateHourToKstTime, kstDate, report } from '../common.ts';
+import { parseCws } from './cws.ts';
 import { RAW, REPO, attempt, fetchJson, fetchText, writeJson } from './state.ts';
 
 const CWS_ID = 'gbcdobpipglclbhabpkacoecddmopojp';
@@ -19,11 +20,8 @@ async function stores() {
     const [chrome, firefox, release] = await Promise.all([
         attempt(async () => {
             const html = await fetchText(`https://chromewebstore.google.com/detail/badge-collector/${CWS_ID}?hl=en`);
-            const data = html.match(new RegExp(`\\["${CWS_ID}","[^"]*","[^"]*",([\\d.]+),(\\d+)`));
             return {
-                users: html.match(/([\d,]+\+?) users/)?.[1] ?? null,
-                rating: data ? Number(data[1]) : null,
-                ratingCount: data ? Number(data[2]) : null,
+                ...parseCws(html, CWS_ID),
                 version: html.match(/Version<\/div><div[^>]*>([^<]+)/)?.[1] ?? null,
                 updated: html.match(/Updated<\/div><div[^>]*>([^<]+)/)?.[1] ?? null,
             };

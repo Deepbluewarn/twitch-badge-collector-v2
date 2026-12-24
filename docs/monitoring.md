@@ -215,3 +215,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-22 | 원격 Claude: ovm에 Claude Code와 gh를 설치하고 `claude-remote` 서비스로 remote-control을 상주시킴. 작업용 클론 `~/development/twitch-badge-collector-v2`, 메모리는 비공개 리포로 동기화 |
 | 2026-12-22 | `badges`: 새 배지의 공식 이름과 설명을 프로필 카드에서 찾아 알림과 현황판에 넣는다. 채팅 패킷에는 이름이 없어 그동안 비워 두고 사람이 찾았다(명예의전당 배지) |
 | 2026-12-23 | 커뮤니티 언급 감시(`~/badge-collector-community-watch`, 보관본 포함)와 `traffic`의 디시 검색, 디시 글 알림을 제거. 두 달 동안 보관한 997건 중 확장 얘기는 20건 안팎이고 고칠 단서가 되는 글이 없었다. 방송 채팅 언급은 유지. `community-watch.env`는 다른 알림이 쓰므로 이름 그대로 둔다 |
+| 2026-12-25 | `info`: Chrome 스토어 사용자 수가 비던 문제. 스토어 표기가 "10,000 users"에서 "10K"와 "users"가 태그로 나뉜 모양으로 바뀌어 못 읽었다. 페이지 안 데이터의 정수를 먼저 읽고, 없으면 화면 표기를 읽는다(`ops/watch/cws.ts`) |
