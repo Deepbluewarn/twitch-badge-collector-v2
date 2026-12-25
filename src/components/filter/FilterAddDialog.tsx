@@ -136,9 +136,9 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
             bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>
-                    {!editing && <IconButton icon="info" label={t('filter_help.button')} size="sm" aria-pressed={!!help}
-                        onClick={e => setHelp(e.currentTarget.closest('[role="dialog"]'))} />}
-                    {!editing && <span data-help="advanced"><Switch
+                    {!editing && <Button size="sm" variant="text" className={s.help}
+                        onClick={e => setHelp(e.currentTarget.closest('[role="dialog"]'))}>{t('filter_help.button')}</Button>}
+                    {!editing && <span data-help="advanced" className={s.advanced}><Switch
                         checked={advancedFilter === 'on'}
                         onChange={(checked) => dispatchGlobalSetting(setAdvancedFilter(checked ? 'on' : 'off'))}
                         label={t('setting.filter_mode.advanced')}

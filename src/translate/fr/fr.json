@@ -311,7 +311,10 @@
         "edit_title": "Modifier le filtre"
     },
     "filter_help": {
-        "button": "Guide des fonctions",
+        "button": "Aide",
+        "prev": "Précédent",
+        "next": "Suivant",
+        "done": "Terminer",
         "type": "Collecter garde les messages qui remplissent la condition. Exclure les écarte.",
         "value": "Choisissez un pseudo, un mot-clé ou un type de message, puis saisissez la valeur.",
         "channel": "Avec une chaîne, le filtre ne s’applique qu’à celle-ci. Sinon, il s’applique à toutes les chaînes.",

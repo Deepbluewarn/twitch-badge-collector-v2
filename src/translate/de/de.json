@@ -311,7 +311,10 @@
         "edit_title": "Filter bearbeiten"
     },
     "filter_help": {
-        "button": "Funktionsübersicht",
+        "button": "Hilfe",
+        "prev": "Zurück",
+        "next": "Weiter",
+        "done": "Fertig",
         "type": "„Sammeln“ erfasst passende Chats, „Ausschließen“ lässt sie weg.",
         "value": "Nickname, Stichwort oder Chat-Art wählen und den Wert eingeben.",
         "channel": "Mit einem Kanal gilt der Filter nur dort. Ohne Angabe gilt er für alle Kanäle.",

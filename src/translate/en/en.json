@@ -311,7 +311,10 @@
         "edit_title": "Edit Filter"
     },
     "filter_help": {
-        "button": "Feature guide",
+        "button": "Guide",
+        "prev": "Back",
+        "next": "Next",
+        "done": "Done",
         "type": "Collect gathers chats that match the condition. Exclude keeps them out.",
         "value": "Choose a nickname, keyword, or chat type, then enter the value.",
         "channel": "Set a channel to apply the filter only there. Without one, it applies to all channels.",

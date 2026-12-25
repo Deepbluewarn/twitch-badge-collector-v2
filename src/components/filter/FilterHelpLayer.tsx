@@ -1,10 +1,11 @@
 /**
- * 필터 추가 창의 기능 설명 레이어. 제목 줄의 i 버튼으로 열고, 창 위에 번호를 띄운다. 번호를 누르면 그 자리만 밝아지고 설명이 하나 나온다.
- * 스스로 뜨지 않는다. 자리는 창 안의 data-help를 그때그때 재므로 기본, 고급 모드와 좁은 창에서도 맞는다.
+ * 필터 추가 창의 기능 설명. 제목 줄의 버튼으로 열고, 한 자리씩 밝히며 이전, 다음으로 넘어간다. 스스로 뜨지 않는다.
+ * 자리는 창 안의 data-help를 그때그때 재므로 기본, 고급 모드와 좁은 창에서도 맞는다.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { Button, IconButton } from '@/ui';
 import s from './FilterHelpLayer.module.css';
 
 type HelpId = 'type' | 'value' | 'channel' | 'badge' | 'advanced';
@@ -17,24 +18,7 @@ const HELP: { id: HelpId; title: string[] }[] = [
 ];
 
 interface Box { x: number; y: number; w: number; h: number }
-const PAD = 8, GAP = 10, MARK = 24;
-type Boxes = Partial<Record<HelpId, Box>>;
-/**
- * 번호 가운데. 이름표 첫 글자를 가리지 않게 자리 모서리 바깥쪽으로, 창 밖으로는 나가지 않게.
- * 좁은 창에서 스크롤에 가려진 칸은 다음 칸과 자리가 붙는다. 겹치면 오른쪽으로 민다
- */
-function markSpots(boxes: Boxes) {
-    const out: Partial<Record<HelpId, { left: number; top: number }>> = {};
-    for (const { id } of HELP) {
-        const b = boxes[id];
-        if (!b) continue;
-        const m = { left: Math.max(b.x - 3, MARK / 2 + 2), top: Math.max(b.y - 3, MARK / 2 + 2) };
-        while (Object.values(out).some(o => Math.abs(o.left - m.left) < MARK && Math.abs(o.top - m.top) < MARK)) m.left += MARK + 4;
-        out[id] = m;
-    }
-    return out;
-}
-
+const PAD = 8, GAP = 10;
 const target = (root: Element, id: HelpId) => root.querySelector<HTMLElement>(`[data-help="${id}"]`);
 
 /** 창 왼쪽 위를 원점으로 한 자리. 안쪽 여백은 빼고, 스크롤에 가려진 만큼 자른다 */
@@ -55,96 +39,104 @@ function boxOf(root: Element, el: HTMLElement): Box {
 
 export function FilterHelpLayer({ root, onClose }: { root: Element; onClose: () => void }) {
     const { t } = useTranslation();
-    const [picked, setPicked] = useState<HelpId | null>(null);
-    const [layout, setLayout] = useState<{ x: number; y: number; w: number; h: number; boxes: Boxes } | null>(null);
-    const layer = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null);
-    const maskId = useId(), cardId = useId();
-    const closeRef = useRef(onClose);
-    closeRef.current = onClose;
+    // 창에 있는 자리만 안내한다
+    const [steps] = useState(() => HELP.filter(h => target(root, h.id)));
+    const [step, setStep] = useState(0);
+    const [layout, setLayout] = useState<{ x: number; y: number; w: number; h: number; hole: Box } | null>(null);
+    const card = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null);
+    const maskId = useId();
+    const id = steps[step]?.id;
+    const last = step === steps.length - 1;
+
+    const go = (to: number) => {
+        if (to >= steps.length) onClose();
+        else if (to >= 0) setStep(to);
+        // 첫 단계로 돌아오면 이전 버튼이 꺼져 초점을 잃는다
+        if (to === 0) next.current?.focus();
+    };
+    const act = useRef({ go, onClose, step });
+    act.current = { go, onClose, step };
 
     const measure = useCallback(() => {
+        const el = id && target(root, id);
+        if (!el) return;
         const o = root.getBoundingClientRect();
-        const boxes: Boxes = {};
-        for (const { id } of HELP) { const el = target(root, id); if (el) boxes[id] = boxOf(root, el); }
-        setLayout({ x: o.left, y: o.top, w: o.width, h: o.height, boxes });
-    }, [root]);
+        setLayout({ x: o.left, y: o.top, w: o.width, h: o.height, hole: boxOf(root, el) });
+    }, [root, id]);
 
-    useLayoutEffect(measure, [measure]);
-    useEffect(() => {
+    useLayoutEffect(() => {
+        // 좁은 창에서 스크롤에 가려진 칸은 보이는 데로 옮긴 뒤 잰다
+        if (id) target(root, id)?.scrollIntoView?.({ block: 'nearest' });
+        measure();
         window.addEventListener('resize', measure);
         root.addEventListener('scroll', measure, true);
-        // 대화상자의 Esc(document)보다 먼저 받아 이 레이어만 닫는다
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape') return;
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            closeRef.current();
-        };
-        window.addEventListener('keydown', onKey, true);
-        // 열기 전에 초점이 있던 곳(i 버튼)으로 돌려준다
-        const before = document.activeElement as HTMLElement | null;
-        layer.current?.querySelector('button')?.focus();
         return () => {
             window.removeEventListener('resize', measure);
             root.removeEventListener('scroll', measure, true);
+        };
+    }, [root, id, measure]);
+
+    useEffect(() => {
+        // 대화상자의 Esc(document)보다 먼저 받아 설명만 닫는다
+        const onKey = (e: KeyboardEvent) => {
+            const { go, onClose, step } = act.current;
+            if (e.key === 'Escape') onClose();
+            else if (e.key === 'ArrowLeft') go(step - 1);
+            // 마지막에서 오른쪽 화살표로 닫히지는 않게
+            else if (e.key === 'ArrowRight') { if (step < steps.length - 1) go(step + 1); }
+            else return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        };
+        window.addEventListener('keydown', onKey, true);
+        // 열기 전에 초점이 있던 곳(기능 설명 버튼)으로 돌려준다
+        const before = document.activeElement as HTMLElement | null;
+        return () => {
             window.removeEventListener('keydown', onKey, true);
             before?.focus();
         };
-    }, [root, measure]);
+    }, [steps]);
+    // 자리를 잰 뒤에야 버튼이 그려진다
+    const ready = !!layout;
+    useEffect(() => { if (ready) next.current?.focus(); }, [ready]);
 
-    const pick = (id: HelpId) => {
-        // 좁은 창에서 스크롤에 가려진 칸은 보이는 데로 옮긴 뒤 잰다
-        target(root, id)?.scrollIntoView?.({ block: 'nearest' });
-        measure();
-        setPicked(p => p === id ? null : id);
-    };
-
-    // 설명 카드: 자리의 오른쪽, 왼쪽, 아래, 위 가운데 들어가면서 번호를 덮지 않는 곳에. 번호는 자리 왼쪽 위에 있어 아래와 위는 오른쪽 끝에 맞춘다
+    // 설명 카드: 자리의 오른쪽, 왼쪽, 아래, 위 가운데 자리를 덮지 않는 곳에
     useLayoutEffect(() => {
-        const el = card.current, b = picked && layout?.boxes[picked];
-        if (!el || !b || !layout) return;
+        const el = card.current;
+        if (!el || !layout) return;
+        const { hole: b } = layout;
         const { offsetWidth: w, offsetHeight: h } = el, fit = (v: number, max: number) => Math.max(Math.min(v, max - GAP), GAP);
         const at = (x: number, y: number) => ({ x: fit(x, layout.w - w), y: fit(y, layout.h - h) });
-        const end = b.x + b.w - w;
-        const places = [at(b.x + b.w + GAP, b.y), at(b.x - GAP - w, b.y + MARK / 2), at(end, b.y + b.h + GAP), at(end, b.y - GAP - h)];
-        const hits = (p: { x: number; y: number }, o: Box) => p.x < o.x + o.w && p.x + w > o.x && p.y < o.y + o.h && p.y + h > o.y;
-        const marks = Object.values(markSpots(layout.boxes)).map(m => ({ x: m.left - MARK / 2, y: m.top - MARK / 2, w: MARK, h: MARK }));
-        const clear = places.filter(p => !hits(p, b));
-        const p = clear.find(p => !marks.some(m => hits(p, m))) ?? clear[0] ?? places[2];
+        const places = [at(b.x + b.w + GAP, b.y), at(b.x - GAP - w, b.y), at(b.x, b.y + b.h + GAP), at(b.x, b.y - GAP - h)];
+        const p = places.find(p => p.x >= b.x + b.w || p.x + w <= b.x || p.y >= b.y + b.h || p.y + h <= b.y) ?? places[2];
         el.style.left = `${p.x}px`;
         el.style.top = `${p.y}px`;
-    }, [picked, layout]);
+    }, [layout]);
 
     if (!layout) return null;
-    const shown = HELP.filter(h => layout.boxes[h.id]);
-    const spots = markSpots(layout.boxes);
-    const hole = picked && layout.boxes[picked];
-    const title = (h: { title: string[] }) => h.title.map(k => t(k)).join(', ');
-    const current = shown.findIndex(h => h.id === picked);
+    const { hole } = layout;
     return createPortal(
-        <div ref={layer} className={s.layer} role="group" aria-label={t('filter_help.button')}
-            style={{ left: layout.x, top: layout.y, width: layout.w, height: layout.h }} onClick={e => { if (!(e.target as Element).closest('button, [data-card]')) onClose(); }}>
+        <div className={s.layer} role="group" aria-label={t('filter_help.button')}
+            style={{ left: layout.x, top: layout.y, width: layout.w, height: layout.h }} onClick={e => { if (!(e.target as Element).closest('[data-card]')) onClose(); }}>
             <svg className={s.shade} width={layout.w} height={layout.h} aria-hidden="true">
                 <mask id={maskId}>
                     <rect width="100%" height="100%" fill="#fff" />
-                    {hole && <rect x={hole.x} y={hole.y} width={hole.w} height={hole.h} rx={10} />}
+                    <rect x={hole.x} y={hole.y} width={hole.w} height={hole.h} rx={10} />
                 </mask>
                 <rect width="100%" height="100%" mask={`url(#${maskId})`} />
             </svg>
-            {shown.map((h, i) => {
-                return (
-                    <button key={h.id} type="button" className={s.mark} aria-pressed={picked === h.id} aria-describedby={picked === h.id ? cardId : undefined}
-                        aria-label={`${i + 1}. ${title(h)}`} style={spots[h.id]} onClick={() => pick(h.id)}>
-                        {i + 1}
-                    </button>
-                );
-            })}
-            {current >= 0 && (
-                <div ref={card} id={cardId} className={s.card} role="status" data-card>
-                    <div className={s.title}>{title(shown[current])}</div>
-                    <p className={s.text}>{t(`filter_help.${shown[current].id}`)}</p>
+            <div ref={card} className={s.card} data-card>
+                <div className={s.head}>
+                    <span className={s.title}>{steps[step].title.map(k => t(k)).join(', ')}</span>
+                    <IconButton icon="close" size="sm" label={t('common.close')} onClick={onClose} />
                 </div>
-            )}
+                <p className={s.text} role="status">{t(`filter_help.${steps[step].id}`)}</p>
+                <div className={s.foot}>
+                    <span className={s.count}>{step + 1} / {steps.length}</span>
+                    <Button size="sm" disabled={step === 0} onClick={() => go(step - 1)}>{t('filter_help.prev')}</Button>
+                    <Button ref={next} size="sm" variant="primary" onClick={() => go(step + 1)}>{t(last ? 'filter_help.done' : 'filter_help.next')}</Button>
+                </div>
+            </div>
         </div>,
         document.body,
     );

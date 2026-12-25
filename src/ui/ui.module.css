@@ -470,6 +470,9 @@
 .dialogHead {
     display: flex;
     align-items: center;
+    /* 좁은 창에서 제목과 오른쪽 버튼이 한 줄에 안 들어갈 때만 두 줄로 */
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 12px;
     padding: 18px 24px 8px;
 }

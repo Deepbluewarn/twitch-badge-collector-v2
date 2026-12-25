@@ -261,3 +261,16 @@
     width: 18px;
     height: 18px;
 }
+
+/* 제목 줄의 기능 설명 버튼. 새 필터 추가의 주 동작이 아니라 옅은 글자로 */
+.help.help {
+    color: var(--ui-muted);
+    white-space: nowrap;
+}
+.help.help:hover {
+    color: var(--ui-ink);
+}
+/* 글줄 높이 때문에 스위치가 제목 줄 가운데보다 위로 뜨지 않게 */
+.advanced {
+    display: inline-flex;
+}

@@ -15,42 +15,24 @@
     fill: #141517;
     fill-opacity: 0.55;
 }
-.mark {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 1px solid #111111;
-    border-radius: 50%;
-    background: #ffffff;
-    color: #111111;
-    font: 700 12px/1 var(--ui-font);
-    cursor: pointer;
-    transform: translate(-50%, -50%);
-}
-.mark:hover {
-    background: var(--ui-yellow-hover);
-}
-.mark[aria-pressed='true'] {
-    background: var(--ui-yellow);
-}
-.mark:focus-visible {
-    outline: 2px solid var(--ui-yellow);
-    outline-offset: 2px;
-}
 .card {
     position: absolute;
     box-sizing: border-box;
-    width: max-content;
-    max-width: min(300px, calc(100% - 20px));
-    padding: 12px 14px;
+    width: min(300px, calc(100% - 20px));
+    padding: 14px;
     border: 1px solid var(--ui-float-line);
     border-radius: 10px;
     box-shadow: var(--ui-float-shadow);
     background: var(--ui-paper);
     color: var(--ui-ink);
+}
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    /* 닫기 버튼의 둥근 바탕 여백만큼 */
+    margin: -4px -6px 0 0;
 }
 .title {
     font-size: 14px;
@@ -62,4 +44,16 @@
     line-height: 1.5;
     word-break: keep-all;
     overflow-wrap: anywhere;
+}
+.foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+}
+.count {
+    margin-right: auto;
+    font-size: 12px;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
 }

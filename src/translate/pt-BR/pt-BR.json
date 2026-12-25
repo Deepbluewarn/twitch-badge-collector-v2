@@ -311,7 +311,10 @@
         "edit_title": "Editar filtro"
     },
     "filter_help": {
-        "button": "Guia de funções",
+        "button": "Ajuda",
+        "prev": "Anterior",
+        "next": "Próximo",
+        "done": "Concluir",
         "type": "Coletar reúne os chats que atendem à condição. Excluir os deixa de fora.",
         "value": "Escolha apelido, palavra-chave ou tipo de chat e insira o valor.",
         "channel": "Com um canal definido, o filtro vale só nele. Sem canal, vale para todos.",

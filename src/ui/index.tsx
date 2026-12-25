@@ -23,7 +23,7 @@ type ButtonOwn = { variant?: ButtonVariant; size?: 'md' | 'sm'; icon?: string | 
 const iconOf = (icon: ButtonOwn['icon']) => typeof icon === 'string' ? <Icon name={icon} /> : icon;
 
 export function Button({ variant = 'secondary', size = 'md', icon, block, className, children, type = 'button', ...rest }:
-    ButtonOwn & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+    ButtonOwn & React.ComponentProps<'button'>) {
     return (
         <button type={type} className={cx(s.btn, variant !== 'secondary' && s[variant], size === 'sm' && s.sm, block && s.block, className)} {...rest}>
             {icon && iconOf(icon)}
