@@ -503,7 +503,7 @@ async function advanced(p, page) {
   await p.waitForTimeout(500);
   await p.getByRole("button", { name: "선택 추가" }).click();
   await p.waitForTimeout(400);
-  await p.getByRole("button", { name: "필터 요소 추가" }).click();
+  await p.getByRole("button", { name: "조건 추가" }).click();
   await p.waitForTimeout(300);
   await p.getByRole("dialog").getByRole("combobox").filter({ hasText: "닉네임" }).first().click();
   await p.getByRole("option", { name: "키워드" }).click();
@@ -594,7 +594,7 @@ async function dialog(p, page) {
   await d.getByText("채널 관리자", { exact: true }).first().click();
   await p.waitForTimeout(300);
   await p.getByRole("button", { name: "선택 추가" }).click();
-  await p.getByRole("button", { name: "필터 요소 추가" }).click();
+  await p.getByRole("button", { name: "조건 추가" }).click();
   await p.waitForTimeout(300);
   await cat("닉네임", "키워드");
   await d.getByRole("combobox").filter({ hasText: "키워드" }).locator("xpath=following::input[not(@aria-hidden)][1]").fill("공지");

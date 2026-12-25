@@ -30,7 +30,7 @@
     "message": "채팅 시간 표시"
   },
   "collectedChatMarker": {
-    "message": "원본 채팅에 수집 표시"
+    "message": "원본 채팅창에 수집 표시"
   },
   "jumpToBottomButton": {
     "message": "맨 아래로 버튼"
@@ -42,7 +42,7 @@
     "message": "표시 방식"
   },
   "displayModeInline": {
-    "message": "합치기"
+    "message": "채팅창 분할"
   },
   "displayModeFloating": {
     "message": "팝오버"
@@ -57,7 +57,7 @@
     "message": "저장된 채팅 초기화"
   },
   "chatPosition": {
-    "message": "채팅 위치"
+    "message": "수집 창 위치"
   },
   "up": {
     "message": "위쪽"
