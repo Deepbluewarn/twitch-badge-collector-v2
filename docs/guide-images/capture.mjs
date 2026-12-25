@@ -6,7 +6,7 @@
 //   --lists 는 설명서 틀(560x350)에 맞춘 좁은 목록 사진(marker, exclude, archive)만 찍는다. 틀에 맞추기는 frame.mjs
 //   --advanced 는 고급 설정 사진만 찍는다
 //   --dialog 는 필터 추가 창 사진(상태마다 한 장)과 자리(dialog.json)만 만든다
-//   --tabcolor 는 탭의 이름, 색 바꾸기 창만 찍는다
+//   --tabcolor 는 탭의 이름, 색상 변경 창만 찍는다
 //   --looks 는 채팅 모양 사진(불러온 모양 셋과 HTML 편집 화면)만 찍는다
 //   --live --capture 는 채팅 캡처 사진만 찍는다(낮은 창이라 고른 줄과 다운로드 버튼이 한 장에 든다)
 //   --tabs 는 주요 기능의 탭 사진(tabs-main)만 찍는다
@@ -602,14 +602,14 @@ async function dialog(p, page) {
   writeFileSync(join(OUT, "dialog.json"), JSON.stringify(spots, null, 1) + "\n");
 }
 
-// 수집 표시 색: 탭의 이름, 색 바꾸기 창
+// 수집 표시 색: 탭의 이름, 색상 변경 창
 async function tabColor(p, page) {
   await p.setViewportSize({ width: 720, height: 800 });
   await p.evaluate(() => chrome.storage.local.set({ collectTabs: [{ id: "default", name: "" }, { id: "crew", name: "합방 멤버" }, { id: "donation", name: "후원" }] }));
   await page("filter");
   await p.getByText("합방 멤버", { exact: true }).first().click();
   await p.getByRole("button", { name: "탭 메뉴" }).click();
-  await p.getByRole("menuitem", { name: "이름, 색 바꾸기" }).click();
+  await p.getByRole("menuitem", { name: "이름, 색상 변경" }).click();
   await p.waitForTimeout(500);
   const dlg = p.getByRole("dialog");
   await dlg.locator("button[aria-label^='#']").nth(3).click();
@@ -684,7 +684,7 @@ try {
   await p.setViewportSize({ width: 1280, height: 1000 });
   await p.waitForTimeout(400);
   // 2-2. 수집 표시 색: 첫 필터의 색 칸을 눌러 고르는 창을 연다
-  await p.getByRole("button", { name: "수집 표시 색" }).first().click();
+  await p.getByRole("button", { name: "수집 표시 색상" }).first().click();
   await p.waitForTimeout(500);
   {
     const r = await p.evaluate(() => {

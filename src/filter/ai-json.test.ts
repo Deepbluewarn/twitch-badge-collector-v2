@@ -23,13 +23,13 @@ describe('buildAiPrompt', () => {
         expect(p).toContain('- b2: 역할: 채널 관리자');
         expect(p).toContain('- donation: 후원 채팅');
         expect(p).not.toContain('bits');
-        expect(p).toContain('있는 탭: 기본, 후원');
+        expect(p).toContain('탭 목록: 기본, 후원');
         expect(p.endsWith('만들 필터: ')).toBe(true);
     });
     it('탭이 하나면 탭 규칙을 넣지 않는다', () => {
         const p = buildAiPrompt({ ...ctx, tabs: [ctx.tabs[0]] });
         expect(p).not.toContain('"tab"');
-        expect(p).not.toContain('있는 탭');
+        expect(p).not.toContain('탭 목록');
     });
     it('배지 목록이 없으면(트위치) 배지 조건을 빼고 묻는다', () => {
         const p = buildAiPrompt({ ...ctx, platform: 'twitch', badges: [], kinds: ['bits'] });

@@ -84,10 +84,10 @@
     "message": "오른쪽"
   },
   "clearCollectedChatsConfirm": {
-    "message": "수집된 채팅을 모두 지웁니다."
+    "message": "수집 창의 채팅을 모두 삭제합니다."
   },
   "clearCollectedChatsDo": {
-    "message": "지우기"
+    "message": "삭제"
   },
   "auto": {
     "message": "자동"
@@ -162,7 +162,7 @@
     "message": "켜기"
   },
   "extensionDisconnected": {
-    "message": "확장 프로그램 연결이 끊겼습니다. 눌러서 새로고침"
+    "message": "확장 프로그램 연결이 끊겼습니다. 클릭하여 새로고침"
   },
   "chatSide": {
     "message": "채팅창 위치"
@@ -186,7 +186,7 @@
     "message": "보낼 기록이 없습니다"
   },
   "anonymousStatsNote": {
-    "message": "아래와 같은 내용이 통계 수집 서버로 전송됩니다. 개인 정보는 포함되지 않습니다."
+    "message": "아래와 같은 내용이 통계 수집 서버로 전송됩니다. 개인정보는 포함되지 않습니다."
   },
   "privacyPolicy": {
     "message": "개인정보 처리방침"
@@ -204,7 +204,7 @@
     "message": "검색"
   },
   "collectTabNoMatch": {
-    "message": "맞는 탭이 없습니다."
+    "message": "일치하는 탭이 없습니다."
   },
   "chzzkClearFixedOverlay": {
     "message": "고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시"
