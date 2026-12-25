@@ -310,6 +310,14 @@
         "all_must_match": "Gilt für Chats, die alles in der Liste unten erfüllen.",
         "edit_title": "Filter bearbeiten"
     },
+    "filter_help": {
+        "button": "Funktionsübersicht",
+        "type": "„Sammeln“ erfasst passende Chats, „Ausschließen“ lässt sie weg.",
+        "value": "Nickname, Stichwort oder Chat-Art wählen und den Wert eingeben.",
+        "channel": "Mit einem Kanal gilt der Filter nur dort. Ohne Angabe gilt er für alle Kanäle.",
+        "badge": "Verwendet das ausgewählte Badge als Filterbedingung.",
+        "advanced": "Mehrere Bedingungen in einem Filter festlegen. Er gilt nur für Chats, die alle erfüllen."
+    },
     "badge_list": {
         "multi_select_hint": "Du kannst mehrere Badges auswählen",
         "search_hint": "Kanalnamen eingeben und suchen",

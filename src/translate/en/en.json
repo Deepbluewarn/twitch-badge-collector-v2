@@ -310,6 +310,14 @@
         "all_must_match": "Applies to chats that match everything in the list below.",
         "edit_title": "Edit Filter"
     },
+    "filter_help": {
+        "button": "Feature guide",
+        "type": "Collect gathers chats that match the condition. Exclude keeps them out.",
+        "value": "Choose a nickname, keyword, or chat type, then enter the value.",
+        "channel": "Set a channel to apply the filter only there. Without one, it applies to all channels.",
+        "badge": "Uses the selected badge as the filter condition.",
+        "advanced": "Set several conditions in one filter. It applies only to chats that match all of them."
+    },
     "badge_list": {
         "multi_select_hint": "You can select multiple badges",
         "search_hint": "Enter a channel name and search",

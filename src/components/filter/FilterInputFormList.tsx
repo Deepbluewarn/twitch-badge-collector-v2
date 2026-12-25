@@ -136,12 +136,12 @@ export default function FilterInputFormList(
     return (
         <Card className={s.advancedCard}>
             {/* 동작을 먼저 정하고 그 아래에 대상 목록 — "제외 / 아래 목록을 모두 만족하는 채팅" 순서로 읽힌다 */}
-            <div className={s.cardTop}>
+            <div className={s.cardTop} data-help="type">
                 <div data-ai={drafts?.aiType ? '' : undefined}>
                     <FilterTypeSegmented value={filterGroupType} onChange={onFilterTypeChanged} block withSleep={!!props.edit} />
                 </div>
             </div>
-            <div className={s.cardContent}>
+            <div className={s.cardContent} data-help="value">
                 {
                     props.afInputRow.length > 0 ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>

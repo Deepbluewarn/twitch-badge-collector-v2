@@ -310,6 +310,14 @@
         "all_must_match": "S’applique aux messages qui remplissent tout ce qui figure dans la liste ci-dessous.",
         "edit_title": "Modifier le filtre"
     },
+    "filter_help": {
+        "button": "Guide des fonctions",
+        "type": "Collecter garde les messages qui remplissent la condition. Exclure les écarte.",
+        "value": "Choisissez un pseudo, un mot-clé ou un type de message, puis saisissez la valeur.",
+        "channel": "Avec une chaîne, le filtre ne s’applique qu’à celle-ci. Sinon, il s’applique à toutes les chaînes.",
+        "badge": "Utilise le badge sélectionné comme condition du filtre.",
+        "advanced": "Définissez plusieurs conditions dans un filtre. Il ne s’applique qu’aux messages qui les remplissent toutes."
+    },
     "badge_list": {
         "multi_select_hint": "Vous pouvez sélectionner plusieurs badges",
         "search_hint": "Saisissez un nom de chaîne pour rechercher",

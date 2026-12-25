@@ -310,6 +310,14 @@
         "all_must_match": "Aplica-se aos chats que atendem a tudo na lista abaixo.",
         "edit_title": "Editar filtro"
     },
+    "filter_help": {
+        "button": "Guia de funções",
+        "type": "Coletar reúne os chats que atendem à condição. Excluir os deixa de fora.",
+        "value": "Escolha apelido, palavra-chave ou tipo de chat e insira o valor.",
+        "channel": "Com um canal definido, o filtro vale só nele. Sem canal, vale para todos.",
+        "badge": "Usa o emblema selecionado como condição do filtro.",
+        "advanced": "Defina várias condições em um filtro. Ele vale só para os chats que atendem a todas."
+    },
     "badge_list": {
         "multi_select_hint": "Você pode selecionar vários emblemas",
         "search_hint": "Digite o nome de um canal e pesquise",

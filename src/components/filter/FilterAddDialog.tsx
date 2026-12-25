@@ -20,6 +20,7 @@ import { badgeCondition } from '@/filter/badge';
 import s from './FilterAddDialog.module.css';
 import { AiDraftBar, useFilterDrafts } from './AiDrafts';
 import { JevCard } from './JevCard';
+import { FilterHelpLayer } from './FilterHelpLayer';
 import { NicknamePickDialog, pickKey, type PickItem, type Picks } from './NicknamePickDialog';
 import type { FilterDraft } from '@/filter/ai-json';
 import { useFilterGroupContext } from '@/context/FilterGroup';
@@ -48,6 +49,9 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
     const close = useCallback(() => onCloseRef.current(), []);
+    // i 버튼으로 연 기능 설명. 값은 덮을 창
+    const [help, setHelp] = useState<Element | null>(null);
+    useEffect(() => { if (!open) setHelp(null); }, [open]);
 
     // Dialog가 열린 동안 쓰는 입력 상태.
     const [filterInput, setFilterInput] = useState<AtomicFilterElement | undefined>(defaultAtomicFilter());
@@ -132,16 +136,19 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
             bodyClassName={`${s.body} ${s.bodyCapped}`}
             headerExtra={
                 <Stack dir="row" align="center" gap={8}>
-                    {!editing && <Switch
+                    {!editing && <IconButton icon="info" label={t('filter_help.button')} size="sm" aria-pressed={!!help}
+                        onClick={e => setHelp(e.currentTarget.closest('[role="dialog"]'))} />}
+                    {!editing && <span data-help="advanced"><Switch
                         checked={advancedFilter === 'on'}
                         onChange={(checked) => dispatchGlobalSetting(setAdvancedFilter(checked ? 'on' : 'off'))}
                         label={t('setting.filter_mode.advanced')}
-                    />}
+                    /></span>}
                     <IconButton icon="close" label={t('common.close')} size="sm" onClick={close} />
                 </Stack>
             }
             actions={<Button onClick={close}>{t('common.close')}</Button>}
         >
+            {help && <FilterHelpLayer root={help} onClose={() => setHelp(null)} />}
             <div className={s.split}>
                 {/* 좌측: 폼 영역. 스크롤은 안쪽 카드 본문이 맡고, 채널 카드는 아래에 고정. */}
                 <div className={`${s.left} ${s.leftGap}`}>
@@ -170,14 +177,14 @@ export default function FilterAddDialog({ open, onClose, initialDrafts, editing,
                         />
                     )}
 
-                    <Card className={s.channelCard}>
+                    <Card className={s.channelCard} data-help="channel">
                         <div className={s.channelLabel}>{t('common.channel_only')}</div>
                         <ChannelInput platform={globalSetting.platform} value={channelState[0]} onChange={channelState[1]} row />
                     </Card>
                 </div>
 
                 {/* 우측: 배지 picker */}
-                <div className={s.right}>
+                <div className={s.right} data-help="badge">
                     <div className={s.sectionHead}>
                         <h3 className={s.sectionTitle}>{t('setting.filter.select_badges')}</h3>
                         {/* 배지 사이트의 배지 일람 — 치지직만 있다 */}

@@ -1,0 +1,65 @@
+/* 필터 추가 창의 기능 설명 레이어 (FilterHelpLayer). 창 크기 그대로 덮는다 */
+.layer {
+    position: fixed;
+    z-index: 1400;
+    overflow: hidden;
+    border-radius: 14px;
+    font-family: var(--ui-font);
+}
+.shade {
+    position: absolute;
+    inset: 0;
+}
+/* 바로 아래 것만. svg에 주면 mask 안의 사각형까지 물려받아 옅어진다 */
+.shade > rect {
+    fill: #141517;
+    fill-opacity: 0.55;
+}
+.mark {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid #111111;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #111111;
+    font: 700 12px/1 var(--ui-font);
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+}
+.mark:hover {
+    background: var(--ui-yellow-hover);
+}
+.mark[aria-pressed='true'] {
+    background: var(--ui-yellow);
+}
+.mark:focus-visible {
+    outline: 2px solid var(--ui-yellow);
+    outline-offset: 2px;
+}
+.card {
+    position: absolute;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(300px, calc(100% - 20px));
+    padding: 12px 14px;
+    border: 1px solid var(--ui-float-line);
+    border-radius: 10px;
+    box-shadow: var(--ui-float-shadow);
+    background: var(--ui-paper);
+    color: var(--ui-ink);
+}
+.title {
+    font-size: 14px;
+    font-weight: 800;
+}
+.text {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}

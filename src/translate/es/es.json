@@ -310,6 +310,14 @@
         "all_must_match": "Se aplica a los chats que cumplen todo lo de la lista de abajo.",
         "edit_title": "Editar filtro"
     },
+    "filter_help": {
+        "button": "Guía de funciones",
+        "type": "Recopilar guarda los chats que cumplen la condición. Excluir los deja fuera.",
+        "value": "Elige apodo, palabra clave o tipo de chat e introduce el valor.",
+        "channel": "Si indicas un canal, el filtro solo se aplica en él. Si no, se aplica a todos los canales.",
+        "badge": "Usa la insignia seleccionada como condición del filtro.",
+        "advanced": "Define varias condiciones en un filtro. Solo se aplica a los chats que las cumplen todas."
+    },
     "badge_list": {
         "multi_select_hint": "Puedes seleccionar varias insignias",
         "search_hint": "Escribe el nombre de un canal y busca",

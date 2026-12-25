@@ -22,8 +22,8 @@ describe('filterSentence (한국어)', () => {
         expect(ko([MGR(false)])).toBe('채널 관리자 배지가 없는 채팅을 수집합니다.');
         expect(ko([NAME()])).toBe("닉네임이 '리제'인 채팅을 수집합니다.");
         expect(ko([NAME(false)])).toBe("'리제' 닉네임이 아닌 채팅을 수집합니다.");
-        expect(ko([KW()])).toBe("'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
-        expect(ko([KW(false)])).toBe("'ㅋㅋ' 글자가 포함되지 않은 채팅을 수집합니다.");
+        expect(ko([KW()])).toBe("'ㅋㅋ' 키워드가 포함된 채팅을 수집합니다.");
+        expect(ko([KW(false)])).toBe("'ㅋㅋ' 키워드가 포함되지 않은 채팅을 수집합니다.");
     });
 
     it('채팅 종류는 끝 이름 자리를 바꾼다(채팅인 채팅이 되지 않게)', () => {
@@ -42,17 +42,17 @@ describe('filterSentence (한국어)', () => {
 
     it('조건은 ~고로 잇고 마지막만 끝맺음꼴', () => {
         expect(ko([NAME(), MGR()])).toBe("닉네임이 '리제'이고 채널 관리자 배지가 있는 채팅을 수집합니다.");
-        expect(ko([MGR(), KW()])).toBe("채널 관리자 배지가 있고 'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
-        expect(ko([KW(), MGR()])).toBe("'ㅋㅋ' 글자가 포함되어 있고 채널 관리자 배지가 있는 채팅을 수집합니다.");
-        expect(ko([NAME(false), KW()])).toBe("'리제' 닉네임이 아니고 'ㅋㅋ' 글자가 포함된 채팅을 수집합니다.");
-        expect(ko([KW(false), MGR()])).toBe("'ㅋㅋ' 글자가 포함되지 않고 채널 관리자 배지가 있는 채팅을 수집합니다.");
+        expect(ko([MGR(), KW()])).toBe("채널 관리자 배지가 있고 'ㅋㅋ' 키워드가 포함된 채팅을 수집합니다.");
+        expect(ko([KW(), MGR()])).toBe("'ㅋㅋ' 키워드가 포함되어 있고 채널 관리자 배지가 있는 채팅을 수집합니다.");
+        expect(ko([NAME(false), KW()])).toBe("'리제' 닉네임이 아니고 'ㅋㅋ' 키워드가 포함된 채팅을 수집합니다.");
+        expect(ko([KW(false), MGR()])).toBe("'ㅋㅋ' 키워드가 포함되지 않고 채널 관리자 배지가 있는 채팅을 수집합니다.");
         expect(ko([KIND('donation', false), MGR()])).toBe('후원이 아니고 채널 관리자 배지가 있는 채팅을 수집합니다.');
         expect(ko([FIRST(), MGR(false)])).toBe('영광의 1등 배지가 있고 채널 관리자 배지가 없는 채팅을 수집합니다.');
-        expect(ko([MGR(), KW(), KIND('donation')])).toBe("채널 관리자 배지가 있고 'ㅋㅋ' 글자가 포함된 후원 채팅을 수집합니다.");
+        expect(ko([MGR(), KW(), KIND('donation')])).toBe("채널 관리자 배지가 있고 'ㅋㅋ' 키워드가 포함된 후원 채팅을 수집합니다.");
     });
 
     it('제외 필터와 적용 채널', () => {
-        expect(ko([KW()], 'exclude')).toBe("'ㅋㅋ' 글자가 포함된 채팅은 수집하지 않습니다.");
+        expect(ko([KW()], 'exclude')).toBe("'ㅋㅋ' 키워드가 포함된 채팅은 수집하지 않습니다.");
         expect(say('ko', [MGR()], 'include', { id: 'c', name: '나나양' })).toBe("'나나양' 채널에서 채널 관리자 배지가 있는 채팅을 수집합니다.");
     });
 

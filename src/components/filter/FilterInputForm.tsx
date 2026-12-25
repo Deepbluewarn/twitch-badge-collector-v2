@@ -97,10 +97,10 @@ export default function FilterInputForm(
     return (
         <Card className={s.simpleCard}>
             {/* 고급 화면과 같이 동작을 맨 위에 */}
-            <div className={s.cardTop}>
+            <div className={s.cardTop} data-help="type">
                 <FilterTypeSegmented value={props.filterInput?.type ?? 'include'} onChange={onConditionChange} block />
             </div>
-            <div className={s.cardContent}>
+            <div className={s.cardContent} data-help="value">
                 {picked.length > 0 ? (
                     <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>}>
                         <div className={s.badgeChips}>
