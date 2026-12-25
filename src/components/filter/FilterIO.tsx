@@ -58,7 +58,7 @@ export function useFilterImport(): [(text: string) => void, React.ReactNode] {
         const r = run({ type: 'import', filters, platform, mode });
         if (!r.ok || !r.undo) return;
         addAlert({
-            serverity: 'info', message: t('filter_import.done', { count: r.count }), ttl: 8000,
+            serverity: 'info', message: t(r.skipped ? 'filter_import.done_skipped' : 'filter_import.done', { count: r.count, skipped: r.skipped }), ttl: 8000,
             action: { label: t('filter_list.undo'), onClick: r.undo },
         });
     };

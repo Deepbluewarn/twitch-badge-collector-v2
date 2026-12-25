@@ -360,7 +360,8 @@
     "filter_import": {
         "add": "新增至現有篩選器",
         "replace": "取代現有篩選器",
-        "done": "已匯入 {{count}} 個篩選器。"
+        "done": "已匯入 {{count}} 個篩選器。",
+        "done_skipped": "已匯入 {{count}} 個篩選器，略過 {{skipped}} 個重複項目。"
     },
     "filter_test": {
         "button": "測試篩選器",

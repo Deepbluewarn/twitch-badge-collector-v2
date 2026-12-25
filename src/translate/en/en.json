@@ -360,7 +360,8 @@
     "filter_import": {
         "add": "Add to existing filters",
         "replace": "Replace existing filters",
-        "done": "Imported {{count}} filter(s)."
+        "done": "Imported {{count}} filter(s).",
+        "done_skipped": "Imported {{count}} filter(s). Skipped {{skipped}} duplicate(s)."
     },
     "filter_test": {
         "button": "Test filters",

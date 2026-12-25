@@ -89,8 +89,8 @@ export default function useFilterGroup(platform: SettingInterface['platform']) {
             return r;
         }
         commit(r.state);
-        // 몇 개는 넣고 몇 개는 같은 필터라 건너뛰었다
-        if (r.skipped > 0) addAlert({ message: t('alert.filter_already_exist'), serverity: 'warning' });
+        // 몇 개는 넣고 몇 개는 같은 필터라 건너뛰었다. 가져오기는 결과 알림에 건너뛴 수를 함께 적는다(FilterIO)
+        if (r.skipped > 0 && cmd.type !== 'import') addAlert({ message: t('alert.filter_already_exist'), serverity: 'warning' });
         const { state: _, undo, ...rest } = r;
         return { ...rest, ...(undo ? { undo: () => commit(undo(stateRef.current)) } : {}) };
     }, [commit, reject, addAlert, t]);

@@ -72,6 +72,16 @@ describe('필터 가져오기', () => {
         await screen.findByRole('dialog');
         click('기존 필터에 추가');
         await waitFor(async () => expect(await stored()).toEqual(['a', 't', 'c']));
+        // 일부만 겹치면 경고 없이 알림 하나에 함께 적는다
+        expect(addAlert.mock.calls.map(c => c[0].message)).toEqual(['필터 1개를 가져왔습니다. 중복된 필터 1개는 제외했습니다.']);
+    });
+
+    it('모두 겹치면 이미 있는 필터라고만 알린다', async () => {
+        await importFile([f('a')], [f('a')]);
+        await screen.findByRole('dialog');
+        click('기존 필터에 추가');
+        expect(addAlert.mock.calls.map(c => c[0].message)).toEqual([i18n.t('alert.filter_already_exist')]);
+        expect(await stored()).toEqual(['a']);
     });
 
     it('모두 교체는 이 플랫폼 필터만 바꾸고, 알림에서 되돌릴 수 있다', async () => {

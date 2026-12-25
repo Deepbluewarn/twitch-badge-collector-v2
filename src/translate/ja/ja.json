@@ -360,7 +360,8 @@
     "filter_import": {
         "add": "既存のフィルターに追加",
         "replace": "既存のフィルターを置き換え",
-        "done": "フィルターを{{count}}件インポートしました。"
+        "done": "フィルターを{{count}}件インポートしました。",
+        "done_skipped": "フィルターを{{count}}件インポートしました。重複する{{skipped}}件は除外しました。"
     },
     "filter_test": {
         "button": "フィルターを試す",

@@ -360,7 +360,8 @@
     "filter_import": {
         "add": "Ajouter aux existants",
         "replace": "Remplacer les existants",
-        "done": "{{count}} filtre(s) importé(s)."
+        "done": "{{count}} filtre(s) importé(s).",
+        "done_skipped": "{{count}} filtre(s) importé(s). {{skipped}} doublon(s) ignoré(s)."
     },
     "filter_test": {
         "button": "Tester les filtres",

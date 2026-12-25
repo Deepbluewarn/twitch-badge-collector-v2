@@ -360,7 +360,8 @@
     "filter_import": {
         "add": "添加到现有过滤器",
         "replace": "替换现有过滤器",
-        "done": "已导入 {{count}} 个过滤器。"
+        "done": "已导入 {{count}} 个过滤器。",
+        "done_skipped": "已导入 {{count}} 个过滤器，跳过 {{skipped}} 个重复项。"
     },
     "filter_test": {
         "button": "测试筛选器",
