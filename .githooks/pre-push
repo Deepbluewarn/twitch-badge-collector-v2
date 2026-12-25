@@ -14,9 +14,12 @@ done
 render=$(printf '%s\n' $changed | grep -E '^(src/render/|src/platform/chzzk-socket|tests/visual/|src/components/(collect-tabs/|Extension/CollectTabPicker)|src/entrypoints/(chzzk|twitch)\.content/style\.css)' | head -1)
 watch=$(printf '%s\n' $changed | grep -E '^(scripts/canary/|scripts/mirror-|ops/watch/|docs/chzzk-mirror\.md)' | head -1)
 src=$(printf '%s\n' $changed | grep -E '^src/' | head -1)
+e2e=$(printf '%s\n' $changed | grep -E '^(src/|public/|data/|tests/e2e/|wxt\.config|package)' | head -1)
 
 # 다른 확장이 참조하는 이름은 src의 어느 파일에서든 바뀔 수 있어 src 변경이면 늘 확인한다
 if [ -n "$src" ]; then npx vitest run src/interfaces/chat-attributes.test.ts || exit 1; fi
+# 기능 목록과 시험이 맞는지만 본다. 전체 시험은 오래 걸려 ovm의 features 작업과 릴리스 전에 돌린다 (docs/e2e.md)
+if [ -n "$e2e" ]; then npx vitest run --maxWorkers=2 tests/e2e || exit 1; fi
 [ -z "$render$watch" ] && exit 0
 
 echo "[pre-push] 수집 창 렌더러, 탭 버튼, 장식 감시를 바꿨다. 시험을 돌린다"

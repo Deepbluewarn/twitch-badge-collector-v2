@@ -11,6 +11,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { diffLines, type Dependency } from './bundle.ts';
 import type { Ledger } from './incidents.ts';
+import type { FeaturesState } from './features.ts';
 import type { BundleResult, LiveResult } from './live-check.ts';
 import type { CanaryResult } from './canary.ts';
 import type { DeployState } from './deploy.ts';
@@ -69,6 +70,7 @@ interface Reason {
 interface Extra {
     deploy?: DeployState;
     canaries: CanaryResult[];
+    features?: FeaturesState;
     heartbeat?: Heartbeat;
     usage?: UsageSummary | Err;
     jevUsage?: JevUsage | Err;
@@ -416,6 +418,13 @@ ${extra.canaries.map((c) => `<li>${lamp(canaryLevel(c.status))}<div class="name"
 
     // 확장 동작
     const liveLevel = (v: string): Level | 'off' => (v === 'ok' ? 'off' : v === 'broken' ? 'broken' : 'risk');
+    // 기능 전수 시험
+    const feat = extra.features;
+    const featRuns = feat ? [{ name: '실제 방송', r: feat.live, at: feat.at }, { name: '가짜 페이지', r: feat.full, at: feat.fullAt ?? feat.at }].filter((x) => x.r) : [];
+    const featSec = `<section class="panel"><div class="panel-head"><h2>기능 전수 시험</h2><span class="meta">${feat ? `${esc(feat.commit)}, ${ago(feat.at)}` : '결과 없음'}</span></div>
+${featRuns.length ? `<table><thead><tr><th>시험</th><th class="n">통과</th><th class="n">실패</th><th class="n">확인 못 함</th></tr></thead><tbody>
+${featRuns.map(({ name, r, at }) => `<tr><td>${lamp(r!.failed ? 'risk' : 'off')} ${name} <span class="meta">${ago(at)}</span></td><td class="n">${r!.passed}</td><td class="n">${r!.failed}</td><td class="n">${r!.unknown}</td></tr>`).join('')}
+</tbody></table>` : ''}${featRuns.some(({ r }) => r!.findings.length) ? `<ul>${featRuns.flatMap(({ r }) => r!.findings).map((f) => `<li>${esc(f.title)}</li>`).join('')}</ul>` : ''}</section>`;
     const liveSec = `<section class="panel"><div class="panel-head"><h2>확장 실제 시험</h2><span class="meta">${live ? `v${esc(live.version)}, ${ago(live.at)}` : '결과 없음'}</span></div>
 ${live?.error ? `<p class="err">${esc(humanError(live.error))}</p>` : ''}
 ${live?.runs.length ? `<table><thead><tr><th>시험</th><th class="n">방송 채팅</th><th class="n">모아보기</th><th class="n">배지</th></tr></thead><tbody>
@@ -613,6 +622,7 @@ ${desc('확장이 지금 트위치, 치지직 화면에서 제대로 도는지 �
 ${reasons.length ? `<section class="panel reasons-panel"><h2>판정 근거</h2><ul class="reasons">${reasons.map((r) => `<li>${lamp(r.level)}<span>${esc(humanError(r.text))}</span></li>`).join('')}</ul></section>` : ''}
 <div class="grid">
 ${withDesc(liveSec, 'ovm이 실제 Chromium에 스토어 최신 확장을 올려 방송을 열고, 모아보기에 채팅이 모이는지 6시간마다 본다. 방송 채팅은 있는데 모아보기가 0이면 깨짐.')}
+${withDesc(featSec, '확장의 기능을 하나씩 실제로 조작해 본다. 실제 방송은 6시간마다와 치지직 배포 직후, 가짜 페이지는 하루 한 번과 코드가 바뀐 뒤.')}
 ${withDesc(canary, '선택자 카나리는 치지직 라이브와 다시보기 화면에서 확장이 찾는 요소(채팅창 등)가 그대로인지 6시간마다, 소켓 카나리는 치지직 채팅 소켓 메시지 형식이 그대로인지 1시간마다 본다.')}
 ${withDesc(deploy, '치지직 웹이 새로 배포되면 1분 안에 알아채고 카나리와 실제 시험을 바로 돌린다. 지금 HTML은 치지직 페이지가 마지막으로 바뀐 시각.')}
 ${withDesc(bundleSec, '치지직 웹 코드(번들)에 확장이 기대는 이름이 아직 있는지와, 새로 생긴 메시지 종류 같은 새 기능 흔적.')}
@@ -665,6 +675,7 @@ async function main(): Promise<void> {
     const extra: Extra = {
         deploy: readJson<DeployState>('deploy'),
         canaries: (['selector', 'vod', 'socket'] as const).map((k) => readJson<CanaryResult>(`canary-${k}`)).filter((c): c is CanaryResult => !!c),
+        features: readJson<FeaturesState>('features'),
         heartbeat: readJson<Heartbeat>('heartbeat'),
         usage: readJson<UsageSummary | Err>('usage'),
         jevUsage: readJson<JevUsage | Err>('jev-usage'),

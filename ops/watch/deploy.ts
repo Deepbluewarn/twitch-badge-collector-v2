@@ -16,7 +16,7 @@ import { readJson, spawnJobs, writeCheck, writeJson } from './state.ts';
 
 const PAGE = 'https://chzzk.naver.com/';
 /** 배포를 감지하면 바로 띄울 작업 */
-const FOLLOW_UP = ['canary', 'socket', 'live', 'main', 'vod'];
+const FOLLOW_UP = ['canary', 'socket', 'live', 'main', 'vod', 'features'];
 
 export interface Deploy {
     at: number;

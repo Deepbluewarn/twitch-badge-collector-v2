@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:visual": "playwright test -c tests/visual/playwright.config.ts",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "test:e2e:live": "E2E_LIVE=1 playwright test -c tests/e2e/playwright.config.ts",
     "check:i18n": "python3 scripts/check-i18n.py",
     "canary:chzzk": "tsx scripts/canary/chzzk.ts",
     "canary:socket": "tsx scripts/canary/socket.ts",

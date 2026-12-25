@@ -1,0 +1,443 @@
+import { LIVE, covers, everything, expect, test, word, type Platform } from './harness';
+
+/**
+ * 수집 창과 원본 채팅창에서 되는 일. '@live'는 채팅 내용을 가리지 않고 써서 실제 방송에서도 그대로 돈다.
+ * 설정은 저장소에 바로 넣는다. 설정 화면에서 바꾸는 일은 settings.spec.ts가 본다.
+ */
+const both: Platform[] = ['chzzk', 'twitch'];
+const NAME = { chzzk: '치지직', twitch: '트위치' };
+const top = async (l: { boundingBox(): Promise<{ y: number } | null> }) => (await l.boundingBox())!.y;
+
+for (const type of both) test.describe(NAME[type], () => {
+    test.beforeEach(async ({ ext }) => { await ext.set({ filter: [everything(type)] }); });
+    const list = `#tbc-${type}-chat-list-wrapper`;
+
+    test('새 채팅이 수집 창에 들어오고 원본에 표시가 붙는다 @live', covers('collect', 'marker'), async ({ ext, open }) => {
+        const host = await open(type);
+        const texts = await host.feed(4);
+        expect(texts.length).toBeGreaterThanOrEqual(4);
+        await expect.poll(() => host.rows.count()).toBeGreaterThanOrEqual(4);
+        const marked = host.page.locator(`${list} .tbcv2-highlight`);
+        await expect.poll(() => marked.count()).toBeGreaterThanOrEqual(1);
+        // 끄면 그 뒤에 오는 채팅에는 표시하지 않는다
+        await ext.set({ collectedChatMarker: 'off' });
+        await host.page.waitForTimeout(500);
+        const newest = await host.page.locator(`${list} [data-tbc-chat-key]`).evaluateAll((els, chzzk) => (chzzk ? els[0] : els.at(-1))?.getAttribute('data-tbc-chat-key'), type === 'chzzk');
+        await host.feed(3);
+        await host.page.waitForTimeout(800);
+        const after = await host.page.locator(`${list} [data-tbc-chat-key]`).evaluateAll((els, [key, chzzk]) => {
+            const i = els.findIndex(e => e.getAttribute('data-tbc-chat-key') === key);
+            const fresh = i < 0 ? els : chzzk ? els.slice(0, i) : els.slice(i + 1);
+            return [fresh.length > 0, fresh.some(e => e.classList.contains('tbcv2-highlight'))];
+        }, [newest, type === 'chzzk'] as const);
+        expect(after, '새 채팅이 있고 표시는 없다').toEqual([true, false]);
+        await ext.used('collected');
+        await ext.used(type);
+    });
+
+    test('위치를 아래쪽으로 바꾸면 수집 창과 원본이 자리를 바꾼다 @live', covers('position'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        const original = host.page.locator(list);
+        await expect.poll(async () => await top(host.root) < await top(original)).toBe(true);
+        await ext.set({ position: 'down' });
+        await expect.poll(async () => await top(host.root) > await top(original)).toBe(true);
+    });
+
+    test('구분선을 끌면 비율이 바뀌고 저장된다 @live', covers('ratio'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        const before = (await host.root.boundingBox())!;
+        const h = (await host.handle.boundingBox())!;
+        const { page } = host;
+        await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(h.x + h.width / 2, h.y + 150, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(async () => (await host.root.boundingBox())!.height - before.height).toBeGreaterThan(80);
+        await expect.poll(() => ext.get('containerRatio')).not.toBe(30);
+        // 실제 방송은 위아래 배너에 따라 채팅창 높이가 바뀌므로 비율로 견준다
+        const share = () => host.root.evaluate(e => e.getBoundingClientRect().height / e.parentElement!.getBoundingClientRect().height);
+        const size = await share();
+        await ext.used('resize');
+        await page.reload();
+        await expect(host.pane).toBeVisible();
+        await expect.poll(async () => Math.abs(await share() - size)).toBeLessThan(0.05);
+    });
+
+    // 트위치는 이 확장이 시각을 넣지 않는다
+    if (type === 'chzzk') test('채팅 시각을 켜고 끈다 @live', covers('chatTime'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        await host.feed(2);
+        const time = host.rows.first().locator('.tbcv2-chat-time');
+        await expect(time).toBeHidden();
+        await ext.set({ chatTime: 'on' });
+        await expect(time).toBeVisible();
+        await expect(time).toHaveText(/\d{1,2}:\d{2}/);
+        await ext.set({ chatTime: 'off' });
+        await expect(time).toBeHidden();
+    });
+
+    test('최대 개수를 넘으면 오래된 채팅부터 지운다 @live', covers('maxChats'), async ({ ext, open }) => {
+        await ext.set({ maximumNumberChats: 3 });
+        const host = await open(type);
+        const texts = await host.feed(6);
+        await expect.poll(() => host.rows.count()).toBe(3);
+        if (!LIVE) {
+            const last = Math.max(...texts.map(t => Number(/(\d+)$/.exec(t)![1])));
+            for (const n of [last, last - 1, last - 2]) await expect(host.rows.filter({ hasText: new RegExp(` ${n}$`) })).toHaveCount(1);
+        }
+    });
+
+    test('위로 올리면 맨 아래로 버튼이 나오고 누르면 내려간다', covers('jumpBottom'), async ({ ext, open }) => {
+        const host = await open(type);
+        await host.feed(30);
+        await expect(host.rows).toHaveCount(30);
+        const away = () => host.pane.evaluate(e => getComputedStyle(e).flexDirection === 'column-reverse' ? Math.abs(e.scrollTop) : e.scrollHeight - e.clientHeight - e.scrollTop);
+        await expect.poll(away).toBeLessThan(3);
+        await host.pane.hover();
+        await host.page.mouse.wheel(0, -200);
+        const jump = host.page.locator('.tbcv2-jump');
+        await expect(jump).toBeVisible();
+        await expect.poll(away).toBeGreaterThan(50);
+        // 올려 둔 동안 새 채팅이 와도 보던 자리를 지킨다
+        await host.feed(2);
+        expect(await away()).toBeGreaterThan(50);
+        await jump.click();
+        await expect.poll(away).toBeLessThan(3);
+        await expect(jump).toHaveCount(0);
+        await ext.used('jumpBottom');
+        await ext.set({ jumpToBottomButton: 'off' });
+        await host.pane.hover();
+        await host.page.mouse.wheel(0, -200);
+        await expect.poll(away).toBeGreaterThan(50);
+        await expect(jump).toHaveCount(0);
+    });
+
+    // 2026-12-25 이 시험이 찾은 결함: 부드럽게 내려가는 도중 채팅이 올라오면 바닥에 닿지 못하고 멈춘 채 따라가지 않는다(Local.tsx jumpToBottom)
+    test.fail('맨 아래로 내려가는 중에 채팅이 올라와도 바닥까지 간다', covers('jumpBottom'), async ({ open }) => {
+        const host = await open(type);
+        await host.feed(40);
+        await host.pane.hover();
+        await host.page.mouse.wheel(0, -400);
+        const jump = host.page.locator('.tbcv2-jump');
+        await jump.click();
+        for (let i = 0; i < 3; i++) { await host.page.waitForTimeout(60); await host.chat({ text: `도중 ${i}` }); }
+        await expect(jump).toHaveCount(0);
+    });
+
+    test('수집 채팅을 누르면 원본 채팅으로 이동한다', covers('jumpToOriginal'), async ({ ext, open }) => {
+        await ext.set({ filter: [word('사과', { platform: type })], jumpToOriginal: 'on' });
+        const host = await open(type);
+        await host.say('사과 여기');
+        await host.feed(60);
+        const target = host.original('사과 여기');
+        await expect(target).not.toBeInViewport();
+        await host.row('사과 여기').click();
+        await expect(target).toBeInViewport({ timeout: 8000 });
+    });
+    test('원본 이동이 꺼져 있으면 눌러도 움직이지 않는다', async ({ ext, open }) => {
+        await ext.set({ filter: [word('사과', { platform: type })] });
+        const host = await open(type);
+        await host.say('사과 여기');
+        await host.feed(60);
+        await host.row('사과 여기').click();
+        await host.page.waitForTimeout(700);
+        await expect(host.original('사과 여기')).not.toBeInViewport();
+    });
+
+    test('탭을 고르면 그 탭의 채팅만 보인다', covers('tabPicker', 'filter:tabs'), async ({ ext, open }) => {
+        await ext.set({
+            collectTabPicker: 'on', collectTabs: [{ id: 'default', name: '' }, { id: 't2', name: '과일' }],
+            filter: [word('안녕', { platform: type }), word('사과', { platform: type, tabId: 't2' })],
+        });
+        const host = await open(type);
+        await host.say('안녕 모두', '사과 하나');
+        await expect(host.row('안녕 모두')).toBeVisible();
+        await expect(host.row('사과 하나')).toBeHidden();
+        await host.page.getByRole('button', { name: '수집 창 탭' }).click();
+        await host.page.getByRole('option', { name: '과일' }).click();
+        await expect(host.row('사과 하나')).toBeVisible();
+        await expect(host.row('안녕 모두')).toBeHidden();
+        await ext.used('tabSwitch');
+        await ext.set({ collectTabPicker: 'off' });
+        await expect(host.page.getByRole('button', { name: '수집 창 탭' })).toHaveCount(0);
+    });
+
+    // 2026-12-25 치지직은 시험하지 않는다. 선택자(.live_chatting_power_button__Ov3eJ)가 지금 치지직 번들 어디에도 없어
+    // 실제로는 눌리지 않는다. 가짜 페이지에 그 class를 만들어 통과시키면 고장이 가려진다. 새 선택자를 찾으면 fixme를 뗀다
+    (type === 'chzzk' ? test.fixme : test)('포인트 상자를 저절로 받는다', covers('pointBox'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        const clicks = () => host.page.evaluate(() => (window as any).powerClicks ?? 0);
+        await host.page.evaluate(() => (window as any).fake.power());
+        await expect.poll(clicks).toBe(1);
+        await ext.set({ pointBoxAuto: 'off' });
+        await host.page.evaluate(() => (window as any).fake.power());
+        await host.page.waitForTimeout(700);
+        expect(await clicks()).toBe(1);
+        // 다시 켜면 받는다. 꺼서 안 눌린 것이지 버튼을 못 본 것이 아니다
+        await ext.set({ pointBoxAuto: 'on' });
+        await host.page.evaluate(() => { document.querySelectorAll('.bCfhNy').forEach(e => e.remove()); (window as any).fake.power(); });
+        await expect.poll(clicks).toBe(2);
+    });
+
+    test('간소화하면 입력창과 순위를 접고, 바를 누르면 편다 @live', covers('slimChat'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        const input = host.page.locator(type === 'chzzk' ? 'aside#aside-chatting > :has(textarea, #send_chat_or_donate):not(:has([class*="_list_bottom_"]))' : '.chat-room__content > .chat-input');
+        const opacity = () => input.evaluate(e => getComputedStyle(e).opacity);
+        expect(await opacity()).toBe('1');
+        await ext.set({ slimChat: 'on' });
+        const bar = host.page.locator('#tbc-slim-input');
+        await expect(bar).toBeVisible();
+        await expect.poll(opacity).toBe('0');
+        if (!LIVE) await expect(host.page.locator(type === 'chzzk' ? '[class*="_ranking_button_"]' : '[data-testid^="leaderboard-"]')).toBeHidden();
+        await bar.click();
+        await expect.poll(opacity).toBe('1');
+        // 여닫은 상태를 기억한다
+        await host.page.reload();
+        await expect(bar).toHaveAttribute('aria-expanded', 'true');
+        await ext.set({ slimChat: 'off' });
+        await expect(bar).toHaveCount(0);
+        await expect.poll(opacity).toBe('1');
+    });
+    test('간소화하면 위쪽 카드를 접고, 바를 누르면 편다', covers('slimChat:cards'), async ({ ext, open }) => {
+        await ext.set({ slimChat: 'on' });
+        const host = await open(type, type === 'chzzk' ? `/live/${'c'.repeat(32)}?cards` : undefined);
+        const bar = host.page.locator('#tbc-slim-cards');
+        const card = host.page.locator(type === 'chzzk' ? '._card_1' : '.community-highlight');
+        await expect(bar).toContainText(type === 'chzzk' ? '승부예측' : '이벤트');
+        await expect(card).toBeHidden();
+        if (type === 'chzzk') await expect(host.page.locator('._pin_1')).toBeVisible();
+        await bar.click();
+        await expect(card).toBeVisible();
+    });
+
+    test('캡처: 고른 채팅을 PNG로 받는다', covers('capture'), async ({ ext, open }) => {
+        const host = await open(type);
+        await host.feed(4);
+        await expect(host.rows).toHaveCount(4);
+        const popup = await ext.popup(host.page);
+        await popup.getByRole('button', { name: '채팅 캡처 시작' }).click();
+        const save = host.page.getByRole('button', { name: 'PNG 다운로드' });
+        await expect(save).toBeDisabled();
+        await host.rows.nth(0).click();
+        await host.rows.nth(2).click({ modifiers: ['Shift'] });
+        await expect(host.page.getByText('3개 선택됨')).toBeVisible();
+        await host.page.getByRole('button', { name: '전체 선택' }).click();
+        await expect(host.page.getByText('4개 선택됨')).toBeVisible();
+        await save.click();
+        await ext.used('capture');
+        const file = await expect.poll(async () => ext.evaluate(async () => {
+            const [d] = await (globalThis as any).chrome.downloads.search({ limit: 1, orderBy: ['-startTime'] });
+            return d ? { state: d.state, mime: d.mime, big: d.fileSize > 500 } : null;
+        }), { timeout: 10000 }).toMatchObject({ state: 'complete', mime: 'image/png', big: true });
+        void file;
+    });
+
+    test('채널을 끄면 확장이 없던 모습이 되고, 켜면 다시 수집한다 @live', covers('channelOff'), async ({ ext, open }) => {
+        const host = await open(type);
+        await expect(host.pane).toBeVisible();
+        await host.feed(2);
+        const id = new URL(host.page.url()).pathname.split('/')[type === 'chzzk' ? 2 : 1];
+        await ext.set({ disabledChannels: { [`${type}:${id}`]: { name: '시험', at: 1 } } });
+        await expect(host.pane).toHaveCount(0);
+        await expect(host.page.locator('.tbcv2-highlight')).toHaveCount(0);
+        await expect(host.page.locator('html')).toHaveClass(/tbcv2-channel-off/);
+        await expect.poll(() => ext.evaluate(async () => (globalThis as any).chrome.storage.session?.get(null)).then(() => true)).toBe(true);
+        await ext.set({ disabledChannels: {} });
+        await expect(host.pane).toBeVisible();
+        await host.feed(2);
+        await expect.poll(() => host.rows.count()).toBeGreaterThan(0);
+    });
+    test('플랫폼을 끄면 수집 창이 없다', covers('platformOff'), async ({ ext, open }) => {
+        await ext.set({ disabledPlatforms: [type] });
+        const host = await open(type, undefined, { wait: false });
+        await expect(host.page.locator('html')).toHaveClass(/tbcv2-channel-off/);
+        await expect(host.pane).toHaveCount(0);
+        await ext.set({ disabledPlatforms: [] });
+        await expect(host.pane).toBeVisible();
+    });
+    test('필터를 바꾸면 새로고침 없이 바로 적용한다', covers('filter-live-update'), async ({ ext, open }) => {
+        await ext.set({ filter: [word('사과', { platform: type })] });
+        const host = await open(type);
+        await host.say('배 하나', '사과 하나');
+        await host.expectOnly(['사과 하나'], ['배 하나']);
+        await ext.set({ filter: [word('배', { platform: type })] });
+        await host.page.waitForTimeout(300);
+        await host.say('사과 둘', '배 둘');
+        await host.expectOnly(['배 둘'], ['사과 둘']);
+    });
+});
+
+test.describe('간소화가 접는 치지직 카드', () => {
+    for (const [card, id, name] of [['vs', 'slimChatPrediction', '승부예측'], ['mission', 'slimChatMission', '미션'], ['party', 'slimChatParty', '파티 후원'], ['broadcast', 'slimChatBroadcast', '중계 정보'], ['fever', 'slimChatFever', '피버타임'], ['board', 'slimChatBoard', '후원 보드']]) {
+        test(name, covers('slimChat:cards'), async ({ ext, open }) => {
+            await ext.set({ slimChat: 'on' });
+            const { page } = await open('chzzk', `/live/${'c'.repeat(32)}?cards=${card}`);
+            await expect(page.locator('#tbc-slim-cards')).toContainText(name);
+            await expect(page.locator('._card_1')).toBeHidden();
+            await page.locator('#tbc-slim-cards').click();
+            await expect(page.locator('._card_1')).toBeVisible();
+        });
+    }
+});
+
+test.describe('치지직만 있는 기능', () => {
+    test.beforeEach(async ({ ext }) => { await ext.set({ filter: [everything()] }); });
+
+    test('새로고침해도 수집한 채팅이 남는다 @live', covers('persistence'), async ({ ext, open }) => {
+        const host = await open();
+        await expect(host.pane).toBeVisible();
+        await host.feed(4);
+        await expect.poll(() => host.rows.count()).toBeGreaterThanOrEqual(4);
+        const id = new URL(host.page.url()).pathname.split('/')[2];
+        await expect.poll(async () => JSON.stringify(await ext.evaluate(() => (globalThis as any).chrome.storage.local.get(null))).includes(`chatHistory:chzzk:${id}`)).toBe(true);
+        const keys = () => host.rows.evaluateAll(els => els.map(e => e.getAttribute('data-tbc-chat-key')!.split('_').slice(0, 2).join('_')));
+        await host.page.waitForTimeout(1500);
+        const before = await keys();
+        await host.page.reload();
+        await expect.poll(async () => { const now = await keys(); return before.filter(k => now.includes(k)).length; }).toBeGreaterThanOrEqual(LIVE ? 3 : 4);
+    });
+
+    // 2026-12-25 이 시험이 찾은 결함: 설정을 읽기 전에 저장된 채팅을 먼저 불러와 꺼도 복원된다(Local.tsx persistenceKey).
+    // 고치면 이 시험이 '실패해야 하는데 통과했다'로 알려 준다. 그때 fail을 뗀다
+    test.fail('채팅 유지를 끄면 새로고침할 때 비어 있다', covers('persistence'), async ({ ext, open }) => {
+        const host = await open();
+        await host.feed(4);
+        await expect.poll(async () => JSON.stringify(await ext.evaluate(() => (globalThis as any).chrome.storage.local.get(null))).includes('chatHistory:chzzk:')).toBe(true);
+        await ext.set({ chatPersistence: 'off' });
+        await host.page.reload();
+        await expect(host.pane).toBeVisible();
+        await host.say('새 채팅');
+        await host.expectOnly(['새 채팅'], []);
+        await expect(host.rows).toHaveCount(1);
+    });
+
+    test('팝오버: 아이콘을 눌러 열고, 새 채팅 표시가 붙고, 배경색을 따른다 @live', covers('floating', 'floating:color'), async ({ ext, open }) => {
+        await ext.set({ displayMode: 'floating', floatingBgColor: '#112233' });
+        const host = await open();
+        const bar = host.page.locator('.tbcv2-float-bar'), pop = host.page.locator('.tbcv2-float-pop');
+        // 수집한 채팅이 있을 때부터 나온다
+        await host.feed(3);
+        await expect(bar).toBeVisible();
+        await expect(pop).toBeHidden();
+        await expect(host.page.locator('.tbcv2-float-unread')).toBeVisible();
+        await bar.click();
+        await expect(pop).toBeVisible();
+        await expect.poll(() => host.rows.count()).toBeGreaterThanOrEqual(3);
+        await expect.poll(() => pop.evaluate(e => [e, ...e.querySelectorAll('*')].some(x => getComputedStyle(x).backgroundColor === 'rgb(17, 34, 51)'))).toBe(true);
+        await host.page.locator('.tbcv2-float-close').click();
+        await expect(pop).toBeHidden();
+    });
+
+    test('채팅창을 왼쪽으로 옮긴다 @live', covers('chatSide'), async ({ ext, open }) => {
+        const host = await open();
+        await expect(host.pane).toBeVisible();
+        const chat = host.page.locator('aside#aside-chatting');
+        const x = async () => (await chat.boundingBox())!.x;
+        const right = await x();
+        await ext.set({ chzzkChatSide: 'left' });
+        await expect.poll(x).toBeLessThan(right - 300);
+        await ext.set({ chzzkChatSide: 'right' });
+        await expect.poll(x).toBe(right);
+    });
+
+    test('스크램블: 원본 닉네임을 가명으로 보이고 배지를 숨긴다 @live', covers('scramble'), async ({ ext, open }) => {
+        const host = await open();
+        await expect(host.pane).toBeVisible();
+        if (LIVE) await host.feed(3);
+        else await host.chat({ nick: '진짜이름', badges: ['https://ssl.pstatic.net/b.png'], text: '가명 시험' });
+        await ext.set({ chzzkScramble: 'on' });
+        const nick = host.page.locator('#tbc-chzzk-chat-list-wrapper [data-tbc-alias]').first();
+        await expect(nick).toBeAttached();
+        const alias = await nick.getAttribute('data-tbc-alias');
+        expect(alias).toMatch(/\S+ \S+/);
+        if (!LIVE) {
+            await expect(host.original('가명 시험').locator('img').first()).toBeHidden();
+            // 수집 창에는 진짜 닉네임이 보인다
+            await expect(host.row('진짜이름')).toHaveCount(1);
+        }
+        await expect.poll(() => nick.evaluate(e => (getComputedStyle(e, '::before').content + getComputedStyle(e, '::after').content).includes(e.getAttribute('data-tbc-alias')!) || e.textContent!.includes(e.getAttribute('data-tbc-alias')!))).toBe(true);
+        await ext.set({ chzzkScramble: 'off' });
+        await expect(host.page.locator('html[data-tbc-scramble]')).toHaveCount(0);
+    });
+
+    test('프로필 창에서 ID를 복사한다 @live', covers('copyId'), async ({ ext, open }) => {
+        const host = await open();
+        await expect(host.pane).toBeVisible();
+        if (LIVE) await host.feed(2); else await host.chat({ uid: 'e'.repeat(32), text: '프로필' });
+        const nick = () => host.page.locator('#tbc-chzzk-chat-list-wrapper [data-tbc-chat-key]:not([data-tbc-chat-key=""]) [class*="_chatting_message_"] > button[aria-haspopup="true"]').first();
+        const copy = host.page.locator('.tbcv2-profile-action');
+        // 실제 방송은 채팅이 계속 밀려 누르는 순간 줄이 바뀔 수 있다
+        await expect(async () => { if (!await copy.isVisible()) await nick().click({ timeout: 3000 }); await expect(copy).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: LIVE ? 40000 : 8000 });
+        const id = await copy.getAttribute('title');
+        expect(id).toMatch(/^[0-9a-f]{32}$/);
+        await copy.click();
+        await expect(copy).toContainText('복사됨');
+        expect(await host.page.evaluate(() => navigator.clipboard.readText())).toBe(id);
+        await ext.used('copyId');
+        await ext.set({ chzzkProfileCopyId: 'off' });
+        await expect(copy).toHaveCount(0);
+    });
+
+    test('고정 메시지에 가려지지 않게 비킨다', covers('clearOverlay'), async ({ ext, open }) => {
+        const host = await open('chzzk', `/live/${'c'.repeat(32)}?cards`);
+        await host.feed(12);
+        const overlap = async () => {
+            const fixed = (await host.page.locator('._fixed_1li40_60').boundingBox())!;
+            return fixed.y + fixed.height - (await host.pane.boundingBox())!.y;
+        };
+        expect(await overlap()).toBeGreaterThan(40);
+        await ext.set({ chzzkClearFixedOverlay: 'on' });
+        await expect.poll(overlap).toBeLessThanOrEqual(1);
+        await ext.set({ chzzkClearFixedOverlay: 'off' });
+        await expect.poll(overlap).toBeGreaterThan(40);
+    });
+
+    test('전체 화면에서 채팅창을 접어도 수집이 이어진다', covers('fullscreen'), async ({ open }) => {
+        const host = await open();
+        await host.say('접기 전');
+        await expect(host.row('접기 전')).toHaveCount(1);
+        await host.page.evaluate(async () => {
+            const b = document.createElement('button'); b.id = 'fs'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:99'; b.textContent = '전체 화면';
+            b.onclick = () => document.documentElement.requestFullscreen();
+            document.body.append(b);
+        });
+        await host.page.locator('#fs').click();
+        const aside = host.page.locator('aside#aside-chatting');
+        await aside.evaluate(e => e.classList.add('_is_folded_9'));
+        await expect.poll(() => aside.evaluate(e => getComputedStyle(e).display)).toBe('flex');
+        await expect.poll(() => aside.evaluate(e => getComputedStyle(e).visibility)).toBe('hidden');
+        await host.say('접은 뒤');
+        await expect(host.row('접은 뒤')).toHaveCount(1);
+        await host.page.evaluate(() => document.exitFullscreen());
+        await expect.poll(() => aside.evaluate(e => (e as HTMLElement).style.visibility)).toBe('');
+    });
+
+    test('탭이 가려져도 페이지는 보이는 것으로 안다', covers('visibility'), async ({ open }) => {
+        // 브라우저가 숨김이라고 답하는 상태를 만들어 둔다
+        const host = await open('chzzk', undefined, { init: `for (const [k, v] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(Document.prototype, k, { get: () => v, configurable: true })` });
+        expect(await host.page.evaluate(() => [document.hidden, document.visibilityState])).toEqual([false, 'visible']);
+    });
+
+    test('필터 색과 탭 색이 수집 표시에 쓰인다', covers('filter:list', 'marker:color'), async ({ ext, open }) => {
+        await ext.set({ collectTabs: [{ id: 'default', name: '' }, { id: 't2', name: '과일', color: '#00FF00' }], filter: [word('사과', { markerColor: '#FF0000' }), word('배', { tabId: 't2', markerColor: '#0000FF' })] });
+        const host = await open();
+        await host.say('사과', '배');
+        const color = (t: string) => host.original(t).first().evaluate(e => (e as HTMLElement).style.getPropertyValue('--tbc-marker-color').toUpperCase());
+        await expect.poll(() => color('사과')).toBe('#FF0000');
+        await expect.poll(() => color('배')).toBe('#00FF00');
+    });
+
+    test('채팅 모양 템플릿으로 그린다 @live', covers('template'), async ({ ext, open }) => {
+        await ext.set({ chzzkCustomTemplate: 'on' });
+        const host = await open();
+        await expect(host.pane).toBeVisible();
+        await host.feed(3);
+        await expect.poll(() => host.pane.locator('.tbc-chat').count()).toBeGreaterThanOrEqual(3);
+        await expect(host.pane).toHaveClass(/tbc-styled/);
+    });
+});

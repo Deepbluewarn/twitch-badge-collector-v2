@@ -1,0 +1,71 @@
+import { LIVE_CHANNEL, covers, everything, expect, filter, test, word } from './harness';
+
+/** 화면이 없는 일: 설치, OTA, 배지 목록, 통계 */
+test('설치하면 기본 필터, 탭, 설정이 들어간다', covers('install'), async ({ ext }) => {
+    const filters = await ext.get<any[]>('filter');
+    for (const p of ['chzzk', 'twitch']) expect(filters.filter(f => f.platform === p).length, p).toBeGreaterThan(0);
+    expect((await ext.get<any[]>('collectTabs')).map(t => t.name)).toEqual(['', '후원']);
+    expect(await ext.get('maximumNumberChats')).toBe(100);
+});
+test('기본 필터로 스트리머 채팅과 후원이 수집된다', covers('install'), async ({ ext, open, net }) => {
+    void net;
+    const f = (await ext.get<any[]>('filter')).find(x => x.platform === 'chzzk' && x.filterType === 'include' && x.filters[0].category === 'badge' && !x.tabId);
+    const host = await open();
+    await host.chat({ text: '일반' });
+    await host.chat({ text: '배지 있음', badges: [f.filters[0].value] });
+    await host.expectOnly(['배지 있음'], ['일반']);
+});
+test('OTA로 받은 선택자를 열린 방송에 적용한다', covers('ota'), async ({ ext, open, net }) => {
+    const { readFileSync } = await import('fs');
+    const manifest = JSON.parse(readFileSync(new URL('../../src/platform/bundled-selectors.prod.json', import.meta.url), 'utf8'));
+    manifest.rev += 1000;
+    manifest.platforms.chzzk.selectors.chatRoomLive = '#renamed-list';
+    net.on(h => h.path.includes('bundled-selectors.prod.json') ? { json: manifest } : undefined);
+    await ext.set({ filter: [everything()], 'tbcv2-selectors-fetched-at': 0 });
+    // 서비스 워커가 다시 깰 때 오래됐으면 받는다. 시험에서는 저장된 목록을 바꿔 같은 길(storage 변경)을 탄다
+    const fresh = await ext.evaluate(async () => (await fetch('https://cdn.jsdelivr.net/gh/x/y@master/src/platform/bundled-selectors.prod.json')).json());
+    expect(fresh.rev).toBe(manifest.rev);
+    await ext.set({ 'tbcv2-selectors-manifest': manifest });
+    const host = await open('chzzk', undefined, { wait: false });
+    await host.page.waitForTimeout(500);
+    await expect(host.pane).toHaveCount(0); // 옛 선택자는 쓰지 않는다
+    await host.page.evaluate(() => { document.querySelector('[class*="_list_bottom_"]')!.parentElement!.id = 'renamed-list'; });
+    await expect(host.pane).toBeAttached();
+});
+test('설치할 때 OTA 선택자와 배지 목록을 받아 온다', covers('ota'), async ({ ext, net }) => {
+    await expect.poll(() => ext.get('tbcv2-selectors-fetched-at')).toBeGreaterThan(Date.now() - 60000);
+    for (const f of ['bundled-selectors', 'chzzk-badges.json']) expect(net.to('cdn.jsdelivr.net').some(r => r.path.includes(f)), f).toBe(true);
+});
+test('지난 날의 통계를 보내고, 개인을 알 수 있는 값은 싣지 않는다', covers('stats'), async ({ ext, net, open }) => {
+    await ext.set({ filter: [word('비밀키워드'), filter({ category: 'name', value: '비밀닉네임' })] });
+    const host = await open();
+    await host.say('비밀키워드');
+    await ext.used('collected');
+    const today = await ext.get('usageStats:today');
+    const d = new Date(Date.now() - 86400000);
+    await ext.set({ 'usageStats:today': { ...today, date: [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-') } });
+    await ext.settings(); // 새 표시가 오면 지난 날 기록을 보낸다
+    await expect.poll(() => net.to('badgecollector.dev', '/api/ping').length).toBeGreaterThan(0);
+    const { records } = JSON.parse(net.to('badgecollector.dev', '/api/ping')[0].body);
+    expect(records.find((r: any) => r.kind === 'day')).toMatchObject({ chzzk: 1, collected: 1, twitch: 0 });
+    for (const secret of ['비밀', LIVE_CHANNEL]) expect(JSON.stringify(records)).not.toContain(secret);
+    await expect.poll(async () => (await ext.get<any[]>('usageStats:outbox'))?.length).toBe(0);
+});
+test('통계를 끄면 기록하지도 보내지도 않는다', covers('stats'), async ({ ext, net, open }) => {
+    await ext.set({ filter: [everything()], anonymousStats: 'off' });
+    const host = await open();
+    await host.feed(2);
+    await expect(host.rows).toHaveCount(2);
+    await ext.settings();
+    await host.page.waitForTimeout(600);
+    expect(await ext.get('usageStats:today')).toBeUndefined();
+    expect(net.to('badgecollector.dev')).toEqual([]);
+});
+test('꺼진 채널에서는 툴바 아이콘이 바뀐다', covers('off-icon'), async ({ ext, open }) => {
+    // 아이콘 그림은 읽을 수 없어, 그리는 함수가 불렸는지로 본다
+    await ext.evaluate(() => { const a = (globalThis as any).chrome.action; (globalThis as any).__icons = 0; const real = a.setIcon.bind(a); a.setIcon = (...x: any[]) => { (globalThis as any).__icons++; return real(...x); }; });
+    await open();
+    const n = () => ext.evaluate(() => (globalThis as any).__icons as number);
+    await ext.set({ disabledChannels: { [`chzzk:${LIVE_CHANNEL}`]: { name: 'x', at: 1 } } });
+    await expect.poll(n).toBeGreaterThan(0);
+});

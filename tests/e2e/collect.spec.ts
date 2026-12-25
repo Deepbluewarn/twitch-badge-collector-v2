@@ -1,0 +1,136 @@
+import { LIVE_CHANNEL, covers, everything, expect, filter, test, word } from './harness';
+import { OTHER_CHANNEL } from './hosts/chzzk';
+
+/** 필터가 채팅을 고르는 일. 조건 종류마다, 수집 경로마다 */
+const BADGE = 'https://ssl.pstatic.net/static/nng/glive/icon/manager.png';
+const SMILE = { smile: 'https://ssl.pstatic.net/emoji.png' };
+const MOD = '3267646d-33f0-4b17-b3df-f923a41db1d0';
+
+for (const [mode, flag] of [['소켓', '1'], ['HTML', '0']] as const) {
+    test.describe(`치지직 ${mode} 경로`, () => {
+        const init = `try { localStorage.setItem('tbc:socket-render','${flag}') } catch {}`;
+        const cases: [string, ReturnType<typeof filter>[], object, object, string[]][] = [
+            ['키워드', [word('사과')], { text: '사과 먹자' }, { text: '바나나 먹자' }, ['collect:filters']],
+            ['닉네임', [filter({ category: 'name', value: '홍길동' })], { nick: '홍길동', text: '맞음' }, { nick: '홍길동2', text: '아님' }, ['collect:filters']],
+            ['사람(ID)', [filter({ category: 'name', value: '옛이름', userId: 'e'.repeat(32) })], { uid: 'e'.repeat(32), nick: '새이름', text: '맞음' }, { nick: '옛이름', text: '아님' }, ['collect:filters']],
+            ['배지', [filter({ category: 'badge', value: BADGE, badgeName: '매니저' })], { badges: [BADGE], text: '맞음' }, { text: '아님' }, ['collect:filters']],
+            ['종류: 후원', [filter({ category: 'kind', value: 'donation' })], { type: 10, amount: 1000, text: '후원합니다' }, { text: '일반' }, ['collect:filters']],
+            ['종류: 구독 알림', [filter({ category: 'kind', value: 'subscription' })], { type: 11, text: '구독했습니다' }, { text: '일반' }, ['collect:filters']],
+            ['종류: 이모티콘만', [filter({ category: 'kind', value: 'emote_only' })], { nick: '이모티콘님', text: '{:smile:}', emojis: SMILE }, { text: '글자 {:smile:}', emojis: SMILE }, ['collect:filters']],
+            ['조건이 여럿이면 모두 맞아야', [filter([{ category: 'keyword', value: '사과' }, { category: 'name', value: '홍길동' }])], { nick: '홍길동', text: '사과 둘다' }, { text: '사과 하나만' }, []],
+            ['불일치 조건', [filter([{ category: 'keyword', value: '사과' }, { category: 'name', value: '홍길동', type: 'exclude' }])], { text: '사과 맞음' }, { nick: '홍길동', text: '사과 아님' }, []],
+            ['제외 필터가 수집보다 앞선다', [word('사과'), word('독', { filterType: 'exclude' })], { text: '맛있는 사과' }, { text: '독 사과' }, ['collect:filters']],
+            ['꺼짐 필터는 쓰이지 않는다', [word('사과', { filterType: 'sleep' }), word('배')], { text: '배 먹자' }, { text: '사과 먹자' }, ['collect:filters']],
+            ['적용 채널이 다르면 쓰이지 않는다', [word('사과', { filterChannelId: OTHER_CHANNEL }), word('배', { filterChannelId: LIVE_CHANNEL })], { text: '배 먹자' }, { text: '사과 먹자' }, ['collect:filters']],
+            ['다른 플랫폼 필터는 쓰이지 않는다', [word('사과', { platform: 'twitch' }), word('배')], { text: '배 먹자' }, { text: '사과 먹자' }, []],
+        ];
+        for (const [name, filters, yes, no, ids] of cases) {
+            test(name, covers('collect:filters'), async ({ ext, open }) => {
+                await ext.set({ filter: filters });
+                const host = await open('chzzk', undefined, { init });
+                await expect(host.pane).toBeVisible();
+                await host.chat(no);
+                await host.chat(yes);
+                await expect(host.rows).toHaveCount(1);
+                const { nick, text } = yes as { nick?: string; text: string };
+                await expect(host.rows).toContainText(text.startsWith('{') ? nick! : text);
+                await host.page.waitForTimeout(1300); // 원본을 기다렸다 직접 그리는 시간(1.2초)이 지나도 하나
+                await expect(host.rows).toHaveCount(1);
+            });
+        }
+    });
+}
+
+test('치지직: 원본 줄이 없어도 소켓으로 받은 채팅을 직접 그린다', covers('collect:socket-only'), async ({ ext, open }) => {
+    await ext.set({ filter: [word('사과')] });
+    const host = await open();
+    await host.chat({ text: '사과 소켓만', native: false });
+    await host.expectOnly(['사과 소켓만'], []);
+});
+test('치지직: 소켓 신호가 없어도 원본 줄로 수집한다', covers('collect:html-fallback'), async ({ ext, open }) => {
+    await ext.set({ filter: [word('사과')] });
+    const host = await open('chzzk', undefined, { init: `Object.defineProperty(window, 'WebSocket', { value: class extends EventTarget {} })` });
+    await host.chat({ text: '사과 원본만', socket: false });
+    await host.expectOnly(['사과 원본만'], []);
+});
+test('치지직: 운영자가 가린 채팅은 수집 창에서도 가린다', covers('collect:blind'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    const uid = 'e'.repeat(32), time = Date.now();
+    await host.chat({ uid, time, text: '나쁜 말', native: false });
+    await expect(host.row('나쁜 말')).toHaveCount(1);
+    await host.page.evaluate(([u, t]) => (window as any).fake.blind(u, t), [uid, time] as const);
+    await expect(host.row('나쁜 말')).toHaveCount(0);
+    await expect(host.rows).toHaveCount(1);
+});
+test('치지직: 차단한 사람의 채팅은 수집하지 않는다', covers('collect:block-list'), async ({ ext, open, net }) => {
+    const blocked = 'e'.repeat(32);
+    net.on(h => h.path.includes('/privateUserBlocks/allUserIdHash') ? { json: { code: 200, content: [blocked] } } : undefined);
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.page.evaluate(() => (window as any).fake.blocks());
+    // 치지직은 차단한 사람의 줄을 그리지 않는다
+    await host.chat({ uid: blocked, text: '차단한 사람', native: false });
+    await host.say('다른 사람');
+    await expect(host.row('다른 사람')).toHaveCount(1);
+    await host.page.waitForTimeout(1500);
+    await expect(host.row('차단한 사람')).toHaveCount(0);
+});
+test('치지직: 다른 채널로 이동하면 앞 채널의 채팅을 비우고 새 채널을 수집한다', covers('collect:channel-move'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.say('앞 채널');
+    await expect(host.row('앞 채널')).toHaveCount(1);
+    await host.page.evaluate(id => (window as any).fake.go(`/live/${id}`), OTHER_CHANNEL);
+    await expect(host.row('앞 채널')).toHaveCount(0);
+    await expect(host.pane).toHaveCount(1);
+    await host.say('새 채널');
+    await host.expectOnly(['새 채널'], ['앞 채널']);
+});
+test('치지직 다시보기 수집, 되감으면 비운다', covers('collect:vod'), async ({ ext, open }) => {
+    await ext.set({ filter: [word('사과')] });
+    const host = await open('chzzk', '/video/12345');
+    await host.say('사과 하나', '바나나');
+    await host.expectOnly(['사과 하나'], ['바나나']);
+    await ext.used('vod');
+    await host.page.evaluate(() => {
+        const v = document.querySelector('video')!;
+        v.currentTime = 100;
+        v.dispatchEvent(new Event('timeupdate'));
+        v.currentTime = 10;
+        v.dispatchEvent(new Event('seeking'));
+    });
+    await expect(host.rows).toHaveCount(0);
+});
+
+test.describe('트위치', () => {
+    const tw = { platform: 'twitch' };
+    const cases: [string, ReturnType<typeof filter>, object, object][] = [
+        ['키워드', word('apple', tw), { text: 'apple yes' }, { text: 'banana' }],
+        ['닉네임', filter({ category: 'name', value: '닉' }, tw), { nick: '닉', text: 'yes' }, { text: 'no' }],
+        ['아이디', filter({ category: 'name', value: 'loginid' }, tw), { login: 'loginid', text: 'yes' }, { text: 'no' }],
+        ['배지', filter({ category: 'badge', value: MOD, badgeName: 'Moderator' }, tw), { badgeIds: [MOD], badges: { moderator: '1' }, text: 'yes' }, { text: 'no' }],
+        ['종류: 구독 알림', filter({ category: 'kind', value: 'subscription' }, tw), { type: 15, text: 'yes' }, { text: 'no' }],
+        ['종류: 비트', filter({ category: 'kind', value: 'bits' }, tw), { bits: 100, text: 'yes' }, { text: 'no' }],
+        ['종류: 이모티콘만', filter({ category: 'kind', value: 'emote_only' }, tw), { emoteOnly: true, text: 'yes' }, { text: 'no' }],
+        ['적용 채널', word('a', { ...tw, filterChannelId: 'streamer' }), { text: 'a yes' }, { text: 'no' }],
+    ];
+    for (const [name, f, yes, no] of cases) {
+        test(name, covers('collect'), async ({ ext, open }) => {
+            await ext.set({ filter: [f, word('a', { ...tw, filterChannelId: 'other' })] });
+            const host = await open('twitch');
+            await expect(host.pane).toBeVisible();
+            await host.chat(no);
+            await host.chat(yes);
+            await expect(host.rows).toHaveCount(1);
+            await expect(host.rows).toContainText('yes');
+            await ext.used('twitch');
+        });
+    }
+    test('다시보기', covers('collect:vod'), async ({ ext, open }) => {
+        await ext.set({ filter: [word('apple', tw)] });
+        const host = await open('twitch', '/videos/123');
+        await host.say('apple yes', 'banana');
+        await host.expectOnly(['apple yes'], ['banana']);
+    });
+});

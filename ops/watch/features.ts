@@ -1,0 +1,54 @@
+/**
+ * 기능 전수 시험. 확장의 기능을 하나씩 실제로 조작해 확인한다 (tests/e2e, docs/e2e.md).
+ *  - 실제 방송: 매번. 치지직을 새로 배포했을 때(deploy)와 6시간마다. 화면이 바뀌어 고장 난 기능을 찾는다
+ *  - 가짜 페이지: 하루 한 번, 또는 리포가 바뀌었을 때. 목록의 모든 기능을 본다
+ *
+ * 지금 master를 빌드해 시험한다. 시험 코드가 확장 코드와 같은 때의 것이어야 해서다.
+ * 스토어에 나간 버전이 수집하는지는 live, main 작업이 본다.
+ *
+ * 실패한 기능마다 위험 사건 하나(features:<실행>:<기능>). 두 번(실제 방송은 서로 다른 방송에서) 다 실패해야 실패로 본다.
+ * 결과: watch/features.json, 보고서 checks/features.json
+ */
+import { execFileSync, spawnSync } from 'child_process';
+import { existsSync, readFileSync, rmSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+import { judgeFeatures, type FeatureResult, type PlaywrightReport } from './features-judge.ts';
+import { readJson, writeCheck, writeJson } from './state.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const DAY = 24 * 3_600_000;
+
+export interface FeaturesState { at: number; commit: string; live?: FeatureResult; full?: FeatureResult; fullAt?: number; fullCommit?: string }
+
+function run(live: boolean): FeatureResult {
+    const out = join(ROOT, `.output/e2e-report-${live ? 'live' : 'full'}.json`);
+    rmSync(out, { force: true });
+    const env: NodeJS.ProcessEnv = { ...process.env, E2E_REPORT: out, E2E_EXT: join(ROOT, '.output/e2e/chrome-mv3'), E2E_WORKERS: '2' };
+    if (live) env.E2E_LIVE = '1'; else delete env.E2E_LIVE;
+    const r = spawnSync('npx', ['playwright', 'test', '-c', 'tests/e2e/playwright.config.ts'], { cwd: ROOT, env, encoding: 'utf8', timeout: 25 * 60_000, maxBuffer: 1 << 26 });
+    console.log(r.stdout?.split('\n').slice(-60).join('\n'), r.stderr ?? '');
+    if (!existsSync(out)) throw new Error(`시험이 결과를 남기지 않음 (종료 코드 ${r.status}, ${r.signal ?? '신호 없음'})`);
+    return judgeFeatures(JSON.parse(readFileSync(out, 'utf8')) as PlaywrightReport, live ? 'live' : 'full');
+}
+
+const at = Date.now();
+const prev = readJson<FeaturesState>('features');
+try {
+    const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    execFileSync('npx', ['tsx', 'tests/e2e/build.ts'], { cwd: ROOT, stdio: 'inherit' });
+    const state: FeaturesState = { ...prev, at, commit, live: run(true) };
+    if (process.argv.includes('--full') || prev?.fullCommit !== commit || at - (prev?.fullAt ?? 0) > DAY) {
+        Object.assign(state, { full: run(false), fullAt: at, fullCommit: commit });
+    }
+    if (!process.argv.includes('--dry-run')) writeJson('features', state);
+    // 가짜 페이지 시험을 건너뛴 때는 지난 결과를 그대로 싣는다. 빼면 고치지 않은 사건이 닫힌다
+    const results = [state.live, state.full].filter((r) => r !== undefined);
+    const findings = results.flatMap((r) => r.findings);
+    writeCheck({ check: 'features', at, status: findings.length ? 'issue' : 'ok', findings, unknownParts: results.flatMap((r) => r.unknownParts) });
+    console.log(`[features] ${new Date(at).toISOString()} ${commit} ${results.map((r) => `${r.run} 통과 ${r.passed}, 실패 ${r.failed}, 확인 못 함 ${r.unknown}`).join(' / ')}`);
+} catch (e) {
+    writeCheck({ check: 'features', at, status: 'error', findings: [], note: String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300) });
+    console.error(`[features] ${new Date(at).toISOString()}`, e);
+    process.exit(1);
+}
