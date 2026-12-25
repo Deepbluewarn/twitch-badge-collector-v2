@@ -47,9 +47,16 @@ describe('PopupTabRow (팝업 탭 고르기)', () => {
     });
 
     it('탭은 여럿인데 이 채널에서 고를 탭이 둘 미만이면 그리지 않는다', async () => {
-        await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: [filter('a', undefined)] });
+        await fakeBrowser.storage.local.set({ collectTabs: [tabs[0], tabs[2]], filter: [filter('a', undefined), filter('c', 'ch', { filterChannelId: 'other' })] });
         const { container } = render(<Popup />);
         await waitFor(() => expect(container.innerHTML).toBe(''));
+    });
+
+    it('방금 만든 빈 탭도 고를 수 있다', async () => {
+        await fakeBrowser.storage.local.set({ collectTabs: tabs.slice(0, 2), filter: [filter('a', undefined)] });
+        render(<Popup />);
+        fireEvent.click(await screen.findByRole('button', { name: /collectTab.*기본/ }));
+        expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['기본', '후원']);
     });
 
     it('이 채널에서 고를 수 있는 탭만 보이고, 고르면 저장한다', async () => {

@@ -35,7 +35,7 @@ export function PopupTabRow({ platform, channelId, onAddTab }: { platform?: stri
     );
     const shown = platform ? visibleTabs(tabs, filters, platform, channelId) : tabs;
     if (shown.length < 2) return null;
-    const cur = activeTabOf(shown, active);
+    const cur = activeTabOf(shown, active, tabs, filters);
     const text = { defaultName: msg('collectTabDefault'), search: msg('collectTabSearch'), noMatch: msg('collectTabNoMatch') };
     return (
         <div style={CARD}>

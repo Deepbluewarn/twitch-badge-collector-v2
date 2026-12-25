@@ -84,19 +84,30 @@ export const ACTIVE_TAB_KEY = 'collectTabActive';
 
 /**
  * 이 채널에서 고를 수 있는 탭: 이 플랫폼 필터 중 채널 지정이 없거나 이 채널인 것이 하나라도 있는 탭.
- * 다른 채널 전용 필터만 든 탭은 숨긴다(채널마다 탭을 만든 사람). 하나도 없으면 첫 탭.
+ * 필터가 하나도 없는 탭도 보인다. 방금 만든 탭이 목록에 없으면 추가되지 않은 것으로 보인다.
+ * 다른 채널이나 다른 플랫폼 필터만 든 탭은 숨긴다(채널마다 탭을 만든 사람). 하나도 없으면 첫 탭.
  */
 export function visibleTabs(tabs: CollectTab[], filters: CompositeFilterElement[], platform: string, channelId?: string | null): CollectTab[] {
     const used = new Set<string>();
+    const filled = filledTabIds(tabs, filters);
     for (const f of filters) {
         if (f.platform !== platform) continue;
         if (f.filterChannelId && f.filterChannelId !== channelId) continue;
         used.add(tabIdOf(f, tabs));
     }
-    const shown = tabs.filter(t => used.has(t.id));
+    const shown = tabs.filter(t => used.has(t.id) || !filled.has(t.id));
     return shown.length > 0 ? shown : [tabs[0]];
 }
 
-/** 고른 탭이 보이는 탭 중에 없으면 첫 탭 */
-export const activeTabOf = (visible: CollectTab[], active: string | undefined): CollectTab =>
-    visible.find(t => t.id === active) ?? visible[0];
+const filledTabIds = (tabs: CollectTab[], filters: CompositeFilterElement[]) => new Set(filters.map(f => tabIdOf(f, tabs)));
+
+/**
+ * 고른 탭이 보이는 탭 중에 없으면 필터가 있는 첫 탭. 빈 탭은 직접 골랐을 때만 연다.
+ * 그러지 않으면 필터를 모두 다른 탭으로 옮긴 사람의 수집 창이 빈 "기본" 탭으로 열린다.
+ */
+export function activeTabOf(visible: CollectTab[], active: string | undefined, tabs: CollectTab[], filters: CompositeFilterElement[]): CollectTab {
+    const picked = visible.find(t => t.id === active);
+    if (picked) return picked;
+    const filled = filledTabIds(tabs, filters);
+    return visible.find(t => filled.has(t.id)) ?? visible[0];
+}

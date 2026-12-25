@@ -81,7 +81,7 @@ export default function Local({
 
     // 수집 창 탭: 팝업에서 고른 탭의 채팅만 보인다. 이 채널에 쓰이지 않는 탭은 고를 수 없어 첫 탭으로.
     const shownTabs = useMemo(() => visibleTabs(tabs, filterGroup, type, channelId), [tabs, filterGroup, type, channelId]);
-    const activeTab = activeTabOf(shownTabs, active);
+    const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
     const { chats, addChat, updateChat, clear, savedChats } = useFilteredChatBuffer(

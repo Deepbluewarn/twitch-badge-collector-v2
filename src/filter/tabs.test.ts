@@ -75,17 +75,31 @@ describe('visibleTabs', () => {
         f({ tabId: 'don', platform: 'twitch', filters: [kind('bits')] }),
         f({ tabId: 'ch', filterChannelId: 'A', filters: [kw('b')] }),
     ];
-    it('이 플랫폼, 이 채널에 쓰이는 필터가 있는 탭만', () => {
+    it('다른 채널, 다른 플랫폼 필터만 든 탭은 숨긴다', () => {
         expect(visibleTabs(three, filters, 'chzzk', 'A').map(t => t.id)).toEqual(['default', 'ch']);
         expect(visibleTabs(three, filters, 'chzzk', 'B').map(t => t.id)).toEqual(['default']);
         expect(visibleTabs(three, filters, 'twitch', 'A').map(t => t.id)).toEqual(['don']);
     });
-    it('하나도 없으면 첫 탭', () => {
-        expect(visibleTabs(three, [], 'chzzk', 'A').map(t => t.id)).toEqual(['default']);
+    it('필터가 하나도 없는 탭은 보인다', () => {
+        const withNew = [...three, { id: 'new', name: '새 탭' }];
+        expect(visibleTabs(withNew, filters, 'chzzk', 'B').map(t => t.id)).toEqual(['default', 'new']);
+        expect(visibleTabs(three, [], 'chzzk', 'A').map(t => t.id)).toEqual(['default', 'don', 'ch']);
+    });
+    it('빈 탭은 골랐을 때만 연다', () => {
+        const moved = [f({ tabId: 'don', filters: [kind('donation')] })];
+        const v = visibleTabs(tabs, moved, 'chzzk', 'A');
+        expect(v.map(t => t.id)).toEqual(['default', 'don']);
+        expect(activeTabOf(v, undefined, tabs, moved).id).toBe('don');
+        expect(activeTabOf(v, 'default', tabs, moved).id).toBe('default');
+        expect(activeTabOf(tabs, undefined, tabs, []).id).toBe('default');
+    });
+    it('보일 탭이 하나도 없으면 첫 탭', () => {
+        const others = [f({ platform: 'twitch', filters: [kw('a')] }), f({ tabId: 'don', platform: 'twitch', filters: [kw('b')] })];
+        expect(visibleTabs(tabs, others, 'chzzk', 'A').map(t => t.id)).toEqual(['default']);
     });
     it('고른 탭이 안 보이면 첫 보이는 탭', () => {
         const v = visibleTabs(three, filters, 'chzzk', 'B');
-        expect(activeTabOf(v, 'ch').id).toBe('default');
-        expect(activeTabOf(visibleTabs(three, filters, 'chzzk', 'A'), 'ch').id).toBe('ch');
+        expect(activeTabOf(v, 'ch', three, filters).id).toBe('default');
+        expect(activeTabOf(visibleTabs(three, filters, 'chzzk', 'A'), 'ch', three, filters).id).toBe('ch');
     });
 });
