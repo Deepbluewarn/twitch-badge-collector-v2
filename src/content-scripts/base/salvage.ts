@@ -32,11 +32,15 @@ function tabsAttr(el: HTMLElement): string[] | undefined {
 
 let leftovers: LeftoverChat[] = [];
 
-/** 옛 창(이름 바꾸기 전, 또는 이미 -stale로 숨긴 것)의 채팅을 화면 순서대로 떠 둔다. 동기. */
+/** 옛 창(이름 바꾸기 전, 또는 이미 -stale로 숨긴 것)의 채팅을 버퍼 순서(치지직은 최신 것부터)로 떠 둔다. 동기. */
 export function snapshotLeftoverChats(type: Platform) {
     const panes = [`#${type}-container`, `#tbc-floating-${type}`, `#${type}-container-stale`, `#tbc-floating-${type}-stale`];
     const seen = new Set<string>();
-    leftovers = [...document.querySelectorAll<HTMLElement>(panes.map(p => `${p} [${CHAT_ATTR.KEY}]`).join(','))]
+    leftovers = [...document.querySelectorAll<HTMLElement>(panes.join(','))]
+        .flatMap(pane => {
+            const rows = [...pane.querySelectorAll<HTMLElement>(`[${CHAT_ATTR.KEY}]`)];
+            return pane.querySelector(`[${CHAT_ATTR.OLDEST_FIRST}]`) ? rows.reverse() : rows;
+        })
         .filter(el => !el.parentElement?.closest(`[${CHAT_ATTR.KEY}]`))
         .flatMap(el => {
             const key = el.getAttribute(CHAT_ATTR.KEY)!;

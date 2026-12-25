@@ -22,8 +22,15 @@
 }
 /* 채팅이 창보다 많아지면 flex 항목이 줄어든다. 보통은 내용 높이 아래로 안 줄지만 min-height를 정한 카드
    (이벤트 후원 80px)는 그 값까지 줄어 맨 아래 줄이 다음 카드 위로 넘친다 */
-#tbc-clone__chzzkui > * {
+#tbc-clone__chzzkui > *,
+#tbc-clone__chzzkui > .tbcv2-rows > * {
     flex-shrink: 0;
+}
+/* 채팅을 화면 순서로 담는 상자. 바깥(column-reverse)은 맨 아래를 붙잡는 일만 한다.
+   flex여야 채팅의 위아래 여백이 겹치지 않는다 */
+#tbc-clone__chzzkui > .tbcv2-rows {
+    display: flex;
+    flex-direction: column;
 }
 
 .tbcv2-chat-time {
@@ -129,6 +136,24 @@ html[data-tbc-chzzk-sidebar-swapped] aside#sidebar {
 html[data-tbc-chzzk-sidebar-swapped] #layout-body {
     padding-left: 0;
     padding-right: var(--tbc-sidebar-w);
+}
+/* 내비 항목의 툴팁도 좌우를 뒤집는다. 치지직은 툴팁을 항목 오른쪽(left: 100%)에 붙이고, 뜨는 동안 스크롤 상자가
+   툴팁을 자르지 않게 오른쪽으로 200px 넓힌다. 내비가 오른쪽 끝에 있으면 둘 다 화면 밖이라 잘린다.
+   값은 치지직 규칙(_show_tooltip_, _tooltip_)을 그대로 뒤집은 것이다. 5px, 17px은 펼쳤을 때와 접었을 때의 간격. */
+html[data-tbc-chzzk-sidebar-swapped] aside#sidebar [class*="_show_tooltip_"] {
+    margin-right: 0;
+    margin-left: -200px;
+    padding-right: 20px;
+    padding-left: 220px;
+}
+html[data-tbc-chzzk-sidebar-swapped] aside#sidebar [class*="_item_"] > [class^="_tooltip_"] {
+    left: auto;
+    right: 100%;
+    padding-left: 0;
+    padding-right: 17px;
+}
+html[data-tbc-chzzk-sidebar-swapped] aside#sidebar [class*="_item_"][class*="_is_expanded_"] > [class^="_tooltip_"] {
+    padding-right: 5px;
 }
 
 /* 이 채널에서 끄기(팝업) — 모아보기 창·손잡이·수집 표시를 숨기고 원본 채팅을 원래 크기로 (content-scripts/base/channel-off.ts) */

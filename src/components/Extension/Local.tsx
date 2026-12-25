@@ -498,12 +498,16 @@ export default function Local({
             >
                 {/* sentinel 위치는 시각 바닥에 가도록 chatOrder 따라 결정.
                     chzzk(newest-top + column-reverse): DOM 첫 자식이 시각 바닥 → sentinel 먼저.
+                    채팅은 안쪽 상자에 화면 순서(오래된 것이 앞)로 담는다. 글자 선택과 복사는 DOM 순서를 따르므로
+                    column-reverse에 직접 담으면 끈 방향과 반대로 선택된다(notes #31).
                     twitch(newest-bottom + normal column): DOM 마지막 자식이 시각 바닥 → sentinel 나중.
                     explicit 1px 높이 — 0px면 일부 브라우저에서 IntersectionObserver가 잘못 판정. */}
                 {adapter.chatOrder === 'newest-top' && (
                     <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
                 )}
-                {chats}
+                {adapter.chatOrder === 'newest-top'
+                    ? <div className="tbcv2-rows" {...{ [CHAT_ATTR.OLDEST_FIRST]: '' }}>{[...chats].reverse()}</div>
+                    : chats}
                 {adapter.chatOrder !== 'newest-top' && (
                     <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
                 )}

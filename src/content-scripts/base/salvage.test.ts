@@ -14,12 +14,18 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         takeLeftoverChats('reset');
     });
 
-    it('옛 창의 채팅을 화면 순서대로 떠 두고, title은 빼서 내준다', () => {
+    it('옛 창의 채팅을 최신 것부터 떠 두고, title은 빼서 내준다', () => {
         document.body.innerHTML = pane('chzzk-container', chat('b', 2), chat('a', 1));
         snapshotLeftoverChats('chzzk');
         const taken = takeLeftoverChats('ch1');
         expect(taken.map(c => [c.key, c.time])).toEqual([['b', 2], ['a', 1]]);
         expect(taken[0].html).not.toContain('title=');
+    });
+
+    it('오래된 것부터 담은 창(#31 이후)도 최신 것부터 내준다', () => {
+        document.body.innerHTML = `<div id="chzzk-container"><div id="tbc-clone__chzzkui"><div data-tbc-oldest-first="">${chat('a', 1)}${chat('b', 2)}</div></div></div>`;
+        snapshotLeftoverChats('chzzk');
+        expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['b', 'a']);
     });
 
     it('팝오버 창, 이미 숨긴(-stale) 2.23.0 창에서도 뜬다', () => {

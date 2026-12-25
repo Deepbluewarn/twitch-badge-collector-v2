@@ -28,6 +28,8 @@ export const CHAT_ATTR = {
     TABS: 'data-tbc-chat-tabs',
     /** 다른 탭 채팅이라 숨겨 그린 것(Local.css). 업데이트 때 넘기면서 뗀다 */
     TAB_HIDDEN: 'data-tbc-chat-tab-hidden',
+    /** 치지직 수집 창에서 채팅을 오래된 것부터 담은 상자. 없으면 최신 것부터 담던 옛 버전의 창이다(salvage.ts) */
+    OLDEST_FIRST: 'data-tbc-oldest-first',
 } as const;
 
 /**
