@@ -20,6 +20,17 @@ Single-context layout — `CONTEXT.md` + `docs/adr/` at the repo root. See `docs
 
 화면 문구, 설정 설명, 안내 글은 구어체 대신 문어체로 쓴다. "썼습니다" 대신 "사용했습니다", "끄다" 대신 "비활성화하다". "~할 수 있습니다"는 이미 문어체라 "~이 가능합니다"로 바꾸지 않는다.
 
+## 무거운 작업의 CPU 제한
+
+이 컴퓨터에서 사용자가 게임을 하거나 다른 일을 한다. 브라우저 시험, 전체 단위 시험, 빌드처럼 무거운 명령은 물리 코어 하나(5, 11번 스레드)에 묶어 돌리고, 브라우저는 한 번에 1개만 띄운다. 시간이 걸리므로 백그라운드로 돌린다. 여러 개를 동시에 돌리지 않는다.
+
+```sh
+systemd-run --user --scope -q -p CPUQuota=200% nice -n 19 taskset -c 5,11 <명령>
+```
+
+- 브라우저 시험은 `E2E_WORKERS=1`, 단위 시험은 `npx vitest run --maxWorkers=2`.
+- 느려진 만큼 시간 초과로 실패할 수 있다. 그때는 제한 때문인지 먼저 확인하고, 통과로 적지 않는다.
+
 ## Operations
 
 ### OTA — host selector hotfix
