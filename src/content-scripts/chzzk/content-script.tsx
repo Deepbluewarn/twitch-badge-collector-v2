@@ -12,6 +12,7 @@ import {
 import { applyChatSide, trackSidebarSwap } from "./chat-side";
 import { ensureRolloutBucket } from "./socket-mode";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
+import { beginHandoff, endHandoff } from "../base/handoff";
 import { snapshotLeftoverChats } from "../base/salvage";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { isChannelOffNow } from "../base/channel-off-flag";
@@ -126,6 +127,13 @@ async function bootstrap() {
         if (mode === 'video') vodContainer.create();
         else if (mode === 'live') {
             if (lastDisplayMode !== null && lastDisplayMode !== displayMode) {
+                lastDisplayMode = displayMode;
+                // 전환 중에 오는 채팅은 handoff가 모은다. 옛 창이 방금 받은 채팅을 다 그릴 틈을 준 뒤 떠 둔다
+                beginHandoff();
+                await new Promise(r => setTimeout(r, 50));
+                // 그사이 또 바꿨으면 나중 것이 맡는다
+                if (lastDisplayMode !== displayMode) return;
+                if (channelOff.isOff() || adapter.getPageMode() !== 'live') { endHandoff(); return; }
                 // 보이던 채팅은 새 창이 이어받는다. 채팅 유지를 끈 사용자는 저장소에 남은 것이 없다
                 snapshotLeftoverChats('chzzk');
                 liveContainer.destroy();

@@ -32,3 +32,14 @@ describe('업데이트 직후 옛 창 채팅과 저장소 합치기', () => {
         expect(result.current.savedChats.map(c => c.time).sort((a, b) => a - b)).toEqual([50, 100, 200]);
     });
 });
+
+describe('저장된 최대 개수를 읽기 전', () => {
+    it('이어받은 채팅을 자르지 않고, 읽은 뒤 그 개수로 자른다', async () => {
+        const adapter = { chatOrder: 'newest-top', supportsChatPersistence: true, getCurrentChannelId: () => 'ch' } as unknown as PlatformAdapter;
+        // 채팅 유지를 끈 사용자: 이어받은 채팅 말고는 되살릴 곳이 없다
+        const { result, rerender } = renderHook(({ max }) => useFilteredChatBuffer(adapter, max, 'ch'), { initialProps: { max: Infinity } });
+        await waitFor(() => expect(result.current.savedChats.map(c => c.time)).toEqual([200, 100]));
+        rerender({ max: 1 });
+        await waitFor(() => expect(result.current.savedChats.map(c => c.time)).toEqual([200]));
+    });
+});

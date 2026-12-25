@@ -19,7 +19,7 @@ export default function App({
     videoSelector?: string;
     adapter: PlatformAdapter,
 }) {
-    const { globalSetting, dispatchGlobalSetting } = useExtensionGlobalSetting();
+    const { globalSetting, dispatchGlobalSetting, settingLoaded } = useExtensionGlobalSetting();
     const { alerts, setAlerts, addAlert } = useAlert();
 
     useEffect(() => {
@@ -37,7 +37,7 @@ export default function App({
 
     return (
         <GlobalSettingContext.Provider
-            value={{ globalSetting, dispatchGlobalSetting }}
+            value={{ globalSetting, dispatchGlobalSetting, settingLoaded }}
         >
             <AlertContext.Provider value={{ alerts, setAlerts, addAlert }}>
                 <Local

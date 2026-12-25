@@ -35,12 +35,14 @@ export default function Local({
     videoSelector?: string,
     adapter: PlatformAdapter,
 }) {
-    const { globalSetting } = useGlobalSettingContext();
-    const { checkFilter, filterGroup, tabs } = useFilterGroup(type);
+    const { globalSetting, settingLoaded } = useGlobalSettingContext();
+    const { checkFilter, filterGroup, tabs, loaded: filterLoaded } = useFilterGroup(type);
     const { active, setActive } = useActiveTab();
     const containerRef = useRef<HTMLDivElement>(null);
     const currentTimeRef = useRef<number>(0);
-    const maxNumChats = maxChatsOf(globalSetting.maximumNumberChats);
+    // 저장값을 읽기 전에는 자르지 않는다. 기본값 100으로 자르면 표시 방식 전환이나 확장 업데이트 때 이어받은 채팅이
+    // 사라진다. 읽고 나면 버퍼가 그 개수로 자른다
+    const maxNumChats = settingLoaded === false ? Infinity : maxChatsOf(globalSetting.maximumNumberChats);
 
     // channelId를 React state로 관리 — SPA 채널 이동은 URL만 바꾸고 우리 트리를
     // remount 안 함. content-script가 tbc-channel-changed 발화 → 여기서 state
@@ -172,7 +174,7 @@ export default function Local({
                 ? undefined
                 : (r.markerColor ?? '#FFC107'),
         };
-    }, onChatPassed, onChatUpdated, () => templateModeRef.current);
+    }, onChatPassed, onChatUpdated, () => templateModeRef.current, filterLoaded && settingLoaded !== false);
 
     // 캡쳐 모드 OFF로 전환되면 선택 + anchor + range 초기화.
     useEffect(() => {

@@ -40,6 +40,7 @@ const SETTING_KEYS = [
  */
 export default function useExtensionGlobalSetting() {
     const [globalSetting, setGlobalSetting] = useState<SettingInterface>(initialState);
+    const [settingLoaded, setSettingLoaded] = useState(false);
 
     const dispatchGlobalSetting = (action: SettingReducerAction) => {
         setGlobalSetting(prev => {
@@ -55,6 +56,7 @@ export default function useExtensionGlobalSetting() {
         // 마운트 시 1회 로드 (이 path는 storage write 안 함 — 자기 자신 echo 방지)
         browser.storage.local.get([...SETTING_KEYS]).then(res => {
             setGlobalSetting(prev => ({ ...prev, ...(res as Partial<SettingInterface>) }));
+            setSettingLoaded(true);
         });
 
         // 외부 변경 구독. 자기가 일으킨 변경도 같은 path로 들어오지만 prev와 비교해
@@ -84,5 +86,5 @@ export default function useExtensionGlobalSetting() {
         return () => browser.storage.local.onChanged.removeListener(listener);
     }, []);
 
-    return { globalSetting, dispatchGlobalSetting };
+    return { globalSetting, dispatchGlobalSetting, settingLoaded };
 }

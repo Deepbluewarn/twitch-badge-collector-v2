@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { carryState, isHandingOff, takeQueued, takeState } from '@/content-scripts/base/handoff';
+import { useEffect, useRef } from "react";
 import { ChatInfo } from "@/interfaces/chat";
 import { PlatformAdapter } from "@/platform";
 import {
@@ -65,6 +66,27 @@ export interface ChatPredicateResult {
     tabIds?: string[];
 }
 
+/** 넘긴 채팅이 화면에 그려지기까지 넉넉한 시간 */
+const RECENT_MS = 3000;
+
+/** 표시 방식을 바꿀 때 새 창이 이어받는 상태 (content-scripts/base/handoff.ts) */
+interface StreamState {
+    seenKeys: Set<string>;
+    processedColors: Map<string, string | undefined>;
+    processedTabs: Map<string, string[] | undefined>;
+    passedSocketChats: Map<string, ChzzkSocketChat>;
+    builtAwaitingNative: Map<string, number>;
+    recentHostHtml: Map<string, string>;
+    altById: Map<string, boolean>;
+    nextAlt: boolean;
+    blockedUids: Set<string>;
+    socketActive: boolean;
+    /** 원본을 기다리던 채팅 */
+    pending: { chat: ChzzkSocketChat; blocked: boolean }[];
+    /** 방금 창에 넘긴 채팅. 창이 바쁘면 아직 화면에 없어 salvage.ts가 떠 가지 못한다 */
+    recent: { at: number; chat: PassedChat }[];
+}
+
 /**
  * 보관함에 넣을 배지 이미지 주소. 트위치의 ChatInfo.badges는 필터용 식별자(`subscriber/12`, UUID)라
  * 그대로 넣으면 이미지가 깨진다. 화면에 그려진 배지 이미지 주소를 쓴다.
@@ -83,7 +105,7 @@ const previewBadgesOf = (badges: string[]) => badges.filter(url => !VERIFIED_MAR
 export default function useChatStream(
     adapter: PlatformAdapter,
     predicate: (chat: ChatInfo) => ChatPredicateResult,
-    onChatPassed: (chat: PassedChat) => void,
+    passToPane: (chat: PassedChat) => void,
     /** 소켓 모드 전용 — 이미 넘긴 채팅의 내용이 바뀜 (나중에 블라인드/해제). */
     onChatUpdated?: (update: { key: string; clone: HTMLElement; text: string }) => void,
     /**
@@ -91,10 +113,23 @@ export default function useChatStream(
      * 그린다. 매 채팅 다시 읽으므로 설정·템플릿 변경이 다음 채팅부터 반영된다.
      */
     getTemplateMode: () => { custom: boolean; templates: Partial<ChzzkTemplates> } = () => ({ custom: false, templates: {} }),
+    /** 필터와 설정을 다 읽었나. 표시 방식을 바꾸는 동안 모아 둔 채팅(handoff.ts)은 이때 처리한다 */
+    ready = true,
 ) {
+    const drainRef = useRef<() => void>(() => {});
     useEffect(() => {
         // 같은 key는 한 번만 처리 (extract/predicate/addChat).
         const seenKeys = new Set<string>();
+        let recent: StreamState['recent'] = [];
+        function onChatPassed(chat: PassedChat) {
+            const now = Date.now();
+            recent = recent.filter(r => now - r.at < RECENT_MS);
+            recent.push({ at: now, chat });
+            passToPane(chat);
+        }
+        // 사용자가 비운 채팅이 전환 뒤에 되살아나지 않게
+        const onCleared = () => { recent = []; };
+        window.addEventListener('tbc-chats-cleared', onCleared);
         // 처리 시점에 결정된 marker 색을 key별 캐시.
         // chzzk가 virtual scroll로 chat element를 destroy/recreate하면 우리 class가
         // 사라지므로 재출현 시 캐시된 색으로 다시 부여 — 추출/필터는 재실행 X.
@@ -325,6 +360,14 @@ export default function useChatStream(
             settle(p.chat, p.blocked, html);
         }
 
+        function waitForNative(chat: ChzzkSocketChat, blocked: boolean) {
+            pendingNative.set(chat.id, {
+                chat,
+                blocked,
+                timer: setTimeout(() => resolvePending(chat.id, null), blocked ? LATE_NATIVE_SWAP_MS : NATIVE_WAIT_MS),
+            });
+        }
+
         /** 직접 그려 넣은 채팅의 원본이 늦게 왔으면 원본으로 교체. 교체했으면 true. */
         function swapToNative(id: string, html: string): boolean {
             const at = builtAwaitingNative.get(id);
@@ -437,16 +480,14 @@ export default function useChatStream(
                 const early = recentHostHtml.get(id);
                 if (early !== undefined) { settle(chat, blocked, early); continue; }
                 // 차단 사용자는 직접 그리기로 넘어가지 않는다 — 기한까지 원본이 안 오면 조용히 버린다.
-                pendingNative.set(id, {
-                    chat,
-                    blocked,
-                    timer: setTimeout(() => resolvePending(id, null), blocked ? LATE_NATIVE_SWAP_MS : NATIVE_WAIT_MS),
-                });
+                waitForNative(chat, blocked);
             }
         }
 
         function handleMessage(e: MessageEvent) {
             if (e.source !== window) return;
+            // 전환 중에는 handoff가 모은다. 필터를 읽기 전에 판정하면 모두 탈락한다
+            if (isHandingOff()) return;
             if (socketMode && e.data?.action === TBC_SOCKET_CHAT_ACTION) {
                 processSocketMessage(e.data as TbcSocketChatMessage);
                 return;
@@ -491,6 +532,24 @@ export default function useChatStream(
             processElement(original, msg.key, msg.time, msg.prevKey);
         }
 
+        const from = takeState<StreamState>();
+        if (from) {
+            from.seenKeys.forEach(k => seenKeys.add(k));
+            from.processedColors.forEach((v, k) => processedColors.set(k, v));
+            from.processedTabs.forEach((v, k) => processedTabs.set(k, v));
+            from.passedSocketChats.forEach((v, k) => passedSocketChats.set(k, v));
+            from.builtAwaitingNative.forEach((v, k) => builtAwaitingNative.set(k, v));
+            from.recentHostHtml.forEach((v, k) => recentHostHtml.set(k, v));
+            from.altById.forEach((v, k) => altById.set(k, v));
+            nextAlt = from.nextAlt;
+            blockedUids = from.blockedUids;
+            socketActive = from.socketActive;
+            // 이미 떠 온 채팅이면 버퍼가 key로 거른다
+            from.recent.forEach(r => onChatPassed(r.chat));
+            from.pending.forEach(({ chat, blocked }) => waitForNative(chat, blocked));
+        }
+        drainRef.current = () => { if (isHandingOff()) takeQueued().forEach(handleMessage); };
+
         window.addEventListener('message', handleMessage);
         const onRewound = () => {
             seenKeys.clear();
@@ -512,9 +571,17 @@ export default function useChatStream(
         return () => {
             window.removeEventListener('message', handleMessage);
             window.removeEventListener(TBC_VOD_REWOUND_EVENT, onRewound);
+            window.removeEventListener('tbc-chats-cleared', onCleared);
             attrMo?.disconnect();
             stopShadow?.();
             pendingNative.forEach(p => clearTimeout(p.timer));
+            carryState({
+                seenKeys, processedColors, processedTabs, passedSocketChats, builtAwaitingNative, recentHostHtml,
+                altById, nextAlt, blockedUids, socketActive, pending: [...pendingNative.values()], recent,
+            } satisfies StreamState);
         };
     }, []);
+
+    // 위 effect보다 뒤에 둔다. 처음부터 ready여도 이어받을 준비가 끝난 뒤에 돈다
+    useEffect(() => { if (ready) drainRef.current(); }, [ready]);
 }

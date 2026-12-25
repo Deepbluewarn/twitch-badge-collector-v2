@@ -101,5 +101,7 @@ export default function useFilterGroup(platform: SettingInterface['platform']) {
 
     return useMemo(() => ({
         filterGroup: state.filters, tabs: state.tabs, filterGroupRef, run, checkFilter,
+        /** 저장된 필터를 읽었나 */
+        loaded: state !== EMPTY,
     }), [state, run, checkFilter]);
 }
