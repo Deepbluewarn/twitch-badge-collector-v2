@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "在收集視窗中切換分頁"
+  },
+  "contact": {
+    "message": "聯絡我們"
+  },
+  "donate": {
+    "message": "贊助"
+  },
+  "featureGuideShort": {
+    "message": "使用說明"
   }
 }

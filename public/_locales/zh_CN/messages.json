@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "在收集窗口中切换标签页"
+  },
+  "contact": {
+    "message": "联系我们"
+  },
+  "donate": {
+    "message": "赞助"
+  },
+  "featureGuideShort": {
+    "message": "使用指南"
   }
 }

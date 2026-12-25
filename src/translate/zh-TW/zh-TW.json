@@ -439,13 +439,15 @@
         "search_results": "「{{q}}」的搜尋結果",
         "no_results": "找不到設定",
         "contact": "聯絡我們",
+        "donate": "贊助",
         "my_chats": "我的聊天"
     },
     "general": {
         "group_platform": "平台",
         "group_look": "畫面",
         "group_layout": "配置",
-        "group_chat": "收集的聊天",
+        "group_collect": "收集視窗",
+        "group_origin": "原聊天視窗",
         "group_stats": "隱私"
     },
     "collect_tab": {

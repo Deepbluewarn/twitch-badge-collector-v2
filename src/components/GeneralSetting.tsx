@@ -199,7 +199,7 @@ export interface GeneralItem {
   render: (s: SettingInterface, dispatch: Dispatch) => React.ReactNode;
 }
 
-export interface GeneralGroup { id: 'platform' | 'look' | 'layout' | 'chat' | 'stats'; items: GeneralItem[] }
+export interface GeneralGroup { id: 'platform' | 'look' | 'layout' | 'collect' | 'origin' | 'stats'; items: GeneralItem[] }
 
 function sw(get: (s: SettingInterface) => boolean, set: (on: boolean) => Parameters<Dispatch>[0]): GeneralItem['render'] {
   return (s, dispatch) => <Switch checked={get(s)} onChange={on => dispatch(set(on))} />;
@@ -270,7 +270,7 @@ export function generalGroups(): GeneralGroup[] {
       ],
     },
     {
-      id: 'chat', items: [
+      id: 'collect', items: [
         {
           key: 'maximumNumberChats', label: msg('maximumNumberChats'),
           render: (s, dispatch) => (
@@ -278,10 +278,14 @@ export function generalGroups(): GeneralGroup[] {
           ),
         },
         { key: 'chatTime', label: msg('chatTime'), render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
-        { key: 'collectedChatMarker', label: msg('collectedChatMarker'), render: sw(s => onOff(s.collectedChatMarker), on => setCollectedChatMarker(on ? 'on' : 'off')) },
         { key: 'jumpToBottomButton', label: msg('jumpToBottomButton'), render: sw(s => onOff(s.jumpToBottomButton), on => setJumpToBottomButton(on ? 'on' : 'off')) },
         { key: 'collectTabPicker', label: msg('collectTabPicker'), render: sw(s => s.collectTabPicker === 'on', on => setCollectTabPicker(on ? 'on' : 'off')) },
         { key: 'chatPersistence', label: msg('chatPersistence'), render: sw(s => onOff(s.chatPersistence), on => setChatPersistence(on ? 'on' : 'off')) },
+      ],
+    },
+    {
+      id: 'origin', items: [
+        { key: 'collectedChatMarker', label: msg('collectedChatMarker'), render: sw(s => onOff(s.collectedChatMarker), on => setCollectedChatMarker(on ? 'on' : 'off')) },
         { key: 'chzzkScramble', label: msg('chzzkScramble'), platform: 'chzzk', render: sw(s => s.chzzkScramble === 'on', on => setChzzkScramble(on ? 'on' : 'off')) },
         { key: 'slimChat', label: msg('slimChat'), render: sw(s => s.slimChat === 'on', on => setSlimChat(on ? 'on' : 'off')) },
         { key: 'chzzkProfileCopyId', label: msg('chzzkProfileCopyId'), platform: 'chzzk', render: sw(s => onOff(s.chzzkProfileCopyId), on => setChzzkProfileCopyId(on ? 'on' : 'off')) },

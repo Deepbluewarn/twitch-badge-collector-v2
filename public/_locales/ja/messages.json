@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "収集ウィンドウでタブを切り替える"
+  },
+  "contact": {
+    "message": "お問い合わせ"
+  },
+  "donate": {
+    "message": "寄付"
+  },
+  "featureGuideShort": {
+    "message": "ガイド"
   }
 }

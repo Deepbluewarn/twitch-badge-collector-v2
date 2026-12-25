@@ -439,13 +439,15 @@
         "search_results": "“{{q}}”的搜索结果",
         "no_results": "没有找到设置",
         "contact": "联系我们",
+        "donate": "赞助",
         "my_chats": "我的聊天"
     },
     "general": {
         "group_platform": "平台",
         "group_look": "画面",
         "group_layout": "布局",
-        "group_chat": "收集的聊天",
+        "group_collect": "收集窗口",
+        "group_origin": "原聊天窗口",
         "group_stats": "隐私"
     },
     "collect_tab": {

@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Cambiar de pestaña en la ventana de recolección"
+  },
+  "contact": {
+    "message": "Contacto"
+  },
+  "donate": {
+    "message": "Donar"
+  },
+  "featureGuideShort": {
+    "message": "Guía"
   }
 }

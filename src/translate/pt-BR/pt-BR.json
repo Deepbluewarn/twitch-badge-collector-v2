@@ -439,13 +439,15 @@
         "search_results": "Resultados para \"{{q}}\"",
         "no_results": "Nenhuma configuração encontrada",
         "contact": "Contato",
+        "donate": "Doar",
         "my_chats": "Meus chats"
     },
     "general": {
         "group_platform": "Plataformas",
         "group_look": "Tela",
         "group_layout": "Disposição",
-        "group_chat": "Chat coletado",
+        "group_collect": "Janela de coleta",
+        "group_origin": "Chat original",
         "group_stats": "Privacidade"
     },
     "collect_tab": {

@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Переключение вкладок в окне сбора"
+  },
+  "contact": {
+    "message": "Связаться"
+  },
+  "donate": {
+    "message": "Поддержать"
+  },
+  "featureGuideShort": {
+    "message": "Руководство"
   }
 }

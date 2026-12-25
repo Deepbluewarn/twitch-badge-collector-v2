@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Alternar abas na janela de coleta"
+  },
+  "contact": {
+    "message": "Contato"
+  },
+  "donate": {
+    "message": "Doar"
+  },
+  "featureGuideShort": {
+    "message": "Guia"
   }
 }

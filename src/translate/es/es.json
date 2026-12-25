@@ -439,13 +439,15 @@
         "search_results": "Resultados de «{{q}}»",
         "no_results": "No hay ajustes que coincidan",
         "contact": "Contacto",
+        "donate": "Donar",
         "my_chats": "Mis chats"
     },
     "general": {
         "group_platform": "Plataformas",
         "group_look": "Pantalla",
         "group_layout": "Disposición",
-        "group_chat": "Chat recopilado",
+        "group_collect": "Ventana de recolección",
+        "group_origin": "Chat original",
         "group_stats": "Privacidad"
     },
     "collect_tab": {

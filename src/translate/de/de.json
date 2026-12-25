@@ -439,13 +439,15 @@
         "search_results": "Ergebnisse für „{{q}}“",
         "no_results": "Keine passenden Einstellungen",
         "contact": "Kontakt",
+        "donate": "Spenden",
         "my_chats": "Meine Chats"
     },
     "general": {
         "group_platform": "Plattformen",
         "group_look": "Anzeige",
         "group_layout": "Anordnung",
-        "group_chat": "Gesammelter Chat",
+        "group_collect": "Sammelfenster",
+        "group_origin": "Originalchat",
         "group_stats": "Datenschutz"
     },
     "collect_tab": {

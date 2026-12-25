@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Перемикання вкладок у вікні збору"
+  },
+  "contact": {
+    "message": "Зв'язатися"
+  },
+  "donate": {
+    "message": "Підтримати"
+  },
+  "featureGuideShort": {
+    "message": "Посібник"
   }
 }

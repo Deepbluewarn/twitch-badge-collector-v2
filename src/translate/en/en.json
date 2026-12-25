@@ -446,7 +446,8 @@
         "group_platform": "Platforms",
         "group_look": "Display",
         "group_layout": "Layout",
-        "group_chat": "Collected chat",
+        "group_collect": "Collection window",
+        "group_origin": "Original chat",
         "group_stats": "Privacy"
     },
     "collect_tab": {

@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster wechseln"
+  },
+  "contact": {
+    "message": "Kontakt"
+  },
+  "donate": {
+    "message": "Spenden"
+  },
+  "featureGuideShort": {
+    "message": "Anleitung"
   }
 }

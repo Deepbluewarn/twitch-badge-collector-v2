@@ -27,13 +27,13 @@
     "message": "채팅창 비율 초기화"
   },
   "chatTime": {
-    "message": "채팅 시간 표시"
+    "message": "채팅 시각 표시"
   },
   "collectedChatMarker": {
     "message": "원본 채팅창에 수집 표시"
   },
   "jumpToBottomButton": {
-    "message": "맨 아래로 버튼"
+    "message": "맨 아래로 버튼 표시"
   },
   "chatPersistence": {
     "message": "새로고침 후 채팅 유지"
@@ -54,7 +54,7 @@
     "message": "채팅 캡처 시작"
   },
   "clearCollectedChats": {
-    "message": "저장된 채팅 초기화"
+    "message": "수집 창 비우기"
   },
   "chatPosition": {
     "message": "수집 창 위치"
@@ -75,7 +75,7 @@
     "message": "새로고침 필요"
   },
   "chzzkChatSideHint": {
-    "message": "채팅창과 메뉴 사이드바의 좌우를 맞바꿉니다"
+    "message": "채팅창과 메뉴 사이드바의 좌우를 맞바꿉니다."
   },
   "chatSideLeft": {
     "message": "왼쪽"
@@ -174,7 +174,7 @@
     "message": "복사됨"
   },
   "chzzkProfileCopyId": {
-    "message": "프로필 창에 ID 복사 버튼"
+    "message": "프로필 창에 ID 복사 버튼 표시"
   },
   "anonymousStats": {
     "message": "익명 사용 통계"
@@ -183,7 +183,7 @@
     "message": "보기"
   },
   "anonymousStatsEmpty": {
-    "message": "보낼 기록이 없습니다"
+    "message": "보낼 기록이 없습니다."
   },
   "anonymousStatsNote": {
     "message": "아래와 같은 내용이 통계 수집 서버로 전송됩니다. 개인정보는 포함되지 않습니다."

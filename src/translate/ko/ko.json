@@ -5,13 +5,13 @@
         "filter_added": "필터가 추가되었습니다.",
         "network_error": "요청 실패",
         "filter_validation": {
-            "missing_filter": "필터 객체가 없습니다.",
+            "missing_filter": "필터가 없습니다.",
             "missing_id": "필터 id가 없습니다.",
-            "missing_filter_type": "필터 타입이 없습니다.",
+            "missing_filter_type": "필터 종류가 없습니다.",
             "missing_sub_filters": "조건이 없습니다.",
             "empty_sub_filter_value": "조건의 내용이 비어 있습니다."
         },
-        "no_platform_filters": "추가 가능한 플랫폼 필터가 없습니다.",
+        "no_platform_filters": "파일에 이 플랫폼의 필터가 없습니다.",
         "import_invalid_file": "필터 파일을 읽을 수 없습니다.",
         "import_skipped": "형식이 맞지 않는 필터 {{count}}개는 추가하지 않았습니다."
     },
@@ -100,7 +100,7 @@
         }
     },
     "template": {
-        "title": "채팅 템플릿 (치지직)",
+        "title": "채팅 모양",
         "use_custom": "템플릿으로 표시",
         "kinds": {
             "chat": "일반 채팅",
@@ -109,8 +109,8 @@
             "gift": "구독권 선물"
         },
         "save": "저장",
-        "saved": "저장했습니다",
-        "unsaved": "저장하지 않은 변경이 있습니다",
+        "saved": "저장했습니다.",
+        "unsaved": "저장하지 않은 변경이 있습니다.",
         "error": "문법 오류 ({{line}}줄 {{col}}칸): {{message}}",
         "preview_dark": "어둡게",
         "preview_light": "밝게",
@@ -147,17 +147,17 @@
             "gift_tierName": "선물한 구독 등급 이름 (채널마다 다름)",
             "gift_receiverNickname": "받은 사람 닉네임 (받은 사람 알림)"
         },
-        "help_var": "값을 텍스트로 출력합니다",
+        "help_var": "값을 텍스트로 출력합니다.",
         "help_raw": "본문 HTML을 출력합니다. 이모티콘과 클린봇 가리기 표시에 필요합니다.",
-        "help_section": "값이 있을 때 출력합니다 (목록이면 항목마다)",
-        "help_inverted": "값이 없을 때만 출력합니다",
+        "help_section": "값이 있을 때 출력합니다. 목록이면 항목마다 출력합니다.",
+        "help_inverted": "값이 없을 때만 출력합니다.",
         "help_safety": "스크립트와 이벤트 속성(onclick 등)은 제거됩니다.",
         "errors": {
             "unbalanced_braces": "중괄호 짝이 맞지 않습니다: {{tag}}",
-            "raw_section": "섹션 태그에는 {{{ }}}를 쓸 수 없습니다: {{tag}}",
+            "raw_section": "섹션 태그에는 {{{ }}}를 사용할 수 없습니다: {{tag}}",
             "unexpected_close": "여는 태그 없이 닫았습니다: {{tag}}",
-            "mismatched_close": "{{open}}을 {{close}}로 닫았습니다",
-            "unclosed": "{{tag}}이 닫히지 않았습니다",
+            "mismatched_close": "{{open}}을 {{close}}로 닫았습니다.",
+            "unclosed": "{{tag}}이 닫히지 않았습니다.",
             "too_long": "템플릿이 너무 깁니다 (최대 {{max}}자)"
         },
         "look_layout": "배치",
@@ -168,7 +168,7 @@
         "badges_show": "표시",
         "badges_hide": "숨김",
         "edit_html": "HTML 직접 편집",
-        "reset_kind": "{{kind}} 기본값으로",
+        "reset_kind": "{{kind}} 기본값으로 초기화",
         "parts": {
             "window": "창 전체",
             "line": "채팅 줄",
@@ -251,8 +251,8 @@
         },
         "share": "공유",
         "share_copy": "모양 코드 복사",
-        "share_copied": "복사했습니다",
-        "share_invalid": "코드가 올바르지 않습니다",
+        "share_copied": "복사했습니다.",
+        "share_invalid": "코드가 올바르지 않습니다.",
         "confirm_overwrite": "HTML을 직접 수정한 템플릿을 덮어씁니다.",
         "close": "닫기",
         "overwrite": "덮어쓰기",
@@ -319,9 +319,9 @@
         "advanced": "하나의 필터에 여러 조건을 지정합니다. 모든 조건을 동시에 만족하는 채팅에만 적용합니다."
     },
     "badge_list": {
-        "multi_select_hint": "여러 배지를 선택할 수 있습니다",
-        "search_hint": "채널 이름을 입력해 검색합니다",
-        "empty": "표시할 배지가 없습니다"
+        "multi_select_hint": "여러 배지를 선택할 수 있습니다.",
+        "search_hint": "채널 이름을 입력해 검색합니다.",
+        "empty": "표시할 배지가 없습니다."
     },
     "filter_list": {
         "select_all": "전체 선택",
@@ -387,8 +387,8 @@
         "usage": "사용량",
         "days": "보관 기간",
         "days_option": "{{count}}일",
-        "disclaimer": "수집된 채팅은 사용자의 브라우저 로컬에만 저장되며 별도 서버에 전송되거나 저장되지 않습니다. 수집된 채팅으로 인해 발생하는 문제는 사용자 책임입니다.",
-        "empty": "보관한 채팅이 없습니다",
+        "disclaimer": "보관된 채팅은 사용자의 브라우저 로컬에만 저장되며 별도 서버에 전송되거나 저장되지 않습니다. 보관된 채팅으로 인해 발생하는 문제는 사용자 책임입니다.",
+        "empty": "보관된 채팅이 없습니다.",
         "count": "채팅 {{count}}개",
         "vod": "다시보기 {{id}}",
         "search": "닉네임, 채팅 검색",
@@ -408,7 +408,7 @@
         "badge_unknown": "배지",
         "badge_tooltip": "{{name}}\n채팅 {{count}}개",
         "badges_less": "접기",
-        "badges_more": "더보기",
+        "badges_more": "더 보기",
         "intro": "라이브 방송에서 필터로 수집한 채팅을 채널별로 저장합니다. {{days}}일이 지난 채팅은 삭제되며, 전체 용량 {{cap}} 초과 시 오래된 채팅부터 삭제됩니다.",
         "responsibility": "보관된 채팅으로 발생하는 문제에 대한 책임은 사용자에게 있습니다.",
         "section_setting": "보관 설정",
@@ -417,7 +417,7 @@
     "my_chats": {
         "title": "내 채팅",
         "enabled": "기록하기",
-        "empty": "기록된 채팅이 없습니다",
+        "empty": "기록된 채팅이 없습니다.",
         "intro": "치지직 라이브 방송에서 로그인한 계정으로 입력한 채팅을 필터와 관계없이 채널별로 저장합니다. {{days}}일이 지난 채팅은 삭제됩니다.",
         "responsibility": "기록된 채팅은 이 브라우저에만 저장되며 서버로 전송되지 않습니다.",
         "disclaimer": "기록된 채팅은 사용자의 브라우저 로컬에만 저장되며 별도 서버에 전송되거나 저장되지 않습니다.",
@@ -436,7 +436,7 @@
         "title": "설정",
         "search": "설정 검색",
         "search_results": "'{{q}}' 검색 결과",
-        "no_results": "검색 결과가 없습니다",
+        "no_results": "검색 결과가 없습니다.",
         "donate": "후원",
         "contact": "문의",
         "my_chats": "내 채팅"
@@ -445,7 +445,8 @@
         "group_platform": "플랫폼",
         "group_look": "화면",
         "group_layout": "배치",
-        "group_chat": "채팅",
+        "group_collect": "수집 창",
+        "group_origin": "원본 채팅창",
         "group_stats": "개인정보"
     },
     "collect_tab": {

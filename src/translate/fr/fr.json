@@ -439,13 +439,15 @@
         "search_results": "Résultats pour « {{q}} »",
         "no_results": "Aucun paramètre trouvé",
         "contact": "Contact",
+        "donate": "Faire un don",
         "my_chats": "Mes chats"
     },
     "general": {
         "group_platform": "Plateformes",
         "group_look": "Affichage",
         "group_layout": "Disposition",
-        "group_chat": "Chat collecté",
+        "group_collect": "Fenêtre de collecte",
+        "group_origin": "Chat d’origine",
         "group_stats": "Confidentialité"
     },
     "collect_tab": {

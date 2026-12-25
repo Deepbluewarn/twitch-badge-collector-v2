@@ -235,5 +235,14 @@
   },
   "collectTabPicker": {
     "message": "Changer d'onglet dans la fenêtre de collecte"
+  },
+  "contact": {
+    "message": "Contact"
+  },
+  "donate": {
+    "message": "Faire un don"
+  },
+  "featureGuideShort": {
+    "message": "Guide"
   }
 }

@@ -439,13 +439,15 @@
         "search_results": "Результаты по запросу «{{q}}»",
         "no_results": "Подходящих настроек нет",
         "contact": "Связаться",
+        "donate": "Поддержать",
         "my_chats": "Мои сообщения"
     },
     "general": {
         "group_platform": "Платформы",
         "group_look": "Экран",
         "group_layout": "Расположение",
-        "group_chat": "Собранный чат",
+        "group_collect": "Окно сбора",
+        "group_origin": "Исходный чат",
         "group_stats": "Конфиденциальность"
     },
     "collect_tab": {
