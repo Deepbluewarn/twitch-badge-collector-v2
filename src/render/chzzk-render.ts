@@ -32,9 +32,9 @@ const URL_ATTRS = ['href', 'src', 'xlink:href', 'action', 'formaction', 'srcset'
  * 맨 앞 <script> 뒤 요소의 on* 속성이 그대로 남는 것을 확인했다. 브라우저에서는 DOMPurify만으로
  * 충분하겠지만, 사용자 템플릿이 페이지 안에서 렌더되는 경로라 어느 환경에서든 같은 결과를 보장한다.
  */
-function scrub(root: Element) {
+function scrub(root: ParentNode) {
     root.querySelectorAll(DANGEROUS_TAGS).forEach(el => el.remove());
-    for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const el of root.querySelectorAll('*')) {
         for (const attr of [...el.attributes]) {
             const name = attr.name.toLowerCase();
             if (name.startsWith('on')) { el.removeAttribute(attr.name); continue; }
@@ -91,8 +91,10 @@ export function renderChzzkChat(chat: ChzzkSocketChat, opts: RenderOptions = {})
         root.classList.add('tbc-chat--titled');
         root.style.setProperty('--tbc-title-color', chat.titleColor);
     }
-    root.appendChild(DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }));
-    scrub(root);
+    // 정리한 조각은 복제해서 넣는다. 콘텐츠 스크립트에서는 속성을 지운 요소를 그대로 옮기면 정리가 다 되지 않는다.
+    const clean = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
+    scrub(clean);
+    root.appendChild(document.importNode(clean, true));
     // 이벤트 후원 그림은 카드 오른쪽 위 (host는 그림 자리만큼 이름 줄과 본문을 비운다). 주소는 뷰 모델이 https만 통과시킨다.
     if (view.donation?.eventSkinUrl) {
         root.classList.add('tbc-chat--event');
