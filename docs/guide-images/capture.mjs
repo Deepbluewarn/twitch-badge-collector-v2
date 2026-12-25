@@ -3,6 +3,14 @@
 // 실행: npm run build 뒤 node docs/guide-images/capture.mjs [출력 폴더]
 //   출력 기본값: ../badgecollector-site/public/extension/guide
 //   --debug 를 붙이면 자르기 전 전체 화면도 남긴다
+//   --lists 는 설명서 틀(560x350)에 맞춘 좁은 목록 사진(marker, exclude, archive)만 찍는다. 틀에 맞추기는 frame.mjs
+//   --advanced 는 고급 설정 사진만 찍는다
+//   --dialog 는 필터 추가 창 사진(상태마다 한 장)과 자리(dialog.json)만 만든다
+//   --tabcolor 는 탭의 이름, 색 바꾸기 창만 찍는다
+//   --looks 는 채팅 모양 사진(불러온 모양 셋과 HTML 편집 화면)만 찍는다
+//   --live --capture 는 채팅 캡처 사진만 찍는다(낮은 창이라 고른 줄과 다운로드 버튼이 한 장에 든다)
+//   --tabs 는 주요 기능의 탭 사진(tabs-main)만 찍는다
+//   --live --pane 은 수집 창 대표 사진만 찍는다
 //   --live 는 방송 화면 쪽만 찍는다(실제 치지직 방송, 1분 남짓). --url=<방송 주소>로 방송을 고른다
 import { chromium } from "../../node_modules/playwright/index.mjs";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
@@ -41,7 +49,11 @@ const FILTERS = [
   f([badge("icon/manager.png", "역할: 채널 관리자")], { markerColor: "#4ade80", filterChannelId: "aaaa1111", filterChannelName: "노을빛방송", filterChannelImage: CHANNELS[0].channelImageUrl }),
   f([{ category: "name", id: id(), type: "include", value: "단골손님", userId: "u0001", userImage: USERS[0].channelImageUrl }], { markerColor: "#60a5fa", filterNote: "매일 오는 분" }),
   f([{ category: "keyword", id: id(), type: "include", value: "공지" }], { markerColor: "#a78bfa", filterChannelId: "bbbb2222", filterChannelName: "고양이수다", filterChannelImage: CHANNELS[1].channelImageUrl }),
+  // 새 설치와 같은 후원 탭 필터
+  f([{ category: "kind", id: id(), type: "include", value: "donation" }], { tabId: "donation" }),
+  f([{ category: "kind", id: id(), type: "include", value: "subscription" }], { tabId: "donation" }),
 ];
+const TABS = [{ id: "default", name: "" }, { id: "donation", name: "후원" }];
 
 // 보관함: 노을빛방송 어제 저녁 방송
 const STREAMER = G + "icon/streamer.png", MANAGER = G + "icon/manager.png";
@@ -61,7 +73,7 @@ async function launch() {
   const profile = mkdtempSync(join(tmpdir(), "tbc-guide-"));
   const ctx = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: { width: 1040, height: 1000 }, deviceScaleFactor: 2, locale: "ko-KR",
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--lang=ko"],
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--lang=ko", "--mute-audio"],
   });
   // 치지직 방송 탭이 열려 있는 것처럼: 확장 페이지의 tabs.query, tabs.sendMessage를 지어낸 응답으로
   await ctx.addInitScript(({ CHANNELS, USERS }) => {
@@ -88,10 +100,11 @@ async function launch() {
   const p = await ctx.newPage();
   await p.goto(`chrome-extension://${host}/setting.html`);
   await p.waitForTimeout(800);
-  await p.evaluate(async ({ FILTERS, CHANNELS, LINES, MARKER }) => {
+  await p.evaluate(async ({ FILTERS, TABS, CHANNELS, LINES, MARKER }) => {
     const now = Date.now();
     await chrome.storage.local.set({
       filter: FILTERS,
+      collectTabs: TABS,
       chatArchive: { enabled: true, days: 30 },
       archiveChannelNames: Object.fromEntries(CHANNELS.map(c => [c.channelId, { name: c.channelName, image: c.channelImageUrl, at: now }])),
     });
@@ -119,7 +132,7 @@ async function launch() {
     put("bbbb2222", LINES.slice(0, 3).map(([, b, t]) => ["고양이집사", b, t]));
     put("cccc3333", LINES.slice(0, 5).map(([, b, t]) => ["새벽대장", b, t]));
     await new Promise(ok => { tx.oncomplete = ok; });
-  }, { FILTERS, CHANNELS, LINES: ARCHIVE_LINES, MARKER });
+  }, { FILTERS, TABS, CHANNELS, LINES: ARCHIVE_LINES, MARKER });
   return { ctx, p, host };
 }
 
@@ -230,18 +243,96 @@ async function anonymize(p) {
       // 채팅 목록 위에 겹쳐 띄우는 고정 영역(미션 카드, 고정 메시지)
       for (const el of document.querySelectorAll('aside [class*="_fixed_"]')) if (getComputedStyle(el).position === "absolute") el.style.display = "none";
       for (const el of document.querySelectorAll("aside *")) {
-        if (el.childElementCount === 0 && /파워 랭킹|후원 랭킹/.test(el.textContent)) {
+        if (el.childElementCount === 0 && /파워 랭킹|후원 랭킹|피버타/.test(el.textContent)) {
           let box = el; while (box.parentElement && box.parentElement.tagName !== "ASIDE" && box.parentElement.childElementCount < 3) box = box.parentElement;
           box.style.display = "none";
         }
       }
     };
-    const all = () => { fix(); hide(); };
+    const all = () => { if (!window.__hold) { fix(); hide(); } };
     new MutationObserver(all).observe(document.body, { childList: true, subtree: true, characterData: true });
     setInterval(all, 50);
     window.__anon = all;
     all();
   }, { NAMES: FAKE_NAMES, LAUGH: FAKE_LAUGH, TEXT: FAKE_TEXT, BADGE: G + "badge/cheatkey_12m.png" });
+}
+
+// 대표 사진(pane)의 채팅. 위 칸은 스트리머, 매니저, 파트너만, 아래 칸은 시청자 사이에 같은 채팅이 섞인 모습
+const HERO = [
+  ["m", "노을지기", "오늘 시참은 9시부터 받습니다"], ["s", "노을빛방송", "잠깐 물 마시고 올게요"], ["p", "고양이수다", "이따 같이 해요"],
+  ["s", "노을빛방송", "좋아요 10분 뒤에 봐요"], ["m", "노을지기", "공지 확인해 주세요"], ["p", "밤하늘게임", "저도 자리 있나요?"],
+  ["s", "노을빛방송", "한 자리 남았어요"], ["p", "밤하늘게임", "지금 갈게요"], ["m", "노을지기", "참여 신청은 마감입니다"],
+  ["s", "노을빛방송", "다음 판 바로 시작해요"],
+];
+const HERO_HEIGHT = 760;
+const HERO_BADGE = { s: G + "icon/streamer.png", m: G + "icon/manager.png", p: "https://ssl.pstatic.net/static/nng/glive/image/icon_partner_mark.png" };
+
+// 채팅창을 그대로 복제해 얹고 복제본의 줄만 바꾼다. 뒤의 진짜 채팅이 계속 흘러도 사진에는 안 나온다
+async function stageHero(p) {
+  return p.evaluate(({ HERO, HERO_BADGE, VIEWERS, TEXT, HEIGHT }) => {
+    window.__anon(); window.__hold = true;
+    const aside = document.querySelector("#chzzk-container").closest("aside");
+    const copy = aside.cloneNode(true);
+    const r = aside.getBoundingClientRect();
+    aside.parentElement.append(copy);
+    Object.assign(copy.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: HEIGHT + "px", zIndex: 99999, background: "#141517" });
+    // 부모에 transform이 있으면 fixed도 부모 기준이라 어긋난 만큼 되돌린다
+    const c = copy.getBoundingClientRect();
+    copy.style.left = r.left - (c.left - r.left) + "px"; copy.style.top = r.top - (c.top - r.top) + "px";
+    const src = [...aside.querySelectorAll("*")], dst = [...copy.querySelectorAll("*")];
+    src.forEach((e, i) => { if (e.scrollTop) dst[i].scrollTop = e.scrollTop; });
+    const NICK = '[class*="_nickname_"] [class*="_text_"]';
+    const shown = e => { const b = e.getBoundingClientRect(); return b.height > 0; };
+    const seen = dst.filter(e => e.matches(NICK) && shown(e));
+    const rowOf = n => { const c = n.closest("[data-tbc-chat-key]"); if (c) return c; let x = n; while (x.parentElement !== copy && x.parentElement.querySelectorAll(NICK).length === 1) x = x.parentElement; return x; };
+    const inPane = n => !!n.closest("#chzzk-container");
+    const simple = n => { const row = rowOf(n); return row.getBoundingClientRect().height < 40; };
+    const badged = n => n.closest('[class*="_nickname_"]').parentElement.querySelector("img");
+    // 줄을 갈아 끼우기 전에 본뜰 줄과 목록을 먼저 잡아 둔다
+    const base = Object.fromEntries([true, false].map(where => {
+      const row = rowOf(seen.filter(n => inPane(n) === where && simple(n)).find(badged));
+      return [where, { row: row.cloneNode(true), list: row.parentElement }];
+    }));
+    const make = (where, [kind, nick, text], color) => {
+      const row = base[where].row.cloneNode(true);
+      const n = row.querySelector(NICK);
+      const imgs = [...row.querySelectorAll("img")];
+      imgs.forEach((im, i) => { if (i || !kind) (im.closest('[class*="_icon_"], [class*="_badge_"]') ?? im).remove(); else { im.removeAttribute("srcset"); im.src = HERO_BADGE[kind]; } });
+      n.textContent = nick;
+      const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT), rest = [];
+      for (let x = w.nextNode(); x; x = w.nextNode()) if (x.textContent.trim() && !n.contains(x)) rest.push(x);
+      rest.forEach((x, i) => { x.textContent = i === rest.length - 1 ? text : ""; });
+      for (const e of [n, ...row.querySelectorAll('[class*="_nickname_"]')]) e.style.color = color;
+      row.classList.toggle("tbcv2-highlight", false);
+      row.querySelectorAll(".tbcv2-highlight").forEach(e => e.classList.remove("tbcv2-highlight"));
+      return row;
+    };
+    const COLOR = { s: "#e2b13c", m: "#4ec08a", p: "#7aa7f0" };
+    const VC = ["#a96fc9", "#5aa2c4", "#c9775a", "#79a85a", "#c46a94"];
+    const hl = document.querySelector(".tbcv2-highlight");
+    const hlStyle = hl?.getAttribute("style") ?? "";
+    const place = (where, rows) => {
+      const list = base[where].list;
+      const made = rows.map((x, i) => make(where, x, x[0] ? COLOR[x[0]] : VC[i % 5]));
+      // 치지직 채팅 목록은 아래가 먼저인 배치(column-reverse)다
+      list.replaceChildren(...(getComputedStyle(list).flexDirection === "column-reverse" ? [...made].reverse() : made));
+      return made;
+    };
+    place(true, HERO);
+    const last = HERO.slice(-3), v = i => [null, VIEWERS[i], TEXT[i]];
+    const chat = place(false, [v(0), v(1), v(2), last[0], v(3), v(4), v(5), last[1], v(6), v(7), last[2], v(8)]);
+    for (const i of [3, 7, 10]) {
+      const t = chat[i];
+      t.classList.add("tbcv2-highlight"); if (hlStyle) t.setAttribute("style", hlStyle);
+    }
+    for (const e of [...copy.querySelectorAll("*")]) if (e.scrollHeight > e.clientHeight + 2) e.scrollTop = e.scrollHeight;
+    // 입력창 위까지만 찍는다. 사진 안의 닉네임이 모두 지어낸 것인지도 돌려준다
+    const box = copy.getBoundingClientRect();
+    const input = [...copy.querySelectorAll("textarea, [contenteditable], [class*='input']")].map(e => e.getBoundingClientRect().top).filter(y => y > box.top + 200)[0] ?? box.bottom;
+    const known = new Set([...HERO.map(h => h[1]), ...VIEWERS]);
+    return { clip: { x: box.x, y: box.y, width: box.width, height: input - box.y - 8 }, moved: [box.x - r.x, box.y - r.y],
+      strangers: [...copy.querySelectorAll(NICK)].map(e => e.textContent).filter(n => !known.has(n)) };
+  }, { HERO, HERO_BADGE, HEIGHT: HERO_HEIGHT, VIEWERS: FAKE_NAMES, TEXT: ["안녕하세요", "ㅋㅋㅋㅋㅋ", "방금 그거 뭐였죠", "와 대박", "ㅋㅋㅋ 이게 되네", "다음 판 가자", "저도 하고 싶어요", "ㅋㅋㅋㅋㅋㅋ", "기대된다", "GG"] });
 }
 
 async function live() {
@@ -257,10 +348,10 @@ async function live() {
     const url = args.find(a => a.startsWith("--url="))?.slice(6) ?? `https://chzzk.naver.com/live/${lives.content.data[3].channel.channelId}`;
     console.log("방송", url);
     const tab = await ctx.newPage();
-    await tab.setViewportSize({ width: 1280, height: 1000 });
+    await tab.setViewportSize({ width: 1280, height: args.includes("--capture") ? 640 : 1000 });
     await tab.goto(url);
     await anonymize(tab);
-    await tab.waitForTimeout(90000);
+    await tab.waitForTimeout(args.includes("--pane") || args.includes("--capture") ? 25000 : 90000);
     if (DEBUG) writeFileSync(join(OUT, "debug-rows.html"), await tab.evaluate(() =>
       [...document.querySelectorAll("#chzzk-container [data-tbc-chat-key]")].slice(-12).map(e => e.outerHTML).join("\n\n")));
     const chatBox = () => tab.evaluate(() => {
@@ -268,11 +359,29 @@ async function live() {
       const input = [...a.querySelectorAll("textarea, [contenteditable], [class*='input']")].map(e => e.getBoundingClientRect().top).filter(t => t > 300)[0] ?? r.bottom;
       return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, input - r.y - 8) };
     });
-    // 6-1. 기본 수집 창: 채팅창이 위아래로 나뉜 모습
+    if (!args.includes("--capture")) {
+    // 6-1. 기본 수집 창: 채팅창이 위아래로 나뉜 모습. 원래 채팅창에 수집 표시 띠가 보일 때까지 기다린다
+    await tab.waitForFunction(() => {
+      const line = document.querySelector("#handle-container").getBoundingClientRect().bottom;
+      const bottom = document.querySelector("#chzzk-container").closest("aside").getBoundingClientRect().bottom - 150;
+      return [...document.querySelectorAll(".tbcv2-highlight")].filter(e => {
+        const r = e.getBoundingClientRect();
+        return r.height > 0 && r.top > line + 10 && r.bottom < bottom;
+      }).length >= 2;
+    }, null, { timeout: 20000 }).catch(() => console.log("수집 표시가 두 줄 보이지 않는다. 대표 사진은 줄을 새로 그리므로 그대로 진행"));
     await anonymize(tab);
     await tab.waitForTimeout(300);
-    await tab.screenshot({ path: join(OUT, "pane.png"), clip: await chatBox() });
+    const hero = await stageHero(tab);
+    console.log("hero", hero);
+    if (hero.strangers.length || hero.moved.some(d => Math.abs(d) > 1)) throw new Error("대표 사진에 실제 닉네임이 남았거나 복제본이 어긋났다");
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: join(OUT, "pane.png"), clip: hero.clip });
     console.log("saved pane");
+    if (args.includes("--pane")) return;
+    }
+    await tab.reload();
+    await anonymize(tab);
+    await tab.waitForTimeout(60000);
     // 7. 캡처: 팝업의 "채팅 캡처 시작"과 같은 메시지를 보내고 채팅 세 줄을 고른다
     const sw = ctx.serviceWorkers()[0];
     await sw.evaluate(async () => {
@@ -299,10 +408,22 @@ async function live() {
     await anonymize(tab);
     await tab.screenshot({ path: join(OUT, "capture.png"), clip: await chatBox() });
     console.log("saved capture");
+    if (args.includes("--capture")) return;
     if (DEBUG) await tab.screenshot({ path: join(OUT, "debug-capture.png") });
-    // 8. 팝오버
+    await tab.getByRole("button", { name: "취소", exact: true }).click();
+    // 7-1. 수집 창 탭 고르기: 막대 오른쪽 끝의 탭 버튼을 눌러 목록을 연다
+    await p.evaluate(() => chrome.storage.local.set({ collectTabPicker: "on" }));
+    await tab.reload();
+    await anonymize(tab);
+    await tab.waitForTimeout(30000);
+    await tab.locator('button[aria-label="수집 창 탭"]').click();
+    await tab.waitForTimeout(500);
+    await anonymize(tab);
+    await tab.screenshot({ path: join(OUT, "tab-pane.png"), clip: await chatBox() });
+    console.log("saved tab-pane");
     await tab.keyboard.press("Escape");
-    await p.evaluate(() => chrome.storage.local.set({ displayMode: "floating" }));
+    // 8. 팝오버
+    await p.evaluate(() => chrome.storage.local.set({ displayMode: "floating", collectTabPicker: "off" }));
     await tab.reload();
     await anonymize(tab);
     await tab.waitForTimeout(30000);
@@ -319,21 +440,250 @@ async function live() {
   }
 }
 
+// 주요 기능의 탭 사진: 그룹마다 탭을 나눈 필터 목록. 이름은 모두 지어낸 것
+async function tabsMain(p, page) {
+  const person = (name, bg, i, tabId) => f([{ category: "name", id: id(), type: "include", value: name, userId: "t000" + i, userImage: avatar(name[0], bg) }], { tabId });
+  await p.setViewportSize({ width: 720, height: 1000 });
+  await p.evaluate(async s => { await chrome.storage.local.set(s); }, {
+    collectTabs: [{ id: "default", name: "" }, { id: "crew", name: "합방 멤버" }, { id: "cup", name: "대회 참가자" }, { id: "donation", name: "후원" }],
+    filter: [
+      FILTERS[0], FILTERS[1], FILTERS[4], FILTERS[5],
+      person("노을빛방송", "#f59e0b", 1, "crew"), person("고양이수다", "#10b981", 2, "crew"), person("밤하늘게임", "#6366f1", 3, "crew"), person("새벽라디오", "#ec4899", 4, "crew"),
+      ...["은하수탑", "초록정글", "파도미드"].map((n, i) => person(n, "#0ea5e9", 5 + i, "cup")),
+    ],
+  });
+  await page("filter");
+  await p.getByText("합방 멤버", { exact: true }).first().click();
+  await p.mouse.move(0, 0);
+  await p.waitForTimeout(600);
+  await shotRange(p, "tabs-main", "합방 멤버", null, { minWidth: 400, card: true, pad: 0 });
+}
+
+// 설명서 틀에 맞춘 좁은 목록. 뒤에 쓸 사진은 frame.mjs가 560x350으로 맞춘다
+async function lists(p, page) {
+  const card = (name, from) => shotRange(p, name, from, null, { minWidth: 400, card: true, pad: 0 });
+  await p.setViewportSize({ width: 620, height: 1000 });
+  await page("filter"); await p.mouse.move(0, 0); await p.waitForTimeout(400);
+  await p.locator('button[aria-label="수집 표시 색"]').first().click();
+  await p.waitForTimeout(500);
+  {
+    const r = await p.evaluate(() => {
+      const panel = document.querySelector('[role="dialog"][aria-label="수집 표시 색"]').getBoundingClientRect();
+      let row = document.querySelector('button[aria-label="수집 표시 색"]');
+      while (row.parentElement && row.getBoundingClientRect().width < 500) row = row.parentElement;
+      const a = row.getBoundingClientRect();
+      return { x: 0, y: a.y - 90, width: innerWidth, height: panel.bottom + 16 - a.y + 90 };
+    });
+    await p.screenshot({ path: join(OUT, "marker.png"), clip: r });
+    console.log("saved marker");
+  }
+  await p.keyboard.press("Escape");
+  await page("archive");
+  await p.getByText("채팅 8개").click(); await p.waitForTimeout(1200);
+  await shotRange(p, "archive", "채팅 8개", "오늘 방송 여기까지! 다들 고마워요", { minWidth: 400, pad: 8 });
+  await p.evaluate(async F => { await chrome.storage.local.set({ filter: F }); }, [
+    FILTERS[0], FILTERS[2],
+    f([{ category: "name", id: id(), type: "include", value: "도배봇" }], { filterType: "exclude" }),
+    f([badge("image/icon_partner_mark.png", "역할: 파트너 마크")], { filterType: "sleep" }),
+  ]);
+  await page("filter"); await p.mouse.move(0, 0); await p.waitForTimeout(400);
+  await card("exclude", "필터 4개");
+}
+
+// 고급 설정: 채널 관리자 배지와 키워드 공지, 두 조건을 모두 만족하는 필터. 창 위쪽의 고급 설정 스위치까지 찍고, frame.mjs의 spot에 넣을 스위치 자리를 출력한다
+async function advanced(p, page) {
+  const size = p.viewportSize();
+  await p.setViewportSize({ width: 640, height: 1000 });
+  await page("filter");
+  await p.getByRole("button", { name: "새 필터 추가" }).click();
+  await p.waitForTimeout(1500);
+  await p.getByRole("switch", { name: "고급 설정" }).click();
+  await p.waitForTimeout(500);
+  await p.getByRole("dialog").getByText("채널 관리자", { exact: true }).first().click();
+  await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "선택 추가" }).click();
+  await p.waitForTimeout(400);
+  await p.getByRole("button", { name: "필터 요소 추가" }).click();
+  await p.waitForTimeout(300);
+  await p.getByRole("dialog").getByRole("combobox").filter({ hasText: "닉네임" }).first().click();
+  await p.getByRole("option", { name: "키워드" }).click();
+  await p.getByRole("dialog").getByRole("combobox").filter({ hasText: "키워드" }).locator("xpath=following::input[not(@aria-hidden)][1]").fill("공지");
+  await p.waitForTimeout(400);
+  await p.mouse.move(0, 0);
+  const { clip, spot } = await p.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]').getBoundingClientRect();
+    const sw = [...document.querySelectorAll('[role="switch"]')].find(e => (e.closest("label") ?? e.parentElement).textContent.includes("고급 설정"));
+    const q = (sw.closest("label") ?? sw.parentElement).getBoundingClientRect();
+    return { clip: { x: d.x, y: d.y, width: d.width, height: d.height }, spot: [q.x - d.x, q.y - d.y, q.width, q.height].map(Math.round) };
+  });
+  await p.screenshot({ path: join(OUT, "advanced.png"), clip });
+  console.log("saved advanced", clip, "spot", spot);
+  await p.setViewportSize(size);
+}
+
+// 필터 추가: 새 필터 추가 창 전체를 상태마다 찍고, 설명이 가리키는 자리(창 크기에 대한 %)를 dialog.json에 쓴다.
+// 설명서는 번호를 누르면 그 상태의 사진으로 바꾸고 자리만 밝게 한다. 틀 맞춤(frame.mjs) 없이 그대로 쓴다
+async function dialog(p, page) {
+  await p.setViewportSize({ width: 1060, height: 800 });
+  const d = p.getByRole("dialog"), spots = {};
+  const cat = (from, to) => p.locator('[role="combobox"]').filter({ hasText: from }).first().click({ timeout: 5000 })
+    .then(() => p.getByRole("option", { name: to }).click({ timeout: 5000 }));
+  const open = async () => {
+    await page("filter");
+    await p.getByRole("button", { name: "새 필터 추가" }).click();
+    await p.waitForTimeout(1500);
+  };
+  const shoot = async (name, ids) => {
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(400);
+    const { clip, ...rest } = await p.evaluate(ids => {
+      const box = document.querySelector('[role="dialog"]').getBoundingClientRect();
+      const leaf = text => [...document.querySelectorAll('[role="dialog"] *')].find(e => e.children.length === 0 && e.textContent.trim().replace(/\s*\*$/, "") === text);
+      const card = text => {
+        let e = leaf(text);
+        while (e.parentElement && (getComputedStyle(e).borderTopLeftRadius === "0px" || e.getBoundingClientRect().width < 300)) e = e.parentElement;
+        return e.getBoundingClientRect();
+      };
+      const union = (...a) => { const x = Math.min(...a.map(r => r.left)), y = Math.min(...a.map(r => r.top)); return { left: x, top: y, right: Math.max(...a.map(r => r.right)), bottom: Math.max(...a.map(r => r.bottom)) }; };
+      const rows = () => {
+        const label = leaf("카테고리").getBoundingClientRect(), c = card("카테고리");
+        const boxes = [...document.querySelectorAll('[role="dialog"] [role="combobox"], [role="dialog"] input')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top >= label.bottom - 2 && r.top < label.bottom + 80 && r.left < c.right);
+        return { left: c.left + 8, right: c.right - 8, top: label.top - 7, bottom: Math.max(...boxes.map(r => r.bottom)) + 8 };
+      };
+      const list = () => [...document.querySelectorAll('[role="listbox"], ul')].filter(e => !e.closest('[role="dialog"]') || e.getAttribute("role") === "listbox").map(e => e.getBoundingClientRect()).filter(r => r.width > 80 && r.height > 40);
+      const pad = (r, n) => ({ left: r.left - n, top: r.top - n, right: r.right + n, bottom: r.bottom + n });
+      const find = {
+        badge: () => { const t = leaf("배지 선택").getBoundingClientRect(); return [{ left: t.left - 10, top: t.top - 10, right: box.right - 6, bottom: box.bottom - 78 }]; },
+        person: () => [rows(), ...list().map(r => pad(r, 7))],
+        keyword: () => [rows()],
+        kind: () => [rows(), ...list().map(r => pad(r, 7))],
+        type: () => { const b = e => [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="radio"], [role="dialog"] label')].find(x => x.textContent.trim().endsWith(e)).getBoundingClientRect(); return [pad(union(b("수집"), b("제외")), 6)]; },
+        advanced: () => { const sw = [...document.querySelectorAll('[role="switch"]')].find(e => (e.closest("label") ?? e.parentElement).textContent.includes("고급 설정")); return [pad((sw.closest("label") ?? sw.parentElement).getBoundingClientRect(), 7), rows()]; },
+        channel: () => [pad(card("적용 채널"), 0)],
+      };
+      const pct = r => [(r.left - box.left) / box.width, (r.top - box.top) / box.height, (r.right - r.left) / box.width, (r.bottom - r.top) / box.height].map(v => Math.round(v * 10000) / 100);
+      return { clip: { x: box.x, y: box.y, width: box.width, height: box.height }, ...Object.fromEntries(ids.map(id => [id, find[id]().map(pct)])) };
+    }, ids);
+    await p.screenshot({ path: join(OUT, `dialog-${name}.png`), clip });
+    for (const id of ids) spots[id] = { image: name, spots: rest[id] };
+    spots.size = [Math.round(clip.width), Math.round(clip.height)];
+    console.log("saved dialog", name, spots.size);
+  };
+  await open();
+  await shoot("base", ["badge", "type"]);
+  await p.getByPlaceholder("닉네임 검색 또는 ID 입력").click();
+  await p.keyboard.type("단골");
+  await p.waitForTimeout(900);
+  await shoot("person", ["person"]);
+  await open();
+  await cat("닉네임", "키워드");
+  await d.getByRole("combobox").filter({ hasText: "키워드" }).locator("xpath=following::input[not(@aria-hidden)][1]").fill("공지");
+  await shoot("keyword", ["keyword"]);
+  await d.getByPlaceholder("채널 이름").fill("노을");
+  await p.waitForTimeout(900);
+  await p.locator("li button").filter({ hasText: "노을빛방송" }).click({ timeout: 5000 });
+  await shoot("channel", ["channel"]);
+  await open();
+  await cat("닉네임", "채팅 종류");
+  await p.waitForTimeout(300);
+  await p.locator('[role="combobox"]').filter({ hasText: "후원" }).first().click({ timeout: 5000 });
+  await shoot("kind", ["kind"]);
+  await open();
+  await p.getByRole("switch", { name: "고급 설정" }).click();
+  await p.waitForTimeout(400);
+  await d.getByText("채널 관리자", { exact: true }).first().click();
+  await p.waitForTimeout(300);
+  await p.getByRole("button", { name: "선택 추가" }).click();
+  await p.getByRole("button", { name: "필터 요소 추가" }).click();
+  await p.waitForTimeout(300);
+  await cat("닉네임", "키워드");
+  await d.getByRole("combobox").filter({ hasText: "키워드" }).locator("xpath=following::input[not(@aria-hidden)][1]").fill("공지");
+  await shoot("advanced", ["advanced"]);
+  writeFileSync(join(OUT, "dialog.json"), JSON.stringify(spots, null, 1) + "\n");
+}
+
+// 수집 표시 색: 탭의 이름, 색 바꾸기 창
+async function tabColor(p, page) {
+  await p.setViewportSize({ width: 720, height: 800 });
+  await p.evaluate(() => chrome.storage.local.set({ collectTabs: [{ id: "default", name: "" }, { id: "crew", name: "합방 멤버" }, { id: "donation", name: "후원" }] }));
+  await page("filter");
+  await p.getByText("합방 멤버", { exact: true }).first().click();
+  await p.getByRole("button", { name: "탭 메뉴" }).click();
+  await p.getByRole("menuitem", { name: "이름, 색 바꾸기" }).click();
+  await p.waitForTimeout(500);
+  const dlg = p.getByRole("dialog");
+  await dlg.locator("button[aria-label^='#']").nth(3).click();
+  await p.mouse.move(0, 0);
+  await p.waitForTimeout(400);
+  const b = await dlg.boundingBox();
+  console.log("창", b);
+  await p.screenshot({ path: join(OUT, "tab-color.png"), clip: b });
+  console.log("saved tab-color");
+}
+
+// 채팅 모양: 서로 다른 모양 셋과 HTML 직접 편집 화면
+async function looks(p, page) {
+  await page("template");
+  await p.getByRole("switch").first().click();
+  await p.waitForTimeout(800);
+  const preview = () => p.evaluate(() => {
+    const b = document.querySelector(".tbc-styled").getBoundingClientRect();
+    return { x: b.x, y: b.y, width: b.width, height: b.height };
+  });
+  for (const [name, preset, theme] of [["look-bubble", "말풍선", "어둡게"], ["look-big", "큼직하게", "밝게"], ["look-overlay", "방송 화면용", "어둡게"]]) {
+    await p.getByRole("combobox", { name: "모양 불러오기" }).click();
+    await p.getByRole("option", { name: preset, exact: true }).click();
+    await p.getByText(theme, { exact: true }).click();
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, `${name}.png`), clip: await preview() });
+    console.log("saved", name);
+  }
+  await p.getByText("HTML 직접 편집", { exact: true }).click();
+  await p.waitForTimeout(1000);
+  await p.screenshot({ path: join(OUT, "look-html.png") });
+  console.log("saved look-html");
+}
+
 if (args.includes("--live")) { await live(); process.exit(0); }
 
 const { ctx, p, host } = await launch();
 const page = path => p.goto(`chrome-extension://${host}/setting.html?initialPath=${path}`).then(() => p.waitForTimeout(1500));
+if (args.includes("--lists")) { try { await lists(p, page); } finally { await ctx.close(); } process.exit(0); }
+if (args.includes("--advanced")) { try { await advanced(p, page); } finally { await ctx.close(); } process.exit(0); }
+if (args.includes("--dialog")) { try { await dialog(p, page); } finally { await ctx.close(); } process.exit(0); }
+if (args.includes("--tabcolor")) { try { await tabColor(p, page); } finally { await ctx.close(); } process.exit(0); }
+if (args.includes("--looks")) { try { await looks(p, page); } finally { await ctx.close(); } process.exit(0); }
+if (args.includes("--tabs")) { try { await tabsMain(p, page); } finally { await ctx.close(); } process.exit(0); }
 try {
   // 1. 보관함
   await page("archive");
   await p.getByText("채팅 8개").click();
   await p.waitForTimeout(1200);
   await shotRange(p, "archive", "채팅 8개", "오늘 방송 여기까지! 다들 고마워요", { pad: 16 });
-  // 2. 채널 지정: 필터 목록 (좁으면 칩 이름이 잘려 넓게)
+  // 2. 채널 지정: 필터 목록 (좁으면 칩 이름이 잘려 넓게). 마우스가 줄 위에 있으면 그 줄이 강조된다
   await p.setViewportSize({ width: 1280, height: 1000 });
   await page("filter");
+  await p.mouse.move(5, 5); await p.mouse.move(0, 0); await p.waitForTimeout(400);
   await shotRange(p, "channel", "모든 필터", null, { minWidth: 800, card: true, pad: 16, padY: 3 });
-  // 2-1. 수집 표시 색: 첫 필터의 색 칸을 눌러 고르는 창을 연다
+  // 2-1. 수집 창 탭: 필터 목록 위의 탭 줄 (탭 이름, 필터 수, 탭 추가). 좁은 화면에서 찍어 글자가 작지 않게
+  await p.setViewportSize({ width: 860, height: 1000 });
+  await p.waitForTimeout(400);
+  {
+    const r = await p.evaluate(() => {
+      const add = [...document.querySelectorAll("button")].find(b => b.textContent.trim().endsWith("탭 추가"));
+      let bar = add.parentElement; while (bar && !bar.textContent.includes("후원")) bar = bar.parentElement;
+      const b = bar.getBoundingClientRect();
+      let card = bar; while (card.parentElement && getComputedStyle(card).borderTopLeftRadius === "0px") card = card.parentElement;
+      const y = card.getBoundingClientRect().y - 2; // 바로 위에 새 필터 추가 버튼이 있다
+      return { x: b.x - 16, y, width: b.width + 32, height: b.bottom + 8 - y };
+    });
+    await p.screenshot({ path: join(OUT, "tabs.png"), clip: r });
+    console.log("saved tabs");
+  }
+  await p.setViewportSize({ width: 1280, height: 1000 });
+  await p.waitForTimeout(400);
+  // 2-2. 수집 표시 색: 첫 필터의 색 칸을 눌러 고르는 창을 연다
   await p.getByRole("button", { name: "수집 표시 색" }).first().click();
   await p.waitForTimeout(500);
   {
@@ -349,21 +699,57 @@ try {
     console.log("saved marker");
   }
   await p.keyboard.press("Escape");
+  // 2-3. 필터 백업: 새 필터 추가 옆 더 보기 메뉴
+  await page("filter");
+  await p.mouse.move(0, 0);
+  await p.getByRole("button", { name: "더 보기" }).click();
+  await p.waitForTimeout(400);
+  {
+    const r = await p.evaluate(() => {
+      const menu = document.querySelector('[role="menu"]').getBoundingClientRect();
+      const add = [...document.querySelectorAll("button")].find(b => b.textContent.trim().endsWith("새 필터 추가")).getBoundingClientRect();
+      const pad = 16, x = Math.min(menu.x, add.x) - pad, y = add.y - pad;
+      return { x, y, width: Math.max(menu.right, add.right) + pad - x, height: menu.bottom + 4 - y };
+    });
+    await p.screenshot({ path: join(OUT, "export.png"), clip: r });
+    console.log("saved export");
+  }
+  await p.keyboard.press("Escape");
   // 3. 사람으로 고르기: 새 필터 추가에서 닉네임 검색
   await p.setViewportSize({ width: 1040, height: 1000 });
   await page("filter");
   await p.getByRole("button", { name: "새 필터 추가" }).click();
   await p.waitForTimeout(800);
-  await p.getByText("내용", { exact: true }).locator("xpath=following::input[1]").click();
+  await p.getByPlaceholder("닉네임 검색 또는 ID 입력").click();
   await p.keyboard.type("단골");
   await p.waitForTimeout(1200);
-  await shotRange(p, "person", "카테고리", null, { minWidth: 400, card: true, pad: 16 });
+  await shotRange(p, "person", "카테고리", null, { minWidth: 400, card: true, pad: 16, padY: 4 });
   // 3-1. 배지 필터: 새 필터 추가의 배지 선택 칸
   await page("filter");
   await p.getByRole("button", { name: "새 필터 추가" }).click();
   await p.waitForTimeout(2000);
   await p.mouse.move(0, 0);
   await shotRange(p, "badge", "배지 선택", "무한한 잠재력의 3등", { minWidth: 300, toWidth: 130, pad: 16, padY: 4 });
+  // 3-2. 채팅 종류: 카테고리를 채팅 종류로 바꾸고 종류 목록을 연다
+  await p.locator('[role="combobox"]').filter({ hasText: "닉네임" }).first().click();
+  await p.getByRole("option", { name: "채팅 종류" }).click();
+  await p.waitForTimeout(400);
+  await p.locator('[role="combobox"]').filter({ hasText: "후원" }).first().click();
+  await p.waitForTimeout(400);
+  {
+    const r = await p.evaluate(() => {
+      const t = [...document.querySelectorAll("*")].find(e => e.children.length === 0 && e.textContent.trim() === "카테고리");
+      let card = t; while (card.parentElement && getComputedStyle(card).borderTopLeftRadius === "0px") card = card.parentElement;
+      const c = card.getBoundingClientRect(), l = document.querySelector('[role="listbox"]').getBoundingClientRect(), pad = 16;
+      const x = c.x - pad, y = c.y - 4;
+      return { x, y, width: c.width + pad * 2, height: Math.max(c.bottom, l.bottom) + 4 - y };
+    });
+    await p.screenshot({ path: join(OUT, "kind.png"), clip: r });
+    console.log("saved kind");
+  }
+  await p.keyboard.press("Escape");
+  // 3-3. 고급 설정
+  await advanced(p, page);
   // 4. 채팅 모양: 템플릿을 켜고 모양 코드로 예시 셋. 메시지 강조, 닉네임 강조(같은 배경과 테두리를 본문과 닉네임에), 닉네임은 파란 상자, 본문은 빨간 상자
   await page("template");
   await p.getByRole("switch").first().click();
@@ -391,14 +777,13 @@ try {
   // 5. 제외와 꺼짐, 필터 시험, 내보내기: 제외, 꺼짐 필터를 더한 목록
   await p.setViewportSize({ width: 1280, height: 1000 });
   await p.evaluate(async F => { await chrome.storage.local.set({ filter: F }); }, [
-    FILTERS[0], FILTERS[2],
+    FILTERS[0], FILTERS[2], FILTERS[4], FILTERS[5],
     f([{ category: "name", id: id(), type: "include", value: "도배봇" }], { filterType: "exclude" }),
     f([badge("image/icon_partner_mark.png", "역할: 파트너 마크")], { filterType: "sleep" }),
   ]);
   await page("filter");
   await p.mouse.move(0, 0);
   await shotRange(p, "exclude", "필터 4개", null, { minWidth: 800, card: true, pad: 16, padY: 3 });
-  await shotRange(p, "export", "필터 목록", "새 필터 추가", { minWidth: 800, pad: 16, padY: 0 });
   await p.getByRole("button", { name: "필터 시험" }).click();
   await p.waitForTimeout(600);
   await p.getByPlaceholder("닉네임").first().fill("도배봇");
@@ -410,7 +795,15 @@ try {
   await p.goto(`chrome-extension://${host}/popup.html`);
   await p.waitForTimeout(1500);
   await p.addStyleTag({ content: "body { padding-top: 12px }" }); // 맨 위 카드가 창 끝에 붙어 있다
-  await shotRange(p, "popup", "노을빛방송", "채팅창 비율 초기화", { minWidth: 260, pad: 12 });
+  await shotRange(p, "popup", "노을빛방송", "비율 초기화", { minWidth: 260, pad: 12 });
+  // 6-1. 팝업의 수집 창 탭 줄을 연 모습
+  await p.getByRole("button", { name: /수집 창 탭/ }).click();
+  await p.waitForTimeout(400);
+  await shotRange(p, "popup-tabs", "노을빛방송", "비율 초기화", { minWidth: 260, pad: 12 });
+  // 7. 일반 설정: 플랫폼별 사용
+  await p.setViewportSize({ width: 1040, height: 1000 });
+  await page("general");
+  await shotRange(p, "platform", "치지직에서 사용", null, { minWidth: 500, card: true, pad: 16, padY: 4 });
 } catch (e) {
   await p.screenshot({ path: join(OUT, "debug-fail.png"), fullPage: true });
   throw e;
