@@ -179,7 +179,7 @@ describe('setting-snapshot', () => {
             jumpToBottomButton: 'on', chatPersistence: 'on', floatingBgColor: '', chzzkChatSide: 'right', pointBoxAuto: 'on',
             chzzkProfileCopyId: 'on',
             // 새 설치는 기본 탭과 후원 탭, 후원 채팅과 구독 알림(채팅 종류) 기본 필터로 시작한다
-            collectTabs: defaultTabs('후원'), collectTabPicker: 'off', filterJev: { apiKey: '', quota: {}, noticeSeen: false },
+            collectTabs: defaultTabs('후원'), collectTabPicker: 'off', jumpToOriginal: 'off', filterJev: { apiKey: '', quota: {}, noticeSeen: false },
         };
         expect(Object.values(settingFlags(s)).every(v => v === 0)).toBe(true);
     });
@@ -216,11 +216,11 @@ describe('setting-snapshot', () => {
         const f = settingFlags({
             displayMode: 'floating', position: 'down', maximumNumberChats: 500, darkTheme: 'dark', collectedChatMarker: 'off',
             chatArchive: { enabled: true, days: 90 }, disabledChannels: { 'chzzk:abc': { at: 1 } }, chzzkChatSide: 'left',
-            chzzkProfileCopyId: 'off',
+            chzzkProfileCopyId: 'off', jumpToOriginal: 'on',
         });
         expect(f).toMatchObject({
             floating: 1, positionDown: 1, maxChats: 1, theme: 1, markerOff: 1, archiveOn: 1, archiveDays: 1,
-            channelOff: 1, chatSideLeft: 1, copyIdOff: 1, chatTime: 0, persistOff: 0,
+            channelOff: 1, chatSideLeft: 1, copyIdOff: 1, jumpToOriginal: 1, chatTime: 0, persistOff: 0,
         });
     });
 

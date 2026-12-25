@@ -1,4 +1,5 @@
-import { CHAT_ATTR, cloneListId } from '@/interfaces/chat-attributes';
+import { CHAT_ATTR } from '@/interfaces/chat-attributes';
+import { getPlatformConfig } from '@/platform/host-selectors';
 import { socketIdFromHostKey } from '../chzzk/socket-shadow';
 
 /**
@@ -28,9 +29,17 @@ const STILL_CHECKS = 5;
 const LIMIT_MS = 5000;
 const FLASH_MS = 1500;
 
+/** 원본 채팅 목록. 팝오버 모드에서는 원본에 id를 붙이지 않아 선택자로 찾는다 */
+function listOf(type: string): HTMLElement | null {
+    const named = document.getElementById(`tbc-${type}-chat-list-wrapper`);
+    if (named) return named;
+    const selector = getPlatformConfig(type as 'chzzk' | 'twitch').selectors.chatRoomLive;
+    return selector ? document.querySelector<HTMLElement>(selector) : null;
+}
+
 /** 원본 줄을 찾는다. 소켓으로 수집한 채팅의 key는 host key의 앞부분(uid_time)이다 */
 export function findOriginal(type: string, key: string): HTMLElement | null {
-    const list = document.getElementById(`tbc-${type}-chat-list-wrapper`);
+    const list = listOf(type);
     if (!list || !key) return null;
     for (const el of list.querySelectorAll<HTMLElement>(`[${CHAT_ATTR.KEY}]`)) {
         const hostKey = el.getAttribute(CHAT_ATTR.KEY)!;
@@ -40,7 +49,7 @@ export function findOriginal(type: string, key: string): HTMLElement | null {
 }
 
 function scrollerOf(type: string): HTMLElement | null {
-    let el = document.getElementById(`tbc-${type}-chat-list-wrapper`);
+    let el = listOf(type);
     for (; el; el = el.parentElement) {
         if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
     }
@@ -64,15 +73,15 @@ export async function jumpToOriginal(type: string, key: string): Promise<JumpRes
         if (el) flash(el);
         return el ? 'moved' : 'missing';
     }
-    const list = document.getElementById(`tbc-${type}-chat-list-wrapper`)!;
+    const list = listOf(type)!;
     if (!findOriginal(type, key)) {
+        // 트위치는 원본 목록에 그려진 채팅만 수집한다. 지금 없으면 지워진 것이다
+        if (type !== 'chzzk') return 'missing';
         if (fromBottom(scroller) > 1) {
             // 올려 둔 동안 온 채팅은 받기만 하고 그리지 않는다. 그 채팅이면 맨 아래로 내려 그리게 한다
-            if (!isNewer(type, key, list)) return 'missing';
-            if (!(await resume(type, scroller, list, key, () => mine === latest))) return 'cancelled';
+            if (!isNewer(key, list)) return 'missing';
+            if (!(await resume(scroller, list, key, () => mine === latest))) return 'cancelled';
         }
-        // 맨 아래를 볼 때 안 그려진 채팅이 있는 것은 치지직뿐이다. 트위치는 지워진 것이다
-        if (type !== 'chzzk' && !findOriginal(type, key)) return 'missing';
     }
 
     const start = performance.now();
@@ -121,27 +130,20 @@ const toBottom = (scroller: HTMLElement) => { scroller.scrollTop = reversed(scro
 const timeOf = (key: string) => Number(/_(\d+)(?:_|$)/.exec(key)?.[1] ?? NaN);
 
 /** 그려진 원본 어느 것보다도 새 채팅인지. 아니면 오래되어 지워진 것이라 보던 자리를 옮기지 않는다 */
-function isNewer(type: string, key: string, list: HTMLElement): boolean {
-    const drawn = [...list.querySelectorAll(`[${CHAT_ATTR.KEY}]`)].map(el => el.getAttribute(CHAT_ATTR.KEY)!);
-    if (type === 'chzzk') return drawn.every(k => !(timeOf(k) > timeOf(key)));
-    // 트위치 key에는 시각이 없다. 수집 창에서 이 채팅 뒤에 온 것이 그려져 있으면 오래된 채팅이다
-    const collected = [...document.querySelectorAll(`#${cloneListId(type)} [${CHAT_ATTR.KEY}]`)].map(el => el.getAttribute(CHAT_ATTR.KEY)!);
-    const shown = new Set(drawn);
-    return !collected.slice(collected.indexOf(key) + 1).some(k => shown.has(k));
-}
+const isNewer = (key: string, list: HTMLElement) =>
+    [...list.querySelectorAll(`[${CHAT_ATTR.KEY}]`)].every(el => !(timeOf(el.getAttribute(CHAT_ATTR.KEY)!) > timeOf(key)));
 
 /** 맨 아래로 내려 밀린 채팅을 그리게 하고 기다린다. 그사이 다른 채팅을 눌렀으면 false */
-async function resume(type: string, scroller: HTMLElement, list: HTMLElement, key: string, alive: () => boolean): Promise<boolean> {
-    const newest = () => type === 'chzzk' ? list.querySelector(`[${CHAT_ATTR.KEY}]`)?.getAttribute(CHAT_ATTR.KEY) : null;
+async function resume(scroller: HTMLElement, list: HTMLElement, key: string, alive: () => boolean): Promise<boolean> {
+    const newest = () => list.querySelector(`[${CHAT_ATTR.KEY}]`)?.getAttribute(CHAT_ATTR.KEY);
     const before = newest();
     const start = performance.now();
     do {
         toBottom(scroller);
-        if (type === 'twitch') scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: PAUSE_PX[type], bubbles: true }));
         await nextFrame();
         if (!alive()) return false;
-        // 치지직은 새 채팅이 하나라도 그려지면 다시 따라가기 시작한 것이다. 나머지는 올려서 펼친다
-    } while (!findOriginal(type, key) && (type !== 'chzzk' || newest() === before) && performance.now() - start < WAIT_MS);
+        // 새 채팅이 하나라도 그려지면 다시 따라가기 시작한 것이다. 나머지는 올려서 펼친다
+    } while (!findOriginal('chzzk', key) && newest() === before && performance.now() - start < WAIT_MS);
     return true;
 }
 
@@ -159,7 +161,10 @@ function pause(type: string, scroller: HTMLElement) {
 function center(type: string, scroller: HTMLElement, el: HTMLElement): boolean {
     const before = scroller.scrollTop;
     const s = scroller.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const delta = Math.round((r.top + r.height / 2) - (s.top + s.height / 2));
+    // 열린 팝오버가 덮은 위쪽은 빼고, 보이는 부분의 가운데로
+    const cover = document.querySelector('.tbcv2-float-pop')?.getBoundingClientRect();
+    const top = cover && cover.height > 0 && s.bottom - cover.bottom > r.height ? Math.max(s.top, cover.bottom) : s.top;
+    const delta = Math.round((r.top + r.height / 2) - (top + s.bottom) / 2);
     const room = Math.max(0, fromBottom(scroller) - PAUSE_PX[type]);
     const move = Math.max(-STEP_PX, Math.min(delta, room));
     if (Math.abs(move) > 1) scroller.scrollTop += move;

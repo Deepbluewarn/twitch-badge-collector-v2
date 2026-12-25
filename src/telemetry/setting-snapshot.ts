@@ -19,7 +19,7 @@ export const SETTING_SOURCE_KEYS = [
     'advancedFilter', 'displayMode', 'chzzkCustomTemplate', 'filter', ARCHIVE_SETTING_KEY, CHANNEL_OFF_KEY,
     'position', 'chatTime', 'maximumNumberChats', 'darkTheme', 'collectedChatMarker', 'jumpToBottomButton',
     'chatPersistence', 'floatingBgColor', 'chzzkChatSide', 'pointBoxAuto', 'chzzkProfileCopyId',
-    COLLECT_TABS_KEY, 'collectTabPicker', FILTER_JEV_KEY,
+    COLLECT_TABS_KEY, 'collectTabPicker', FILTER_JEV_KEY, 'jumpToOriginal',
 ];
 
 // 설치할 때 들어가는 기본 필터는 세지 않는다. 세면 배지, 닉네임, 제외 필터가 거의 모두 1이 된다.
@@ -94,5 +94,6 @@ export function settingFlags(s: Record<string, unknown>): Record<SettingFlag, 0 
     // 키 자체는 보내지 않는다. 등록했는지만
     const jev = s[FILTER_JEV_KEY];
     on('jevOwnKey', jev && typeof jev === 'object' && typeof (jev as { apiKey?: unknown }).apiKey === 'string' && (jev as { apiKey: string }).apiKey.length > 0);
+    on('jumpToOriginal', s.jumpToOriginal === 'on');
     return out;
 }

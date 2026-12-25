@@ -30,6 +30,7 @@ const DAY2_SINCE = '2.28.0';
 // 주간 기록에 나중에 덧붙인 항목과 그 항목을 처음 보낸 버전. 옛 버전 기록엔 그 칸이 없어 0으로 읽히므로 비율의 분모에서 뺀다
 const SETTING_SINCE: Partial<Record<SettingFlag, string>> = {
     copyIdOff: '2.29.0', filterKind: '2.33.0', tabsAdded: '2.33.0', tabPicker: '2.33.0', jevOwnKey: '2.33.0',
+    jumpToOriginal: '2.36.0',
 };
 // 하루 기록 day2 행에 나중에 덧붙인 항목. 위와 같이 그 버전보다 옛 행은 그 칸의 분모에서 뺀다
 const USAGE_SINCE: Partial<Record<UsageFlag, string>> = { tabSwitch: '2.33.0', jevMake: '2.33.0', aiPromptCopy: '2.33.0', jsonPaste: '2.33.0' };
@@ -96,6 +97,7 @@ const SETTING_TEXT: Record<SettingFlag, [string, string]> = {
     tabsAdded: ['탭 추가', '설치 때 생기는 기본, 후원 탭 밖의 수집 창 탭을 만들었다'],
     tabPicker: ['수집 창 탭 고르기', '일반 설정의 수집 창에서 탭 고르기를 켰다 (기본 꺼짐)'],
     jevOwnKey: ['내 Jev 키', 'AI로 만들기에 내 API 키를 등록했다'],
+    jumpToOriginal: ['원본 채팅으로 이동', '수집 창의 채팅을 누르면 원본 채팅으로 이동하는 설정을 켰다 (기본 꺼짐)'],
 };
 
 export type SqlRow = Record<string, string | number>;

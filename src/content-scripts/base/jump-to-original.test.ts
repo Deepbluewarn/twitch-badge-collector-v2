@@ -90,6 +90,11 @@ describe('jump-to-original', () => {
         expect(twitch.scrollTop).toBe(100);
     });
 
+    it('팝오버 모드처럼 원본 목록에 id가 없어도 찾는다', async () => {
+        document.body.innerHTML = `<aside id="aside-chatting"><div class="x_wrapper_1">${row(`${UID}_1_r`)}<div class="x_list_bottom_1"></div></div></aside>`;
+        expect(await jumpToOriginal('chzzk', `${UID}_1`)).toBe('moved');
+    });
+
     it('누른 줄은 바로 반응하고, 원본이 없을 때만 한 번 더 흔들린다', async () => {
         setup('twitch', ['m1']);
         const clicked = (key: string) => {

@@ -66,5 +66,7 @@ export const SETTING_FLAGS = [
     'tabsAdded',
     'tabPicker',
     'jevOwnKey',
+    // v2.36.0
+    'jumpToOriginal',
 ] as const;
 export type SettingFlag = typeof SETTING_FLAGS[number];
