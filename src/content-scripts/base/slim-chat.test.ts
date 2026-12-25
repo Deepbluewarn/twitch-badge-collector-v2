@@ -5,7 +5,7 @@ import { CARDS_BAR_ID, INPUT_BAR_ID, STYLE_ID, setupSlimChat, type SlimChatHost 
 
 const stored: Record<string, unknown> = {};
 const listeners = new Set<(c: Record<string, { newValue?: unknown }>) => void>();
-const NAMES: Record<string, string> = { slimChatInput: '채팅 입력', slimChatPrediction: '승부예측', slimChatMission: '미션' };
+const NAMES: Record<string, string> = { slimChatInput: '채팅 입력', slimChatPrediction: '승부예측', slimChatMission: '미션', slimChatFever: '피버타임' };
 vi.stubGlobal('browser', {
     i18n: { getMessage: (k: string) => NAMES[k] },
     storage: {
@@ -23,7 +23,16 @@ const css = () => el(STYLE_ID)?.textContent ?? '';
 const colors = { line: '--line', text: '--text', hoverText: '--hover-text', hoverBg: '--hover-bg', focus: '--focus' };
 const HOST: SlimChatHost = {
     panel: '#aside-chatting', list: '#chat', inputArea: '#area', ranking: '#rank', colors,
-    cards: { overlay: '[class*="_fixed_"]', prediction: '.vs', mission: '.mission' },
+    inputPopup: '[role="dialog"]',
+    cards: {
+        box: '#aside-chatting > * > [class*="_fixed_"]',
+        entries: '#aside-chatting > * > [class*="_fixed_"] > *',
+        items: [
+            { label: 'slimChatPrediction', selector: '#aside-chatting > * > [class*="_fixed_"] > .vs' },
+            { label: 'slimChatMission', selector: '#aside-chatting > * > [class*="_fixed_"] > .mission', count: 'button' },
+            { label: 'slimChatFever', selector: '#aside-chatting > .fever' },
+        ],
+    },
 };
 const VS = '<div class="vs"></div>';
 const MISSION = '<div class="mission"><button class="_mission_button_1">진행 중인 미션 2</button></div>';
@@ -92,7 +101,7 @@ describe('채팅창 간소화', () => {
         expect(el(CARDS_BAR_ID)).toBeNull();
         cards(VS + MISSION);
         vi.advanceTimersByTime(1000);
-        expect(el(CARDS_BAR_ID)!.textContent).toBe('승부예측 1, 미션 2');
+        expect(el(CARDS_BAR_ID)!.textContent).toBe('승부예측, 미션 2');
         cards(MISSION);
         vi.advanceTimersByTime(1000);
         expect(el(CARDS_BAR_ID)!.textContent).toBe('미션 2');
@@ -102,7 +111,7 @@ describe('채팅창 간소화', () => {
     });
 
     it('고정 메시지만 있으면 바가 없고, 카드와 함께 있어도 고정 영역은 숨기지 않는다', async () => {
-        const wholeArea = /_fixed_"\] \{ display: none/;
+        const wholeArea = /_fixed_"\]\) \{ display: none/;
         await start();
         cards(PINNED);
         vi.advanceTimersByTime(1000);
@@ -110,9 +119,9 @@ describe('채팅창 간소화', () => {
         expect(css()).not.toMatch(wholeArea);
         cards(PINNED + VS);
         vi.advanceTimersByTime(1000);
-        expect(el(CARDS_BAR_ID)!.textContent).toBe('승부예측 1');
+        expect(el(CARDS_BAR_ID)!.textContent).toBe('승부예측');
         // 접는 규칙이 카드만 집고 고정 메시지나 고정 영역은 집지 않는다
-        const hidden = css().split('\n').filter(l => l.includes('.vs')).map(l => l.slice(0, l.indexOf(' {')));
+        const hidden = css().split('\n').filter(l => l.includes('.vs')).map(l => l.slice(l.indexOf(':is(') + 4, l.indexOf(') {')));
         expect(hidden.flatMap(s => [...document.querySelectorAll(s)]).map(e => e.className)).toEqual(['vs']);
         expect(css()).not.toMatch(wholeArea);
         cards(VS);
@@ -120,16 +129,17 @@ describe('채팅창 간소화', () => {
         expect(css()).toMatch(wholeArea);
     });
 
+    const foldedVs = /\.vs\) \{ display: none/;
     it('카드는 펼칠 수 있고 다른 방송에 가면 다시 접힌다', async () => {
         cards(VS);
         await start();
         el(CARDS_BAR_ID)!.click();
-        expect(css()).not.toContain('.vs');
+        expect(css()).not.toMatch(foldedVs);
         vi.advanceTimersByTime(3000);
-        expect(css()).not.toContain('.vs');
+        expect(css()).not.toMatch(foldedVs);
         history.replaceState(null, '', '/live/b');
         vi.advanceTimersByTime(1000);
-        expect(css()).toContain('.vs');
+        expect(css()).toMatch(foldedVs);
         expect(el(CARDS_BAR_ID)!.getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -178,7 +188,7 @@ describe('채팅창 간소화', () => {
         expect(listeners.size).toBe(0);
     });
 
-    it('카드를 정하지 않은 플랫폼(트위치)은 입력창과 순위만 접는다', async () => {
+    it('카드를 정하지 않은 플랫폼은 입력창과 순위만 접는다', async () => {
         cards(VS + MISSION);
         await start(true, { ...HOST, cards: undefined });
         expect(el(INPUT_BAR_ID)).not.toBeNull();
@@ -191,5 +201,40 @@ describe('채팅창 간소화', () => {
         await start();
         expect(css()).toContain('var(--line, transparent)');
         expect(css()).not.toMatch(/#[0-9a-f]{3,8}\b(?=[;, )])|rgba?\(/i);
+    });
+
+    it('고정 영역 밖의 카드(피버타임)도 같은 바로 접고 편다', async () => {
+        document.getElementById('chat')!.insertAdjacentHTML('beforebegin', '<div class="fever"></div>');
+        cards(PINNED);
+        await start();
+        expect(el(CARDS_BAR_ID)!.textContent).toBe('피버타임');
+        expect(css()).toMatch(/\.fever\) \{ display: none/);
+        el(CARDS_BAR_ID)!.click();
+        expect(css()).toMatch(/\.fever\) \{ order: 1;/);
+    });
+
+    it('채팅 뒤에 있는 것은 채팅 위로 올라오지 않는다', async () => {
+        await start();
+        expect(css()).toMatch(/:is\(#chat\) ~ :not\(\.tbc-slim-bar\) \{ order: 1; \}/);
+    });
+
+    it('입력 영역에 창이 뜨면 접혀 있어도 보이고, 그 안에 포커스가 들어간다', async () => {
+        await start();
+        const rules = css().split('\n').filter(l => l.includes('opacity: 0') || l.includes('* { pointer-events'));
+        expect(rules).toHaveLength(2);
+        rules.forEach(l => expect(l).toContain(':not(:has([role="dialog"]))'));
+    });
+
+    it('따로 뜨는 카드가 여럿이면 수를 세고, 접었을 때만 추가 규칙을 건다(트위치)', async () => {
+        cards('<div class="ev"></div><div class="ev"></div>' + PINNED);
+        const box = '#aside-chatting > * > [class*="_fixed_"]';
+        await start(true, { ...HOST, cards: {
+            box, entries: `${box} > *`, items: [{ label: 'slimChatMission', selector: `${box} > .ev` }],
+            folded: [['.pinned', 'display: flex !important;']],
+        } });
+        expect(el(CARDS_BAR_ID)!.textContent).toBe('미션 2');
+        expect(css()).toContain(':is(.pinned) { display: flex !important; }');
+        el(CARDS_BAR_ID)!.click();
+        expect(css()).not.toContain('.pinned');
     });
 });

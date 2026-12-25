@@ -53,6 +53,12 @@ export interface PlatformHostConfig {
         donationRanking?: string;
         predictionCard?: string;
         missionCard?: string;
+        partyCard?: string;
+        broadcastCard?: string;
+        feverCard?: string;
+        donationBoard?: string;
+        /** 트위치 채팅 위 카드(고정 메시지 제외) */
+        eventCard?: string;
 
         /** chzzk 풀스크린 진입 시 aside-chatting에 추가되는 class의 substring.
          *  예전엔 `live_chatting_is_folded` prefix였으나 신 패턴에선 `_is_folded_`.

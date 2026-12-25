@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "ミッション"
   },
+  "slimChatParty": {
+    "message": "パーティー支援"
+  },
+  "slimChatBroadcast": {
+    "message": "中継情報"
+  },
+  "slimChatFever": {
+    "message": "フィーバータイム"
+  },
+  "slimChatBoard": {
+    "message": "支援ボード"
+  },
+  "slimChatEvent": {
+    "message": "イベント"
+  },
   "collectTabPicker": {
     "message": "収集ウィンドウでタブを選ぶ"
   }

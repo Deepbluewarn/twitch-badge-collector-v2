@@ -224,6 +224,21 @@
   "slimChatMission": {
     "message": "미션"
   },
+  "slimChatParty": {
+    "message": "파티 후원"
+  },
+  "slimChatBroadcast": {
+    "message": "중계 정보"
+  },
+  "slimChatFever": {
+    "message": "피버타임"
+  },
+  "slimChatBoard": {
+    "message": "후원 보드"
+  },
+  "slimChatEvent": {
+    "message": "이벤트"
+  },
   "collectTabPicker": {
     "message": "수집 창에서 탭 고르기"
   }

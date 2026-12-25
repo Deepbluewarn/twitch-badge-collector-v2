@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "Миссия"
   },
+  "slimChatParty": {
+    "message": "Групповой донат"
+  },
+  "slimChatBroadcast": {
+    "message": "Данные матча"
+  },
+  "slimChatFever": {
+    "message": "Fever Time"
+  },
+  "slimChatBoard": {
+    "message": "Доска донатов"
+  },
+  "slimChatEvent": {
+    "message": "События"
+  },
   "collectTabPicker": {
     "message": "Выбор вкладок в окне сбора"
   }

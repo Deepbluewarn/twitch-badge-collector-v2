@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "任務"
   },
+  "slimChatParty": {
+    "message": "派對贊助"
+  },
+  "slimChatBroadcast": {
+    "message": "賽事資訊"
+  },
+  "slimChatFever": {
+    "message": "狂熱時間"
+  },
+  "slimChatBoard": {
+    "message": "贊助面板"
+  },
+  "slimChatEvent": {
+    "message": "活動"
+  },
   "collectTabPicker": {
     "message": "在收集視窗中選擇分頁"
   }

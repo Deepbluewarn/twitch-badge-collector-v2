@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "Misión"
   },
+  "slimChatParty": {
+    "message": "Donación en grupo"
+  },
+  "slimChatBroadcast": {
+    "message": "Datos del partido"
+  },
+  "slimChatFever": {
+    "message": "Fever Time"
+  },
+  "slimChatBoard": {
+    "message": "Panel de donaciones"
+  },
+  "slimChatEvent": {
+    "message": "Eventos"
+  },
   "collectTabPicker": {
     "message": "Elegir pestañas en la ventana de recolección"
   }

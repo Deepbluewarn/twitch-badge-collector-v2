@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "Mission"
   },
+  "slimChatParty": {
+    "message": "Party-Spende"
+  },
+  "slimChatBroadcast": {
+    "message": "Spielinfos"
+  },
+  "slimChatFever": {
+    "message": "Fever Time"
+  },
+  "slimChatBoard": {
+    "message": "Spendentafel"
+  },
+  "slimChatEvent": {
+    "message": "Events"
+  },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster auswählen"
   }

@@ -218,6 +218,21 @@
   "slimChatMission": {
     "message": "Місія"
   },
+  "slimChatParty": {
+    "message": "Груповий донат"
+  },
+  "slimChatBroadcast": {
+    "message": "Дані матчу"
+  },
+  "slimChatFever": {
+    "message": "Fever Time"
+  },
+  "slimChatBoard": {
+    "message": "Дошка донатів"
+  },
+  "slimChatEvent": {
+    "message": "Події"
+  },
   "collectTabPicker": {
     "message": "Вибір вкладок у вікні збору"
   }
