@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Вкладка окна сбора"
   },
+  "collectTabAdd": {
+    "message": "Добавить вкладку"
+  },
   "collectTabDefault": {
     "message": "По умолчанию"
   },

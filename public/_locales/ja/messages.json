@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "収集ウィンドウのタブ"
   },
+  "collectTabAdd": {
+    "message": "タブを追加"
+  },
   "collectTabDefault": {
     "message": "デフォルト"
   },

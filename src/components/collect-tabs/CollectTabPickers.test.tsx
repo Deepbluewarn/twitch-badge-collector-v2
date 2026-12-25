@@ -14,8 +14,9 @@ const { TabPickerList } = await import('./CollectTabParts');
 const { GlobalSettingContext } = await import('@/context/GlobalSetting');
 const { default: useGlobalSetting } = await import('@/hooks/useGlobalSettingExtension');
 
+const onAddTab = vi.fn();
 function Popup() {
-    return <GlobalSettingContext.Provider value={useGlobalSetting()}><PopupTabRow platform="chzzk" channelId="me" /></GlobalSettingContext.Provider>;
+    return <GlobalSettingContext.Provider value={useGlobalSetting()}><PopupTabRow platform="chzzk" channelId="me" onAddTab={onAddTab} /></GlobalSettingContext.Provider>;
 }
 
 const tabs: CollectTab[] = [{ id: 'default', name: '' }, { id: 'don', name: '후원' }, { id: 'ch', name: '채널 전용' }];
@@ -29,7 +30,23 @@ describe('PopupTabRow (팝업 탭 고르기)', () => {
     beforeEach(() => fakeBrowser.reset());
     afterEach(cleanup);
 
-    it('고를 탭이 둘 미만이면 그리지 않는다', async () => {
+    it('탭이 하나뿐이면 탭 추가로 보낸다', async () => {
+        await fakeBrowser.storage.local.set({ filter: [filter('a', undefined)] });
+        render(<Popup />);
+        fireEvent.click(await screen.findByRole('button', { name: /collectTabAdd/ }));
+        expect(onAddTab).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('switch')).toBeNull();
+    });
+
+    it('저장소를 읽기 전에는 탭 추가를 그리지 않는다', async () => {
+        await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: filters });
+        render(<Popup />);
+        expect(screen.queryByRole('button')).toBeNull();
+        await screen.findByRole('button', { name: /collectTab.*기본/ });
+        expect(screen.queryByRole('button', { name: /collectTabAdd/ })).toBeNull();
+    });
+
+    it('탭은 여럿인데 이 채널에서 고를 탭이 둘 미만이면 그리지 않는다', async () => {
         await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: [filter('a', undefined)] });
         const { container } = render(<Popup />);
         await waitFor(() => expect(container.innerHTML).toBe(''));

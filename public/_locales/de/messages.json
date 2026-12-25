@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Tab im Sammelfenster"
   },
+  "collectTabAdd": {
+    "message": "Tab hinzufügen"
+  },
   "collectTabDefault": {
     "message": "Standard"
   },

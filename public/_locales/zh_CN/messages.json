@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "收集窗口标签页"
   },
+  "collectTabAdd": {
+    "message": "添加标签页"
+  },
   "collectTabDefault": {
     "message": "默认"
   },

@@ -162,7 +162,7 @@ function Popup() {
       </Stack>
 
       <ChannelPower info={host} setInfo={setHost} />
-      <PopupTabRow platform={host?.platform} channelId={host?.channelId} />
+      <PopupTabRow platform={host?.platform} channelId={host?.channelId} onAddTab={() => onPageButtonClicked('filter?addTab=1')} />
 
       <TranslationNotice
         language={browser.i18n.getUILanguage()}

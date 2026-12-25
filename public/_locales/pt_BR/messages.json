@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Aba de coleta"
   },
+  "collectTabAdd": {
+    "message": "Adicionar aba"
+  },
   "collectTabDefault": {
     "message": "Padrão"
   },

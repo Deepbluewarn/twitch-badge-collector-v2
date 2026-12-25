@@ -197,6 +197,9 @@
   "collectTab": {
     "message": "Collection tab"
   },
+  "collectTabAdd": {
+    "message": "Add tab"
+  },
   "collectTabDefault": {
     "message": "Default"
   },

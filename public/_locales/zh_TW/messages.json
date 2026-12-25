@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "收集視窗分頁"
   },
+  "collectTabAdd": {
+    "message": "新增分頁"
+  },
   "collectTabDefault": {
     "message": "預設"
   },

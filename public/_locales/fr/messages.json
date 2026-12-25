@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Onglet de collecte"
   },
+  "collectTabAdd": {
+    "message": "Ajouter un onglet"
+  },
   "collectTabDefault": {
     "message": "Par défaut"
   },

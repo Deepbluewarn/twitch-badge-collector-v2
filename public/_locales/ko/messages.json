@@ -194,6 +194,9 @@
   "collectTab": {
     "message": "수집 창 탭"
   },
+  "collectTabAdd": {
+    "message": "탭 추가"
+  },
   "collectTabDefault": {
     "message": "기본"
   },

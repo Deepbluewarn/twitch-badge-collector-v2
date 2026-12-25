@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Вкладка вікна збору"
   },
+  "collectTabAdd": {
+    "message": "Додати вкладку"
+  },
   "collectTabDefault": {
     "message": "За замовчуванням"
   },

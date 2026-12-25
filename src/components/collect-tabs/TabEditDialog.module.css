@@ -1,3 +1,9 @@
+.intro {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--ui-muted);
+    word-break: keep-all;
+}
 .colorField {
     margin-top: 16px;
 }

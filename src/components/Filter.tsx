@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { FilterGroupList } from './filter/FilterGroupList';
 import { useGlobalSettingContext } from '../context/GlobalSetting';
 import { SettingInterface } from '@/interfaces/setting';
@@ -32,6 +33,13 @@ export default function Filter() {
     // JSON 붙여넣기로 받은 필터. 새 필터 추가 화면을 이것으로 채워 연다
     const [pasted, setPasted] = useState<FilterDraft[] | null>(null);
 
+    // 팝업의 "탭 추가"로 열면(#/filter?addTab=1) 탭 추가 창부터 연다. 새로고침 때 또 열리지 않게 주소에서 뺀다
+    const [params, setParams] = useSearchParams();
+    const [startAddTab] = useState(() => params.has('addTab'));
+    React.useEffect(() => {
+        if (params.has('addTab')) setParams({}, { replace: true });
+    }, [params, setParams]);
+
     React.useEffect(() => {
         document.title = `${t('setting.filter_setting')}- TBC`;
     }, []);
@@ -56,7 +64,7 @@ export default function Filter() {
                 {t('setting.filter.filter_list')}
                 <span className={s.platformChip}><i data-platform={platform} />{t(`platform.${platform}`)}</span>
             </SectionTitle>
-            <SettingsCard className={s.list}><FilterGroupList tabId={tabId} onTabId={setTabId} /></SettingsCard>
+            <SettingsCard className={s.list}><FilterGroupList tabId={tabId} onTabId={setTabId} startAddTab={startAddTab} /></SettingsCard>
             <FilterGroupContext.Provider value={addContext}>
                 <FilterAddDialog open={addOpen} onClose={() => { setAddOpen(false); setPasted(null); }} initialDrafts={pasted} target={{ value: addTab, onChange: setAddTab }} />
             </FilterGroupContext.Provider>

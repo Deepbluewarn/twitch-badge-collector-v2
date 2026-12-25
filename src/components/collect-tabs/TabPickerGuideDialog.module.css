@@ -1,0 +1,66 @@
+/* 치지직 채팅창 한 조각. 색은 치지직 테마 */
+.example {
+    --example-bg: #ffffff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ui-hair);
+    border-radius: 10px;
+    background: var(--example-bg);
+    color: #0e0f10;
+    font-size: 14px;
+    user-select: none;
+}
+.example.dark {
+    --example-bg: #141517;
+    color: #dfe2ea;
+}
+.collected,
+.origin {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    padding: 6px 10px;
+}
+/* 열린 탭 목록이 들어가는 높이 */
+.collected {
+    height: 124px;
+    order: 3;
+}
+.origin {
+    height: 80px;
+    order: 1;
+}
+.handle {
+    position: relative;
+    order: 2;
+    padding: 12px 8px;
+}
+.example[data-up='true'] .collected {
+    order: 1;
+}
+.example[data-up='true'] .origin {
+    order: 3;
+}
+.button {
+    position: absolute;
+    top: 13px;
+    right: 14px;
+    transform: translateY(-50%);
+}
+.cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    width: 22px;
+    height: 22px;
+    transition: transform 500ms ease-in-out;
+}
+.text {
+    margin: 14px 0 0;
+    font-size: 14px;
+    word-break: keep-all;
+}

@@ -12,11 +12,13 @@ const COLORS = [DEFAULT_MARKER_COLOR, ...SWATCHES];
  * 늘 있으면 필터 색이 보이지 않는다.
  * @param tab 고칠 탭. 없으면 새 탭
  * @param initialName 새 탭 이름 칸에 미리 넣을 값(AI로 만들기에서 말한 없는 탭)
+ * @param intro 탭이 하나뿐인 사람에게 탭이 하는 일을 한 줄로 보인다
  */
-export function TabEditDialog({ open, tab, initialName, onClose, onSave }: {
+export function TabEditDialog({ open, tab, initialName, intro, onClose, onSave }: {
     open: boolean;
     tab?: CollectTab;
     initialName?: string;
+    intro?: boolean;
     onClose: () => void;
     onSave: (v: { name: string; color?: string }) => void;
 }) {
@@ -41,6 +43,7 @@ export function TabEditDialog({ open, tab, initialName, onClose, onSave }: {
                 <Button onClick={onClose}>{t('common.cancel')}</Button>
                 <Button variant="primary" disabled={!canSave} onClick={save}>{tab ? t('common.save') : t('collect_tab.add')}</Button>
             </>}>
+            {intro && !tab && <p className={s.intro}>{t('collect_tab.intro')}</p>}
             <Field label={t('collect_tab.name')}>
                 <TextInput value={name} maxLength={40} placeholder={tab && !tab.name ? t('collect_tab.default_name') : t('collect_tab.name_placeholder')}
                     onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />

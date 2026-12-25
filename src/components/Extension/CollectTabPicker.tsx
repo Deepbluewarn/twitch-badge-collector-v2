@@ -54,7 +54,7 @@ export function CollectTabPicker({ type, tabs, value, onPick }: {
     if (floatHead) {
         return createPortal(
             <div style={{ order: -1, marginRight: 'auto', display: 'flex', alignItems: 'center' }}>
-                <Picker tabs={tabs} value={value} onPick={onPick} up={false} look={{ border: '2px solid var(--tbcv2-pop-border)', bg: 'transparent' }} />
+                <TabPickerButton tabs={tabs} value={value} onPick={onPick} up={false} look={{ border: '2px solid var(--tbcv2-pop-border)', bg: 'transparent' }} />
             </div>, floatHead);
     }
     if (!handle) return null;
@@ -64,16 +64,18 @@ export function CollectTabPicker({ type, tabs, value, onPick }: {
     const line = handle.querySelector<HTMLElement>('#tbc-resize-handle');
     return createPortal(
         <div data-tbc-no-drag="" style={{ position: 'absolute', right: 8, top: line ? line.offsetTop + 1 : '50%', transform: 'translateY(-50%)', zIndex: 12 }}>
-            <Picker tabs={tabs} value={value} onPick={onPick} up={up} right look={lineLook(handle)} />
+            <TabPickerButton tabs={tabs} value={value} onPick={onPick} up={up} right look={lineLook(handle)} />
         </div>, handle);
 }
 
-function Picker({ tabs, value, onPick, up, right, look }: {
-    tabs: CollectTab[]; value: CollectTab; onPick: (id: string) => void; up: boolean; right?: boolean; look: { border?: string; bg?: string };
+/** 버튼과 목록. 설정의 예시 그림(TabPickerGuideDialog)도 이것을 그리고 여닫기를 직접 정한다(open) */
+export function TabPickerButton({ tabs, value, onPick, up, right, look, open: forced }: {
+    tabs: CollectTab[]; value: CollectTab; onPick: (id: string) => void; up: boolean; right?: boolean; look: { border?: string; bg?: string }; open?: boolean;
 }) {
     const msg = (k: string) => browser.i18n.getMessage(k as any);
     const text = { defaultName: msg('collectTabDefault'), search: msg('collectTabSearch'), noMatch: msg('collectTabNoMatch') };
-    const [open, setOpen] = useState(false);
+    const [own, setOpen] = useState(false);
+    const open = forced ?? own;
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!open) return;
@@ -82,7 +84,7 @@ function Picker({ tabs, value, onPick, up, right, look }: {
         return () => document.removeEventListener('mousedown', on);
     }, [open]);
     // 목록 바탕은 채팅 패널 배경, 글자는 그 위 글자색 — 호스트 테마(밝음, 어두움)를 따른다
-    const panelBg = (ref.current && backgroundOf(ref.current)) ?? '#1f1f1f';
+    const panelBg = (ref.current && backgroundOf(ref.current)) ?? look.bg ?? '#1f1f1f';
     return (
         <div ref={ref} style={{ position: 'relative', font: '600 12px/1.2 inherit', color: 'inherit' }}>
             <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={msg('collectTab')}

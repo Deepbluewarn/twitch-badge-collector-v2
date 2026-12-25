@@ -188,6 +188,9 @@
   "collectTab": {
     "message": "Pestaña de recolección"
   },
+  "collectTabAdd": {
+    "message": "Añadir pestaña"
+  },
   "collectTabDefault": {
     "message": "Predeterminada"
   },

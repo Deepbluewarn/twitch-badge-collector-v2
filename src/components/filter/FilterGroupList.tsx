@@ -22,6 +22,7 @@ import { useAlertContext } from "@/context/Alert";
 import { CollectTab, tabIdOf } from "@/filter/tabs";
 import type { FilterRunResult } from "@/hooks/useFilterGroup";
 import { CollectTabBar } from "../collect-tabs/CollectTabBar";
+import { claimPickerGuide, TabPickerGuideDialog } from "../collect-tabs/TabPickerGuideDialog";
 import { TabEditDialog } from "../collect-tabs/TabEditDialog";
 import { tabName } from "../collect-tabs/CollectTabParts";
 import { useConfirm } from "@/ui/useConfirm";
@@ -30,10 +31,12 @@ import { useConfirm } from "@/ui/useConfirm";
  * 지금 플랫폼의 필터 목록 + 필터 편집 대화상자. 목록 모양은 FilterList, 저장은 필터 그룹 context.
  * 수집 창 탭이 둘 이상이면 위에 탭 줄을 두고 고른 탭의 필터만 보인다(찾기, 중복, 필터 시험도 그 탭 안에서).
  */
-export function FilterGroupList({ tabId, onTabId }: {
+export function FilterGroupList({ tabId, onTabId, startAddTab }: {
     /** 고른 탭. 새 필터도 이 탭에 들어간다(Filter.tsx) */
     tabId: string;
     onTabId: (id: string) => void;
+    /** 처음부터 탭 추가 창을 연다 */
+    startAddTab?: boolean;
 }) {
     const { globalSetting } = useGlobalSettingContext();
     const adapter = getAdapter(globalSetting.platform);
@@ -85,12 +88,17 @@ export function FilterGroupList({ tabId, onTabId }: {
     // 탭을 바꾸면 보던 채널, 걸러 보기, 찾기를 처음으로
     useEffect(() => { setChannelView(VIEW_ALL); setBroadOnly(false); setDupOnly(false); setSearch(''); }, [tabId]);
 
-    const [tabDialog, setTabDialog] = useState<{ tab?: CollectTab } | null>(null);
+    const [tabDialog, setTabDialog] = useState<{ tab?: CollectTab } | null>(startAddTab ? {} : null);
     const [confirm, confirmDialog] = useConfirm();
+    // 처음 탭을 추가한 직후, 수집 창에서 바로 탭을 바꾸는 설정을 소개한다. 설치 후 한 번만, 이미 켰으면 띄우지 않는다.
+    // 새 설치는 처음부터 탭이 둘이라 탭 개수로 처음인지 가리지 않는다
+    const [pickerGuide, setPickerGuide] = useState(false);
     const saveTab = ({ name, color }: { name: string; color?: string }) => {
         const id = tabDialog?.tab?.id ?? crypto.randomUUID();
-        run({ type: 'saveTab', tab: { id, name, color } });
-        if (!tabDialog?.tab) onTabId(id);
+        const r = run({ type: 'saveTab', tab: { id, name, color } });
+        if (tabDialog?.tab) return;
+        onTabId(id);
+        if (r.ok && globalSetting.collectTabPicker !== 'on') void claimPickerGuide().then(first => { if (first) setPickerGuide(true); });
     };
     // 탭을 지우면 탭 안의 필터도 함께 지운다(두 플랫폼 모두, src/filter/commands.ts). 몇 초 동안 되돌릴 수 있다.
     const deleteTab = async (tab: CollectTab) => {
@@ -189,7 +197,8 @@ export function FilterGroupList({ tabId, onTabId }: {
                     </div>
                 )}
             </div>
-            <TabEditDialog open={!!tabDialog} tab={tabDialog?.tab} onClose={() => setTabDialog(null)} onSave={saveTab} />
+            <TabEditDialog open={!!tabDialog} tab={tabDialog?.tab} intro={!multiTab} onClose={() => setTabDialog(null)} onSave={saveTab} />
+            <TabPickerGuideDialog open={pickerGuide} onClose={() => setPickerGuide(false)} />
             {confirmDialog}
             <FilterAddDialog open={!!editing} editing={editing?.row} focus={editing?.focus} onClose={() => setEditing(null)} />
         </>
