@@ -4,6 +4,7 @@ import { PlatformAdapter } from "@/platform";
 import {
     CHAT_ATTR,
     PROCESSED_CHAT_CLASS,
+    cloneListId,
     TBC_CHAT_PASSED_ACTION,
     TbcChatPassedMessage,
 } from "@/interfaces/chat-attributes";
@@ -106,7 +107,7 @@ export default function useChatStream(
             try {
                 const all = document.querySelectorAll(`[${CHAT_ATTR.KEY}="${CSS.escape(key)}"]`);
                 all.forEach(orig => {
-                    if (orig.closest(`#tbc-clone__${adapter.type}ui`)) return;
+                    if (orig.closest(`#${cloneListId(adapter.type)}`)) return;
                     (orig as HTMLElement).style.setProperty('--tbc-marker-color', color);
                     orig.classList.add(PROCESSED_CHAT_CLASS);
                 });

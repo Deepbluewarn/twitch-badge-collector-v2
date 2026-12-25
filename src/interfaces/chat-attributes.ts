@@ -33,8 +33,19 @@ export const CHAT_ATTR = {
 /**
  * 이미 Container로 흘려보낸 노드를 표시하는 클래스.
  * useChatStream이 add/check해서 같은 노드의 중복 처리를 방지.
+ *
+ * 외부 확장이 참조하는 이름이라 바꾸지 않는다(chat-attributes.test.ts가 확인).
+ * 이 클래스가 붙은 줄에 자기 표시를 겹쳐 그리지 않는 확장이 있다.
  */
 export const PROCESSED_CHAT_CLASS = 'tbcv2-highlight';
+
+/**
+ * 수집 창에서 복제한 채팅을 담는 목록의 id.
+ *
+ * 외부 확장이 참조하는 이름이라 바꾸지 않는다(chat-attributes.test.ts가 확인).
+ * `#tbc-clone__chzzkui` 안의 줄을 복사본으로 보고 건너뛰는 확장이 있다.
+ */
+export const cloneListId = (type: string) => `tbc-clone__${type}ui`;
 
 /**
  * inject.ts(MAIN world)가 host DOM mutation을 처리한 뒤 ISOLATED로 송신하는 메시지.

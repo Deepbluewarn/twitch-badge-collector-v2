@@ -13,7 +13,7 @@ import { maxChatsOf } from "@/reducer/setting";
 import { PlatformAdapter } from "@/platform";
 import { Logger } from "@/utils/logger";
 import { captureChats } from "@/utils/captureChat";
-import { CHAT_ATTR } from "@/interfaces/chat-attributes";
+import { CHAT_ATTR, cloneListId } from "@/interfaces/chat-attributes";
 import { markUsage } from "@/telemetry/usage-mark";
 
 import useActiveTab from "@/hooks/useActiveTab";
@@ -272,7 +272,7 @@ export default function Local({
     const onCaptureClick = useCallback(async () => {
         if (selectedKeys.size === 0 || capturing) return;
         const visibleContainer = containerRef.current?.querySelector<HTMLDivElement>(
-            `#tbc-clone__${type}ui`
+            `#${cloneListId(type)}`
         );
         if (!visibleContainer) return;
 
@@ -370,7 +370,7 @@ export default function Local({
     useEffect(() => {
         const sentinel = sentinelRef.current;
         if (!sentinel) return;
-        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#tbc-clone__${type}ui`);
+        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#${cloneListId(type)}`);
         if (!cloneEl) return;
 
         // 1차: IntersectionObserver — sentinel 가시성으로 follow 판정.
@@ -418,7 +418,7 @@ export default function Local({
 
     const jumpToBottom = useCallback(() => {
         markUsage('jumpBottom');
-        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#tbc-clone__${type}ui`);
+        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#${cloneListId(type)}`);
         if (cloneEl) scrollCloneToBottom(cloneEl, 'smooth');
     }, [type, scrollCloneToBottom]);
 
@@ -479,7 +479,7 @@ export default function Local({
             {styledCss !== null && <style>{styledCss}</style>}
 
             <div
-                id={`tbc-clone__${type}ui`}
+                id={cloneListId(type)}
                 className={styledCss !== null ? 'tbc-styled' : undefined}
                 onClick={onChatClick}
                 style={{

@@ -13,6 +13,10 @@ done
 
 render=$(printf '%s\n' $changed | grep -E '^(src/render/|src/platform/chzzk-socket|tests/visual/)' | head -1)
 watch=$(printf '%s\n' $changed | grep -E '^(scripts/canary/|scripts/mirror-|ops/watch/|docs/chzzk-mirror\.md)' | head -1)
+src=$(printf '%s\n' $changed | grep -E '^src/' | head -1)
+
+# 다른 확장이 참조하는 이름은 src의 어느 파일에서든 바뀔 수 있어 src 변경이면 늘 확인한다
+if [ -n "$src" ]; then npx vitest run src/interfaces/chat-attributes.test.ts || exit 1; fi
 [ -z "$render$watch" ] && exit 0
 
 echo "[pre-push] 수집 창 렌더러, 장식 감시를 바꿨다. 시험을 돌린다"
