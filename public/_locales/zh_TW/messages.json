@@ -8,6 +8,9 @@
   "settings": {
     "message": "設定"
   },
+  "moreSettings": {
+    "message": "更多設定"
+  },
   "generalSetting": {
     "message": "一般設定"
   },

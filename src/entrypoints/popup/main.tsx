@@ -4,7 +4,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord, faGithub } from "@fortawesome/free-brands-svg-icons";
 import TranslationNotice from "@/components/TranslationNotice";
 import { GlobalSettingContext } from "@/context/GlobalSetting";
-import { addStorageUpdateListener } from "@/utils/utils-browser";
 import { markUsage } from "@/telemetry/usage-mark";
 import { useResolvedDarkMode } from "@/hooks/useResolvedDarkMode";
 import useExtensionGlobalSetting from "@/hooks/useGlobalSettingExtension";
@@ -16,6 +15,7 @@ import { ChannelAvatar } from "@/components/filter/ChannelSearch";
 import { contactUrl, DISCORD_URL, DONATE_URL, featureGuideUrl, GITHUB_URL, hasFeatureGuide, siteUrl } from "@/utils/site-link";
 import "./popup.css";
 import DonateHeart from "@/components/DonateHeart";
+import { PopupSettings } from "@/components/PopupSettings";
 import { PopupTabRow } from "@/components/collect-tabs/PopupTabRow";
 
 
@@ -99,6 +99,7 @@ function Popup() {
     });
   };
 
+  const [page, setPage] = React.useState<'main' | 'settings'>('main');
   const [confirmClear, setConfirmClear] = React.useState(false);
   const [host, setHost] = useHostTab();
   // 캡쳐·초기화는 방송 페이지에서, 이 채널을 켜 둔 동안만 동작한다 — 아니면 잠근다
@@ -124,22 +125,9 @@ function Popup() {
     }
   }
 
-  useEffect(() => {
-    addStorageUpdateListener((key, newValue, oldValue) => {
-      // 위/아래를 뒤집었으면 비율도 같이 뒤집어야 화면상 경계가 그대로 유지된다.
-      //
-      // oldValue === undefined는 "사용자가 토글했다"가 아니라 "position 키가 방금
-      // 처음 생겼다" — background ensureDefaultSettings의 backfill이다. 이걸
-      // 토글로 오해하면 self-heal 되는 순간 사용자가 맞춰둔 비율이 한 번 뒤집힌다.
-      if (key === "position" && oldValue !== undefined) {
-        browser.storage.local.get("containerRatio").then((res) => {
-          // 미초기화 storage면 100 - undefined = NaN이 저장돼 이후 비율이 영구히 깨진다.
-          const current = typeof res.containerRatio === 'number' ? res.containerRatio : 30;
-          browser.storage.local.set({ containerRatio: 100 - current });
-        });
-      }
-    })
-  }, []);
+  if (page === 'settings') return (
+    <PopupSettings platform={host?.platform} onBack={() => setPage('main')} onMore={() => onPageButtonClicked('general')} />
+  );
 
   return (
     <Stack gap={8} style={{ padding: 12 }}>
@@ -182,12 +170,12 @@ function Popup() {
         {browser.i18n.getMessage("p_filter_btn")}
       </Button>
 
-      {/* secondary: 설정 페이지를 연다. 필터 말고도 일반 설정, 채팅 모양, 채팅 보관함이 있어 '일반 설정'이 아니라 '설정' */}
+      {/* 팝업 안의 설정 화면으로. 방송을 보다가 새 탭으로 넘어가지 않게 자주 바꾸는 것만 두고, 나머지는 그 안의 세부 설정 */}
       <Button
         icon='settings'
         block
         className='tbc-popup-btn'
-        onClick={() => onPageButtonClicked("general")}
+        onClick={() => setPage('settings')}
       >
         {browser.i18n.getMessage("settings" as any)}
       </Button>

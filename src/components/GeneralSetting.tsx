@@ -228,7 +228,7 @@ export function generalGroups(): GeneralGroup[] {
           ),
         },
         {
-          key: 'displayMode', label: msg('displayMode'), hint: msg('needRefresh'),
+          key: 'displayMode', label: msg('displayMode'), platform: 'chzzk',
           render: (s, dispatch) => (
             <Segmented<NonNullable<SettingInterface['displayMode']>> size='sm' label={msg('displayMode')} value={s.displayMode ?? 'inline'}
               onChange={v => dispatch(setDisplayMode(v))}
@@ -277,7 +277,7 @@ export function generalGroups(): GeneralGroup[] {
             <MaxChatsInput value={s.maximumNumberChats} onCommit={n => dispatch(setMaximumNumberChats(n))} />
           ),
         },
-        { key: 'chatTime', label: msg('chatTime'), render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
+        { key: 'chatTime', label: msg('chatTime'), platform: 'chzzk', render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
         { key: 'jumpToBottomButton', label: msg('jumpToBottomButton'), render: sw(s => onOff(s.jumpToBottomButton), on => setJumpToBottomButton(on ? 'on' : 'off')) },
         { key: 'jumpToOriginal', label: msg('jumpToOriginal'), render: sw(s => s.jumpToOriginal === 'on', on => setJumpToOriginal(on ? 'on' : 'off')) },
         { key: 'collectTabPicker', label: msg('collectTabPicker'), render: sw(s => s.collectTabPicker === 'on', on => setCollectTabPicker(on ? 'on' : 'off')) },

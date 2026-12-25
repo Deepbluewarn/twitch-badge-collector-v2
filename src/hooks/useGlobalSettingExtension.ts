@@ -44,7 +44,9 @@ export default function useExtensionGlobalSetting() {
     const dispatchGlobalSetting = (action: SettingReducerAction) => {
         setGlobalSetting(prev => {
             const next = settingsReducer(prev, action);
-            browser.storage.local.set(next);
+            // 바뀐 키만 쓴다. 전체를 쓰면 저장값을 읽기 전에 누른 한 번에 다른 설정이 기본값으로 덮인다
+            const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => (prev as any)[k] !== v));
+            if (Object.keys(changed).length > 0) browser.storage.local.set(changed);
             return next;
         });
     };

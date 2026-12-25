@@ -21,6 +21,8 @@ if (typeof window !== 'undefined') {
     window.addEventListener('tbc-filtered-chat', (e: Event) => {
         const d = (e as CustomEvent).detail as FilteredChatDetail | undefined;
         if (!d) return;
+        // 표시 방식을 바꾸며 옛 창에서 떠 온 채팅(salvage.ts)은 닉네임이 비어 있다. 이미 아는 그 채팅이면 그대로 둔다
+        if (!d.nickname && latestFilteredChat && latestFilteredChat !== TAB_EMPTY && latestFilteredChat.time === d.time) return;
         latestFilteredChat = d;
         latestListeners.forEach(fn => fn(d));
     });
@@ -68,7 +70,7 @@ export class FloatingContainer {
         // 계속 callback 발화 → 위치 재정렬 가능.
         this.observer = new Observer(readinessSelector, false);
         // 확장 연결이 끊기면(업데이트) 걷는다 — 새 스크립트와 겹치지 않게.
-        onTeardown(() => { this.observer.disconnect(); this.destroy(); });
+        onTeardown(() => this.destroy());
     }
 
     create() {
@@ -123,7 +125,9 @@ export class FloatingContainer {
         this.attachParentObserver(anchor);
     }
 
+    /** 걷는다. 감시도 끊어야 다음 채팅에 다시 붙지 않는다. create()로 다시 만들 수 있다 */
     destroy() {
+        this.observer.disconnect();
         this.parentObserver?.disconnect();
         this.parentObserver = null;
         this.reactRoot?.unmount();

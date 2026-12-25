@@ -41,3 +41,28 @@ a:active {
 .tbc-popup-donate {
     display: inline-flex;
 }
+
+/* 설정 화면 (PopupSettings) */
+.tbc-popup-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+}
+.tbc-popup-settings {
+    padding: 2px 12px;
+    border: 1px solid var(--ui-hair);
+    border-radius: 10px;
+    background: var(--ui-paper);
+}
+.tbc-popup-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 800;
+}
+.tbc-popup-setting + .tbc-popup-setting {
+    border-top: 1px solid var(--ui-hair);
+}

@@ -10,6 +10,7 @@ import { fetchAndApplyOta, fetchIfStale } from "@/platform/ota-fetch";
 import { installChzzkApiOriginRule } from "@/api/chzzk-channel";
 import { CHANNEL_OFF_BADGE_MESSAGE } from "@/utils/channel-off";
 import { clearAllChatHistory } from "@/utils/chat-history-store";
+import { flipRatioOnPositionChange } from "@/utils/position-ratio";
 import { migrateBadgeLook, migrateLargeLook, migrateLegacyTemplates } from "@/render/chzzk-style";
 import { archiveStore, myChatStore, sanitizeArchivedChat } from "@/archive/chat-archive";
 import { ANONYMOUS_STATS_KEY, clearUsage, flushUsage, recordUsage, statsEnabled } from "@/telemetry/usage-stats";
@@ -22,6 +23,7 @@ export default defineBackground(() => {
   // alarms permission 안 씀 — MV3 SW는 다양한 이벤트(content msg, tab nav 등)로 자주 깨므로
   // 능동 사용자에겐 사실상 1시간(TTL) 내 갱신됨. 비활동 사용자는 다음 사용 시 갱신.
   browser.runtime.onInstalled.addListener(() => { fetchAndApplyOta(); });
+  browser.storage.local.onChanged.addListener(changes => { flipRatioOnPositionChange(changes.position); });
   browser.runtime.onStartup.addListener(() => { fetchIfStale(); });
   // 채팅 유지는 브라우저를 다시 켜면 비운다(storage.local에 두지만 수명은 예전 storage.session과 같게).
   browser.runtime.onStartup.addListener(() => { clearAllChatHistory().catch(e => console.warn('[tbcv2 bg] chat history clear failed', e)); });

@@ -12,6 +12,7 @@ import {
 import { applyChatSide, trackSidebarSwap } from "./chat-side";
 import { ensureRolloutBucket } from "./socket-mode";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
+import { snapshotLeftoverChats } from "../base/salvage";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { onTeardown, startInstance } from "../base/lifecycle";
@@ -51,7 +52,7 @@ async function bootstrap() {
     trackSidebarSwap();
     // 확장 CSS는 끊긴 뒤에도 남는다 — 스위치를 내려 치지직 기본 배치로.
     onTeardown(disconnected => { if (disconnected) applyChatSide(undefined); });
-    // 설정 변경 즉시 반영 — CSS 스위치라 reload가 필요 없다 (displayMode와 다른 점).
+    // 설정 변경 즉시 반영 — CSS 스위치라 reload가 필요 없다.
     addStorageUpdateListener((key, newValue) => {
         if (key !== 'chzzkChatSide') return;
         applyChatSide(channelOff.isOff() ? undefined : newValue);
@@ -113,9 +114,7 @@ async function bootstrap() {
     // 채널 이동 시 SPA 미완 DOM에 mount 시도 막아줌.
     const floatingLive = new FloatingContainer(adapter, 'aside#aside-chatting', SEL.chatRoomLive);
 
-    // displayMode가 closure에 박혀 setting 변경이 채널 이동만으로 반영 안 되던 문제 대응.
-    // 매 init() 호출마다 storage에서 재조회. 모드 변경 감지 시 페이지 reload로 clean slate
-    // (양쪽 container destroy/swap 복잡성 회피).
+    // 라이브에 마지막으로 만든 창의 표시 방식. 바뀌면 새로고침 없이 옛 창을 걷고 새 방식으로 만든다.
     let lastDisplayMode: 'inline' | 'floating' | null = null;
     async function init() {
         if (await channelOff.evaluate()) return;
@@ -124,19 +123,22 @@ async function bootstrap() {
         const displayMode: 'inline' | 'floating' = setting.displayMode === 'floating' ? 'floating' : 'inline';
         console.log('init pageMode: ', mode, 'displayMode:', displayMode);
 
-        if (lastDisplayMode !== null && lastDisplayMode !== displayMode) {
-            window.location.reload();
-            return;
-        }
-        lastDisplayMode = displayMode;
-
         if (mode === 'video') vodContainer.create();
         else if (mode === 'live') {
+            if (lastDisplayMode !== null && lastDisplayMode !== displayMode) {
+                // 보이던 채팅은 새 창이 이어받는다. 채팅 유지를 끈 사용자는 저장소에 남은 것이 없다
+                snapshotLeftoverChats('chzzk');
+                liveContainer.destroy();
+                liveContainer.restoreHost();
+                floatingLive.destroy();
+            }
+            lastDisplayMode = displayMode;
             if (displayMode === 'floating') floatingLive.create();
             else liveContainer.create();
         }
     }
 
+    addStorageUpdateListener(key => { if (key === 'displayMode') init(); });
     init();
     // SPA 채널 이동 시 init 재호출. floatingLive.create()는 readinessSelector
     // (chatRoomLive) 매칭까지 자체 대기 — 별도 timing 로직 불필요.

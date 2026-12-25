@@ -8,6 +8,9 @@
   "settings": {
     "message": "Configurações"
   },
+  "moreSettings": {
+    "message": "Mais configurações"
+  },
   "generalSetting": {
     "message": "Configurações gerais"
   },
