@@ -4,21 +4,66 @@ import {
     CompositeFilterElement, 
 } from "@/interfaces/filter";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
-import { useCallback, useRef } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useAlertContext } from "@/context/Alert";
-import { Button, LabelButton } from "@/ui";
-import { exportFilters, parseFilterImport } from "@/filter/import";
+import { Button, Dialog, LabelButton, Tag } from "@/ui";
+import { exportFilters, importTabs, parseFilterImport } from "@/filter/import";
+import { tabIdOf, type CollectTab } from "@/filter/tabs";
+import { tabName } from "../collect-tabs/CollectTabParts";
+import { FilterSentence } from "./FilterSentence";
+import s from "./FilterIO.module.css";
 
 type IOProps = { size?: 'sm' | 'md'; variant?: 'secondary' | 'text'; /** 메뉴 안에 둘 때 끝나면 닫기 */ onDone?: () => void };
 
-export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
-    const {globalSetting} = useGlobalSettingContext();
-    const { run } = useFilterGroupContext();
+/** 파일에 든 필터를 한 줄씩. 보기만 한다. 탭은 가져온 뒤 들어갈 탭이고, 탭이 여럿일 때만 적는다 */
+function ImportList({ filters, tabs: current }: { filters: CompositeFilterElement[]; tabs: CollectTab[] }) {
+    const { t } = useTranslation();
+    const { tabs, list } = importTabs(current, filters);
+    return (
+        <ul className={s.list}>
+            {list.map((f, i) => {
+                // 꺼진 조건은 판정에 쓰이지 않아 문장에서 뺀다. 모두 꺼졌으면 필터가 꺼진 것과 같다
+                const on = f.filters.filter(a => a.type !== 'sleep');
+                const off = f.filterType === 'sleep' || !on.length;
+                const tab = tabs.find(x => x.id === tabIdOf(f, tabs));
+                return (
+                    <li key={i} className={s.row} data-off={off || undefined}>
+                        <div className={s.main}>
+                            <FilterSentence item={{ type: f.filterType, rows: on.length ? on : f.filters }} platform={f.platform}
+                                channel={f.filterChannelId ? { id: f.filterChannelId, name: f.filterChannelName ?? '', image: f.filterChannelImage } : undefined} />
+                            {f.filterNote && <p className={s.note}>{f.filterNote}</p>}
+                        </div>
+                        {off && <Tag>{t('filter.action.sleep')}</Tag>}
+                        {tabs.length > 1 && tab && <Tag>{tabName(tab, t('collect_tab.default_name'))}</Tag>}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+/**
+ * 백업 파일 내용 가져오기. 이 플랫폼 필터가 이미 있으면 파일에 든 필터를 보여 주고 추가할지 모두 교체할지 고르게 한다. 어느 쪽이든 몇 초 동안 되돌릴 수 있다.
+ * 돌려받은 dialog는 가져오기 메뉴 밖에 그린다(메뉴는 파일을 고르면 닫히며 사라진다).
+ */
+export function useFilterImport(): [(text: string) => void, React.ReactNode] {
+    const { globalSetting: { platform } } = useGlobalSettingContext();
+    const { run, filterGroup, tabs } = useFilterGroupContext();
     const { t } = useTranslation();
     const { addAlert } = useAlertContext();
-    const inputRef = useRef<HTMLInputElement>(null);
+    const [asking, setAsking] = useState<CompositeFilterElement[] | null>(null);
 
-    const importFilters = useCallback((text: string) => {
+    const apply = (filters: CompositeFilterElement[], mode: 'add' | 'replace') => {
+        setAsking(null);
+        const r = run({ type: 'import', filters, platform, mode });
+        if (!r.ok || !r.undo) return;
+        addAlert({
+            serverity: 'info', message: t('filter_import.done', { count: r.count }), ttl: 8000,
+            action: { label: t('filter_list.undo'), onClick: r.undo },
+        });
+    };
+
+    const importText = (text: string) => {
         const parsed = parseFilterImport(text);
         if (!parsed.ok) {
             addAlert({ serverity: 'warning', message: t('alert.import_invalid_file') });
@@ -27,14 +72,32 @@ export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
         if (parsed.skipped > 0) {
             addAlert({ serverity: 'warning', message: t('alert.import_skipped', { count: parsed.skipped }) });
         }
-        const platform = globalSetting.platform;
-        if (!parsed.list.some(f => f.platform === platform)) {
+        const list = parsed.list.filter(f => f.platform === platform);
+        if (!list.length) {
             addAlert({ serverity: 'info', message: t('alert.no_platform_filters') });
             return;
         }
-        // 이 플랫폼 필터를 한 번에 바꾸고, 백업에 적힌 수집 창 탭 중 없는 것은 만든다(src/filter/commands.ts)
-        run({ type: 'import', filters: parsed.list, platform });
-    }, [globalSetting.platform, run]);
+        if (filterGroup.some(f => f.platform === platform)) setAsking(list);
+        else apply(list, 'replace');
+    };
+
+    const dialog = (
+        <Dialog open={!!asking} onClose={() => setAsking(null)} title={t('common.filter_import')} width="sm"
+            headerExtra={<span className={s.count}>{t('filter_list.total', { count: asking?.length ?? 0 })}</span>}
+            actions={<>
+                <Button onClick={() => setAsking(null)}>{t('common.cancel')}</Button>
+                <Button onClick={() => asking && apply(asking, 'replace')}>{t('filter_import.replace')}</Button>
+                <Button variant="primary" autoFocus onClick={() => asking && apply(asking, 'add')}>{t('filter_import.add')}</Button>
+            </>}>
+            {asking && <ImportList filters={asking} tabs={tabs} />}
+        </Dialog>
+    );
+    return [importText, dialog];
+}
+
+export function ImportFilter({ size, variant, onDone, onText }: IOProps & { onText: (text: string) => void }) {
+    const { t } = useTranslation();
+    const inputRef = useRef<HTMLInputElement>(null);
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const fileReader = new FileReader();
@@ -45,7 +108,7 @@ export function ImportFilter({ size, variant, onDone }: IOProps = {}) {
 
         fileReader.onloadend = (e: ProgressEvent<FileReader>) => {
             if (!e.target) return;
-            importFilters(e.target.result as string);
+            onText(e.target.result as string);
             if(inputRef.current) inputRef.current.value = '';
             onDone?.();
         };

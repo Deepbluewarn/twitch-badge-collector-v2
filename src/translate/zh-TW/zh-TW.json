@@ -357,6 +357,11 @@
         "duplicate_count": "重複的篩選器 {{count}} 個",
         "duplicate_explain": "還有條件相同的篩選器。"
     },
+    "filter_import": {
+        "add": "新增至現有篩選器",
+        "replace": "取代現有篩選器",
+        "done": "已匯入 {{count}} 個篩選器。"
+    },
     "filter_test": {
         "button": "測試篩選器",
         "title": "測試篩選器",

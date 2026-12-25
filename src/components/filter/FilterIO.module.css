@@ -1,0 +1,39 @@
+.count {
+    font-size: 14px;
+    color: var(--ui-muted);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--ui-hair);
+}
+
+.row:last-child {
+    border-bottom: 1px solid var(--ui-hair);
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+}
+
+.row[data-off] .main {
+    opacity: 0.55;
+}
+
+/* 문장 글 칸(표시 26px + 간격 10px)에 맞춘다 */
+.note {
+    margin: 0 0 0 36px;
+    font-size: 13px;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+}

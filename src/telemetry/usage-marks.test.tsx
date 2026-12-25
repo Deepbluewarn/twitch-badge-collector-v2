@@ -14,7 +14,7 @@ vi.mock('@/context/Alert', () => ({ useAlertContext: () => ({ addAlert: vi.fn() 
 vi.mock('@/context/GlobalSetting', () => ({ useGlobalSettingContext: () => ({ globalSetting: { platform: 'chzzk' } }) }));
 vi.mock('@/context/FilterGroup', () => ({ useFilterGroupContext: () => ({ run: vi.fn(), tabs: [], filterGroup: [] }) }));
 vi.mock('@/utils/badgeCache', () => ({ fetchBadgesCached: async () => [] }));
-vi.mock('@/components/filter/FilterIO', () => ({ ImportFilter: () => null, ExportFilter: () => null }));
+vi.mock('@/components/filter/FilterIO', () => ({ ImportFilter: () => null, ExportFilter: () => null, useFilterImport: () => [() => {}, null] }));
 vi.mock('@/filter/jev/plan', async orig => ({ ...await orig<typeof import('@/filter/jev/plan')>(), planRequest: async () => ({ drafts: [], hints: [] }) }));
 
 const { default: useActiveTab } = await import('@/hooks/useActiveTab');

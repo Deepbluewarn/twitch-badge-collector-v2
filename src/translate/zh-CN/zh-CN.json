@@ -357,6 +357,11 @@
         "duplicate_count": "重复的过滤器 {{count}} 个",
         "duplicate_explain": "还有条件相同的过滤器。"
     },
+    "filter_import": {
+        "add": "添加到现有过滤器",
+        "replace": "替换现有过滤器",
+        "done": "已导入 {{count}} 个过滤器。"
+    },
     "filter_test": {
         "button": "测试筛选器",
         "title": "测试筛选器",

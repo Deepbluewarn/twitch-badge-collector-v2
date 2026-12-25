@@ -1,3 +1,4 @@
+import { nanoid } from "nanoid";
 import type { CompositeFilterElement } from "@/interfaces/filter";
 import type { FilterState } from "./store";
 import { CollectTab, tabIdOf } from "./tabs";
@@ -27,8 +28,11 @@ export type FilterCommand =
     /** 같은 id 탭은 바꾸고, 없으면 끝에 넣는다 */
     | { type: 'saveTab'; tab: CollectTab }
     | { type: 'deleteTab'; id: string }
-    /** 백업 파일에서 읽은 필터로 이 플랫폼 필터를 바꾼다. 백업에 적힌 탭 중 없는 것은 만든다 */
-    | { type: 'import'; filters: CompositeFilterElement[]; platform: CompositeFilterElement['platform'] }
+    /**
+     * 백업 파일에서 읽은 이 플랫폼 필터를 넣는다. add는 지금 필터에 더하고(같은 필터는 건너뜀), replace는 이 플랫폼 필터를 모두 바꾼다.
+     * 백업에 적힌 탭 중 없는 것은 만든다
+     */
+    | { type: 'import'; filters: CompositeFilterElement[]; platform: CompositeFilterElement['platform']; mode: 'add' | 'replace' }
     /** 채널 사진이 없는 치지직 필터에 사진을 채운다 */
     | { type: 'channelImages'; images: Map<string, string> };
 
@@ -44,7 +48,7 @@ export type FilterCommandResult =
         skipped: number;
         /** 마지막 조건을 빼서 필터를 지웠다 */
         removedFilter?: boolean;
-        /** 그 사이 다른 변경은 두고 이 명령만 되돌린다. 되돌릴 수 있는 명령(삭제, 옮기기, 탭 지우기, 마지막 조건 빼기)만 */
+        /** 그 사이 다른 변경은 두고 이 명령만 되돌린다. 되돌릴 수 있는 명령(삭제, 옮기기, 탭 지우기, 마지막 조건 빼기, 가져오기)만 */
         undo?: (state: FilterState) => FilterState;
     }
     | { ok: false; reason: FilterRejection };
@@ -156,16 +160,35 @@ export function runFilterCommand(state: FilterState, cmd: FilterCommand): Filter
             });
         }
         case 'import': {
-            const { tabs: nextTabs, list } = importTabs(tabs, cmd.filters);
+            const { tabs: allTabs, list } = importTabs(tabs, cmd.filters.filter(f => f.platform === cmd.platform));
             // 비우고 하나씩 넣으면 중간에 멈췄을 때 지운 필터가 그대로 사라진다. 한 번에 바꾼다
-            const next = filters.filter(f => f.platform !== cmd.platform);
+            const old = cmd.mode === 'replace' ? removeFilters(state, f => f.platform === cmd.platform) : null;
+            const next = old ? old.filters : [...filters];
+            const added = new Set<string>();
             let skipped = 0;
             for (const f of list) {
-                if (f.platform !== cmd.platform) continue;
-                if (duplicateOf(next, f, nextTabs)) skipped++;
-                else next.push(f);
+                // 백업한 뒤 고친 필터는 id가 같고 내용이 다르다. 같은 id가 둘이면 하나를 고칠 때 둘 다 바뀐다.
+                // duplicateOf는 같은 id를 자기 자신으로 보고 넘기므로 id부터 바꾼 뒤 견준다
+                const row = next.some(x => x.id === f.id) ? { ...f, id: nanoid() } : f;
+                if (duplicateOf(next, row, allTabs)) { skipped++; continue; }
+                next.push(row);
+                added.add(row.id);
             }
-            return done({ filters: next, tabs: nextTabs }, { count: next.length - filters.filter(f => f.platform !== cmd.platform).length, skipped });
+            if (cmd.mode === 'add' && !added.size) return { ok: false, reason: 'duplicate' };
+            // 넣은 필터가 없는 새 탭은 만들지 않는다
+            const isNew = (id: string) => !tabs.some(t => t.id === id);
+            const nextTabs = allTabs.filter(t => !isNew(t.id) || next.some(f => f.tabId === t.id));
+            return done({ filters: next, tabs: nextTabs.length === tabs.length ? tabs : nextTabs }, {
+                count: added.size,
+                skipped,
+                undo: s => {
+                    const rest = { ...s, filters: s.filters.filter(f => !added.has(f.id)) };
+                    const back = old ? old.undo(rest) : rest;
+                    // 가져오며 만든 탭은 지운다. 그사이 다른 필터를 넣었으면 둔다
+                    const made = new Set(nextTabs.filter(t => isNew(t.id)).map(t => t.id));
+                    return { ...back, tabs: s.tabs.filter(t => !made.has(t.id) || back.filters.some(f => f.tabId === t.id)) };
+                },
+            });
         }
         case 'channelImages': {
             let count = 0;

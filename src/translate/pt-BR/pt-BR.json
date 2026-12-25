@@ -357,6 +357,11 @@
         "duplicate_count": "{{count}} filtro(s) duplicado(s)",
         "duplicate_explain": "Há outro filtro com as mesmas condições."
     },
+    "filter_import": {
+        "add": "Adicionar aos existentes",
+        "replace": "Substituir os existentes",
+        "done": "{{count}} filtro(s) importado(s)."
+    },
     "filter_test": {
         "button": "Testar filtros",
         "title": "Testar filtros",

@@ -357,6 +357,11 @@
         "duplicate_count": "重複フィルター {{count}}件",
         "duplicate_explain": "同じ条件のフィルターが他にもあります。"
     },
+    "filter_import": {
+        "add": "既存のフィルターに追加",
+        "replace": "既存のフィルターを置き換え",
+        "done": "フィルターを{{count}}件インポートしました。"
+    },
     "filter_test": {
         "button": "フィルターを試す",
         "title": "フィルターを試す",

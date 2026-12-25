@@ -173,22 +173,69 @@ describe('가져오기', () => {
     const cur = state([f('t1', { platform: 'twitch' }), f('c1')]);
 
     it('지금 플랫폼 필터만 바꾸고 다른 플랫폼은 그대로', () => {
-        const r = ok(run(cur, { type: 'import', filters: [f('c2')], platform: 'chzzk' }));
+        const r = ok(run(cur, { type: 'import', filters: [f('c2')], platform: 'chzzk', mode: 'replace' }));
         expect(r.state.filters.map(x => x.id)).toEqual(['t1', 'c2']);
     });
 
     it('가져온 것끼리 겹치면 하나만(추가와 같은 기준이라 조건 순서는 상관없다)', () => {
         const dup = [f('c2', { filters: [atom('x'), atom('y')] }), f('c3', { filters: [atom('y'), atom('x')] })];
-        const r = ok(run(cur, { type: 'import', filters: dup, platform: 'chzzk' }));
+        const r = ok(run(cur, { type: 'import', filters: dup, platform: 'chzzk', mode: 'replace' }));
         expect(r.state.filters.map(x => x.id)).toEqual(['t1', 'c2']);
         expect(r.skipped).toBe(1);
     });
 
     it('탭이 다르면 같은 필터도 중복이 아니고, 없는 탭은 백업에 적힌 이름으로 만든다', () => {
         const backup = exportFilters([f('a'), f('b', { filters: [atom('a')], tabId: 'don' })], [{ id: 'default', name: '' }, { id: 'don', name: '후원' }]);
-        const r = ok(run(state([], DEFAULT_TABS), { type: 'import', filters: backup, platform: 'chzzk' }));
+        const r = ok(run(state([], DEFAULT_TABS), { type: 'import', filters: backup, platform: 'chzzk', mode: 'replace' }));
         expect(r.state.filters).toHaveLength(2);
         expect(r.state.tabs).toEqual([{ id: 'default', name: '' }, { id: 'don', name: '후원' }]);
+    });
+});
+
+describe('가져오기: 추가, 되돌리기', () => {
+    const cur = state([f('t1', { platform: 'twitch' }), f('c1'), f('c2')]);
+    const imp = (s: FilterState, filters: CompositeFilterElement[], mode: 'add' | 'replace') => run(s, { type: 'import', filters, platform: 'chzzk', mode });
+
+    it('추가는 지금 필터를 두고 더한다. 같은 필터는 건너뛰고 다른 플랫폼 필터는 넣지 않는다', () => {
+        const r = ok(imp(cur, [f('c1'), f('c3'), f('t2', { platform: 'twitch' })], 'add'));
+        expect(r.state.filters.map(x => x.id)).toEqual(['t1', 'c1', 'c2', 'c3']);
+        expect([r.count, r.skipped]).toEqual([1, 1]);
+    });
+
+    it('id가 같고 내용이 다르면 새 id로 넣어 id가 겹치지 않는다', () => {
+        const r = ok(imp(cur, [f('c1', { filters: [atom('고친 것')] })], 'add'));
+        const ids = r.state.filters.map(x => x.id);
+        expect(ids).toHaveLength(4);
+        expect(new Set(ids).size).toBe(4);
+        expect(r.state.filters[1]).toEqual(cur.filters[1]);
+        expect(r.undo!(r.state)).toEqual(cur);
+    });
+
+    it('모두 같은 필터면 추가했다고 하지 않는다', () => {
+        expect(imp(cur, [f('c1')], 'add')).toEqual({ ok: false, reason: 'duplicate' });
+    });
+
+    it('새 탭은 실제로 넣은 이 플랫폼 필터가 있을 때만 만든다', () => {
+        const from = [...twoTabs, { id: 'x1', name: '쓰는 탭' }, { id: 'x2', name: '트위치 탭' }];
+        const backup = exportFilters([f('n', { tabId: 'x1' }), f('t9', { platform: 'twitch', tabId: 'x2' })], from);
+        const r = ok(imp(cur, backup, 'add'));
+        expect(r.state.tabs.map(x => x.id)).toEqual(['default', 't2', 't3', 'x1']);
+        expect(r.undo!(r.state)).toEqual(cur);
+    });
+
+    it('모두 교체를 되돌리면 원래 필터가 원래 자리로 돌아온다(id가 같은 것이 섞여도)', () => {
+        const r = ok(imp(cur, [f('c1', { filterNote: '백업' }), f('c9')], 'replace'));
+        expect(r.state.filters.map(x => x.id)).toEqual(['t1', 'c1', 'c9']);
+        expect(r.undo!(r.state)).toEqual(cur);
+    });
+
+    it('되돌려도 그사이 추가한 필터와 그 탭은 남는다', () => {
+        const backup = exportFilters([f('n', { tabId: 'x1' })], [...twoTabs, { id: 'x1', name: '새 탭' }]);
+        const r = ok(imp(cur, backup, 'replace'));
+        const later = ok(run(r.state, { type: 'add', filters: [f('mine', { tabId: 'x1' })] })).state;
+        const back = r.undo!(later);
+        expect(new Set(back.filters.map(x => x.id))).toEqual(new Set(['t1', 'c1', 'c2', 'mine']));
+        expect(back.tabs.some(x => x.id === 'x1')).toBe(true);
     });
 });
 

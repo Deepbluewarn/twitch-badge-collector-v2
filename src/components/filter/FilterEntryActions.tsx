@@ -14,7 +14,7 @@ import { getAdapter } from '@/platform';
 import { fetchBadgesCached } from '@/utils/badgeCache';
 import { buildAiPrompt, parseAiJson, type AiContext, type FilterDraft } from '@/filter/ai-json';
 import type { CollectTab } from '@/filter/tabs';
-import { ImportFilter, ExportFilter } from './FilterIO';
+import { ImportFilter, ExportFilter, useFilterImport } from './FilterIO';
 import s from './FilterEntryActions.module.css';
 
 /** 프롬프트와 JSON 읽기에 쓰는 배지, 채팅 종류, 탭. 배지는 배지 고르기 화면과 같은 캐시를 쓴다 */
@@ -49,6 +49,7 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
     const aiContext = useAiContext(tabs);
     const [menu, setMenu] = useState(false);
     const [paste, setPaste] = useState(false);
+    const [importText, importDialog] = useFilterImport();
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!menu) return;
@@ -78,7 +79,7 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
                 {menu && (
                     <div className={s.menu} role="menu">
                         {/* 가져오기는 파일 고르기가 끝나야 읽으므로 메뉴를 그 뒤에 닫는다 */}
-                        <ImportFilter size="sm" variant="text" onDone={() => setMenu(false)} />
+                        <ImportFilter size="sm" variant="text" onText={importText} onDone={() => setMenu(false)} />
                         <ExportFilter size="sm" variant="text" onDone={() => setMenu(false)} />
                         <Button size="sm" variant="text" icon="auto_awesome" role="menuitem" onClick={() => { setMenu(false); void copyPrompt(); }}>
                             {t('ai_filter.copy_prompt')}
@@ -89,6 +90,7 @@ export function FilterEntryActions({ tabs, onAdd, onPasted }: {
                     </div>
                 )}
             </div>
+            {importDialog}
             <PasteDialog open={paste} onClose={() => setPaste(false)} aiContext={aiContext}
                 onDone={drafts => { setPaste(false); onPasted(drafts); }} />
         </>
