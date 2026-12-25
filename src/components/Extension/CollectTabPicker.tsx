@@ -50,9 +50,6 @@ export function CollectTabPicker({ type, tabs, value, onPick }: {
 }) {
     const floatHead = useHostElement('.tbcv2-float-head', true);
     const handle = useHostElement('#handle-container', !floatHead);
-    useEffect(() => {
-        if (handle && getComputedStyle(handle).position === 'static') handle.style.position = 'relative';
-    }, [handle]);
 
     if (floatHead) {
         return createPortal(

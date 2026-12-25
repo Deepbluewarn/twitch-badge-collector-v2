@@ -1,5 +1,5 @@
 #!/bin/sh
-# 수집 창 렌더러와 장식 감시를 바꾼 커밋을 푸시할 때 시험을 저절로 돌린다 (docs/chzzk-mirror.md).
+# 수집 창 렌더러, 탭 버튼, 장식 감시를 바꾼 커밋을 푸시할 때 시험을 저절로 돌린다 (docs/chzzk-mirror.md).
 # npm install이 core.hooksPath를 .githooks로 맞춘다(package.json postinstall).
 # 시험은 작업 트리에서 돈다. 다른 세션의 고치던 파일 때문에 실패했으면 확인한 뒤 git push --no-verify.
 
@@ -11,7 +11,7 @@ while read -r _ local_sha _ remote_sha; do
     [ -n "$base" ] && changed="$changed $(git diff --name-only "$base" "$local_sha")"
 done
 
-render=$(printf '%s\n' $changed | grep -E '^(src/render/|src/platform/chzzk-socket|tests/visual/)' | head -1)
+render=$(printf '%s\n' $changed | grep -E '^(src/render/|src/platform/chzzk-socket|tests/visual/|src/components/(collect-tabs/|Extension/CollectTabPicker)|src/entrypoints/(chzzk|twitch)\.content/style\.css)' | head -1)
 watch=$(printf '%s\n' $changed | grep -E '^(scripts/canary/|scripts/mirror-|ops/watch/|docs/chzzk-mirror\.md)' | head -1)
 src=$(printf '%s\n' $changed | grep -E '^src/' | head -1)
 
@@ -19,7 +19,7 @@ src=$(printf '%s\n' $changed | grep -E '^src/' | head -1)
 if [ -n "$src" ]; then npx vitest run src/interfaces/chat-attributes.test.ts || exit 1; fi
 [ -z "$render$watch" ] && exit 0
 
-echo "[pre-push] 수집 창 렌더러, 장식 감시를 바꿨다. 시험을 돌린다"
+echo "[pre-push] 수집 창 렌더러, 탭 버튼, 장식 감시를 바꿨다. 시험을 돌린다"
 npx vitest run src/render src/platform scripts ops/watch || exit 1
 if [ -n "$watch" ]; then npx tsc --noEmit -p ops || exit 1; fi
 if [ -n "$render" ]; then npm run --silent test:visual || { echo "[pre-push] 시각 회귀 시험 실패. 의도한 변경이면 npm run test:visual -- --update-snapshots로 기준을 바꿔 커밋"; exit 1; }; fi

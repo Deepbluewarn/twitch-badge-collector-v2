@@ -50,6 +50,8 @@
 }
 
 #handle-container {
+    /* 탭 버튼(CollectTabPicker)의 위치 기준. 그린 뒤에 바꾸면 첫 위치가 어긋난다 */
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
