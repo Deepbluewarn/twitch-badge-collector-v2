@@ -17,6 +17,7 @@
 | 응원 배경 | `cheering` | `chatEffect`, `chatBg` | `type_cheering`: type_cheering |  | `cheering` |
 | 구독 등급 메달 | `subscription-tier` | `tierNo` |  | `chatting/silver_medal_image.png`, `chatting/gold_medal_image.png` | `subscription_tier2` |
 | 채널 선물 구독권 | `channel-gift` | `giftTierNo` |  | `chatting/gift_ticket_01.png`, `chatting/gift_ticket_02.png` | `gift_channel_tier2` |
+| 받은 선물 | `viewer-gift` | `receiverNickname`, `giftTierName` |  |  | `gift_receiver` |
 <!-- mirror-table:end -->
 
 ## 구조

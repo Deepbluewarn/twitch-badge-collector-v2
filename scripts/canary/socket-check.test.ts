@@ -152,7 +152,7 @@ describe('checkSocketCapture', () => {
                 item({ uid: 'anonymous', msgTypeCode: 12, msg: '', profile: null, extras: JSON.stringify({ giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: '닷줄' }) }),
             ),
         ])]);
-        expect(Object.keys(r.rare).sort()).toEqual(['donation:VIDEO', 'gift:sender', 'shop']);
+        expect(Object.keys(r.rare).sort()).toEqual(['donation:VIDEO', 'gift:sender', 'mirror:viewer-gift', 'shop']);
         expect(r.rare.shop.count).toBe(2);
         expect(r.rare.shop.shapes).toEqual([{
             uid: 'user', message: 'empty', profile: expect.arrayContaining(['nickname']),

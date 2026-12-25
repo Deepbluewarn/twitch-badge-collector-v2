@@ -60,6 +60,11 @@ describe('styleCss', () => {
         expect(rulesFor(css, '--gift {').join()).toContain('background: #00112233');
     });
 
+    it('카드 글자색을 고르면 구독, 선물 문장도 그 색을 따른다', () => {
+        expect(styleCss(DEFAULT_STYLE)).not.toContain('.tbc-chat-sentence');
+        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { color: '#ff0000' } }))).toContain('.tbc-chat-sentence { color: inherit; }');
+    });
+
     it('닉네임 색을 골라도 스텔스(투명 닉네임)는 투명으로 남는다', () => {
         const css = styleCss(withStyle(DEFAULT_STYLE, { nick: { color: '#ff0000' } }));
         const nick = css.indexOf('.tbc-chat-nick { ');
@@ -124,7 +129,7 @@ describe('공유 코드', () => {
     it('카드 배경을 정하면 후원 글자는 일반 글자색, 글자색을 정하면 그 색', () => {
         const one = styleCss(withStyle(DEFAULT_STYLE, { card: { bg: '#ff7ab61f' } }));
         expect(one).toMatch(/\.tbc-chat--donation \{ color: inherit; \}/);
-        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { bg: '#ff7ab61f', color: '#000000' } }))).not.toContain('color: inherit');
+        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { bg: '#ff7ab61f', color: '#000000' } }))).not.toMatch(/--donation \{ color: inherit/);
     });
 
     it('줄 배경을 줘도 카드는 원래 카드 색, 카드 배경을 정하면 그 색', () => {

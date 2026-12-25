@@ -31,7 +31,7 @@ export interface MirrorChat {
 export interface MirrorView {
     donation?: { party: boolean; partyName?: string; streakDays?: number; eventSkinUrl?: string };
     subscription?: { tier: number };
-    gift?: { toChannel: boolean; tier: number };
+    gift?: { toChannel: boolean; tier: number; receiverNickname: string };
 }
 
 export interface MirrorItem {
@@ -115,5 +115,16 @@ export const CHZZK_MIRROR: MirrorItem[] = [
             : typeof p.extras.giftTierNo !== 'number' ? `giftTierNo가 숫자가 아님 (${describe(p.extras.giftTierNo)})`
             : v.gift.tier !== p.extras.giftTierNo ? '선물 등급이 뷰 모델에 없음' : '',
         sample: 'gift_channel_tier2',
+    },
+    {
+        id: 'viewer-gift',
+        name: '받은 선물',
+        fields: ['receiverNickname', 'giftTierName'],
+        present: p => p.type === 12 && p.extras.giftType === 'SUBSCRIPTION_GIFT_RECEIVER',
+        expect: (p, _c, v) => !v.gift || v.gift.toChannel ? '받은 선물로 보지 않음'
+            : typeof p.extras.receiverNickname !== 'string' ? `receiverNickname이 글자가 아님 (${describe(p.extras.receiverNickname)})`
+            : v.gift.receiverNickname !== p.extras.receiverNickname ? '받는 사람이 뷰 모델에 없음'
+            : typeof p.extras.giftTierName !== 'string' ? `giftTierName이 글자가 아님 (${describe(p.extras.giftTierName)})` : '',
+        sample: 'gift_receiver',
     },
 ];

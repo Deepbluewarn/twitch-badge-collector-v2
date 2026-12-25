@@ -305,6 +305,8 @@ export function styleCss(input: TemplateStyle): string {
     // 흰 글자가 라이트 테마에서 안 보이므로 일반 글자색을 따른다.
     if (st.card.bg && !st.card.color) rule('.tbc-chat--donation', ['color: inherit']);
     rule(SEL.card.text, textDecls('card'));
+    // 선물 문장은 기본 모양에서 글자색이 따로 있다. 카드 글자색을 고르면 그 색으로
+    if (st.card.color) rule('.tbc-chat-sentence', ['color: inherit']);
     rule('.tbc-chat-amount', [!!st.card.amountColor && `color: ${st.card.amountColor}`, st.card.amountWeight !== 0 && `font-weight: ${st.card.amountWeight}`]);
 
     // 수집 표시 — 다른 배경보다 뒤에

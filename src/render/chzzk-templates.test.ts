@@ -35,7 +35,7 @@ describe('detectLook', () => {
     });
 });
 
-describe.each(['v2.32', 'v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s)', (legacy) => {
+describe.each(['v2.35', 'v2.32', 'v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s)', (legacy) => {
     it('예전 템플릿으로 만든 모양도 같은 모양으로 알아본다', () => {
         for (const look of ALL) expect(detectLook(buildTemplates(look, legacy))).toEqual(look);
     });
@@ -51,11 +51,26 @@ describe.each(['v2.32', 'v2.27', 'v2.24'] as const)('예전 기본 템플릿 (%s
     });
 });
 
+describe('v2.35 기본 템플릿', () => {
+    it('구독과 선물만 다르다 ("○○님이 / 문장" 두 줄이 아니었다)', () => {
+        for (const look of ALL) {
+            const old = buildTemplates(look, 'v2.35');
+            const cur = buildTemplates(look);
+            expect(old.chat).toBe(cur.chat);
+            expect(old.donation).toBe(cur.donation);
+            for (const k of ['subscription', 'gift'] as const) {
+                expect(old[k]).not.toContain('tbc-chat-sentence');
+                expect(cur[k]).toContain('tbc-chat-sentence');
+            }
+        }
+    });
+});
+
 describe('v2.32 기본 템플릿', () => {
-    it('후원만 다르다 (파티 후원 갈래와 연속 후원이 없었다)', () => {
+    it('v2.35와 후원만 다르다 (파티 후원 갈래와 연속 후원이 없었다)', () => {
         for (const look of ALL) {
             const old = buildTemplates(look, 'v2.32');
-            const cur = buildTemplates(look);
+            const cur = buildTemplates(look, 'v2.35');
             expect(old.chat).toBe(cur.chat);
             expect(old.subscription).toBe(cur.subscription);
             expect(old.gift).toBe(cur.gift);

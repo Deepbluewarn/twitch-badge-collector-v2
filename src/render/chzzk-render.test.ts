@@ -215,20 +215,27 @@ describe('renderChzzkChat', () => {
         expect(el.querySelector('.tbc-chat-nick')!.getAttribute('style')).toContain('--tbc-nick-dark-bg:');
     });
 
-    it('선물 템플릿: 채널 선물은 보낸 사람 줄, 받은 사람 알림은 받는 사람이 주어', () => {
+    it('구독, 선물 카드는 모두 "○○님이 / 문장" 틀, 익명 선물도 보낸 사람 줄이 있다', () => {
         const channel = renderChzzkChat(chat({ type: 12, message: '', extras: { giftType: 'SUBSCRIPTION_GIFT', quantity: 3, giftTierName: '팬' } }));
         expect(channel.className).toBe('tbc-chat tbc-chat--gift tbc-chat--channel-gift');
         expect(channel.querySelector('.tbc-chat-nick')!.textContent).toBe('시청자');
-        expect(channel.querySelector('.tbc-chat-amount')!.textContent).toBe('팬 구독권 3개 선물');
+        expect(channel.querySelector('.tbc-chat-event-head')!.textContent).toContain('시청자님이');
+        expect(channel.querySelector('.tbc-chat-amount')!.textContent).toBe('팬 구독권 3개');
+        expect(channel.querySelector('.tbc-chat-sentence')!.textContent).toBe('팬 구독권 3개를 채널에 선물하였습니다.');
+
+        const sub = renderChzzkChat(chat({ type: 11, message: '반가워요', extras: { month: 3, tierName: '팬', tierNo: 1 } }));
+        expect(sub.querySelector('.tbc-chat-event-head')!.textContent).toContain('시청자님이');
+        expect(sub.querySelector('.tbc-chat-sentence')!.textContent).toBe('3개월 동안 구독 중이에요 🎉');
+        expect(sub.querySelector('.tbc-chat-text')!.textContent).toBe('반가워요');
 
         const receiver = renderChzzkChat(chat({
             type: 12, uid: 'anonymous', anonymous: true, nickname: '', message: '',
             extras: { giftType: 'SUBSCRIPTION_GIFT_RECEIVER', receiverNickname: '아리사', giftTierName: '무웅이' },
         }), { formatTime: () => '14:07' });
         expect(receiver.className).toBe('tbc-chat tbc-chat--gift');
-        expect(receiver.querySelector('.tbc-chat-nick')).toBeNull();
+        expect(receiver.querySelector('.tbc-chat-event-head')!.textContent).toContain('익명의 후원자님이');
         expect(receiver.querySelector('.tbc-chat-gift-receiver')!.textContent).toBe('아리사');
-        expect(receiver.textContent).toContain('님에게 무웅이 구독권 선물');
+        expect(receiver.querySelector('.tbc-chat-sentence')!.textContent).toBe('아리사님에게 무웅이 구독권을 선물하였습니다.');
     });
 
     it('선물 템플릿: 받는 사람을 고른 선물은 받은 사람 알림에 보낸 사람이 실려 와 같이 그린다', () => {
@@ -238,8 +245,8 @@ describe('renderChzzkChat', () => {
         }));
         expect(el.querySelector('.tbc-chat-event-head .tbc-chat-nick')!.textContent).toBe('시청자');
         expect(el.querySelector('.tbc-chat-event-head')!.textContent).toContain('님이');
-        expect(el.querySelector('.tbc-chat-text .tbc-chat-gift-receiver')!.textContent).toBe('닷줄');
-        expect(el.querySelector('.tbc-chat-text')!.textContent).toBe('닷줄님에게 나나양 좋아 구독권 선물');
+        expect(el.querySelector('.tbc-chat-sentence .tbc-chat-gift-receiver')!.textContent).toBe('닷줄');
+        expect(el.querySelector('.tbc-chat-sentence')!.textContent).toBe('닷줄님에게 나나양 좋아 구독권을 선물하였습니다.');
     });
 
     it('미션 참여 후원: 단계 색 없는 카드에 "님이 / 미션 이름 미션에 / 금액 추가했습니다."', () => {

@@ -151,8 +151,22 @@
    스타일 설정에서 창·카드 글꼴을 고르면 --tbc-card-font로 넘어온다. */
 .tbc-chat--donation .tbc-chat-nick,
 .tbc-chat--subscription .tbc-chat-event-head,
+.tbc-chat--gift .tbc-chat-event-head,
+.tbc-chat-sentence,
 .tbc-chat--subscription .tbc-chat-text {
     font-family: var(--tbc-card-font, "Sandoll Nemony2", "Apple SD Gothic NEO", "Helvetica Neue", Helvetica, 나눔고딕, NanumGothic, "Malgun Gothic", "맑은 고딕", 굴림, gulim, 새굴림, "noto sans", 돋움, Dotum, sans-serif);
+}
+/* 구독, 선물 카드의 둘째 줄 문장 (host 13px/19px, 구독만 16px). 강조어는 카드 강조색 */
+.tbc-chat-sentence {
+    margin-top: 4px;
+    font-size: 0.9286em;
+    line-height: 1.462;
+    color: var(--tbc-card-sentence, inherit);
+}
+.tbc-chat-sentence em {
+    margin-left: 0;
+    font-style: normal;
+    color: var(--tbc-card-em);
 }
 .tbc-chat-tier {
     margin-left: 6px;
@@ -246,8 +260,12 @@
 }
 
 /* 구독: 오른쪽 위 메달, 개월 수는 강조색, 본문은 안쪽 상자 */
-.tbc-chat--subscription .tbc-chat-event-head {
+.tbc-chat--subscription .tbc-chat-event-head,
+.tbc-chat--subscription .tbc-chat-sentence {
     padding-right: 66px;
+}
+.tbc-chat--subscription .tbc-chat-sentence {
+    line-height: 1.231;
 }
 .tbc-chat--subscription::before {
     content: "";
@@ -290,14 +308,33 @@
     background-image: url("https://ssl.pstatic.net/static/nng/glive/chatting/gold_medal_image.png");
 }
 
+/* 받은 선물: 구독 카드보다 한 단계 밝은 바탕, 받는 사람과 구독권 이름은 보라 */
+.tbc-chat.tbc-chat--gift {
+    --tbc-card-bg: var(--sem-color-surface-neutral-subtle, #e8e9eb);
+    --tbc-card-color: var(--sem-color-content-neutral-cool-stronger, #202224);
+    --tbc-card-sentence: var(--sem-color-content-neutral-cool-strong, #2e3033);
+    --tbc-card-em: var(--ref-color-violet-40, #7a7aff);
+}
+.theme_dark .tbc-chat.tbc-chat--gift {
+    --tbc-card-bg: var(--sem-color-surface-neutral-subtle, #2a2c2f);
+    --tbc-card-color: var(--sem-color-content-neutral-cool-stronger, #dfe2ea);
+    --tbc-card-sentence: var(--sem-color-content-neutral-cool-strong, #c9cedc);
+}
+/* host는 선물 카드의 이름 줄만 본문 크기(14px/18px)로 쓴다 */
+.tbc-chat--gift .tbc-chat-event-head {
+    font-size: 1em;
+    line-height: 1.286;
+}
+
 /* 채널 선물: 등급 색 바탕에 흰 글자, 오른쪽 위 구독권 그림 (2티어는 다른 색과 그림). 그림이 카드 위로 12px 나온다 */
-.tbc-chat.tbc-chat--channel-gift {
+.tbc-chat.tbc-chat--gift.tbc-chat--channel-gift {
     margin-top: 12px;
     --tbc-card-bg: var(--sem-color-surface-function-subscribe-tier-1, #3e34af);
     --tbc-card-color: var(--sem-color-content-neutral-primary-static, #fff);
+    --tbc-card-sentence: var(--sem-color-content-neutral-alpha-stronger-static, #fffc);
     --tbc-card-em: var(--sem-color-content-brand-strong-static, #00ffa3);
 }
-.tbc-chat.tbc-chat--channel-gift.tbc-chat--tier2 {
+.tbc-chat.tbc-chat--gift.tbc-chat--channel-gift.tbc-chat--tier2 {
     --tbc-card-bg: var(--sem-color-surface-function-subscribe-tier-2, #6f23cb);
 }
 .tbc-chat--channel-gift .tbc-chat-event-head {

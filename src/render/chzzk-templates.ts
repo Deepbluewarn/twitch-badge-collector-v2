@@ -200,10 +200,52 @@ ${indent(h)}
 }
 
 /**
- * 선물 카드. 채널 선물은 보낸 사람 줄. 받은 사람 알림은 받는 사람을 직접 고른 선물이면 보낸 사람이
- * 실려 와 host처럼 "보낸 사람님이 / 받는 사람님에게", 무작위 선물이면 익명이라 받는 사람을 주어로.
+ * 구독, 선물 카드의 공통 틀. host처럼 첫 줄은 "○○님이", 둘째 줄은 강조어가 든 문장.
+ * 익명 선물도 보낸 사람 자리에 "익명의 후원자"가 온다 (nickname에 이미 들어 있다).
  */
+function eventCard(h: string, sentence: string) {
+    return `<div class="tbc-chat-event-head">
+${indent(h)}
+    <span class="tbc-chat-particle">님이</span>
+</div>
+${sentence}`;
+}
+
+function subscription(h: string) {
+    return `${eventCard(h, `<div class="tbc-chat-sentence"><em class="tbc-chat-amount">{{subscription.month}}개월</em> 동안 구독 중이에요 🎉</div>`)}
+{{#hasMessage}}
+    <div class="tbc-chat-text">{{{messageHtml}}}</div>
+{{/hasMessage}}
+`;
+}
+
 function gift(h: string) {
+    return `${eventCard(h, `{{#gift.toChannel}}
+    <div class="tbc-chat-sentence"><em class="tbc-chat-amount">{{gift.tierName}} 구독권 {{gift.quantity}}개</em>를 채널에 선물하였습니다.</div>
+{{/gift.toChannel}}
+{{^gift.toChannel}}
+    <div class="tbc-chat-sentence"><em class="tbc-chat-gift-receiver">{{gift.receiverNickname}}</em>님에게 <em class="tbc-chat-amount">{{gift.tierName}} 구독권</em>을 선물하였습니다.</div>
+{{/gift.toChannel}}`)}
+`;
+}
+
+/** v2.35.0까지의 구독 템플릿 (개월 수가 이름 줄 끝). 저장된 모양을 알아보고 옮기는 데만 쓴다. */
+function subscriptionV235(h: string) {
+    return `<div class="tbc-chat-event-head">
+${indent(h)}
+    <strong class="tbc-chat-amount">{{subscription.month}}개월 구독</strong>
+    {{#subscription.tierName}}
+        <span class="tbc-chat-tier">{{subscription.tierName}}</span>
+    {{/subscription.tierName}}
+</div>
+{{#hasMessage}}
+    <div class="tbc-chat-text">{{{messageHtml}}}</div>
+{{/hasMessage}}
+`;
+}
+
+/** v2.28.0 ~ v2.35.0의 선물 템플릿 (익명 선물에 보낸 사람 줄이 없다). 저장된 모양을 알아보고 옮기는 데만 쓴다. */
+function giftV235(h: string) {
     return `{{#gift.toChannel}}
     <div class="tbc-chat-event-head">
 ${indent(indent(h))}
@@ -249,12 +291,13 @@ ${indent(indent(h))}
 
 /**
  * 예전 버전의 기본 템플릿. 저장된 모양을 알아보고 옮기는 데만 쓴다.
- *  - 'v2.32': v2.28.0 ~ v2.32.0. 후원에 파티 후원 갈래와 연속 후원이 없다.
+ *  - 'v2.35': v2.33.0 ~ v2.35.0. 구독과 선물이 "○○님이 / 문장" 두 줄이 아니다.
+ *  - 'v2.32': v2.28.0 ~ v2.32.0. 위에 더해 후원에 파티 후원 갈래와 연속 후원이 없다.
  *  - 'v2.27': v2.25.0 ~ v2.27.0. 위에 더해 미션 참여 갈래가 없고, 선물 받은 사람 알림에 보낸 사람이 없다.
  *  - 'v2.24': v2.24.1까지. 위에 더해 후원 금액이 이름 줄 끝.
  */
-export type LegacyTemplates = 'v2.32' | 'v2.27' | 'v2.24';
-const LEGACY: LegacyTemplates[] = ['v2.32', 'v2.27', 'v2.24'];
+export type LegacyTemplates = 'v2.35' | 'v2.32' | 'v2.27' | 'v2.24';
+const LEGACY: LegacyTemplates[] = ['v2.35', 'v2.32', 'v2.27', 'v2.24'];
 
 /**
  * 모양에 맞는 네 종류 템플릿. 편집기에 그대로 보이므로 읽기 좋게 줄을 나눠 둔다 — 줄바꿈
@@ -265,18 +308,8 @@ export function buildTemplates(look: TemplateLook, legacy?: LegacyTemplates): Ch
     const out: ChzzkTemplates = {
         chat: chat(h, look.layout),
         donation: legacy === 'v2.24' ? legacyDonation(h) : legacy === 'v2.27' ? plainDonationV232(h) : legacy === 'v2.32' ? donationV232(h) : donation(h),
-        subscription: `<div class="tbc-chat-event-head">
-${indent(h)}
-    <strong class="tbc-chat-amount">{{subscription.month}}개월 구독</strong>
-    {{#subscription.tierName}}
-        <span class="tbc-chat-tier">{{subscription.tierName}}</span>
-    {{/subscription.tierName}}
-</div>
-{{#hasMessage}}
-    <div class="tbc-chat-text">{{{messageHtml}}}</div>
-{{/hasMessage}}
-`,
-        gift: legacy === 'v2.27' || legacy === 'v2.24' ? legacyGift(h) : gift(h),
+        subscription: legacy ? subscriptionV235(h) : subscription(h),
+        gift: legacy === 'v2.27' || legacy === 'v2.24' ? legacyGift(h) : legacy ? giftV235(h) : gift(h),
     };
     if (look.size === 'large') {
         for (const k of Object.keys(out) as ChzzkChatKind[]) {

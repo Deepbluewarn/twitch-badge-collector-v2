@@ -56,6 +56,7 @@ describe('CHZZK_MIRROR', () => {
             // 파티 후원은 미션 참여 카드 모양을 같이 쓴다
             party: 'tbc-chat--participation', streak: 'tbc-chat--streak', event: 'tbc-chat--event', cheering: 'tbc-chat--cheering',
             'subscription-tier': 'tbc-chat--tier2', 'channel-gift': 'tbc-chat--channel-gift',
+            'viewer-gift': 'tbc-chat--gift',
         };
         for (const m of CHZZK_MIRROR) {
             const el = renderChzzkChat(samples.find(x => x.label === m.sample)!.chat);
