@@ -319,8 +319,7 @@ export default function Local({
      *
      * 동작:
      *  1. 채팅 visual 바닥에 invisible sentinel <div>를 둠
-     *     - newest-top(chzzk, column-reverse): sentinel을 chats 앞에 → DOM 첫 자식 = 시각 바닥
-     *     - newest-bottom(twitch, normal column): sentinel을 chats 뒤에 → DOM 마지막 자식 = 시각 바닥
+     *     - 두 플랫폼 모두 chats 뒤에 → DOM 마지막 자식 = 시각 바닥
      *  2. IntersectionObserver: sentinel 보이면 followingRef=true (사용자가 바닥 근처 보고 있음)
      *  3. ResizeObserver: 채팅 영역 크기 변할 때마다 (chat 추가 + 이미지 늦게 로드 둘 다 catch)
      *     followingRef true면 수집 창을 다시 바닥으로 스크롤
@@ -496,20 +495,22 @@ export default function Local({
                     height: captureMode ? 'calc(100% - 52px)' : '100%',
                 }}
             >
-                {/* sentinel 위치는 시각 바닥에 가도록 chatOrder 따라 결정.
-                    chzzk(newest-top + column-reverse): DOM 첫 자식이 시각 바닥 → sentinel 먼저.
-                    채팅은 안쪽 상자에 화면 순서(오래된 것이 앞)로 담는다. 글자 선택과 복사는 DOM 순서를 따르므로
-                    column-reverse에 직접 담으면 끈 방향과 반대로 선택된다(notes #31).
-                    twitch(newest-bottom + normal column): DOM 마지막 자식이 시각 바닥 → sentinel 나중.
+                {/* 채팅은 화면 순서(오래된 것이 앞)로 담고, sentinel은 그 뒤(시각 바닥)에 둔다.
+                    치지직은 바깥이 column-reverse라 안쪽 상자에 담는다. 글자 선택과 복사는 DOM 순서를 따르므로
+                    바깥에 바로 담으면 끈 방향과 반대로 선택된다(notes #31).
+                    치지직 CSS는 목록의 마지막 줄(원본에선 가장 오래된 채팅)에 위 여백을 넣는다. sentinel이
+                    마지막 자식이어야 그 여백이 최신 채팅에 붙지 않는다.
                     explicit 1px 높이 — 0px면 일부 브라우저에서 IntersectionObserver가 잘못 판정. */}
-                {adapter.chatOrder === 'newest-top' && (
-                    <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
-                )}
-                {adapter.chatOrder === 'newest-top'
-                    ? <div className="tbcv2-rows" {...{ [CHAT_ATTR.OLDEST_FIRST]: '' }}>{[...chats].reverse()}</div>
-                    : chats}
-                {adapter.chatOrder !== 'newest-top' && (
-                    <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
+                {adapter.chatOrder === 'newest-top' ? (
+                    <div className="tbcv2-rows" {...{ [CHAT_ATTR.OLDEST_FIRST]: '' }}>
+                        {[...chats].reverse()}
+                        <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
+                    </div>
+                ) : (
+                    <>
+                        {chats}
+                        <div ref={sentinelRef} aria-hidden="true" style={{ height: 1, flexShrink: 0 }} />
+                    </>
                 )}
             </div>
 
