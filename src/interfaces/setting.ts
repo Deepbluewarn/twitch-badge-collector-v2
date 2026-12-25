@@ -36,6 +36,8 @@ export interface SettingInterface {
     anonymousStats: 'on' | 'off';
     /** 수집 창에서 바로 탭 고르기(손잡이 막대, 팝오버 창 머리 줄). default 'off' — 기본은 팝업에서 고른다. */
     collectTabPicker: 'on' | 'off';
+    /** 수집 창의 채팅을 누르면 원본 채팅창을 그 채팅으로 옮긴다. default 'off'. */
+    jumpToOriginal: 'on' | 'off';
 }
 
 export interface SettingReducerActionTypes {
@@ -59,6 +61,7 @@ export interface SettingReducerActionTypes {
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE";
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS";
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER";
+    SET_JUMP_TO_ORIGINAL: "SET_JUMP_TO_ORIGINAL";
     SET_MULTIPLE: "SET_MULTIPLE";
 }
 

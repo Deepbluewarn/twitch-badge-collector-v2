@@ -10,6 +10,14 @@
     display: none !important;
 }
 
+/* 누르면 원본 채팅으로 옮기는 설정(jump-to-original.ts)을 켠 동안 */
+.tbcv2-jumpable [data-tbc-chat-key] {
+    cursor: pointer;
+}
+.tbcv2-jumpable [data-tbc-chat-key]:hover {
+    background-color: rgba(127, 127, 127, 0.16);
+}
+
 /* 맨 아래로 — 위로 스크롤한 상태 + 컨테이너 hover일 때만 (색은 컨테이너 배경에 맞춰 inline) */
 .tbcv2-jump {
     position: absolute;

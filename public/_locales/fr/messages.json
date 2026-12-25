@@ -236,6 +236,9 @@
   "slimChatEvent": {
     "message": "Événements"
   },
+  "jumpToOriginal": {
+    "message": "Cliquer sur un chat pour aller à l’original"
+  },
   "collectTabPicker": {
     "message": "Changer d'onglet dans la fenêtre de collecte"
   },

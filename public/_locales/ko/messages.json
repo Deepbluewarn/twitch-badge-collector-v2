@@ -242,6 +242,9 @@
   "slimChatEvent": {
     "message": "이벤트"
   },
+  "jumpToOriginal": {
+    "message": "채팅을 누르면 원본 채팅으로 이동"
+  },
   "collectTabPicker": {
     "message": "수집 창에서 탭 전환"
   }

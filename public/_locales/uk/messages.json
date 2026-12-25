@@ -236,6 +236,9 @@
   "slimChatEvent": {
     "message": "Події"
   },
+  "jumpToOriginal": {
+    "message": "Перехід до вихідного повідомлення за натисканням"
+  },
   "collectTabPicker": {
     "message": "Перемикання вкладок у вікні збору"
   },

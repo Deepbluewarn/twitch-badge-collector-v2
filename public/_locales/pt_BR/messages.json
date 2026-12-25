@@ -236,6 +236,9 @@
   "slimChatEvent": {
     "message": "Eventos"
   },
+  "jumpToOriginal": {
+    "message": "Clicar em um chat leva ao original"
+  },
   "collectTabPicker": {
     "message": "Alternar abas na janela de coleta"
   },

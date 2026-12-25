@@ -245,6 +245,9 @@
   "slimChatEvent": {
     "message": "Events"
   },
+  "jumpToOriginal": {
+    "message": "Click a chat to jump to the original"
+  },
   "collectTabPicker": {
     "message": "Switch tabs in the collection window"
   }

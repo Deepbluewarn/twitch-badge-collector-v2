@@ -236,6 +236,9 @@
   "slimChatEvent": {
     "message": "活动"
   },
+  "jumpToOriginal": {
+    "message": "点击聊天跳转到原聊天"
+  },
   "collectTabPicker": {
     "message": "在收集窗口中切换标签页"
   },

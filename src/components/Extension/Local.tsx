@@ -20,6 +20,8 @@ import useActiveTab from "@/hooks/useActiveTab";
 import { activeTabOf, visibleTabs } from "@/filter/tabs";
 import { CollectTabPicker } from "./CollectTabPicker";
 
+import { jumpFrom, jumpRowOf } from "@/content-scripts/base/jump-to-original";
+
 import "./Local.css";
 
 // Container 안의 채팅 흐름:
@@ -212,8 +214,12 @@ export default function Local({
     // 채팅 클릭 → 선택 토글. 캡쳐 모드일 때만 활성, 그 외엔 host page link 동작 보존.
     // shift+클릭: anchor부터 현재까지 범위 add-select (해제 X). anchor 없으면 단일 클릭으로 처리.
     const onChatClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-        if (!captureMode) return;
         const target = e.target as HTMLElement;
+        if (!captureMode) {
+            const row = globalSetting.jumpToOriginal === 'on' ? jumpRowOf(target) : null;
+            if (row) void jumpFrom(type, row);
+            return;
+        }
         const node = target.closest(`[${CHAT_ATTR.KEY}]`) as HTMLElement | null;
         if (!node) return;
         const key = node.getAttribute(CHAT_ATTR.KEY);
@@ -261,7 +267,7 @@ export default function Local({
             else next.add(key);
             return next;
         });
-    }, [captureMode, savedChats]);
+    }, [captureMode, savedChats, globalSetting.jumpToOriginal, type]);
 
     const onSelectAllClick = useCallback(() => {
         const allKeys = savedChats.map(c => c.key);
@@ -464,7 +470,7 @@ export default function Local({
     return (
         <div
             ref={containerRef}
-            className={`tbcv2-local ${globalSetting.chatTime === 'on' ? 'tbcv2_chatTime_on' : 'tbcv2_chatTime_off'}`}
+            className={`tbcv2-local ${globalSetting.chatTime === 'on' ? 'tbcv2_chatTime_on' : 'tbcv2_chatTime_off'}${globalSetting.jumpToOriginal === 'on' ? ' tbcv2-jumpable' : ''}`}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
         >

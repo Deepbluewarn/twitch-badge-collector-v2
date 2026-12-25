@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
-import { setAnonymousStats, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
+import { setAnonymousStats, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
 import { SettingInterface } from '@/interfaces/setting';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, IconButton, LinkButton, Segmented, Stack, Switch, Tag, TextInput } from '@/ui';
@@ -279,6 +279,7 @@ export function generalGroups(): GeneralGroup[] {
         },
         { key: 'chatTime', label: msg('chatTime'), render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
         { key: 'jumpToBottomButton', label: msg('jumpToBottomButton'), render: sw(s => onOff(s.jumpToBottomButton), on => setJumpToBottomButton(on ? 'on' : 'off')) },
+        { key: 'jumpToOriginal', label: msg('jumpToOriginal'), render: sw(s => s.jumpToOriginal === 'on', on => setJumpToOriginal(on ? 'on' : 'off')) },
         { key: 'collectTabPicker', label: msg('collectTabPicker'), render: sw(s => s.collectTabPicker === 'on', on => setCollectTabPicker(on ? 'on' : 'off')) },
         { key: 'chatPersistence', label: msg('chatPersistence'), render: sw(s => onOff(s.chatPersistence), on => setChatPersistence(on ? 'on' : 'off')) },
       ],

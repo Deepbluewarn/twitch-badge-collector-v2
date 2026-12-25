@@ -51,6 +51,7 @@ export const initialState: SettingInterface = {
     chzzkCustomTemplate: 'off',
     anonymousStats: 'on',
     collectTabPicker: 'off',
+    jumpToOriginal: 'off',
 }
 
 // 액션 타입 정의
@@ -75,6 +76,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE",
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS",
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER",
+    SET_JUMP_TO_ORIGINAL: "SET_JUMP_TO_ORIGINAL",
     SET_MULTIPLE: "SET_MULTIPLE"
 };
 
@@ -128,6 +130,9 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
         case actionTypes.SET_COLLECT_TAB_PICKER:
             // 'on'만 명시적으로 받는다. 켠 사람만 수집 창에 버튼을 둔다.
             return { ...state, collectTabPicker: action.payload === 'on' ? 'on' : 'off' };
+        case actionTypes.SET_JUMP_TO_ORIGINAL:
+            // 'on'만 명시적으로 받는다. 켠 사람만 채팅을 눌러 옮긴다.
+            return { ...state, jumpToOriginal: action.payload === 'on' ? 'on' : 'off' };
         case actionTypes.SET_MULTIPLE: // 새로운 액션 타입 처리
             return { ...state, ...action.payload };
         default:
@@ -155,12 +160,14 @@ const setChzzkScramble = (v: SettingInterface['chzzkScramble']) => ({ type: acti
 const setSlimChat = (v: SettingInterface['slimChat']) => ({ type: actionTypes.SET_SLIM_CHAT, payload: v });
 const setChzzkCustomTemplate = (v: SettingInterface['chzzkCustomTemplate']) => ({ type: actionTypes.SET_CHZZK_CUSTOM_TEMPLATE, payload: v });
 const setAnonymousStats = (v: SettingInterface['anonymousStats']) => ({ type: actionTypes.SET_ANONYMOUS_STATS, payload: v });
+const setJumpToOriginal = (v: SettingInterface['jumpToOriginal']) => ({ type: actionTypes.SET_JUMP_TO_ORIGINAL, payload: v });
 const setCollectTabPicker = (v: SettingInterface['collectTabPicker']) => ({ type: actionTypes.SET_COLLECT_TAB_PICKER, payload: v });
 const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes.SET_MULTIPLE, payload: settings });
 
 export {
     settingsReducer,
     setCollectTabPicker,
+    setJumpToOriginal,
     setChzzkClearFixedOverlay,
     setChzzkScramble,
     setSlimChat,

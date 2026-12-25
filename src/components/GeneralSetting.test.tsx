@@ -11,7 +11,7 @@ const keys = (id: string) => generalGroups().find(g => g.id === id)?.items.map(i
 
 describe('일반 설정 묶음', () => {
     it('수집 창 설정과 원본 채팅창 설정을 나눈다', () => {
-        expect(keys('collect')).toEqual(['maximumNumberChats', 'chatTime', 'jumpToBottomButton', 'collectTabPicker', 'chatPersistence']);
+        expect(keys('collect')).toEqual(['maximumNumberChats', 'chatTime', 'jumpToBottomButton', 'jumpToOriginal', 'collectTabPicker', 'chatPersistence']);
         expect(keys('origin')).toEqual(['collectedChatMarker', 'chzzkScramble', 'slimChat', 'chzzkProfileCopyId']);
     });
 

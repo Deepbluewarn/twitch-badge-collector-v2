@@ -23,6 +23,7 @@ const SETTING_KEYS = [
     "chzzkCustomTemplate",
     "anonymousStats",
     "collectTabPicker",
+    "jumpToOriginal",
 ] as const;
 
 /**

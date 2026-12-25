@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat, settingsReducer } from './setting';
+import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setJumpToOriginal, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat, settingsReducer } from './setting';
 
 describe('missingMaxChats', () => {
     it('아무 설정도 없으면 새 설치라 100', () => {
@@ -34,6 +34,8 @@ describe('maxChatsOf', () => {
 
 describe('수집 창에서 탭 고르기 설정', () => {
     it('기본은 끔, on만 켬으로 받는다', () => {
+        expect(initialState.jumpToOriginal).toBe('off');
+        expect(settingsReducer(initialState, setJumpToOriginal('on')).jumpToOriginal).toBe('on');
         expect(initialState.collectTabPicker).toBe('off');
         expect(settingsReducer(initialState, setCollectTabPicker('on')).collectTabPicker).toBe('on');
         expect(settingsReducer({ ...initialState, collectTabPicker: 'on' }, setCollectTabPicker('x' as 'on')).collectTabPicker).toBe('off');

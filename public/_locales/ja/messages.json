@@ -236,6 +236,9 @@
   "slimChatEvent": {
     "message": "イベント"
   },
+  "jumpToOriginal": {
+    "message": "チャットを押すと元のチャットへ移動"
+  },
   "collectTabPicker": {
     "message": "収集ウィンドウでタブを切り替える"
   },
