@@ -12,8 +12,11 @@ import { onTeardown } from './lifecycle';
 // Module load 시점에 window listener 부착 + latest snapshot 보관 → mount 시 useState
 // 초기값으로 소비. Phase 2 이후는 여기 latest도 갱신되고 React 구독자에게도 전달.
 interface FilteredChatDetail { nickname: string; text: string; badges?: string[]; time?: number }
-let latestFilteredChat: FilteredChatDetail | null = null;
-const latestListeners = new Set<(c: FilteredChatDetail | null) => void>();
+/** 다른 탭에는 채팅이 있고 보이는 탭만 비었다. 막대는 빈 채로 남는다. null이면 채팅이 하나도 없어 막대를 숨긴다 */
+const TAB_EMPTY = 'tab-empty';
+type BarPreview = FilteredChatDetail | typeof TAB_EMPTY | null;
+let latestFilteredChat: BarPreview = null;
+const latestListeners = new Set<(c: BarPreview) => void>();
 if (typeof window !== 'undefined') {
     window.addEventListener('tbc-filtered-chat', (e: Event) => {
         const d = (e as CustomEvent).detail as FilteredChatDetail | undefined;
@@ -24,6 +27,10 @@ if (typeof window !== 'undefined') {
     window.addEventListener('tbc-chats-cleared', () => {
         latestFilteredChat = null;
         latestListeners.forEach(fn => fn(null));
+    });
+    window.addEventListener('tbc-tab-empty', () => {
+        latestFilteredChat = TAB_EMPTY;
+        latestListeners.forEach(fn => fn(TAB_EMPTY));
     });
 }
 
@@ -141,7 +148,8 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
     const [unreadCount, setUnreadCount] = useState(0);
     // 가장 최근 *필터 통과한* 채팅 preview — bar에 표시.
     // 초기값 = module snapshot. useChatStream Phase 1이 mount 전 dispatch한 EVT도 캐치됨.
-    const [latestChat, setLatestChat] = useState<FilteredChatDetail | null>(() => latestFilteredChat);
+    const [preview, setPreview] = useState<BarPreview>(() => latestFilteredChat);
+    const latestChat = preview === TAB_EMPTY ? null : preview;
     const barRef = useRef<HTMLDivElement>(null);
     const popRef = useRef<HTMLDivElement>(null);
 
@@ -196,17 +204,17 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
     // fanout listener는 이 컴포넌트가 mount된 뒤에 붙으므로, 그 사이 emit된 값은
     // module엔 있어도 React state 초기값(null)엔 없음 → 부착 직후 catch-up.
     useEffect(() => {
-        const listener = (detail: FilteredChatDetail | null) => {
-            if (detail === null) {
-                setLatestChat(null);
+        const listener = (detail: BarPreview) => {
+            if (detail === null || detail === TAB_EMPTY) {
+                setPreview(detail);
                 setUnreadCount(0);
                 return;
             }
-            setLatestChat(detail);
+            setPreview(detail);
             if (!open) setUnreadCount(n => n + 1);
         };
         latestListeners.add(listener);
-        if (latestFilteredChat) setLatestChat(latestFilteredChat);
+        if (latestFilteredChat) setPreview(latestFilteredChat);
         return () => { latestListeners.delete(listener); };
     }, [open]);
 
@@ -243,7 +251,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
                   색상은 chzzk 테마(다크/라이트) luminance로 자동 감지.
                   수집된 chat이 한 건도 없을 땐 bar 자체를 숨김 — chzzk 콘텐츠 영역을 32px
                   덜 가져감. 첫 수집 시점에 등장. */}
-            <div ref={barRef} className="tbcv2-float-bar" onClick={toggle} style={{ display: latestChat ? 'flex' : 'none' }}>
+            <div ref={barRef} className="tbcv2-float-bar" onClick={toggle} style={{ display: preview ? 'flex' : 'none' }}>
                 <div className="tbcv2-float-latest">
                     {latestChat && (
                         <>

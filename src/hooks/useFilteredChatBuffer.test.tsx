@@ -255,6 +255,21 @@ describe('useFilteredChatBuffer 수집 창 탭', () => {
         expect(result.current.chats.map(hiddenOf)).toEqual([true, false, false]);
     });
 
+    it('채팅이 없는 탭으로 바꾸면 막대 미리보기를 비우고, 돌아오면 다시 보낸다', () => {
+        const sent: string[] = [];
+        const on = (e: Event) => sent.push(e.type === 'tbc-filtered-chat' ? (e as CustomEvent).detail.text : e.type);
+        const types = ['tbc-filtered-chat', 'tbc-tab-empty', 'tbc-chats-cleared'];
+        types.forEach(t => window.addEventListener(t, on));
+        const { result, rerender } = renderHook(({ active }) => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100, null, undefined, undefined, { active, first: 'd' }),
+            { initialProps: { active: 'd' } });
+        expect(sent).toEqual([]);
+        act(() => result.current.addChat(passed({ key: 'a', time: 1, text: '안녕' })));
+        rerender({ active: 'don' });
+        rerender({ active: 'd' });
+        expect(sent).toEqual(['안녕', 'tbc-tab-empty', '안녕']);
+        types.forEach(t => window.removeEventListener(t, on));
+    });
+
     it('탭을 쓰지 않으면 숨기지 않는다', () => {
         const { result } = renderHook(() => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100, null));
         add(result);

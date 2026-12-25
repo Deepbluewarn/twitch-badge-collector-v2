@@ -96,6 +96,10 @@ function emitPreview(detail: { nickname: string; text: string; badges: string[];
 function emitPreviewCleared() {
     window.dispatchEvent(new CustomEvent('tbc-chats-cleared'));
 }
+/** 보이는 탭에만 채팅이 없다. 막대는 내용만 비우고 남긴다(숨기면 팝오버를 열어 다른 탭을 고를 수 없다) */
+function emitPreviewTabEmpty() {
+    window.dispatchEvent(new CustomEvent('tbc-tab-empty'));
+}
 
 // 저장 간격. storage.local은 디스크라, 채팅이 많은 방송에서 자주 쓰면(최대 채널당 1MB) 부담이 크다.
 // 새로고침·업데이트 때 잃는 건 이 간격 안의 최근 채팅뿐.
@@ -264,19 +268,23 @@ export default function useFilteredChatBuffer(
     const viewChats = useMemo(() => activeTab === undefined
         ? savedChats
         : savedChats.filter(c => tabsOf(c, firstTab).includes(activeTab)), [savedChats, activeTab, firstTab]);
+    const hasChats = savedChats.length > 0;
     const prevLatestKeyRef = useRef<string | null>(null);
     useEffect(() => {
         const latest = adapter.chatOrder === 'newest-top'
             ? viewChats[0]
             : viewChats[viewChats.length - 1];
         if (!latest) {
+            // 앞서 보낸 채팅이 막대에 남지 않게 비운다
+            if (hasChats) emitPreviewTabEmpty();
+            else if (prevLatestKeyRef.current !== null) emitPreviewCleared();
             prevLatestKeyRef.current = null;
             return;
         }
         if (prevLatestKeyRef.current === latest.key) return;
         prevLatestKeyRef.current = latest.key;
         emitPreview({ nickname: latest.nickname, text: latest.text, badges: latest.badges ?? [], time: latest.time });
-    }, [viewChats, adapter.chatOrder]);
+    }, [viewChats, hasChats, adapter.chatOrder]);
 
     // savedChats 변경 시: persistenceKey 있으면 저장 — 많아야 PERSIST_INTERVAL_MS마다 한 번.
     // 예전엔 바뀔 때마다 타이머를 다시 걸어(debounce), 채팅이 쉬지 않고 들어오는 방송에선 저장이 계속 밀려
