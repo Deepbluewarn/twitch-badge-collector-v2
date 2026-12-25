@@ -212,6 +212,18 @@
   "chzzkScramble": {
     "message": "채팅 스크램블"
   },
+  "slimChat": {
+    "message": "채팅창 간소화"
+  },
+  "slimChatInput": {
+    "message": "채팅 입력"
+  },
+  "slimChatPrediction": {
+    "message": "승부예측"
+  },
+  "slimChatMission": {
+    "message": "미션"
+  },
   "collectTabPicker": {
     "message": "수집 창에서 탭 고르기"
   }

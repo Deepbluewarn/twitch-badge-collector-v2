@@ -48,6 +48,11 @@ export interface PlatformHostConfig {
         /** 채팅 상자 맨 위에 떠 있는 치지직 고정 영역(미션, 예측, 고정 채팅). 채팅 상자의 자식만 본다.
          *  없으면 fixed-overlay.ts의 기본값 */
         chatFixedOverlay?: string;
+        /** 채팅창 간소화가 접는 부분. 없으면 코드 기본값(플랫폼별 slim-chat.ts) */
+        chatInputArea?: string;
+        donationRanking?: string;
+        predictionCard?: string;
+        missionCard?: string;
 
         /** chzzk 풀스크린 진입 시 aside-chatting에 추가되는 class의 substring.
          *  예전엔 `live_chatting_is_folded` prefix였으나 신 패턴에선 `_is_folded_`.

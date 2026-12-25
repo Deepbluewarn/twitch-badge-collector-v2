@@ -12,7 +12,7 @@ const listeners = new Set<(c: Record<string, { newValue?: unknown }>) => void>()
 vi.stubGlobal('browser', {
     storage: {
         local: {
-            get: async (k: string) => ({ [k]: stored[k] }),
+            get: async (keys: string[]) => Object.fromEntries(keys.map(k => [k, stored[k]])),
             onChanged: { addListener: (f: never) => listeners.add(f), removeListener: (f: never) => listeners.delete(f) },
         },
     },
@@ -106,7 +106,7 @@ describe('syncFixedOverlay', () => {
 });
 
 describe('keepCollectClearOfFixedOverlay', () => {
-    beforeEach(() => { vi.useFakeTimers(); delete stored.chzzkClearFixedOverlay; });
+    beforeEach(() => { vi.useFakeTimers(); delete stored.chzzkClearFixedOverlay; delete stored.slimChat; });
     afterEach(() => { vi.useRealTimers(); listeners.clear(); });
 
     it('기본은 치지직 그대로 — 설정을 켜지 않으면 여백을 두지 않는다', async () => {
@@ -123,6 +123,16 @@ describe('keepCollectClearOfFixedOverlay', () => {
         setSetting('on');
         expect(inset(container)).toBe('251px');
         setSetting('off');
+        expect(inset(container)).toBe('');
+    });
+
+    it('채팅창 간소화를 켠 사람도 비킨다', async () => {
+        const { container } = setup();
+        stored.slimChat = 'on';
+        keepCollectClearOfFixedOverlay('chzzk', undefined, () => false);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(inset(container)).toBe('251px');
+        for (const f of listeners) f({ slimChat: { newValue: 'off' } });
         expect(inset(container)).toBe('');
     });
 

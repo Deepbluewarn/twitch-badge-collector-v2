@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, settingsReducer } from './setting';
+import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat, settingsReducer } from './setting';
 
 describe('missingMaxChats', () => {
     it('아무 설정도 없으면 새 설치라 100', () => {
@@ -53,5 +53,13 @@ describe('채팅 스크램블 설정', () => {
         expect(initialState.chzzkScramble).toBe('off');
         expect(settingsReducer(initialState, setChzzkScramble('on')).chzzkScramble).toBe('on');
         expect(settingsReducer({ ...initialState, chzzkScramble: 'on' }, setChzzkScramble('x' as 'on')).chzzkScramble).toBe('off');
+    });
+});
+
+describe('채팅창 간소화 설정', () => {
+    it('기본은 끔(치지직 그대로), on만 켬으로 받는다', () => {
+        expect(initialState.slimChat).toBe('off');
+        expect(settingsReducer(initialState, setSlimChat('on')).slimChat).toBe('on');
+        expect(settingsReducer({ ...initialState, slimChat: 'on' }, setSlimChat('x' as 'on')).slimChat).toBe('off');
     });
 });

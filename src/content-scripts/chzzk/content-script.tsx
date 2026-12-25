@@ -21,6 +21,8 @@ import { startChzzkArchiveFeed } from "@/archive/chzzk-archive-feed";
 import { setupProfileActions } from "./profile-actions";
 import { keepCollectClearOfFixedOverlay } from "./fixed-overlay";
 import { setupScramble } from "./scramble";
+import { setupSlimChat } from "../base/slim-chat";
+import { chzzkSlimChat } from "./slim-chat";
 
 async function bootstrap() {
     // 업데이트 전 버전의 스크립트를 물러나게 하고 남은 창을 치운 뒤, 연결이 끊기는지 지켜본다.
@@ -90,6 +92,8 @@ async function bootstrap() {
     const SEL = getPlatformConfig('chzzk').selectors;
     // 미션, 예측 같은 치지직 고정 영역이 위에 놓인 수집 창을 덮지 않게 수집 창이 비킨다
     onTeardown(keepCollectClearOfFixedOverlay('chzzk', SEL.chatFixedOverlay, () => channelOff.isOff()));
+    // 입력창, 승부예측과 미션 카드, 후원 순위 접기
+    onTeardown(setupSlimChat(chzzkSlimChat(SEL)));
 
     const liveContainer = new BaseContainer(
         adapter,

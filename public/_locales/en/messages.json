@@ -215,6 +215,18 @@
   "chzzkScramble": {
     "message": "Chat scramble"
   },
+  "slimChat": {
+    "message": "Compact chat"
+  },
+  "slimChatInput": {
+    "message": "Chat input"
+  },
+  "slimChatPrediction": {
+    "message": "Prediction"
+  },
+  "slimChatMission": {
+    "message": "Mission"
+  },
   "collectTabPicker": {
     "message": "Pick tabs in the collection window"
   }

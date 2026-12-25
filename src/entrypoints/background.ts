@@ -68,6 +68,7 @@ export default defineBackground(() => {
       chzzkProfileCopyId: "on",
       chzzkClearFixedOverlay: "off",
       chzzkScramble: "off",
+      slimChat: "off",
       chzzkCustomTemplate: "off",
       anonymousStats: "on",
       collectTabPicker: "off",

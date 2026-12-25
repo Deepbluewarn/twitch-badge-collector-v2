@@ -10,6 +10,8 @@ import {
 } from "@/platform/host-selectors";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { onTeardown, startInstance } from "../base/lifecycle";
+import { setupSlimChat } from "../base/slim-chat";
+import { twitchSlimChat } from "./slim-chat";
 
 async function bootstrap() {
     // 업데이트 전 버전의 스크립트를 물러나게 하고 남은 창을 치운 뒤, 연결이 끊기는지 지켜본다.
@@ -60,6 +62,9 @@ async function bootstrap() {
             init();
         }
     });
+
+    // 입력창, 후원 순위 접기
+    onTeardown(setupSlimChat(twitchSlimChat(SEL)));
 
     async function init() {
         if (await channelOff.evaluate()) return;

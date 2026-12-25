@@ -24,6 +24,8 @@ export interface SettingInterface {
     chzzkClearFixedOverlay: 'on' | 'off';
     /** 치지직 원래 채팅의 닉네임을 가명으로 보이고 배지를 숨긴다(채팅 스크램블). default 'off'. */
     chzzkScramble: 'on' | 'off';
+    /** 라이브 채팅의 입력창, 후원 순위, 치지직 승부예측과 미션 카드를 접는다(채팅창 간소화). default 'off'. */
+    slimChat: 'on' | 'off';
     /**
      * 치지직 라이브 — 모아보기 채팅을 사용자 템플릿으로 그릴지. default 'off'.
      * off면 치지직 원본을 복제한다(원본 우선, 원본이 늦으면 기본 템플릿으로 대체).
@@ -53,6 +55,7 @@ export interface SettingReducerActionTypes {
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID";
     SET_CHZZK_CLEAR_FIXED_OVERLAY: "SET_CHZZK_CLEAR_FIXED_OVERLAY";
     SET_CHZZK_SCRAMBLE: "SET_CHZZK_SCRAMBLE";
+    SET_SLIM_CHAT: "SET_SLIM_CHAT";
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE";
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS";
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER";

@@ -206,6 +206,18 @@
   "chzzkScramble": {
     "message": "聊天匿名化"
   },
+  "slimChat": {
+    "message": "精简聊天窗口"
+  },
+  "slimChatInput": {
+    "message": "输入聊天"
+  },
+  "slimChatPrediction": {
+    "message": "胜负预测"
+  },
+  "slimChatMission": {
+    "message": "任务"
+  },
   "collectTabPicker": {
     "message": "在收集窗口中选择标签页"
   }

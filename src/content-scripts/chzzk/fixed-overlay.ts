@@ -2,12 +2,12 @@
  * 치지직 고정 영역(진행 중인 미션, 예측, 고정 채팅)은 채팅 상자 맨 위(top: 0)에 떠서 아래 채팅을 덮는다.
  * 수집 창을 위에 두면 그 자리가 수집 창이라 맨 위 채팅이 가려진다(notes #69).
  * 치지직 화면은 건드리지 않고, 수집 창이 고정 영역 높이만큼 아래에서 시작하게 비킨다.
- * 일반 설정에서 켠 사람만(chzzkClearFixedOverlay). 기본은 치지직처럼 카드가 수집 창을 덮는다.
+ * 일반 설정에서 켠 사람(chzzkClearFixedOverlay)과 채팅창 간소화를 켠 사람(slimChat)만. 기본은 치지직처럼 카드가 수집 창을 덮는다.
  *
  * 선택자는 OTA로 바꿀 수 있고(chatFixedOverlay), 없으면 아래 기본값. 채팅 상자의 자식만 본다.
  */
 const FIXED = '[class*="_fixed_"]';
-const SETTING = 'chzzkClearFixedOverlay';
+const SETTINGS = ['chzzkClearFixedOverlay', 'slimChat'];
 /** 수집 창 안쪽(.tbcv2-local)이 이 값만큼 위 여백을 둔다(style.css) */
 export const FIXED_INSET_VAR = '--tbcv2-fixed-inset';
 
@@ -39,11 +39,12 @@ export function syncFixedOverlay(type: string, selector: string, off: boolean): 
  */
 export function keepCollectClearOfFixedOverlay(type: string, selector: string | undefined, isOff: () => boolean): () => void {
     const sel = selector ?? FIXED;
-    let enabled = false;
-    browser.storage.local.get(SETTING).then(r => { enabled = r[SETTING] === 'on'; sync(); });
+    const on = new Set<string>();
+    browser.storage.local.get(SETTINGS).then(r => { SETTINGS.forEach(k => { if (r[k] === 'on') on.add(k); }); sync(); });
     const onSetting = (changes: Record<string, { newValue?: unknown }>) => {
-        if (!(SETTING in changes)) return;
-        enabled = changes[SETTING].newValue === 'on';
+        const keys = SETTINGS.filter(k => k in changes);
+        if (!keys.length) return;
+        keys.forEach(k => { if (changes[k].newValue === 'on') on.add(k); else on.delete(k); });
         sync();
     };
     browser.storage.local.onChanged.addListener(onSetting);
@@ -56,7 +57,7 @@ export function keepCollectClearOfFixedOverlay(type: string, selector: string | 
         for (const e of next) if (!watched.has(e)) { ro.observe(e); watched.add(e); }
     };
     // 여백이 바뀌어도 수집 창 바깥 크기는 그대로라 관찰이 되풀이되지 않는다
-    const sync = () => syncFixedOverlay(type, sel, !enabled || isOff());
+    const sync = () => syncFixedOverlay(type, sel, !on.size || isOff());
     const tick = () => watch([document.getElementById(`${type}-container`), sync()]);
     tick();
     const t = window.setInterval(tick, 1000);

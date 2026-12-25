@@ -19,6 +19,7 @@ const SETTING_KEYS = [
     "chzzkProfileCopyId",
     "chzzkClearFixedOverlay",
     "chzzkScramble",
+    "slimChat",
     "chzzkCustomTemplate",
     "anonymousStats",
     "collectTabPicker",
