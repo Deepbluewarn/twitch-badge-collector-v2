@@ -15,7 +15,7 @@ const chat = (src, y, h, extra = {}) => ({ src, crop: [0, y, 353, h], s: 1, roun
 const FRAMES = {
   pane: { spots: [[104.5, 11, 351, 198]], bg: TINT, parts: [chat("pane", 261, 330)] },
   tabs: { spots: [[10, 42, 540, 37]], bg: WHITE, parts: [{ src: "tabs-main", crop: [2, 4, 692, 338], s: 0.8, round: 14 }] },
-  "tab-select": { spots: [[43, 82, 203, 88], [349, 144, 170, 84]], bg: TINT, parts: [{ src: "popup-tabs", crop: [0, 0, 320, 455], s: 0.66, round: true, label: "팝업 창" }, chat("tab-pane", 345, 408, { s: 0.735, label: "수집 창 (설정 필요)" })] },
+  "tab-select": { spots: [[51.5, 75.5, 185.6, 111.8], [339.4, 144, 170, 84]], bg: TINT, parts: [{ src: "popup-tabs", crop: [0, 0, 320, 504], s: 0.6, round: true, label: "팝업 창" }, chat("tab-pane", 345, 408, { s: 0.735, label: "수집 창 (설정 필요)" })] },
   marker: { spots: [[58, 178, 398, 62]], bg: TINT, parts: [{ src: "tab-color", crop: [5, 5, 434, 275], s: 1.08, round: true }] },
   exclude: { spots: [[474, 163, 74, 158]], bg: WHITE, parts: [{ src: "exclude", crop: [2, 4, 592, 338], s: 0.94, round: 14 }] },
 // 한 가지 모양만 되는 것처럼 보이지 않게 서로 다른 모양 셋과 HTML 편집 화면을 함께 둔다

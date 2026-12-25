@@ -11,6 +11,12 @@ vi.stubGlobal('browser', { ...fakeBrowser, i18n: { getMessage: (k: string) => me
 const { PopupTabRow } = await import('./PopupTabRow');
 const { CollectTabPicker } = await import('../Extension/CollectTabPicker');
 const { TabPickerList } = await import('./CollectTabParts');
+const { GlobalSettingContext } = await import('@/context/GlobalSetting');
+const { default: useGlobalSetting } = await import('@/hooks/useGlobalSettingExtension');
+
+function Popup() {
+    return <GlobalSettingContext.Provider value={useGlobalSetting()}><PopupTabRow platform="chzzk" channelId="me" /></GlobalSettingContext.Provider>;
+}
 
 const tabs: CollectTab[] = [{ id: 'default', name: '' }, { id: 'don', name: '후원' }, { id: 'ch', name: '채널 전용' }];
 const filter = (id: string, tabId: string | undefined, over: Partial<CompositeFilterElement> = {}): CompositeFilterElement => ({
@@ -25,19 +31,34 @@ describe('PopupTabRow (팝업 탭 고르기)', () => {
 
     it('고를 탭이 둘 미만이면 그리지 않는다', async () => {
         await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: [filter('a', undefined)] });
-        const { container } = render(<PopupTabRow platform="chzzk" channelId="me" />);
+        const { container } = render(<Popup />);
         await waitFor(() => expect(container.innerHTML).toBe(''));
     });
 
     it('이 채널에서 고를 수 있는 탭만 보이고, 고르면 저장한다', async () => {
         await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: filters });
-        render(<PopupTabRow platform="chzzk" channelId="me" />);
+        render(<Popup />);
         fireEvent.click(await screen.findByRole('button', { name: /collectTab.*기본/ }));
         expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['기본', '후원']);
         fireEvent.click(screen.getByRole('option', { name: '후원' }));
         await waitFor(async () => expect((await fakeBrowser.storage.local.get('collectTabActive')).collectTabActive).toBe('don'));
         expect(screen.queryByRole('option')).toBeNull();
         expect(screen.getByRole('button', { name: /후원/ })).toBeTruthy();
+    });
+
+    it('스위치로 수집 창에서 탭 고르기를 켜고 끈다. 다른 설정은 건드리지 않고 목록도 열지 않는다', async () => {
+        await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: filters, maximumNumberChats: 300 });
+        render(<Popup />);
+        const sw = await screen.findByRole('switch', { name: 'collectTabPicker' });
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        const before = await fakeBrowser.storage.local.get(null);
+        fireEvent.click(sw);
+        await waitFor(() => expect(sw.getAttribute('aria-checked')).toBe('true'));
+        expect(await fakeBrowser.storage.local.get(null)).toEqual({ ...before, collectTabPicker: 'on' });
+        expect(screen.queryByRole('option')).toBeNull();
+        fireEvent.click(sw);
+        await waitFor(() => expect(sw.getAttribute('aria-checked')).toBe('false'));
+        expect((await fakeBrowser.storage.local.get('collectTabPicker')).collectTabPicker).toBe('off');
     });
 });
 
