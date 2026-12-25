@@ -9,7 +9,7 @@ import { TabDot, TabPickerList, tabName } from './CollectTabParts';
 /**
  * 팝업의 "수집 창 탭 ● 후원 ▾" 한 줄. 누르면 아래로 탭 목록이 열린다(#53 영역 4 시안 P1).
  * 고르면 저장소에 남겨 열린 수집 창이 바로 따라온다. 방송 페이지면 그 채널에서 고를 수 있는 탭만.
- * 아랫줄 스위치는 일반 설정의 "수집 창에서 탭 고르기"와 같은 값이다.
+ * 아랫줄 스위치는 일반 설정의 "수집 창에서 탭 전환"과 같은 값이다.
  * 고를 탭이 둘 미만이면 그리지 않는다.
  */
 export function PopupTabRow({ platform, channelId }: { platform?: string; channelId?: string | null }) {

@@ -243,6 +243,6 @@
     "message": "Events"
   },
   "collectTabPicker": {
-    "message": "Pick tabs in the collection window"
+    "message": "Switch tabs in the collection window"
   }
 }

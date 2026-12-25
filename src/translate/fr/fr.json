@@ -504,7 +504,7 @@
         "hint_channelManual": "Les chaînes ne peuvent pas être définies par une phrase. Retirez la chaîne et sélectionnez-la ci-dessous, dans les chaînes appliquées.",
         "hint_term": "Impossible de savoir si '{{value}}' est un pseudo ou un nom de chaîne. Exemple : seulement les messages du pseudo \"{{value}}\", seulement sur la chaîne \"{{value}}\"",
         "tip": "Les pseudos, textes et noms de chaîne entre guillemets donnent un résultat plus précis.",
-        "notice": "La phrase saisie est envoyée à Jev, un modèle d'IA de TypeSafe (États-Unis). Les filtres ne sont pas ajoutés directement : ils sont remplis dans le formulaire ci-dessous.",
+        "notice": "La phrase saisie et les noms de vos onglets de collecte sont envoyés à Jev, un modèle d'IA de TypeSafe (États-Unis). Les filtres ne sont pas ajoutés directement : ils sont remplis dans le formulaire ci-dessous.",
         "notice_ok": "OK",
         "bad_key": "La clé d'API n'est pas valide.",
         "user_limit": "Toutes les requêtes du jour sont utilisées. Disponible à nouveau à partir de {{time}}.",

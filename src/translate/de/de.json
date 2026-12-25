@@ -504,7 +504,7 @@
         "hint_channelManual": "Kanäle lassen sich nicht per Satz festlegen. Den Kanal weglassen und unten bei den Kanälen auswählen.",
         "hint_term": "Unklar, ob '{{value}}' ein Nickname oder ein Kanalname ist. Beispiel: nur Chats von Nickname \"{{value}}\", nur im Kanal \"{{value}}\"",
         "tip": "Nicknames, Text und Kanalnamen in Anführungszeichen sind genauer.",
-        "notice": "Der eingegebene Satz wird an Jev, ein KI-Modell von TypeSafe (USA), gesendet. Filter werden nicht sofort hinzugefügt, sondern unten ins Formular eingetragen.",
+        "notice": "Der eingegebene Satz und die Namen deiner Tabs im Sammelfenster werden an Jev, ein KI-Modell von TypeSafe (USA), gesendet. Filter werden nicht sofort hinzugefügt, sondern unten ins Formular eingetragen.",
         "notice_ok": "OK",
         "bad_key": "Der API-Schlüssel ist ungültig.",
         "user_limit": "Die heutigen Anfragen sind aufgebraucht. Ab {{time}} wieder verfügbar.",
