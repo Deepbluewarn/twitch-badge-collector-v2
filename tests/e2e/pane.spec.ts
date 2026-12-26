@@ -90,6 +90,22 @@ for (const type of both) test.describe(NAME[type], () => {
         }
     });
 
+    test('최대 개수를 한 글자씩 입력해도 채팅이 지워지지 않는다', covers('maxChats'), async ({ ext, open }) => {
+        // 저장된 채팅으로 되살아나 가려지지 않게 채팅 유지를 끈다
+        await ext.set({ chatPersistence: 'off' });
+        const host = await open(type);
+        await host.feed(20);
+        await expect(host.rows).toHaveCount(20);
+        const page = await ext.settings();
+        const box = page.getByRole('spinbutton', { name: '채팅 최대 개수' });
+        await box.fill('');
+        await box.pressSequentially('1000', { delay: 150 });
+        await box.press('Enter');
+        await expect.poll(async () => Number(await ext.get('maximumNumberChats'))).toBe(1000);
+        await host.page.waitForTimeout(300);
+        await expect(host.rows).toHaveCount(20);
+    });
+
     test('위로 올리면 맨 아래로 버튼이 나오고 누르면 내려간다', covers('jumpBottom'), async ({ ext, open }) => {
         const host = await open(type);
         await host.feed(30);
@@ -115,8 +131,7 @@ for (const type of both) test.describe(NAME[type], () => {
         await expect(jump).toHaveCount(0);
     });
 
-    // 2026-12-25 이 시험이 찾은 결함: 부드럽게 내려가는 도중 채팅이 올라오면 바닥에 닿지 못하고 멈춘 채 따라가지 않는다(Local.tsx jumpToBottom)
-    test.fail('맨 아래로 내려가는 중에 채팅이 올라와도 바닥까지 간다', covers('jumpBottom'), async ({ open }) => {
+    test('맨 아래로 내려가는 중에 채팅이 올라와도 바닥까지 간다', covers('jumpBottom'), async ({ open }) => {
         const host = await open(type);
         await host.feed(40);
         await host.pane.hover();
@@ -302,13 +317,22 @@ test.describe('치지직만 있는 기능', () => {
         await expect.poll(async () => { const now = await keys(); return before.filter(k => now.includes(k)).length; }).toBeGreaterThanOrEqual(LIVE ? 3 : 4);
     });
 
-    // 2026-12-25 이 시험이 찾은 결함: 설정을 읽기 전에 저장된 채팅을 먼저 불러와 꺼도 복원된다(Local.tsx persistenceKey).
-    // 고치면 이 시험이 '실패해야 하는데 통과했다'로 알려 준다. 그때 fail을 뗀다
-    test.fail('채팅 유지를 끄면 새로고침할 때 비어 있다', covers('persistence'), async ({ ext, open }) => {
+    test('같은 밀리초에 올라온 다른 사람의 채팅도 수집한다', covers('collect'), async ({ open }) => {
+        const host = await open();
+        const time = Date.now();
+        await host.chat({ uid: 'a'.repeat(32), nick: '하나', text: '동시에 하나', time });
+        await host.chat({ uid: 'b'.repeat(32), nick: '둘', text: '동시에 둘', time });
+        await expect(host.row('동시에 하나')).toHaveCount(1);
+        await expect(host.row('동시에 둘')).toHaveCount(1);
+    });
+
+    test('채팅 유지를 끄면 새로고침할 때 비어 있다', covers('persistence'), async ({ ext, open }) => {
         const host = await open();
         await host.feed(4);
         await expect.poll(async () => JSON.stringify(await ext.evaluate(() => (globalThis as any).chrome.storage.local.get(null))).includes('chatHistory:chzzk:')).toBe(true);
         await ext.set({ chatPersistence: 'off' });
+        // 저장해 둔 채팅도 지운다
+        await expect.poll(async () => JSON.stringify(await ext.evaluate(() => (globalThis as any).chrome.storage.local.get(null))).includes('chatHistory:chzzk:')).toBe(false);
         await host.page.reload();
         await expect(host.pane).toBeVisible();
         await host.say('새 채팅');

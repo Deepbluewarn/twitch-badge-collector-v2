@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
 import { setAnonymousStats, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
 import { SettingInterface } from '@/interfaces/setting';
@@ -19,19 +20,40 @@ const metaButtonStyle: React.CSSProperties = { height: 24, fontSize: 12, fontWei
 
 /**
  * 채팅 최대 개수 칸. 바로 저장값에 묶으면 숫자를 지우는 순간 빈 값이 기본값으로 바뀌어 칸이 되돌아가므로,
- * 입력 중엔 따로 들고 있다가 1 이상의 정수일 때만 저장한다. 칸을 떠날 때 저장값으로 되돌린다.
+ * 입력 중엔 따로 들고 있다가 1 이상의 정수일 때만 저장한다. 칸을 떠날 때 저장할 수 없는 값은 저장값으로 되돌린다.
+ *
+ * 글자마다 저장하지 않는다. 1000을 치는 동안 1, 10, 100이 저장되면 열려 있는 수집 창이 그때마다 그 개수로 잘라
+ * 채팅이 사라진다. Enter, 칸을 떠날 때, 입력이 멈춘 뒤, 창을 닫을 때 저장한다.
  */
+const MAX_CHATS_COMMIT_MS = 1000;
 function MaxChatsInput({ value, onCommit }: { value: number; onCommit: (n: number) => void }) {
   const [draft, setDraft] = React.useState(String(value));
   React.useEffect(() => { setDraft(String(value)); }, [value]);
+  const timer = React.useRef<number | undefined>(undefined);
+  const commit = () => {
+    window.clearTimeout(timer.current);
+    const n = Number(draft);
+    const valid = draft.trim() !== '' && Number.isInteger(n) && n >= 1;
+    if (valid && n !== value) onCommit(n);
+    return valid;
+  };
+  const commitRef = React.useRef(commit);
+  commitRef.current = commit;
+  React.useEffect(() => {
+    // 닫히는 창은 다음 렌더를 기다려 주지 않는다. 저장은 상태를 갱신할 때 일어나므로 바로 반영시킨다
+    const onHide = () => flushSync(() => { commitRef.current(); });
+    window.addEventListener('pagehide', onHide);
+    return () => { window.removeEventListener('pagehide', onHide); window.clearTimeout(timer.current); };
+  }, []);
   return (
     <TextInput type='number' size='sm' min={1} aria-label={msg('maximumNumberChats')} value={draft}
       onChange={e => {
         setDraft(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== '' && Number.isInteger(n) && n >= 1) onCommit(n);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => commitRef.current(), MAX_CHATS_COMMIT_MS);
       }}
-      onBlur={() => setDraft(String(value))} style={{ width: 96 }} />
+      onKeyDown={e => { if (e.key === 'Enter') commit(); }}
+      onBlur={() => { if (!commit()) setDraft(String(value)); }} style={{ width: 96 }} />
   );
 }
 

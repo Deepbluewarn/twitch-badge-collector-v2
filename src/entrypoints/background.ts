@@ -27,6 +27,10 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(() => { fetchIfStale(); });
   // 채팅 유지는 브라우저를 다시 켜면 비운다(storage.local에 두지만 수명은 예전 storage.session과 같게).
   browser.runtime.onStartup.addListener(() => { clearAllChatHistory().catch(e => console.warn('[tbcv2 bg] chat history clear failed', e)); });
+  // 채팅 유지를 끄면 저장해 둔 것도 지운다. 남겨 두면 다시 켰을 때 예전 채팅이 나온다.
+  browser.storage.local.onChanged.addListener(changes => {
+    if (changes.chatPersistence?.newValue === 'off') clearAllChatHistory().catch(e => console.warn('[tbcv2 bg] chat history clear failed', e));
+  });
   fetchIfStale();
 
   installChzzkApiOriginRule().catch(e => console.warn('[tbcv2 bg] chzzk api rule failed', e));

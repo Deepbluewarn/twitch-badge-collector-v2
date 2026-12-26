@@ -46,6 +46,10 @@ test('채팅 최대 개수', covers('maxChats', ), async ({ ext }) => {
     await box.fill('250');
     await box.blur();
     await expect.poll(async () => Number(await ext.get('maximumNumberChats'))).toBe(250);
+    // 입력하고 바로 창을 닫아도 저장한다
+    await box.fill('300');
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(async () => Number(await ext.get('maximumNumberChats'))).toBe(300);
 });
 test('팝오버 배경색은 팝오버일 때만 나오고 저장된다', covers('floating:color'), async ({ ext }) => {
     const page = await ext.settings();

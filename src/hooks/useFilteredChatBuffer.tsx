@@ -7,6 +7,7 @@ import { CHANNEL_MAX_BYTES, ChatHistoryTooLarge, hasChatHistoryStore, loadChatHi
 import { takeLeftoverChats } from "@/content-scripts/base/salvage";
 import { contextAlive } from "@/content-scripts/base/lifecycle";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
+import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
 
 interface ChatWrapperProps {
     time: number;
@@ -57,6 +58,15 @@ export interface TabView {
     active: string;
     /** tabs가 없는 채팅이 속한 탭 */
     first: string;
+}
+
+/**
+ * 시각이 같은 두 채팅이 같은 채팅인지. 새로고침이나 업데이트 뒤엔 같은 채팅의 key 끝부분이 달라져 시각으로 맞추는데,
+ * 빠른 방송에선 다른 사람의 채팅도 같은 밀리초에 올라온다. 두 key에서 작성자를 읽을 수 있으면 작성자까지 본다.
+ */
+function sameAuthor(a: string, b: string): boolean {
+    const x = socketIdFromHostKey(a), y = socketIdFromHostKey(b);
+    return !x || !y || x === y;
 }
 
 const tabsOf = (c: SavedChat, first: string) => c.tabs ?? [first];
@@ -235,6 +245,8 @@ export default function useFilteredChatBuffer(
             isHydratedRef.current = true;
             return;
         }
+        // 불러오기 전에 저장하면 저장된 채팅을 덮는다. 설정을 읽은 뒤에야 key가 정해지므로 그사이 켜져 있을 수 있다
+        isHydratedRef.current = false;
         let cancelled = false;
         loadPersisted(persistenceKey).then(loaded => {
             if (cancelled) return;
@@ -242,11 +254,12 @@ export default function useFilteredChatBuffer(
                 const trimmed = trimChats(loaded, maxChats, adapter.chatOrder, firstTabRef.current);
                 if (prev.length === 0) return trimmed;
                 const loadedKeys = new Set(trimmed.map(c => c.key));
-                // 시각으로도 맞춘다(addChat과 같다) — 소켓 모드에선 옛 창에서 떠 온 채팅의 key가 화면 key라
+                // 시각과 작성자로도 맞춘다(addChat과 같다) — 소켓 모드에선 옛 창에서 떠 온 채팅의 key가 화면 key라
                 // 저장소 key와 모양이 달라, key만 보면 업데이트 전 채팅이 두 번 들어간다.
-                const loadedTimes = new Set(trimmed.map(c => c.time));
+                const loadedAt = new Map<number, string[]>();
+                for (const c of trimmed) loadedAt.set(c.time, [...loadedAt.get(c.time) ?? [], c.key]);
                 const newLiveChats = prev.filter(c => !loadedKeys.has(c.key)
-                    && !(adapter.supportsChatPersistence && loadedTimes.has(c.time)));
+                    && !(adapter.supportsChatPersistence && loadedAt.get(c.time)?.some(k => sameAuthor(k, c.key))));
                 if (newLiveChats.length === 0) return trimmed;
                 return adapter.chatOrder === 'newest-top'
                     ? [...newLiveChats, ...trimmed]
@@ -320,13 +333,13 @@ export default function useFilteredChatBuffer(
         if (!contextAlive()) return;
         setSavedChats(prev => {
             // dedupe: 같은 세션은 key로(안정적인 React key 또는 동일 채팅 재발화 방지).
-            // cross-session backfill은 time으로(서버 timestamp — 같은 채팅엔 같은 값).
+            // cross-session backfill은 time과 작성자로(서버 timestamp — 같은 채팅엔 같은 값).
             // time-dedupe는 persistence 켜진 어댑터에서만 의미 있음 (storage에서 load한
             // restored 채팅 vs 라이브로 다시 들어오는 같은 채팅 매칭). persistence 미지원
             // 어댑터(Twitch)는 inject가 CHAT_ATTR.TIME을 안 붙여 time=0으로 전부 들어오는데,
             // 이때 time-dedupe를 켜면 두 번째 채팅부터 첫 채팅과 매치되어 모두 drop됨.
             if (prev.some(c => c.key === key)) return prev;
-            if (adapter.supportsChatPersistence && prev.some(c => c.time === time)) return prev;
+            if (adapter.supportsChatPersistence && prev.some(c => c.time === time && sameAuthor(c.key, key))) return prev;
 
             // 삽입 위치는 host DOM에서의 prevSibling을 기준으로 결정.
             // - prevKey === null     → host DOM 맨 앞 → newest-top은 buffer 맨 앞, newest-bottom은 맨 끝.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import useFilteredChatBuffer from './useFilteredChatBuffer';
 import type { PlatformAdapter } from '@/platform';
 
@@ -41,5 +41,30 @@ describe('저장된 최대 개수를 읽기 전', () => {
         await waitFor(() => expect(result.current.savedChats.map(c => c.time)).toEqual([200, 100]));
         rerender({ max: 1 });
         await waitFor(() => expect(result.current.savedChats.map(c => c.time)).toEqual([200]));
+    });
+});
+
+describe('같은 밀리초의 채팅', () => {
+    const adapter = { chatOrder: 'newest-top', supportsChatPersistence: true, getCurrentChannelId: () => 'ch' } as unknown as PlatformAdapter;
+    const chat = (key: string, time: number) => ({ clone: document.createElement('div'), key, time, prevKey: null, nickname: '', text: '', badges: [] });
+
+    it('작성자가 다르면 둘 다 넣고, 끝부분만 다른 같은 채팅은 한 번만 넣는다', async () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(adapter, 100, 'ch'));
+        act(() => result.current.addChat(chat('u8_900_r1', 900)));
+        act(() => result.current.addChat(chat('u9_900_r2', 900)));
+        act(() => result.current.addChat(chat('u8_900_r3', 900)));
+        expect(result.current.savedChats.filter(c => c.time === 900).map(c => c.key).sort()).toEqual(['u8_900_r1', 'u9_900_r2']);
+    });
+    it('작성자를 읽을 수 없는 key는 시각으로 맞춘다', () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(adapter, 100, 'ch'));
+        act(() => result.current.addChat(chat('CUSTOM_900_a', 900)));
+        act(() => result.current.addChat(chat('u9_900_r2', 900)));
+        expect(result.current.savedChats.filter(c => c.time === 900)).toHaveLength(1);
+    });
+    it('불러오기 전에 온 채팅도 저장된 채팅과 시각만 같으면 남는다', async () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(adapter, 100, 'ch', 'chatHistory:chzzk:ch:live'));
+        act(() => result.current.addChat(chat('u9_50_r1', 50)));
+        await waitFor(() => expect(result.current.savedChats.map(c => c.key)).toContain('u0_50'));
+        expect(result.current.savedChats.filter(c => c.time === 50).map(c => c.key).sort()).toEqual(['u0_50', 'u9_50_r1']);
     });
 });

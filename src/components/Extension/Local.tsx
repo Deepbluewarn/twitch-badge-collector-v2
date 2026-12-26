@@ -63,8 +63,10 @@ export default function Local({
     }, [adapter]);
 
     // 채팅 유지: Adapter가 지원하고 라이브 모드 + 사용자 설정 on일 때만. 채널 단위 scope.
+    // 설정을 읽기 전엔 정하지 않는다. 기본값(on)으로 불러오면 꺼 둔 사용자에게도 저장된 채팅이 복원된다
     const persistenceKey = (
-        adapter.supportsChatPersistence
+        settingLoaded !== false
+        && adapter.supportsChatPersistence
         && channelId
         && adapter.getPageMode() === 'live'
         && globalSetting.chatPersistence !== 'off'
@@ -330,6 +332,8 @@ export default function Local({
      */
     const sentinelRef = useRef<HTMLDivElement>(null);
     const followingRef = useRef(true);
+    // "맨 아래로"를 눌러 부드럽게 내려가는 중. 그사이 채팅이 오면 바닥이 멀어져 도중에 멈추므로 바로 바닥에 붙인다
+    const jumpingRef = useRef(false);
     const [showJumpToBottom, setShowJumpToBottom] = useState(false);
     const [hovered, setHovered] = useState(false);
     // chzzk 라이트/다크 테마 자동 대응 — container 배경색 읽어 FAB 색 계산.
@@ -364,6 +368,7 @@ export default function Local({
             : scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
         const atBottom = distFromBottom <= 5;
         followingRef.current = atBottom;
+        if (atBottom) jumpingRef.current = false;
         setShowJumpToBottom(!atBottom);
     }, [adapter.chatOrder]);
 
@@ -403,13 +408,18 @@ export default function Local({
         // newest-top(chzzk)은 column-reverse라 브라우저가 바닥을 유지해 주므로 손대지 않는다.
         // MutationObserver 콜백은 렌더링(IntersectionObserver 판정) 전에 돌아서, 밀려난 sentinel 때문에
         // following이 꺼지기 전에 바닥으로 붙인다.
-        let mo: MutationObserver | undefined;
+        // "맨 아래로" 내려가는 중엔 두 플랫폼 모두 붙인다.
         const stickToBottom = () => {
-            if (followingRef.current) scrollCloneToBottom(cloneEl, 'instant');
+            const follow = followingRef.current && adapter.chatOrder !== 'newest-top';
+            if (follow || jumpingRef.current) scrollCloneToBottom(cloneEl, 'instant');
         };
+        const mo = new MutationObserver(stickToBottom);
+        mo.observe(sentinel.parentElement ?? cloneEl, { childList: true });
+        // 내려가는 중에 사용자가 직접 움직이면 그만둔다
+        const cancelJump = () => { jumpingRef.current = false; };
+        const cancelOn = ['wheel', 'touchstart', 'pointerdown', 'scrollend'] as const;
+        for (const ev of cancelOn) cloneEl.addEventListener(ev, cancelJump, { passive: true });
         if (adapter.chatOrder !== 'newest-top') {
-            mo = new MutationObserver(stickToBottom);
-            mo.observe(cloneEl, { childList: true });
             // load는 버블링하지 않아 capture로 받는다 (배지·이모트 이미지).
             cloneEl.addEventListener('load', stickToBottom, true);
         }
@@ -417,7 +427,8 @@ export default function Local({
         return () => {
             io.disconnect();
             ro.disconnect();
-            mo?.disconnect();
+            mo.disconnect();
+            for (const ev of cancelOn) cloneEl.removeEventListener(ev, cancelJump);
             cloneEl.removeEventListener('scroll', onScroll);
             cloneEl.removeEventListener('load', stickToBottom, true);
         };
@@ -426,7 +437,9 @@ export default function Local({
     const jumpToBottom = useCallback(() => {
         markUsage('jumpBottom');
         const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#${cloneListId(type)}`);
-        if (cloneEl) scrollCloneToBottom(cloneEl, 'smooth');
+        if (!cloneEl) return;
+        jumpingRef.current = true;
+        scrollCloneToBottom(cloneEl, 'smooth');
     }, [type, scrollCloneToBottom]);
 
     // chatTime 설정 토글 시 CSS 클래스 swap (rerender 없이 직접 DOM mutate).
