@@ -81,7 +81,8 @@
     position: relative;
 }
 
-.tbcv2-highlight > :first-child:before {
+/* ::before는 치지직이 구독 카드의 메달, 구독권 선물 카드의 그림에 쓴다. 같이 쓰면 그림이 막대 안에 눌린다 */
+.tbcv2-highlight > :first-child::after {
     position: absolute;
     content: '';
     width: 4px;
@@ -165,7 +166,7 @@ html.tbcv2-channel-off #tbc-floating-chzzk {
 html.tbcv2-channel-off #tbc-chzzk-chat-list-wrapper {
     height: 100% !important;
 }
-html.tbcv2-channel-off .tbcv2-highlight > :first-child:before {
+html.tbcv2-channel-off .tbcv2-highlight > :first-child::after {
     content: none;
 }
 

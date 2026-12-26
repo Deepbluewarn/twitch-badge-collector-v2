@@ -25,6 +25,6 @@ describe('외부 확장이 참조하는 이름', () => {
     it('치지직 스타일도 같은 이름을 쓴다', () => {
         const css = read('src/entrypoints/chzzk.content/style.css');
         expect(css, WHY).toContain('#tbc-clone__chzzkui {');
-        expect(css, WHY).toContain('.tbcv2-highlight > :first-child:before');
+        expect(css, WHY).toContain('.tbcv2-highlight > :first-child::after');
     });
 });
