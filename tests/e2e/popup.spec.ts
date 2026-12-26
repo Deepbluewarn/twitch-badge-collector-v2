@@ -40,6 +40,13 @@ test('탭을 고르고, 수집 창에서 탭 전환을 켠다', covers('popup:ta
     await switchOf(popup, '수집 창에서 탭 전환').click();
     await expect(host.page.getByRole('button', { name: '수집 창 탭' })).toBeAttached();
 });
+test('탭이 여럿이어도 목록 끝에서 탭 추가 창을 연다', covers('popup:tabs'), async ({ ext }) => {
+    const popup = await ext.popup();
+    await popup.getByRole('button', { name: /수집 창 탭/ }).click();
+    const opened = ext.ctx.waitForEvent('page');
+    await popup.getByRole('button', { name: '탭 추가' }).click();
+    await expect((await opened).getByRole('dialog')).toBeVisible();
+});
 test('수집 창 비우기: 확인을 거쳐 비우고 새로고침해도 비어 있다', covers('clear'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open();

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CollectTab } from '@/filter/tabs';
+import { Icon } from '@/ui';
 import s from './CollectTabParts.module.css';
 
 /** 이름을 비운 탭(처음부터 있던 탭)은 "기본" */
@@ -26,7 +27,7 @@ const SEARCH_FROM = 9;
  * 탭 고르기 목록. 설정의 '모든 탭', 팝업, 수집 창이 같이 쓴다.
  * 탭이 많으면 맨 위 검색칸: Enter는 첫 결과, Escape는 닫기.
  */
-export function TabPickerList({ tabs, value, onPick, onClose, counts, className, maxHeight = 360, text }: {
+export function TabPickerList({ tabs, value, onPick, onClose, counts, className, maxHeight = 360, text, add }: {
     tabs: CollectTab[];
     text: TabPickerText;
     value: string;
@@ -36,6 +37,8 @@ export function TabPickerList({ tabs, value, onPick, onClose, counts, className,
     counts?: Record<string, number>;
     className?: string;
     maxHeight?: number;
+    /** 목록 끝의 추가 줄 (팝업). 스크롤되는 목록 밖이라 탭이 많아도 보인다 */
+    add?: { label: string; onClick: () => void };
 }) {
     const [q, setQ] = useState('');
     const input = useRef<HTMLInputElement>(null);
@@ -66,6 +69,12 @@ export function TabPickerList({ tabs, value, onPick, onClose, counts, className,
                 ))}
                 {shown.length === 0 && <p className={s.empty}>{text.noMatch}</p>}
             </div>
+            {add && (
+                <button type="button" className={`${s.item} ${s.add}`} onClick={add.onClick}>
+                    <span className={s.addIcon}><Icon name="add" size={18} /></span>
+                    <span className={s.name}>{add.label}</span>
+                </button>
+            )}
         </div>
     );
 }

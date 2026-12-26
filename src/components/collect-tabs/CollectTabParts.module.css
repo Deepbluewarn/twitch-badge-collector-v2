@@ -58,6 +58,17 @@
     background: var(--ui-tint, rgba(127, 127, 127, 0.18));
     font-weight: 700;
 }
+/* 목록과 한 덩어리로 보이게 .picker의 간격을 없앤다 */
+.add {
+    margin-top: -6px;
+}
+/* 탭 색 점과 같은 폭이라 글자가 탭 이름과 같은 자리에서 시작한다 */
+.addIcon {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 10px;
+}
 .name {
     flex: 1;
     min-width: 0;

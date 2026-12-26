@@ -14,8 +14,8 @@ const VALUE: CSSProperties = { marginLeft: 'auto', display: 'inline-flex', align
  * 팝업의 "수집 창 탭 ● 후원 ▾" 한 줄. 누르면 아래로 탭 목록이 열린다(#53 영역 4 시안 P1).
  * 고르면 저장소에 남겨 열린 수집 창이 바로 따라온다. 방송 페이지면 그 채널에서 고를 수 있는 탭만.
  * 아랫줄 스위치는 일반 설정의 "수집 창에서 탭 전환"과 같은 값이다.
- * 탭이 하나뿐이면 같은 줄을 "+ 탭 추가"로 그려 설정의 탭 추가 창으로 보낸다(탭 기능이 있는 줄 모르는 사람).
- * 탭은 여럿인데 이 채널에서 고를 탭이 둘 미만이면 그리지 않는다.
+ * 목록 끝의 "+ 탭 추가"는 설정의 탭 추가 창으로 보낸다. 고를 탭이 둘 미만이면(탭이 하나뿐이거나, 나머지가 다른 채널용)
+ * 목록 대신 같은 줄을 "+ 탭 추가"로 그린다.
  */
 export function PopupTabRow({ platform, channelId, onAddTab }: { platform?: string; channelId?: string | null; onAddTab: () => void }) {
     const msg = (k: string) => browser.i18n.getMessage(k as any);
@@ -25,7 +25,8 @@ export function PopupTabRow({ platform, channelId, onAddTab }: { platform?: stri
     const [open, setOpen] = useState(false);
     // 읽기 전에는 탭이 하나로 보인다. 탭이 여럿인 사람에게 "탭 추가"가 잠깐 보이지 않게
     if (!loaded) return null;
-    if (tabs.length < 2) return (
+    const shown = platform ? visibleTabs(tabs, filters, platform, channelId) : tabs;
+    if (shown.length < 2) return (
         <div style={CARD}>
             <button type="button" onClick={onAddTab} style={ROW}>
                 <span style={{ flex: 'none', fontWeight: 800, fontSize: 13 }}>{msg('collectTab')}</span>
@@ -33,8 +34,6 @@ export function PopupTabRow({ platform, channelId, onAddTab }: { platform?: stri
             </button>
         </div>
     );
-    const shown = platform ? visibleTabs(tabs, filters, platform, channelId) : tabs;
-    if (shown.length < 2) return null;
     const cur = activeTabOf(shown, active, tabs, filters);
     const text = { defaultName: msg('collectTabDefault'), search: msg('collectTabSearch'), noMatch: msg('collectTabNoMatch') };
     return (
@@ -49,7 +48,7 @@ export function PopupTabRow({ platform, channelId, onAddTab }: { platform?: stri
             </button>
             {open && (
                 <div style={{ marginTop: 8 }}>
-                    <TabPickerList tabs={shown} value={cur.id} text={text} maxHeight={200}
+                    <TabPickerList tabs={shown} value={cur.id} text={text} maxHeight={200} add={{ label: msg('collectTabAdd'), onClick: onAddTab }}
                         onPick={id => { setActive(id); setOpen(false); }} onClose={() => setOpen(false)} />
                 </div>
             )}

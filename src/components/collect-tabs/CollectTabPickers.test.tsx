@@ -27,7 +27,7 @@ const filter = (id: string, tabId: string | undefined, over: Partial<CompositeFi
 const filters = [filter('a', undefined), filter('b', 'don'), filter('c', 'ch', { filterChannelId: 'other' })];
 
 describe('PopupTabRow (팝업 탭 고르기)', () => {
-    beforeEach(() => fakeBrowser.reset());
+    beforeEach(() => { fakeBrowser.reset(); onAddTab.mockClear(); });
     afterEach(cleanup);
 
     it('탭이 하나뿐이면 탭 추가로 보낸다', async () => {
@@ -46,10 +46,25 @@ describe('PopupTabRow (팝업 탭 고르기)', () => {
         expect(screen.queryByRole('button', { name: /collectTabAdd/ })).toBeNull();
     });
 
-    it('탭은 여럿인데 이 채널에서 고를 탭이 둘 미만이면 그리지 않는다', async () => {
+    it('탭은 여럿인데 이 채널에서 고를 탭이 둘 미만이면 탭 추가로 보낸다', async () => {
         await fakeBrowser.storage.local.set({ collectTabs: [tabs[0], tabs[2]], filter: [filter('a', undefined), filter('c', 'ch', { filterChannelId: 'other' })] });
-        const { container } = render(<Popup />);
-        await waitFor(() => expect(container.innerHTML).toBe(''));
+        render(<Popup />);
+        fireEvent.click(await screen.findByRole('button', { name: /collectTabAdd/ }));
+        expect(onAddTab).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('switch')).toBeNull();
+    });
+
+    it('탭이 여럿이면 펼친 목록 끝에 탭 추가가 있다', async () => {
+        await fakeBrowser.storage.local.set({ collectTabs: tabs, filter: filters });
+        render(<Popup />);
+        const row = await screen.findByRole('button', { name: /collectTab.*기본/ });
+        expect(screen.queryByRole('button', { name: 'collectTabAdd' })).toBeNull();
+        fireEvent.click(row);
+        const add = screen.getByRole('button', { name: /collectTabAdd/ });
+        // 스크롤되는 목록 안에 있으면 탭이 많을 때 가려진다
+        expect(screen.getByRole('listbox').contains(add)).toBe(false);
+        fireEvent.click(add);
+        expect(onAddTab).toHaveBeenCalledOnce();
     });
 
     it('방금 만든 빈 탭도 고를 수 있다', async () => {
@@ -124,6 +139,11 @@ describe('TabPickerList', () => {
     afterEach(cleanup);
     const text = { defaultName: '기본', search: '검색', noMatch: '없음' };
     const many: CollectTab[] = Array.from({ length: 10 }, (_, i) => ({ id: `t${i}`, name: `탭${i}` }));
+
+    it('add를 넘기지 않으면(설정, 수집 창) 추가 줄이 없다', () => {
+        render(<TabPickerList tabs={tabs} value="default" text={text} onPick={vi.fn()} />);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
 
     it('탭이 적으면 검색칸이 없다', () => {
         render(<TabPickerList tabs={tabs} value="default" text={text} onPick={vi.fn()} />);
