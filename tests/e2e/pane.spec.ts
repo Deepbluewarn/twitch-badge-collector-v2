@@ -49,6 +49,13 @@ for (const type of both) test.describe(NAME[type], () => {
         await expect(host.pane).toBeVisible();
         // 실제 방송은 위아래 배너에 따라 채팅창 높이가 바뀌므로 비율로 견준다
         const share = () => host.root.evaluate(e => e.getBoundingClientRect().height / e.parentElement!.getBoundingClientRect().height);
+        // 실제 방송은 처음 몇 초 동안 배너와 광고가 들어오며 구분선이 움직인다. 2초 동안 그대로일 때까지 기다린다
+        let last = '', since = Date.now();
+        await expect.poll(async () => {
+            const now = JSON.stringify([await host.handle.boundingBox(), await share()]);
+            if (now !== last) { last = now; since = Date.now(); }
+            return Date.now() - since;
+        }, { intervals: [200] }).toBeGreaterThan(LIVE ? 2000 : 300);
         const before = await share();
         const h = (await host.handle.boundingBox())!;
         const { page } = host;
@@ -63,6 +70,28 @@ for (const type of both) test.describe(NAME[type], () => {
         await page.reload();
         await expect(host.pane).toBeVisible();
         await expect.poll(async () => Math.abs(await share() - size)).toBeLessThan(0.05);
+    });
+
+    test('구분선을 광고(iframe) 위에서 놓아도 끌기가 끝나고 저장된다', covers('ratio'), async ({ ext, open }) => {
+        const host = await open(type), { page } = host;
+        await expect(host.pane).toBeVisible();
+        const h = (await host.handle.boundingBox())!, x = h.x + h.width / 2, y = h.y + 150;
+        await page.evaluate(([x, y]) => {
+            const ad = document.createElement('iframe');
+            ad.srcdoc = '광고';
+            ad.style.cssText = `position:fixed;left:${x - 100}px;top:${y - 30}px;width:200px;height:60px;z-index:1000;border:0`;
+            document.body.append(ad);
+            return new Promise(r => ad.addEventListener('load', r, { once: true })).then(() => {});
+        }, [x, y]);
+        await page.mouse.move(x, h.y + h.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x, y, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(() => ext.get('containerRatio')).not.toBe(30);
+        // 버튼을 놓은 뒤에는 마우스를 따라가지 않는다
+        const size = (await host.root.boundingBox())!.height;
+        await page.mouse.move(x, h.y - 60, { steps: 4 });
+        expect((await host.root.boundingBox())!.height).toBe(size);
     });
 
     // 트위치는 이 확장이 시각을 넣지 않는다

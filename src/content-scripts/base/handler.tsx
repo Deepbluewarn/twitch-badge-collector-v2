@@ -19,6 +19,10 @@ export class Handle {
     // storage에 써서 컨테이너 비율이 100/0으로 깨지는 회귀를 막기 위한 플래그.
     didDrag: boolean = false;
 
+    // 끄는 동안 화면을 덮는 투명한 막. 채팅창 아래 광고(iframe) 위로 가면 광고가 마우스 신호를 가져가
+    // 놓은 것을 알 수 없다. 비율이 저장되지 않고 구분선이 계속 마우스를 따라다닌다.
+    shield: HTMLDivElement;
+
     chatRoomSelector: string;
 
     // 바인딩된 메소드 참조를 저장할 변수
@@ -46,6 +50,9 @@ export class Handle {
         this.handleContainer.addEventListener("mousedown", this.boundStartDrag);
         this.handleContainer.addEventListener("touchstart", this.boundStartDrag);
         this.handleContainer.appendChild(this.handle);
+
+        this.shield = document.createElement('div');
+        this.shield.style.cssText = 'position:fixed;inset:0;z-index:2147483647;cursor:row-resize;';
     }
 
     getHandle() {
@@ -64,6 +71,7 @@ export class Handle {
         if (!this.tbcContainer) return;
 
         this.tbcContainer.classList.add("freeze");
+        document.body.appendChild(this.shield);
         this.didDrag = false;
 
         this.position = Handle.getPosition(this.type);
@@ -104,6 +112,8 @@ export class Handle {
         } catch (e) {
             console.warn('[tbcv2] endDrag freeze cleanup failed', e);
         }
+
+        this.shield.remove();
 
         // didDrag만으론 부족 — doDrag가 걸러도 여기서 한 번 더 확인. 저장은 유일한
         // 영속 경로라 잘못된 값이 들어가면 새로고침 이후까지 깨진 채로 남는다.

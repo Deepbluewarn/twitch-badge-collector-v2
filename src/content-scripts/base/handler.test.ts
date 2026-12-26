@@ -71,6 +71,18 @@ describe('Handle drag → containerRatio 저장', () => {
         expect(written).toHaveLength(0);
     });
 
+    // 채팅창 아래 광고(iframe) 위에서 놓으면 mouseup이 오지 않아 비율이 저장되지 않고 구분선이 계속 따라다녔다
+    it('끄는 동안 화면을 막으로 덮고, 놓으면 걷는다', () => {
+        const parent = setupDom();
+        const handle = new Handle(makeAdapter(), '#tbc-chzzk-chat-list-container');
+        parent.prepend(handle.getHandle());
+
+        handle.getHandle().dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        expect(handle.shield.isConnected).toBe(true);
+        window.dispatchEvent(new MouseEvent('mouseup'));
+        expect(handle.shield.isConnected).toBe(false);
+    });
+
     it('NaN 비율은 저장하지 않는다', () => {
         const parent = setupDom();
         const adapter = { type: 'chzzk', computeDragRatio: () => NaN } as unknown as PlatformAdapter;
