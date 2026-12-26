@@ -24,7 +24,8 @@ export interface FeaturesState { at: number; commit: string; live?: FeatureResul
 function run(live: boolean): FeatureResult {
     const out = join(ROOT, `.output/e2e-report-${live ? 'live' : 'full'}.json`);
     rmSync(out, { force: true });
-    const env: NodeJS.ProcessEnv = { ...process.env, E2E_REPORT: out, E2E_EXT: join(ROOT, '.output/e2e/chrome-mv3'), E2E_WORKERS: '2' };
+    // cron에는 언어 설정이 없어 Chromium이 한글 파일 이름을 download로 바꾼다
+    const env: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C.UTF-8', E2E_REPORT: out, E2E_EXT: join(ROOT, '.output/e2e/chrome-mv3'), E2E_WORKERS: '2' };
     if (live) env.E2E_LIVE = '1'; else delete env.E2E_LIVE;
     const r = spawnSync('npx', ['playwright', 'test', '-c', 'tests/e2e/playwright.config.ts'], { cwd: ROOT, env, encoding: 'utf8', timeout: 25 * 60_000, maxBuffer: 1 << 26 });
     console.log(r.stdout?.split('\n').slice(-60).join('\n'), r.stderr ?? '');

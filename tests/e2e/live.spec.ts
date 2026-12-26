@@ -27,16 +27,26 @@ for (const type of ['chzzk', 'twitch'] as const) test.describe(`${type} 화면 @
         const host = await open(type);
         const list = host.page.locator(`#tbc-${type}-chat-list-wrapper`);
         await host.feed(12);
-        // 수집 창에 보이는 것 가운데 가장 오래된 채팅. 치지직은 소켓으로 받은 채팅의 key가 원본 key의 앞부분이다
-        const row = () => host.page.evaluate(t => {
-            const pane = document.querySelector(`#tbc-clone__${t}ui`)!, view = pane.getBoundingClientRect();
-            const seen = [...pane.querySelectorAll<HTMLElement>('[data-tbc-chat-key]')].filter(e => { const r = e.getBoundingClientRect(); return r.top >= view.top && r.bottom <= view.bottom; });
-            return seen.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]?.dataset.tbcChatKey ?? null;
-        }, type);
+        // 수집 창에서 실제로 누를 수 있는 채팅 가운데 가장 오래된 것. 실제 방송은 고정 메시지나 카드가 위쪽 줄을 덮는다.
+        // 채팅이 빠르면 고른 사이 줄이 밀리므로 누른 줄을 페이지에서 받아 적는다.
+        const spot = () => host.page.evaluate(t => {
+            const w = window as any, pane = document.querySelector(`#tbc-clone__${t}ui`)!, view = pane.getBoundingClientRect();
+            if (!w.__jumpWatch) { w.__jumpWatch = true; window.addEventListener('click', e => { w.__jumpKey = (e.target as Element).closest<HTMLElement>(`#tbc-clone__${t}ui [data-tbc-chat-key]`)?.dataset.tbcChatKey ?? null; }, true); }
+            w.__jumpKey = null;
+            return [...pane.querySelectorAll<HTMLElement>('[data-tbc-chat-key]')]
+                .map(e => ({ e, r: e.getBoundingClientRect() }))
+                .filter(({ r }) => r.top >= view.top && r.bottom <= view.bottom)
+                .sort((a, b) => a.r.top - b.r.top)
+                .map(({ e, r }) => ({ e, x: r.left + 4, y: r.top + r.height / 2 }))
+                .find(({ e, x, y }) => e.contains(document.elementFromPoint(x, y)));
+        }, type).then(p => p && { x: p.x, y: p.y });
+        // 원본에 이미 보이는 채팅을 눌러도 통과하지만, 찾아서 옮기는 일은 jump-to-original 단위 시험과 가짜 페이지가 본다
         await expect(async () => {
-            const key = await row();
-            expect(key).toBeTruthy();
-            await host.pane.locator(`[data-tbc-chat-key="${key}"]`).click({ position: { x: 4, y: 4 }, timeout: 2000 });
+            const at = await spot();
+            expect(at, '누를 수 있는 수집 채팅').toBeTruthy();
+            await host.page.mouse.click(at!.x, at!.y);
+            const key = await host.page.evaluate(() => (window as any).__jumpKey);
+            expect(key, '누른 채팅').toBeTruthy();
             await expect(list.locator(`[data-tbc-chat-key^="${key}"]`).first()).toBeInViewport({ timeout: 6000 });
         }).toPass();
     });
