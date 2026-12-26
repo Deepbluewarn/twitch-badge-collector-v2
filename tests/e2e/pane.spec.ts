@@ -47,17 +47,17 @@ for (const type of both) test.describe(NAME[type], () => {
     test('구분선을 끌면 비율이 바뀌고 저장된다 @live', covers('ratio'), async ({ ext, open }) => {
         const host = await open(type);
         await expect(host.pane).toBeVisible();
-        const before = (await host.root.boundingBox())!;
+        // 실제 방송은 위아래 배너에 따라 채팅창 높이가 바뀌므로 비율로 견준다
+        const share = () => host.root.evaluate(e => e.getBoundingClientRect().height / e.parentElement!.getBoundingClientRect().height);
+        const before = await share();
         const h = (await host.handle.boundingBox())!;
         const { page } = host;
         await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
         await page.mouse.down();
         await page.mouse.move(h.x + h.width / 2, h.y + 150, { steps: 8 });
         await page.mouse.up();
-        await expect.poll(async () => (await host.root.boundingBox())!.height - before.height).toBeGreaterThan(80);
+        await expect.poll(async () => await share() - before).toBeGreaterThan(0.1);
         await expect.poll(() => ext.get('containerRatio')).not.toBe(30);
-        // 실제 방송은 위아래 배너에 따라 채팅창 높이가 바뀌므로 비율로 견준다
-        const share = () => host.root.evaluate(e => e.getBoundingClientRect().height / e.parentElement!.getBoundingClientRect().height);
         const size = await share();
         await ext.used('resize');
         await page.reload();
