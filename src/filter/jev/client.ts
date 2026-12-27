@@ -99,7 +99,7 @@ export function relayAsk(ctx: JevContext, platform: string, onQuota: (q: JevQuot
             res = await fetch(RELAY_URL, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ client: await clientId(), step, platform, request, tabs: ctx.tabs, questions: specs }),
+                body: JSON.stringify({ client: await clientId(), step, platform, request, tabs: ctx.tabs, kinds: ctx.kinds, questions: specs }),
             });
         } catch { throw new JevError('failed'); }
         const body = await res.json().catch(() => ({}));

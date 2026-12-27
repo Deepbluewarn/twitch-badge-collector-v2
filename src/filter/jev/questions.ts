@@ -75,7 +75,8 @@ const ALIAS: Record<string, string> = {
 
 const KIND_TEXT: Record<string, string> = {
     donation: '후원(치즈) 채팅',
-    subscription: '구독 알림 채팅(구독, 구독 선물)',
+    subscriber: '구독자가 쓴 채팅(구독 중인 사람의 평소 채팅. 구독했다는 알림이 아니다)',
+    subscription: '구독 알림 채팅(구독했다는 알림, 구독 선물 알림)',
     bits: '비트 응원 채팅',
     emote_only: '이모티콘만 있는 채팅',
 };

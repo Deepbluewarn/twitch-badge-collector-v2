@@ -400,9 +400,13 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
 
     const badges: Cond[] = [];
     let either = false;
-    const first = wantBadge ? picked(b.badge) ?? runnerUp(b.badge) : undefined;
+    // 구독자는 배지로도 읽힌다("구독자 채팅만"의 배지 조건 0.89). 배지라는 말이 없으면 종류로만 본다(12-27)
+    const asKind = (kind === 'subscriber' || kind === 'subscription') && !/배지|뱃지|badge/i.test(request);
+    let first = wantBadge ? picked(b.badge) ?? runnerUp(b.badge) : undefined;
+    // "12개월 이상 구독자"의 개월로 치트키 12개월 배지를 고르곤 한다
+    if (kindAmount && kind === 'subscriber' && first?.includes('개월') && !request.includes('치트키')) first = undefined;
     // 배지를 뚜렷하게 말했는데 목록에서 못 찾았다(채널 구독 배지 등). 나머지로만 만들면 뜻보다 넓다
-    if (wantBadge && sure(a.hasBadge) && !(first && ctx.badges.some(x => x.name === first))) { hints.add('badge'); return []; }
+    if (wantBadge && !asKind && sure(a.hasBadge) && !(first && ctx.badges.some(x => x.name === first))) { hints.add('badge'); return []; }
     if (first && ctx.badges.some(x => x.name === first)) {
         badges.push({ cat: 'badge', value: first });
         const kindCond = conds.find(x => x.cat === 'kind');

@@ -29,8 +29,25 @@ const PATTERNS: { re: RegExp; read: (m: RegExpMatchArray) => { n: number; kind?:
 /** 따옴표 안은 키워드나 닉네임이라 보지 않는다. 자릿수는 바꾸지 않아 자리가 그대로다 */
 const maskQuotes = (text: string) => text.replace(/['"“‘「][^'"”’」]+['"”’」]/g, q => ' '.repeat(q.length));
 
+const EN_UNIT = String.raw`(months?|years?|won|krw|bits?)`;
+/** 6 months or more, 100+ bits / at least 6 months, under 1000 won */
+const EN_AFTER = new RegExp(String.raw`(?<![\d.])(\d+)\s*(\+)?\s*${EN_UNIT}(?:\s*(or more|or longer|and up|or less))?`, 'i');
+const EN_BEFORE = new RegExp(String.raw`(at least|over|more than|under|less than)\s*(\d+)\s*${EN_UNIT}`, 'i');
+
+/** 영어 문장을 같은 뜻의 한국어 표현으로 바꿔 읽는다 */
+function english(text: string): { ko: string; text: string } | undefined {
+    const unit = (n: string, u: string) => /^month/i.test(u) ? `${n}개월` : /^year/i.test(u) ? `${n}년` : /^bit/i.test(u) ? `${n}비트` : `${n}원`;
+    const b = text.match(EN_BEFORE);
+    if (b) return { ko: `${unit(b[2], b[3])} ${/least/i.test(b[1]) ? '이상' : /under|less/i.test(b[1]) ? '미만' : '초과'}`, text: b[0] };
+    const a = text.match(EN_AFTER);
+    if (a && (a[2] || a[4])) return { ko: `${unit(a[1], a[3])} ${/less/i.test(a[4] ?? '') ? '이하' : '이상'}`, text: a[0] };
+    return undefined;
+}
+
 export function amountOf(request: string): Amount | undefined {
     const text = maskQuotes(request);
+    const en = english(text);
+    if (en) { const got = amountOf(en.ko); return got && { ...got, text: en.text }; }
     for (const { re, read } of PATTERNS) {
         const m = text.match(re);
         if (!m) continue;

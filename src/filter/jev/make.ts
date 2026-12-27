@@ -55,9 +55,8 @@ export async function makeFilters(
     try {
         const ai = await getContext();
         platform = ai.platform;
-        // 구독자는 질문 사전(questions.ts, 사이트와 같은 파일)에 없어 보내면 요청이 거절된다. 질문 문장을 정하면 푼다(notes #73)
         const input = {
-            request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds.filter(k => k !== 'subscriber'), tabs, defaultTabName: ai.defaultTabName,
+            request, platform: ai.platform, badges: ai.badges, kinds: ai.kinds, tabs, defaultTabName: ai.defaultTabName,
             existing: existing.filter(f => f.platform === ai.platform),
         };
         const ctx = contextOf(input);

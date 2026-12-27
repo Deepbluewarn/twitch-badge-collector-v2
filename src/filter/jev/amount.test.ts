@@ -19,14 +19,37 @@ describe('amountOf', () => {
         ['1년 이상 구독자', ['subscriber', '12', false]],
         ['100비트 이상', ['bits', '100', false]],
         ['비트 500개 이상', ['bits', '500', false]],
+        ['6 months or more subscribers', ['subscriber', '6', false]],
+        ['subscribers for at least 1 year', ['subscriber', '12', false]],
+        ['100+ bits', ['bits', '100', false]],
+        ['under 1000 won donations', ['donation', '1000', true]],
         ['후원 10000 이상', [undefined, '10000', false]],
     ])('%s', (s, want) => expect(read(s)).toEqual(want));
-    it.each(["'1만원 이상' 들어간 채팅", '1만원 후원 채팅', '1등 이상한 채팅', '원 이상', '0원 이상'])('읽지 않는다: %s', s => {
+    it.each(["'1만원 이상' 들어간 채팅", '1만원 후원 채팅', '1등 이상한 채팅', '원 이상', '0원 이상', 'subscribers who sent 100 bits'])('읽지 않는다: %s', s => {
         const got = read(s);
         expect(got).toBeUndefined();
     });
     it('쉼표는 숫자 안에서만, 따옴표 밖에서만 뗀다', () => {
         expect(joinDigits("10,000원 이상, '1,000' 빼고 지누,나나양")).toBe("10000원 이상, '1,000' 빼고 지누,나나양");
+    });
+});
+
+describe('planRequest: 구독자', () => {
+    const go = async (request: string, first: JevAnswers, second: JevAnswers, third: JevAnswers = {}) => {
+        const badges = [{ id: 'u', channel: '치트키', badgeName: '치트키 보유자 12개월', note: '', filterType: 'include' as const, badgeSetId: '', badgeImage: { badge_img_url_1x: 'u', badge_img_url_2x: 'u', badge_img_url_4x: 'u' } }];
+        const steps: JevAnswers[] = [{ action: { choice: 'collect' }, hasKeyword: { noul: 0.1 }, hasName: { noul: 0.1 }, hasBadge: { noul: 0.89 }, kind: { choice: 'subscriber' }, ...first }, second, third];
+        let i = 0;
+        const { drafts, hints } = await planRequest({ request, platform: 'chzzk', badges, kinds: ['donation', 'subscriber', 'subscription'], tabs: [{ id: 'default', name: '' }], defaultTabName: '기본' }, async () => steps[i++] ?? {});
+        return [drafts.map(d => d.rows.map(r => [r.category, r.value, r.min])), hints];
+    };
+    it('배지 조건이라고도 답하지만 목록에 없으면 종류로만', async () => {
+        expect(await go('구독자 채팅만 모아줘', {}, { badge: { choice: NO }, p0: { choice: 'has' } })).toEqual([[[['kind', 'subscriber', undefined]]], []]);
+    });
+    it('배지라고 말했는데 목록에 없으면 안내한다', async () => {
+        expect(await go('구독자 배지 단 사람', {}, { badge: { choice: NO }, p0: { choice: 'has' } })).toEqual([[], ['badge']]);
+    });
+    it('개월 수로 치트키 배지를 고르지 않는다', async () => {
+        expect(await go('12개월 이상 구독자', {}, { badge: { choice: '치트키 보유자 12개월' }, p0: { choice: 'has' } })).toEqual([[[['kind', 'subscriber', '12']]], []]);
     });
 });
 

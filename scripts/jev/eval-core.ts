@@ -6,6 +6,7 @@ import type { BadgeInterface } from '../../src/interfaces/chat';
 import { FILTER_CASES, HOLDOUT_FILTER } from './cases';
 import { FRESH_CASES } from './fresh-cases';
 import { ODD_CASES } from './odd-cases';
+import { SUBSCRIBER_CASES } from './subscriber-cases';
 
 const KEY = process.env.TYPESAFE_API_KEY;
 
@@ -79,6 +80,7 @@ const old = (set: string) => (c: (typeof FILTER_CASES)[number]): Case => ({
 const ALL: Case[] = [
     ...FILTER_CASES.map(old('tuned')), ...HOLDOUT_FILTER.map(old('holdout')),
     ...MORE.map(c => ({ ...c, set: 'more' })), ...ODD_CASES.map(c => ({ ...c, set: 'odd' })), ...FRESH_CASES.map(c => ({ ...c, set: 'fresh' })),
+    ...SUBSCRIBER_CASES.map(c => ({ ...c, set: 'subscriber' })),
 ];
 export const CASES = ALL.filter(c => (!process.env.SET || c.set === process.env.SET)
     && (!process.env.ONLY || process.env.ONLY.split('|').some(o => c.text.includes(o))));
@@ -104,7 +106,7 @@ export async function jev(specs: Record<string, QuestionSpec>, request: string, 
             ? await fetch(RELAY, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', origin: 'chrome-extension://gbcdobpipglclbhabpkacoecddmopojp' },
-                body: JSON.stringify({ client: rc.client, step: rc.step, platform: base.platform, request, tabs: ctx.tabs, questions: specs }),
+                body: JSON.stringify({ client: rc.client, step: rc.step, platform: base.platform, request, tabs: ctx.tabs, ...(process.env.OLD_CLIENT ? {} : { kinds: ctx.kinds }), questions: specs }),
             })
             : await fetch('https://api.typesafe.ai/v1/systemone', {
                 method: 'POST',
@@ -130,7 +132,7 @@ export async function run(c: Case, askJev: AskJev = jev) {
     const twitch = c.platform === 'twitch';
     const input: PlanInput = {
         request: c.text, platform: c.platform ?? 'chzzk', badges: twitch ? [] : badges,
-        kinds: twitch ? ['bits', 'subscription', 'emote_only'] : ['donation', 'subscription', 'emote_only'],
+        kinds: twitch ? ['bits', 'subscriber', 'subscription', 'emote_only'] : ['donation', 'subscriber', 'subscription', 'emote_only'],
         tabs: [{ id: 'default', name: '' }, ...(c.tabs ?? []).map(name => ({ id: name, name }))], defaultTabName: '기본',
     };
     const log: Step[] = [];
@@ -139,7 +141,7 @@ export async function run(c: Case, askJev: AskJev = jev) {
     const edit = hints.includes('edit');
     const got: Filter[] = drafts.map(d => ({
         action: d.type === 'exclude' ? 'exclude' : 'collect',
-        atoms: d.rows.map(r => [r.category, r.category === 'badge' ? (r.badgeName ?? '').replace(/^[^:]*: /, '') : r.value, r.type === 'exclude' ? 'lacks' : 'has'] as Atom),
+        atoms: d.rows.map(r => [r.category, r.category === 'badge' ? (r.badgeName ?? '').replace(/^[^:]*: /, '') : r.value + (r.min ? `>=${r.min}` : ''), r.type === 'exclude' ? 'lacks' : 'has'] as Atom),
         ...(d.tabId && d.tabId !== 'default' ? { tab: d.tabId } : {}),
     }));
     const filters = c.filters;
@@ -157,4 +159,4 @@ export async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>)
     return out;
 }
 
-export const SETS = ['tuned', 'holdout', 'more', 'odd', 'fresh'];
+export const SETS = ['tuned', 'holdout', 'more', 'odd', 'fresh', 'subscriber'];
