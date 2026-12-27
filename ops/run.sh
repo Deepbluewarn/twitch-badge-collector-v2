@@ -56,6 +56,7 @@ run() {
         traffic) npx tsx ops/watch/traffic.ts ;;
         contact) npx tsx ops/contact-digest.ts ;;
         screens) npx tsx ops/watch/screens.ts ;;
+        publish) npx tsx ops/watch/publish.ts ;;
         *) echo "unknown job: $job" >&2; return 2 ;;
     esac
 }

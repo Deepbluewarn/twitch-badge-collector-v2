@@ -95,6 +95,7 @@ export const CHECK_LABEL: Record<string, string> = {
     heartbeat: '감시 작업 확인',
     badges: '새 배지',
     spike: '방문 급증',
+    publish: '스토어 배포 실행',
 };
 export const LEVEL_LABEL: Record<Level, string> = { broken: '깨짐', risk: '위험', info: '참고' };
 

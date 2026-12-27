@@ -1,4 +1,5 @@
 name: Scheduled Publish
+run-name: Scheduled Publish${{ inputs.firefox_only && ' (Firefox)' || '' }}
 
 # 매일 새벽 4시(한국 시간)에 업데이트를 내보낸다 — 방송을 많이 보는 저녁·밤에 업데이트가 퍼지지 않게.
 # 아침에 브라우저를 켜면 방송 탭을 열기 전에 새 버전이 들어간다.
@@ -7,11 +8,13 @@ name: Scheduled Publish
 #            문제가 보이면 이 워크플로를 꺼서 더 올라가지 않게 한다.
 #  - Firefox: 최신 릴리스를 아직 안 냈으면 릴리스에 첨부된 zip으로 제출(심사가 몇 분이라 곧 게시된다).
 #  - 디스코드 공지: Chrome에서 이 릴리스가 100%로 게시됐을 때(단계적 배포가 끝난 날).
+# 실행: ovm이 새벽 4시 정각에 workflow_dispatch로 돌린다(ops/watch/publish.ts). 아래 예약은 ovm이 못 돌린 날의 예비다.
+# 예약이 뒤늦게 돌 때 앞서 돈 것이 있으면 Chrome을 건너뛴다. 안 그러면 배포 비율이 하루에 두 단계 오른다.
 # 제출·공지 여부는 릴리스에 붙이는 작은 표시 파일로 기억한다(같은 버전을 매일 다시 내지 않게).
 
 on:
   schedule:
-    - cron: '0 19 * * *'   # 19:00 UTC = 04:00 KST (GitHub 사정으로 늦어질 수 있다)
+    - cron: '0 19 * * *'   # 19:00 UTC = 04:00 KST (몇 시간씩 늦는다. 예비)
   workflow_dispatch:
     inputs:
       firefox_only:
@@ -21,6 +24,7 @@ on:
 
 permissions:
   contents: write   # 릴리스 표시 파일
+  actions: read     # 앞서 돈 배포가 있는지
 
 jobs:
   release:
@@ -31,6 +35,7 @@ jobs:
       firefox_done: ${{ steps.r.outputs.firefox_done }}
       firefox_zip: ${{ steps.r.outputs.firefox_zip }}
       notified: ${{ steps.r.outputs.notified }}
+      already_ran: ${{ steps.ran.outputs.value }}
     steps:
       - id: r
         env:
@@ -45,10 +50,21 @@ jobs:
           echo "firefox_zip=$(grep -q -- '-firefox\.zip$' <<< "$ASSETS" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "notified=$(grep -qx 'notified.txt' <<< "$ASSETS" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "latest: $TAG"; echo "$ASSETS"
+      - id: ran
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          SINCE=$(date -u -d '12 hours ago' +%FT%TZ)
+          N=$(gh run list --repo "$REPO" -w scheduled-publish.yml -e workflow_dispatch --created ">=$SINCE" --json displayTitle -q '[.[] | select(.displayTitle | endswith("(Firefox)") | not)] | length')
+          echo "value=$([ "$N" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "12시간 안에 직접 실행한 배포: $N"
 
   chrome:
     name: Chrome — rollout, publish staged
-    if: inputs.firefox_only != true
+    needs: release
+    if: inputs.firefox_only != true && needs.release.outputs.already_ran != 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.s.outputs.version }}

@@ -24,7 +24,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 ├─ ~/.config/badge-collector/  비밀 값 (리포에 없음)
 │   ├─ community-watch.env      DISCORD_COMMUNITY_WEBHOOK (참고 알림, 하루 리포트), DISCORD_URGENT_WEBHOOK (긴급, 선택), DISCORD_MENTION_USER_ID (깨짐 때 멘션, 선택)
 │   ├─ cloudflare.env           CF_ACCOUNT_ID, CF_ANALYTICS_TOKEN (Account Analytics 읽기, 확장 익명 통계 조회)
-│   └─ ops.env                  OPS_HEALTHCHECK_URL (healthchecks.io, 11-14부터), GITHUB_ISSUES_TOKEN (이슈, notes 리포 Issues 읽기와 쓰기)
+│   └─ ops.env                  OPS_HEALTHCHECK_URL (healthchecks.io, 11-14부터), GITHUB_ISSUES_TOKEN (이슈, notes 리포 Issues 읽기와 쓰기), GITHUB_ACTIONS_TOKEN (`publish`, 이 리포 Actions 읽기와 쓰기)
 ├─ ~/.config/analytics-mcp/adc.json   GA 인증 (사용자 refresh token)
 └─ ~/.local/state/badge-collector/    결과
     ├─ ops.log                  실행마다 한 줄
@@ -54,6 +54,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `info` | 3시간 | 스토어(크롬 공개 페이지, AMO), GitHub 이슈, 배지 목록 비교, GA 14일 | 없음 (현황판) |
 | `usage` | 5분 | 확장 익명 사용 통계(Analytics Engine `tbc_usage`): 28일 사용자, 기능별 비율, 지난주 설정과 언어. 4주 평균 5% 미만은 램프 (`ops/usage-report.ts`). 같이 실제 사용자 수집 비율을 판정한다(`ops/watch/collect.ts`): 치지직만 쓴 사용자 중 수집된 비율을 브라우저마다 지난 7일 중앙값과 견준다. 한국 시각 정오부터 어제, 그 전엔 그저께를 본다(기록이 늦게 온다). 사용자 500명 이상인 칸만, 지난 기록이 5일 이상일 때만. AI로 만들기 중계(`tbc_filter_jev`)의 최근 1시간 Jev 실패와 오늘(UTC) 한도 거절도 본다(`ops/watch/jev.ts`). AI로 만들기 이용 분석(결과, 결정, 하루 사용량 분포, 8일치)을 현황판 확장 사용 탭에 넘긴다(`ops/jev-usage.ts`, ADR 0003) | `collect`: 중앙값보다 8%p 이상 낮음 (위험), 20%p 이상 (깨짐), `collect:<브라우저>`. 그날 주로 쓰인 버전을 같이 적는다. 6번 연달아 확인 못 하면 위험. `jev`: 실패 3건 이상이고 30% 이상 (위험, 성공 없으면 깨짐, `jev:error`), 전체 한도 거절 (위험, `jev:global`), IP 한도 거절 (참고, `jev:ip`) |
 | `channels` | 매일 5시 20분 | harvester 데이터로 사이트의 스트리머별 구독 배지 페이지 데이터(`badgecollector-site`의 `src/data/channels.json`)를 다시 만들고, 바뀐 채널이 있으면 사이트 리포에 푸시한다(`ops/watch/site-channels.sh`). 2분쯤 | 없음 (heartbeat가 멈춤을 잡는다) |
+| `publish` | 매일 4시 | GitHub의 배포 작업(`scheduled-publish.yml`)을 실행한다(`ops/watch/publish.ts`). 승인된 Chrome 버전 게시, 배포 비율 올리기, Firefox 제출은 배포 작업이 한다. GitHub 예약은 몇 시간씩 늦어 예비로만 두고, ovm이 실행한 날에는 Chrome을 건드리지 않는다 | `publish`: 실행하지 못함 (위험, `publish:dispatch`), 토큰 만료 7일 전 (위험, `publish:token-expiring`) |
 | `heartbeat` | 10분 | `runs/*.json`을 보고 정해진 시간보다 오래 성공 못 한 작업, 멈춘 서비스를 찾는다. healthchecks.io에 신호(문제가 있으면 /fail) | `heartbeat`: 작업, 서비스마다 (위험) |
 | `pull` | 10분 | `git pull --ff-only`, `package-lock.json`이 바뀌었으면 `npm ci` | 없음 (heartbeat) |
 | `traffic` | 30분 (7분, 37분) | 스토어 GA 지난 9일을 한국 시각 시간 칸으로 묶어 오늘, 어제 같은 시각, 지난 7일 평균을 견주고 경로별로 나눈다. 최근 48시간에서 몰린 시간(6세션 이상이고 같은 시각 7일 평균과 시간 평균 중 큰 값의 3배 이상)을 고르고, 그 앞 1시간 방송 언급, 그 시각 치지직 인기 라이브를 원인 후보로 붙인다. 사이트는 경로, 페이지, 검색어, 나가는 링크. 현황판 "스토어와 유입", "badgecollector.dev" 탭 (`ops/watch/traffic.ts`, 판정 `traffic-judge.ts`). 인기 라이브는 72시간 `traffic-history.json`에 쌓는다 | `traffic`: 12시간 안의 몰림 (참고, `traffic:surge:<시각>`) |
@@ -227,3 +228,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-27 | harvester: 피버타임 후원 1위, 구독 1위 배지(`streamingProperty.fevertimeLeaderBadges`)를 `FEVERTIME`으로 모은다. `badges`는 이 배지를 `fevertime` 그룹으로 안내한다. 두 배지는 목록에 넣음 |
 | 2026-12-27 | 방송 화면 모으기 `screens`(1시간)와 현황판 `/screens`. 괴물컵 중계를 보던 방송 두 곳(고수달, 빅헤드)의 화면에 수집 창 구분선이 보여서. ovm에 ffmpeg 설치, crontab 다시 설치 |
 | 2026-12-27 | `usage`: "AI로 스타일 변경" 설명을 설정 화면만으로 수정. 확장 v2.37.0은 수집 창과 팝업에 이 입력을 두지 않는다 |
+| 2026-12-27 | 스토어 배포 실행 `publish`(매일 4시). GitHub 예약이 6시 47분에서 10시 7분 사이에 돌아 ovm이 정각에 실행한다. 토큰 `GITHUB_ACTIONS_TOKEN`(2027-03-27 만료), crontab 다시 설치 |
