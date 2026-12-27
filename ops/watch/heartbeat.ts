@@ -44,6 +44,7 @@ export const JOBS: { job: string; label: string; maxAgeMin: number }[] = [
     { job: 'stats', label: '일일 통계 리포트 (매일 10시)', maxAgeMin: 26 * 60 },
     { job: 'contact', label: '익명 문의 묶음 (매주 월요일 10시 5분)', maxAgeMin: 8 * 24 * 60 },
     { job: 'channels', label: '구독 배지 페이지 데이터 (매일 5시 20분)', maxAgeMin: 26 * 60 },
+    { job: 'screens', label: '방송 화면 모으기 (1시간)', maxAgeMin: 200 },
     // 상주 서비스 badge-mentions가 20분마다 남긴다
     { job: 'mentions', label: '방송 언급 감시 (20분)', maxAgeMin: 60 },
 ];

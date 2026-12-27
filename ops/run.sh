@@ -36,7 +36,7 @@ run() {
             if ! git diff --quiet "$before" HEAD -- package-lock.json; then npm ci --no-audit --no-fund || return 1; fi
             # 상주 서비스는 pull로 바뀌지 않는다. 코드가 바뀌었으면 다시 띄운다
             if ! git diff --quiet "$before" HEAD -- ops/watch/mentions.ts ops/watch/mention-match.ts ops/watch/mention-context.ts ops/watch/state.ts scripts/capture/socket-client.ts; then systemctl --user try-restart badge-mentions; fi
-            if ! git diff --quiet "$before" HEAD -- ops/watch/serve.ts ops/usage-report.ts; then systemctl --user try-restart badge-dashboard; fi
+            if ! git diff --quiet "$before" HEAD -- ops/watch/serve.ts ops/watch/screens-page.ts ops/watch/screens-store.ts ops/watch/screens-judge.ts ops/usage-report.ts; then systemctl --user try-restart badge-dashboard; fi
             ;;
         deploy) npx tsx ops/watch/deploy.ts ;;
         canary) npx tsx ops/watch/canary.ts selector ;;
@@ -55,6 +55,7 @@ run() {
         spike) npx tsx ops/spike-alert.ts ;;
         traffic) npx tsx ops/watch/traffic.ts ;;
         contact) npx tsx ops/contact-digest.ts ;;
+        screens) npx tsx ops/watch/screens.ts ;;
         *) echo "unknown job: $job" >&2; return 2 ;;
     esac
 }
@@ -85,7 +86,7 @@ record "$job" "$start" "$end" "$code"
 
 # 상황실. 보고서를 쓰는 작업 뒤에만 (deploy는 배포를 감지했을 때만. 다시 알림은 10분마다 도는 heartbeat 뒤에 확인된다)
 case "$job" in
-    pull|channels|stats|info|usage) ;;
+    pull|channels|stats|info|usage|screens) ;;
     *)
         if [ "$job" != deploy ] || grep -q '배포 감지' "$LOGS/$job.log"; then
             dstart=$(date +%s)

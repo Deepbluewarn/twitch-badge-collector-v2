@@ -34,6 +34,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
     ├─ watch/checks/*.json      확인 작업의 보고서 (상황실이 읽는다)
     ├─ watch/incidents.json     상황실 장부 (지금 열린 사건, 확인 못 함 횟수)
     ├─ watch/*.json             현황판 데이터 (deploy, canary-selector, canary-socket, heartbeat, new-badges, live, main, bundle, info, ota)
+    ├─ screens/                 방송 화면 그림, frames.json(목록), labels.json(표시한 답)
     └─ canary/                  카나리 스크립트의 스냅샷과 알림 파일
 ```
 
@@ -59,13 +60,14 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `spike` | 30분 | GA 실시간 30분 방문 20명 이상 (6시간 동안 같은 사건) | `spike` (참고) |
 | `mentions` (상주 서비스) | 20분마다 방송 다시 고름 | 시청자 100명 이상 치지직 라이브 전부(많아야 500개, 채팅 채널 있는 것만) 채팅을 계속 듣는다. 확장 이름(뱃지 콜렉터, badgecollector, 스토어 ID)이 나오면 강한 언급, 배지와 확장, 모아보기가 같이 나오면 약한 언급으로 `mentions.jsonl`에 남긴다. 약한 언급은 1분 기다렸다가 앞 2분, 뒤 1분 채팅(역할과 본문만)을 Jev에 넣어 채팅 수집 확장 얘기일 확률(`jev`)을 같이 남긴다(`mention-context.ts`, 기준 0.7). 언급된 채팅 본문만 남기고 닉네임, 사용자 ID는 남기지 않는다 (`ops/watch/mentions.ts`, 판정 `mention-match.ts`). 새벽 스토어 방문 몰림이 어느 방송 소개인지 그 시각에 잡으려고 둔다. 코드가 바뀌면 `pull`이 서비스를 다시 띄운다 | `mention`: 방송, 한국 시각 한 시간마다 (참고, `mention:<채널>:<YYYYMMDDHH>`). 강한 언급 1건 이상이거나 약한 언급 3건 이상(Jev가 0.7 미만으로 본 약한 언급은 세지 않는다). 6시간 지나면 보고서에서 빠진다 |
 | `stats` | 매일 10시 | 어제 스토어 페이지 방문, 유입 경로, 사이트 방문, 확장 사용자 수 한 줄 | 보고서 없이 Discord로 바로 (보고) |
+| `screens` | 1시간 (매시 20분) | 스트리머가 확장을 쓰는지 보려고 치지직 인기 라이브의 화면을 받는다. 시청자 많은 순으로 14개씩, 채널마다 하루 한 장(`ops/watch/screens.ts`, 규칙 `screens-judge.ts`). 사람이 현황판 [/screens](http://192.168.1.162:3400/screens)에서 보고 표시한다(`screens-page.ts`). 치지직 채팅창 배경색이 보이는 화면을 먼저 보여 주고, 나머지는 따로 둔다. 쓰는 것으로 표시한 채널은 다시 찍지 않고, 채팅창이 보였는데 쓰지 않던 채널은 7일 뒤에 찍는다. 1600px WebP(장당 90KB쯤, 한 달 1GB 안쪽)로 30일 두고, 확장을 쓰는 화면은 지우지 않는다. 화면을 외부로 보내지 않는다 | 없음 (heartbeat가 멈춤을 잡는다) |
 | `contact` | 매주 월요일 10시 5분 | badgecollector.dev/contact/ 익명 문의(Analytics Engine `tbc_contact`) 지난 7일치. Jev로 욕설, 스팸을 빼고 건수만 적는다 (`ops/contact-digest.ts`) | 보고서 없이 Discord로 바로 (보고). 문의가 없으면 보내지 않음 |
 
 같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`, `features`는 서로 끝나기를 기다린다(메모리 7GB).
 
 ### 알림 규칙 (상황실)
 
-`run.sh`가 작업을 마치면(pull, channels, stats, info, usage 빼고. deploy는 배포를 감지했을 때만) 상황실을 부른다. 상황실은 `watch/checks/`의 보고서를 전부 읽어 장부(`watch/incidents.json`)와 맞춘다. 규칙과 시험은 `ops/watch/incidents.ts`, `incidents.test.ts`.
+`run.sh`가 작업을 마치면(pull, channels, stats, info, usage, screens 빼고. deploy는 배포를 감지했을 때만) 상황실을 부른다. 상황실은 `watch/checks/`의 보고서를 전부 읽어 장부(`watch/incidents.json`)와 맞춘다. 규칙과 시험은 `ops/watch/incidents.ts`, `incidents.test.ts`.
 
 - 사건은 key 하나다. key는 "어느 확인이, 무엇에서, 어떤 문제"이고 바뀌는 숫자는 넣지 않는다. 같은 key가 다시 오면 장부만 고친다.
 - 알리는 때: 새 사건, 등급이 오르거나 내려감, 사라짐(회복, 참고는 조용히), 안 고친 채 이어짐(깨짐 6시간마다, 위험 24시간마다).
@@ -114,6 +116,7 @@ crontab -l
 git clone https://github.com/Deepbluewarn/twitch-badge-collector-v2.git ~/tbc
 cd ~/tbc && npm ci
 npx playwright install chromium
+sudo apt install ffmpeg               # screens 작업
 crontab ~/tbc/ops/crontab
 cp ~/tbc/ops/systemd/badge-dashboard.service ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now badge-dashboard
@@ -222,3 +225,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-26 | `usage`: 하루 항목에 "AI로 스타일 변경"(`styleAsk`) 추가, 확장 v2.37.0부터. `jev` 감시는 스타일 요청의 성공(`style_ok`)도 성공으로 센다. 사이트 `ping.ts`, `filter-jev.ts`와 함께 바뀐다 |
 | 2026-12-27 | `socket`: 후원 금액 깨짐은 비율에 더해 3건 이상일 때만 알린다. 내용과 extras가 모두 빈 익명 후원 1건(15건 중)에 깨짐 이슈(notes #99)가 열렸다. 배지 출처 집계에 피버타임 1위 배지(`streamingProperty.fevertimeLeaderBadges`) 추가 |
 | 2026-12-27 | harvester: 피버타임 후원 1위, 구독 1위 배지(`streamingProperty.fevertimeLeaderBadges`)를 `FEVERTIME`으로 모은다. `badges`는 이 배지를 `fevertime` 그룹으로 안내한다. 두 배지는 목록에 넣음 |
+| 2026-12-27 | 방송 화면 모으기 `screens`(1시간)와 현황판 `/screens`. 괴물컵 중계를 보던 방송 두 곳(고수달, 빅헤드)의 화면에 수집 창 구분선이 보여서. ovm에 ffmpeg 설치, crontab 다시 설치 |

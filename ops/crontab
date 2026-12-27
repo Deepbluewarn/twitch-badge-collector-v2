@@ -34,5 +34,7 @@ RUN=sh /home/bluewarn/tbc/ops/run.sh
 # 유입 보고서: 오늘 스토어와 사이트, 시간별 몰림과 원인 후보(방송 언급, 인기 라이브)
 7,37 * * * * $RUN traffic
 0 10 * * * $RUN stats
+# 방송 화면 모으기 (현황판 /screens에서 사람이 확인)
+20 * * * * $RUN screens
 # 익명 문의 주간 묶음 (Discord)
 5 10 * * 1 $RUN contact
