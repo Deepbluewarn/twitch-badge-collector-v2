@@ -63,6 +63,13 @@ export const CUT = {
     split: 0.4,
     /** 배지와 별개로 채팅 종류 조건도 있다고 본다 */
     kindAlso: 0.75,
+    /**
+     * 닉네임이나 글자 조건과 함께 채팅 종류 조건도 있다고 본다. 돈처럼 들리는 닉네임을 후원으로도 읽는다.
+     * 실측(12-27): "고차비 채팅만 모아줘"의 후원 0.45에서 0.65, 후원을 정말 말한 문장은 0.96 이상
+     */
+    kindWith: 0.75,
+    /** 닉네임, 채팅 종류, 배지가 겹쳤을 때 배지 역할인 낱말이 있다고 본다 */
+    roleBadge: 0.5,
     /** 모으기와 빼기가 이만큼 벌어져야 만든다 */
     actionGap: 0.2,
     /** 고른 값처럼 이 낱말도 같은 조건의 값이라고 본다 */
@@ -379,11 +386,18 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     const amount = amountOf(request);
     if (amount) conds.splice(0, conds.length, ...conds.filter(c => quotes.includes(c.value) || !amount.text.includes(c.value)));
     // 단위가 종류를 정한다("1만 원 이상만"은 후원). 단위가 없으면 Jev가 고른 종류
-    const kind = amount?.kind && ctx.kinds.includes(amount.kind) ? amount.kind : picked(a.kind);
+    // 닉네임이나 글자를 이미 찾았으면 종류는 뚜렷할 때만 더한다. "이모티콘만"은 맞는 답도 0.53까지 내려가 1위면 받는다
+    const guess = picked(a.kind);
+    const weak = !!guess && guess !== 'emote_only' && conds.length > 0 && (a.kind?.probabilities?.[guess] ?? 1) < CUT.kindWith;
+    const kind = amount?.kind && ctx.kinds.includes(amount.kind) ? amount.kind : weak ? undefined : guess;
     if (kind && ctx.kinds.includes(kind)) conds.push({ cat: 'kind', value: kind });
     const kindAmount = amount && kind && MIN_KINDS.includes(kind) && (amount.kind ?? kind) === kind ? amount : undefined;
     // 다른 조건을 하나도 못 찾았으면 배지 조건이 없다고 답했어도 배지를 묻는다(필터 요청이면 조건이 있어야 한다)
-    const wantBadge = hasBadges && (yes(a.hasBadge) || !conds.length);
+    // "홍길동이 후원한 채팅"의 후원을 후원 배지로도 읽는다. 겹치면 낱말마다 역할을 하나씩 물어 배지인 낱말이 없으면 배지 조건을 버린다.
+    // 닉네임이 있을 때만. "스트리머가 후원한"은 스트리머를 닉네임 쪽으로 봐 진짜 배지를 버리곤 했다(12-27)
+    let badgeSaid = a.hasBadge;
+    if (hasBadges && yes(badgeSaid) && conds.some(c => c.cat === 'kind') && conds.some(c => c.cat === 'name') && !await badgeWord(request, ask)) badgeSaid = undefined;
+    const wantBadge = hasBadges && (yes(badgeSaid) || !conds.length);
     if (!conds.length && !wantBadge) return [];
 
     const pols = (list: Cond[]) => Object.fromEntries(list.map((c, i) => [`p${i}`, { t: 'pol', cat: c.cat, value: c.value } as QuestionSpec]));
@@ -406,7 +420,7 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     // "12개월 이상 구독자"의 개월로 치트키 12개월 배지를 고르곤 한다
     if (kindAmount && kind === 'subscriber' && first?.includes('개월') && !request.includes('치트키')) first = undefined;
     // 배지를 뚜렷하게 말했는데 목록에서 못 찾았다(채널 구독 배지 등). 나머지로만 만들면 뜻보다 넓다
-    if (wantBadge && !asKind && sure(a.hasBadge) && !(first && ctx.badges.some(x => x.name === first))) { hints.add('badge'); return []; }
+    if (wantBadge && !asKind && sure(badgeSaid) && !(first && ctx.badges.some(x => x.name === first))) { hints.add('badge'); return []; }
     if (first && ctx.badges.some(x => x.name === first)) {
         badges.push({ cat: 'badge', value: first });
         const kindCond = conds.find(x => x.cat === 'kind');
@@ -457,6 +471,14 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     const rest = conds.filter(c => !nameSets.flat().includes(c) && !keywordSets.flat().includes(c));
     const badgeSets = either && badges.length === 2 && badges.every(x => x.has) ? badges.map(x => [x]) : [badges];
     return badgeSets.flatMap(bs => nameSets.flatMap(ns => keywordSets.map(ks => draft([...bs, ...ns, ...ks, ...rest]))));
+}
+
+/** 문장에 배지 역할인 낱말이 있는가(role). 낱말이 너무 많으면 묻지 않고 있다고 본다 */
+async function badgeWord(request: string, ask: Ask): Promise<boolean> {
+    const list = words(request);
+    if (list.length > MAX_WORDS) return true;
+    const r = await ask(Object.fromEntries(list.map((_, at) => [`r${at}`, { t: 'role', at } as QuestionSpec])), request);
+    return list.some((_, at) => { const x = r[`r${at}`]; return !x || (x.probabilities?.badge ?? (x.choice === 'badge' ? 1 : 0)) >= CUT.roleBadge; });
 }
 
 /** 따옴표 없이 고른 닉네임, 글자를 기준으로 나머지 낱말마다 "이것도 그런 값인가"(also). 고른 값은 하나뿐이라 늘어놓은 값을 잡는다(12-19) */

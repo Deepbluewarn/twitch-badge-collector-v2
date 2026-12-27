@@ -132,6 +132,17 @@ export const FRESH_CASES: OddCase[] = [
         filters: [{ action: 'collect', atoms: [['kind', 'bits', 'has']] }, { action: 'exclude', atoms: [['kind', 'emote_only', 'has']] }],
     },
 
+    // 돈처럼 들리는 닉네임을 후원 채팅으로도 읽었다(12-27)
+    { group: '닉네임', text: '고차비 채팅만 모아줘', why: '돈처럼 들리는 닉네임', filters: [{ action: 'collect', atoms: [['name', '고차비', 'has']] }] },
+    { group: '닉네임', text: '고차비 채팅 빼줘', why: '돈처럼 들리는 닉네임', filters: [{ action: 'exclude', atoms: [['name', '고차비', 'has']] }] },
+    { group: '닉네임', text: '치즈냥 채팅만 모아줘', why: '돈처럼 들리는 닉네임', filters: [{ action: 'collect', atoms: [['name', '치즈냥', 'has']] }] },
+    { group: '닉네임', text: '고차비가 후원한 채팅만 모아줘', why: '닉네임과 후원 둘 다', filters: [{ action: 'collect', atoms: [['name', '고차비', 'has'], ['kind', 'donation', 'has']] }] },
+    { group: '닉네임', text: "'고차비' 닉네임의 후원 채팅만 모아줘", why: '닉네임과 후원 둘 다', filters: [{ action: 'collect', atoms: [['name', '고차비', 'has'], ['kind', 'donation', 'has']] }] },
+
+    { group: '닉네임', text: '괴물쥐가 후원한 채팅만 모아줘', why: '후원을 배지로도 읽는다', filters: [{ action: 'collect', atoms: [['name', '괴물쥐', 'has'], ['kind', 'donation', 'has']] }] },
+    { group: '닉네임', text: '울프가 후원한 채팅은 안 보이게 해줘', why: '후원을 배지로도 읽는다', filters: [{ action: 'exclude', atoms: [['name', '울프', 'has'], ['kind', 'donation', 'has']] }] },
+    { group: '닉네임', text: "매니저인 '달콤이'가 후원한 채팅만", why: '진짜 배지는 남긴다', filters: [{ action: 'collect', atoms: [['badge', MGR, 'has'], ['name', '달콤이', 'has'], ['kind', 'donation', 'has']] }] },
+
     // 트위치
     { group: '트위치', text: 'Streamlabs 채팅 빼', why: '봇 닉네임', platform: 'twitch', filters: [{ action: 'exclude', atoms: [['name', 'Streamlabs', 'has']] }] },
     { group: '트위치', text: '구독 알림만', why: '트위치 종류', platform: 'twitch', filters: [{ action: 'collect', atoms: [['kind', 'subscription', 'has']] }] },

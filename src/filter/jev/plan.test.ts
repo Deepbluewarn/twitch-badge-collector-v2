@@ -57,6 +57,49 @@ describe('planFilters', () => {
         expect(d[0]).toMatchObject({ type: 'exclude' });
         expect(d[0].rows.map(r => [r.category, r.type, r.value])).toEqual([['keyword', 'include', 'ㅋㅋ']]);
     });
+    describe('닉네임과 함께 고른 채팅 종류는 뚜렷할 때만 조건으로 쓴다', () => {
+        const rows = async (request: string, kind: JevAnswers[string]) => {
+            const req = input(request);
+            const f = fake([r1({ hasBadge: { noul: 0.1 }, hasName: { noul: 0.8 }, name: { choice: '고차비' }, kind }), { p0: { choice: 'has' }, p1: { choice: 'has' } }], req);
+            return (await planFilters(req, f.ask)).map(d => d.rows.map(r => [r.category, r.value]));
+        };
+        it('돈처럼 들리는 닉네임을 후원으로도 읽으면 닉네임만', async () => {
+            expect(await rows('고차비 채팅만 모아줘', { choice: 'donation', probabilities: { donation: 0.54, [NO]: 0.39 } })).toEqual([[['name', '고차비']]]);
+        });
+        it('후원을 정말 말하면 둘 다', async () => {
+            expect(await rows('고차비가 후원한 채팅만', { choice: 'donation', probabilities: { donation: 0.97, [NO]: 0.03 } })).toEqual([[['name', '고차비'], ['kind', 'donation']]]);
+        });
+        it('이모티콘만은 맞는 답도 확률이 낮아 1위면 받는다', async () => {
+            expect(await rows('고차비 채팅 중 이모티콘만 있는 채팅', { choice: 'emote_only', probabilities: { emote_only: 0.55, [NO]: 0.45 } })).toEqual([[['name', '고차비'], ['kind', 'emote_only']]]);
+        });
+    });
+    describe('닉네임과 채팅 종류에 배지까지 겹치면 낱말마다 역할을 물어 가른다', () => {
+        const first = r1({ hasBadge: { noul: 0.85 }, hasName: { noul: 0.9 }, name: { choice: '홍길동' }, kind: { choice: 'donation', probabilities: { donation: 0.98 } } });
+        const pols = { p0: { choice: 'has' }, p1: { choice: 'has' } };
+        const none = { choice: NO, probabilities: { badge: 0.1 } };
+        it('배지인 낱말이 없으면 배지 조건을 버리고, 배지를 못 찾았다는 안내도 띄우지 않는다', async () => {
+            const req = input('홍길동이 후원한 채팅만');
+            const f = fake([first, { r0: none, r1: { choice: 'kind', probabilities: { kind: 0.8, badge: 0.2 } }, r2: none }, pols], req);
+            const hints = new Set<Hint>();
+            const d = await planFilters(req, f.ask, hints);
+            expect(Object.keys(f.asked[1])).toEqual(['r0', 'r1', 'r2']);
+            expect(f.asked[2]).not.toHaveProperty('badge');
+            expect([...hints]).toEqual([]);
+            expect(d.map(x => x.rows.map(r => [r.category, r.value]))).toEqual([[['name', '홍길동'], ['kind', 'donation']]]);
+        });
+        it('배지인 낱말이 있으면 배지를 그대로 묻는다', async () => {
+            const req = input('매니저 홍길동이 후원한 채팅');
+            const f = fake([first, { r0: { choice: 'badge', probabilities: { badge: 0.9 } }, r1: none, r2: none, r3: none }, { ...pols, badge: { choice: '채널 관리자' } }, { p0: { choice: 'has' }, kindAlso: { noul: 0.9 } }], req);
+            const d = await planFilters(req, f.ask);
+            expect(d[0].rows.map(r => r.category)).toEqual(['badge', 'name', 'kind']);
+        });
+        it('겹치지 않으면 더 묻지 않는다', async () => {
+            const req = input('홍길동이 후원한 채팅만');
+            const f = fake([{ ...first, hasBadge: { noul: 0.2 } }, pols], req);
+            await planFilters(req, f.ask);
+            expect(f.asked).toHaveLength(2);
+        });
+    });
     it('하나라도 가진 배지 둘은 필터 둘, 탭과 채팅 종류', async () => {
         const req = input('후원 탭에 스트리머와 매니저 후원 채팅');
         const f = fake([
@@ -638,7 +681,15 @@ describe('questions', () => {
         expect(spans('나나양이 쓴')).toContain('나나양');
         expect(spans('지누, 나나양 채팅')).not.toContain('지누 나나양');
     });
+    it('질문의 지시문과 보기에 실제 스트리머 이름을 쓰지 않는다', () => {
+        const c = { ...ctx, request: '"ㅋㅋ" 채팅', badges: [] };
+        const text = JSON.stringify([
+            buildQuestions({ a: { t: 'action' }, k: { t: 'hasKeyword' }, n: { t: 'hasName' }, c: { t: 'hasChannel' }, r: { t: 'role', at: 0 }, kind: { t: 'kind' }, f: { t: 'findValue' }, q: { t: 'quote', value: 'ㅋㅋ' } }, c),
+        ]);
+        for (const name of ['우왁굳', '리제', '침착맨', '풍월량', '지누', '나나양', '탬탬버린', '한동숙']) expect(text).not.toContain(name);
+    });
     it('문맥에 없는 값은 던진다', () => {
+        expect(() => buildQuestions({ r: { t: 'role', at: 99 } }, ctx)).toThrow();
         expect(() => buildQuestions({ p: { t: 'pol', cat: 'keyword', value: '아무 글' } }, ctx)).toThrow();
         expect(() => buildQuestions({ p: { t: 'pol', cat: 'badge', value: '없는 배지' } }, ctx)).toThrow();
         expect(() => buildQuestions({ b: { t: 'badge', except: '없는 배지' } }, ctx)).toThrow();

@@ -46,6 +46,7 @@ export type QuestionSpec =
     | { t: 'badge'; except?: string }
     | { t: 'pol'; cat: Polarity; value: string }
     | { t: 'also'; cat: 'name' | 'keyword'; anchor: string; at: number }
+    | { t: 'role'; at: number }
     | { t: 'change' }
     | { t: 'removeAll' }
     | { t: 'findValue' }
@@ -157,6 +158,19 @@ function badgeCriteria(ctx: JevContext, except?: string) {
 /** 문장 속 값 하나가 무엇인지(quote, term) */
 const TERM_KINDS = { keyword: '채팅 본문에 들어 있는 글자', name: '채팅 작성자의 닉네임이나 아이디', channel: '필터를 적용할 방송 채널', [NO]: '어느 것도 아니다' };
 
+/**
+ * 낱말 하나의 역할(role). 닉네임, 채팅 종류, 배지를 따로 물으면 "홍길동이 후원한 채팅"의 후원을 배지로도 읽는다.
+ * 겹쳤을 때만 낱말마다 하나씩 고르게 해 가른다(12-27). 질문의 예시 이름은 실제 스트리머가 아닌 가상 이름만 쓴다
+ */
+const ROLES = {
+    name: '특정 사람이나 봇의 닉네임, 아이디 (「홍길동 채팅」의 홍길동). 뜻이 있는 낱말이어도 사람을 부르는 말로 썼으면 닉네임이다',
+    keyword: '채팅 본문에 들어 있는지 볼 글자 (「ㅋㅋ 들어간 채팅」의 ㅋㅋ, 「광고 채팅」의 광고)',
+    kind: '채팅의 종류: 후원하며 보낸 채팅, 구독자 채팅, 구독 알림, 비트, 이모티콘만 있는 채팅 (「후원 채팅」, 「홍길동이 후원한 채팅」의 후원)',
+    badge: '작성자의 역할이나 배지, 순위 (「매니저 채팅」의 매니저, 「후원 1등 채팅」의 후원과 1등, 「첫 후원한 사람」의 첫과 후원한)',
+    channel: '필터를 적용할 방송 채널 이름 (「홍길동 방송에서」의 홍길동)',
+    [NO]: '조건 값이 아니다. 요청하거나 설명하는 말 (채팅, 모아줘, 빼줘, 들어간, 쓴, 사람, 닉네임, 글자, 배지, 아닌)',
+};
+
 function fail(why: string): never { throw new Error(`jev question: ${why}`); }
 
 /** 문맥이 받아들일 만한지. 중계 서버가 확장이 보낸 문맥을 받을 때 쓴다 */
@@ -210,7 +224,7 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 instructions: `${INTRO} 요청에 "채팅 본문에 어떤 글자가 들어 있는지"를 보는 조건이 있는가?`,
                 criteria: {
                     true: { 뜻: '채팅 본문에 특정 글자나 말이 들어 있는지 본다', 예: ['「ㅋㅋ」 들어간 채팅', 'ㅋㅋ 채팅 없애줘', '안녕 채팅 빼', '광고 채팅'] },
-                    false: { 뜻: '글자 조건이 없다', 예: ['우왁굳 채팅(사람 이름 뒤 채팅은 그 사람이 쓴 채팅)', '매니저 채팅(역할)', '후원 채팅, 이모티콘만 있는 채팅(채팅 종류)'] },
+                    false: { 뜻: '글자 조건이 없다', 예: ['홍길동 채팅(사람 이름 뒤 채팅은 그 사람이 쓴 채팅)', '매니저 채팅(역할)', '후원 채팅, 이모티콘만 있는 채팅(채팅 종류)'] },
                 },
             };
         case 'hasChannel':
@@ -220,8 +234,8 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 type: 'noul',
                 instructions: `${INTRO} 요청에 특정 닉네임이나 아이디를 가진 작성자를 가리키는 조건이 있는가?`,
                 criteria: {
-                    true: { 뜻: '특정 사람이나 봇이 쓴 채팅을 가리킨다', 예: ['우왁굳 채팅', '리제 채팅 빼줘', 'nightbot 채팅', '침착맨이 쓴 채팅', '스트리머라는 닉네임 쓰는 사람'] },
-                    false: { 뜻: '특정 닉네임을 말하지 않았다', 예: ['ㅋㅋ 채팅, 안녕 채팅(이름이 아닌 말)', '매니저 채팅, 스트리머 채팅(역할)', '풍월량 방송에서(채널)'] },
+                    true: { 뜻: '특정 사람이나 봇이 쓴 채팅을 가리킨다', 예: ['홍길동 채팅', '김철수 채팅 빼줘', 'nightbot 채팅', '이영희가 쓴 채팅', '스트리머라는 닉네임 쓰는 사람'] },
+                    false: { 뜻: '특정 닉네임을 말하지 않았다', 예: ['ㅋㅋ 채팅, 안녕 채팅(이름이 아닌 말)', '매니저 채팅, 스트리머 채팅(역할)', '홍길동 방송에서(채널)'] },
                 },
             };
         case 'quote':
@@ -281,6 +295,16 @@ export function buildQuestion(spec: QuestionSpec, ctx: JevContext): JevQuestion 
                 type: 'noul',
                 instructions: `${INTRO} 요청은 ${what} 「${spec.anchor}」를 조건으로 말했다. 문장에서 ⟦ ⟧로 표시한 부분도 「${spec.anchor}」처럼 조건으로 말한 ${what} 값인가? `
                     + `조건을 설명하는 말(닉네임, 사람, 글자, 들어간 등)이나 요청하는 말은 아니다. 문장: "${marked}"`,
+            };
+        }
+        case 'role': {
+            const w = words(ctx.request)[spec.at];
+            if (!Number.isInteger(spec.at) || !w) fail('role');
+            const marked = `${ctx.request.slice(0, w.from)}⟦${ctx.request.slice(w.from, w.to)}⟧${ctx.request.slice(w.to)}`;
+            return {
+                type: 'choice',
+                instructions: `${INTRO} 문장에서 ⟦ ⟧로 표시한 낱말은 이 요청에서 어떤 역할인가? 앞뒤 낱말과 이어진 뜻으로 하나만 고른다. 문장: "${marked}"`,
+                criteria: ROLES,
             };
         }
         case 'pol': {
