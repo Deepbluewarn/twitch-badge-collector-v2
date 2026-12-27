@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkSocketCapture, mergeMirrorVerdicts, MIN_CHATS_FOR_BADGE_CHECK, type ChannelCapture } from './socket-check';
+import { checkSocketCapture, mergeMirrorVerdicts, MIN_BROKEN_DONATIONS, MIN_CHATS_FOR_BADGE_CHECK, type ChannelCapture } from './socket-check';
 
 // 2026-10 실측 모양의 합성 패킷.
 const profile = (over: Record<string, unknown> = {}) => JSON.stringify({
@@ -98,8 +98,22 @@ describe('checkSocketCapture', () => {
     });
 
     it('후원 금액 타입 변경', () => {
-        const d = item({ msgTypeCode: 10, extras: JSON.stringify({ payAmount: '1,000' }) });
-        expect(checkSocketCapture([channel([JSON.stringify({ cmd: 93102, bdy: [d] }), chatPacket(item())])]).errors.join()).toMatch(/payAmount/);
+        const d = () => item({ msgTypeCode: 10, extras: JSON.stringify({ payAmount: '1,000' }) });
+        const bdy = Array.from({ length: MIN_BROKEN_DONATIONS }, d);
+        expect(checkSocketCapture([channel([JSON.stringify({ cmd: 93102, bdy }), chatPacket(item())])]).errors.join()).toMatch(/payAmount/);
+    });
+
+    it('금액 없는 빈 후원 한 건은 깨짐이 아니다', () => {
+        const empty = item({ uid: 'anonymous', msg: '', msgTypeCode: 10, profile: null, extras: '{}' });
+        const ok = Array.from({ length: 14 }, () => item({ msgTypeCode: 10, extras: JSON.stringify({ donationType: 'CHAT', payAmount: 1000 }) }));
+        const r = checkSocketCapture([channel([JSON.stringify({ cmd: 93102, bdy: [empty, ...ok] }), chatPacket(item())])]);
+        expect(r.errors).toEqual([]);
+        expect(r.rare['donation:?'].count).toBe(1);
+    });
+
+    it('피버타임 1위 배지가 실린 횟수를 센다', () => {
+        const leader = item({ profile: profile({ streamingProperty: { fevertimeLeaderBadges: [{ imageUrl: 'https://x/leader.png' }] } }) });
+        expect(checkSocketCapture([channel([chatPacket(leader, item())])]).stats.badgeSources.fevertimeLeader).toBe(1);
     });
 
     it('블라인드 이벤트 모양 변경', () => {

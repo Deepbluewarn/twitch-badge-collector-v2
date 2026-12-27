@@ -95,7 +95,7 @@ function parseMaybeJson(v: unknown): Json | null {
 
 /**
  * 치지직 번들의 `tv(profile)`(displayBadgeList 생성)을 그대로 옮긴 것.
- * 순서: 역할 → 실시간 후원 랭킹 → 구독 → viewerBadges(없으면 activityBadges).
+ * 순서: 역할 → 실시간 후원 랭킹 → 구독 → 피버타임 1위(후원, 구독) → viewerBadges(없으면 activityBadges).
  * host DOM에 그려지는 `displayBadgeList[].imageSource`와 같은 값·순서여야
  * 기존에 저장된 배지 필터(이미지 URL)가 그대로 동작한다.
  */
@@ -107,6 +107,7 @@ export function deriveDisplayBadges(profile: Json | null): string[] {
     if (profile.badge) out.push(profile.badge.imageUrl || '');
     if (sp?.realTimeDonationRanking) out.push(sp.realTimeDonationRanking.badge?.imageUrl || '');
     if (sp?.subscription) out.push(sp.subscription.badge?.imageUrl || '');
+    if (Array.isArray(sp?.fevertimeLeaderBadges)) out.push(...sp.fevertimeLeaderBadges.map((b: Json) => b?.imageUrl || ''));
 
     if (Array.isArray(profile.viewerBadges)) {
         const list: Json[] = profile.viewerBadges;

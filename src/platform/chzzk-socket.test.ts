@@ -60,6 +60,22 @@ describe('deriveDisplayBadges — host tv() 재현', () => {
         expect(badges).toEqual([`${B}/role.png`, `${B}/rank.png`, `${B}/9m.png`, `${B}/fan.png`]);
     });
 
+    it('피버타임 1위 배지는 구독과 viewerBadges 사이. 필터에는 원본과 인코딩된 주소를 둘 다 넘긴다', () => {
+        const leader = `${B}/image/피버타임_후원리더_128px.png`;
+        const prof = profile({
+            streamingProperty: {
+                subscription: { accumulativeMonth: 9, tier: 1, badge: { imageUrl: `${B}/9m.png` } },
+                fevertimeLeaderBadges: [{ imageUrl: leader, title: '후원 1위' }, { imageUrl: `${B}/sub-leader.png` }, null],
+            },
+            viewerBadges: [{ type: 'STANDARD', badge: { badgeId: 'x', scope: 'CHANNEL', imageUrl: `${B}/fan.png` } }],
+        });
+        expect(deriveDisplayBadges(prof)).toEqual([`${B}/9m.png`, leader, `${B}/sub-leader.png`, `${B}/fan.png`]);
+        const info = toChatInfo(normalizeChzzkMessage(liveBdy({}, prof))!);
+        expect(info.badges).toContain(leader);
+        expect(info.badges).toContain(new URL(leader).href);
+        expect(deriveDisplayBadges(profile({ streamingProperty: { fevertimeLeaderBadges: null } }))).toEqual([]);
+    });
+
     it('viewerBadges: CHANNEL scope 먼저, 같은 scope는 order 순', () => {
         const badges = deriveDisplayBadges(profile({
             viewerBadges: [

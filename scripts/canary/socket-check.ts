@@ -27,6 +27,11 @@ export const KNOWN_STATUSES = new Set(['NORMAL', ...[...KNOWN_BLIND_TYPES].filte
 
 /** 이 비율을 넘게 깨져야 error. */
 export const BROKEN_RATIO = 0.05;
+/**
+ * 후원 금액은 비율에 더해 이만큼은 깨져야 error. 후원은 표본이 한 시간에 열 몇 건이라 한 건만으로 비율을 넘는다
+ * (2026-12-27, 내용도 extras도 빈 익명 후원 1건에 깨짐 알림). 형식이 정말 바뀌면 후원 전부가 깨져 이 수를 넘는다.
+ */
+export const MIN_BROKEN_DONATIONS = 3;
 /** 처음 보는 cmd 알림에 붙이는 원본 길이. Discord 한 메시지(2000자)에 여러 개가 들어가야 한다. */
 export const UNKNOWN_SAMPLE_CHARS = 300;
 /** 배지가 하나도 안 나오는 걸 "깨짐"으로 보려면 이만큼은 채팅이 있어야 한다. */
@@ -96,8 +101,8 @@ export interface ChannelCapture {
 }
 
 /** deriveDisplayBadges가 배지를 꺼내는 곳 */
-export type BadgeSource = 'profileBadge' | 'donationRanking' | 'subscription' | 'viewerBadges';
-/** 흔해서 채팅이 충분한데 한 번도 안 나오면 필드가 옮겨진 것으로 보는 출처. 나머지 둘은 원래 드물어 횟수만 센다 */
+export type BadgeSource = 'profileBadge' | 'donationRanking' | 'subscription' | 'fevertimeLeader' | 'viewerBadges';
+/** 흔해서 채팅이 충분한데 한 번도 안 나오면 필드가 옮겨진 것으로 보는 출처. 나머지는 원래 드물어 횟수만 센다 */
 const COMMON_BADGE_SOURCES: { source: BadgeSource; field: string }[] = [
     { source: 'subscription', field: 'streamingProperty.subscription' },
     { source: 'viewerBadges', field: 'viewerBadges' },
@@ -112,7 +117,7 @@ export interface SocketCheckResult {
         packets: number;
         chats: number;
         withBadges: number;
-        /** 배지가 나오는 네 출처(deriveDisplayBadges)가 채팅에 실린 횟수 */
+        /** 배지가 나오는 출처(deriveDisplayBadges)가 채팅에 실린 횟수 */
         badgeSources: Record<BadgeSource, number>;
         byCmd: Record<string, number>;
         byMsgType: Record<string, number>;
@@ -162,7 +167,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
     let items = 0, parseFailed = 0, chats = 0, withBadges = 0;
     let profiles = 0, profileBroken = 0, nicknameMissing = 0, badgeFieldsMissing = 0;
     let extrasBroken = 0, nonHttpsBadges = 0;
-    const badgeSources: Record<BadgeSource, number> = { profileBadge: 0, donationRanking: 0, subscription: 0, viewerBadges: 0 };
+    const badgeSources: Record<BadgeSource, number> = { profileBadge: 0, donationRanking: 0, subscription: 0, fevertimeLeader: 0, viewerBadges: 0 };
     let donations = 0, donationAmountBroken = 0;
     let blinds = 0, blindParseFailed = 0;
 
@@ -242,6 +247,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
                 if (pr.value.badge) badgeSources.profileBadge++;
                 if (sp?.realTimeDonationRanking) badgeSources.donationRanking++;
                 if (sp?.subscription) badgeSources.subscription++;
+                if (sp?.fevertimeLeaderBadges?.length) badgeSources.fevertimeLeader++;
                 if (Array.isArray(pr.value.viewerBadges) && pr.value.viewerBadges.length) badgeSources.viewerBadges++;
                 nonHttpsBadges += chat.badges.filter(b => !b.startsWith('https://')).length;
             }
@@ -265,7 +271,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
             if (!badgeSources[source]) errors.push(`채팅 ${chats}건에서 배지 출처 profile.${field}가 한 번도 안 나옴. 필드가 옮겨졌으면 소켓 경로에서 이 배지가 전부 빠진다 (deriveDisplayBadges)`);
         }
     }
-    if (donations > 0 && donationAmountBroken / donations > BROKEN_RATIO) errors.push(`후원 extras.payAmount가 숫자가 아님 ${pct(donationAmountBroken, donations)}`);
+    if (donationAmountBroken >= MIN_BROKEN_DONATIONS && donationAmountBroken / donations > BROKEN_RATIO) errors.push(`후원 extras.payAmount가 숫자가 아님 ${pct(donationAmountBroken, donations)}`);
     if (blinds > 0 && blindParseFailed / blinds > BROKEN_RATIO) errors.push(`블라인드 이벤트(94008) 해석 실패 ${pct(blindParseFailed, blinds)} — userId·messageTime·blindType 확인`);
 
     // ---- warn ----
