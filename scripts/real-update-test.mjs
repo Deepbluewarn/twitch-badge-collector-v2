@@ -19,7 +19,7 @@
  *
  * 띄운 뒤:
  *   http://localhost:8765/update   업데이트 서버를 새 버전으로 바꾸고 Chrome 업데이터를 바로 돌린다
- *   http://localhost:8765/gap      확장을 껐다 7초 뒤 켠다 — 빈틈을 길게 만들어 그동안 창이 버티는지 본다
+ *   http://localhost:8765/gap      확장을 껐다 10초 뒤 켠다 — 빈틈을 길게 만들어 그동안 창이 버티는지 본다
  *   http://localhost:8765/state    탭 상태(모아보기 채팅 수, 숨긴 옛 창, 안내 띠)
  * 시험 브라우저 주소창에 쳐도 되고 curl로 불러도 된다. Ctrl+C로 끝낸다.
  *
@@ -146,9 +146,10 @@ const server = createServer(async (req, res) => {
             return send(200, JSON.stringify({ ...(await state()), record: r }, null, 2));
         }
         if (path === '/gap') {
-            log('빈틈 시험: 확장을 끄고 7초 뒤 켠다');
+            log('빈틈 시험: 확장을 끄고 10초 뒤 켠다');
             const ext = await extPage();
-            const r = await record(7000, () => ext.evaluate(id => chrome.management.setEnabled(id, false), ID));
+            // 안내 띠는 끊김 감지(2초마다) + 유예 6초 뒤에 떠서 8초쯤 걸릴 수 있다
+            const r = await record(10000, () => ext.evaluate(id => chrome.management.setEnabled(id, false), ID));
             await ext.evaluate(id => chrome.management.setEnabled(id, true), ID);
             return send(200, JSON.stringify({ record: r, note: '다시 켜도 열린 탭엔 새 코드가 안 들어간다 — 새로고침하고 다음 시험' }, null, 2));
         }
