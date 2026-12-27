@@ -220,3 +220,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-25 | `usage`: 주간 설정 통계에 "원본 채팅으로 이동"(`jumpToOriginal`) 추가. 확장 v2.36.0부터 보낸다. 사이트 `ping.ts`도 같은 순서로 덧붙임 |
 | 2026-12-25 | 기능 전수 시험 `features`(6시간, 치지직 배포 직후): 확장의 기능을 하나씩 실제 방송과 가짜 페이지에서 조작한다(`docs/e2e.md`). crontab 다시 설치 필요 |
 | 2026-12-27 | `socket`: 후원 금액 깨짐은 비율에 더해 3건 이상일 때만 알린다. 내용과 extras가 모두 빈 익명 후원 1건(15건 중)에 깨짐 이슈(notes #99)가 열렸다. 배지 출처 집계에 피버타임 1위 배지(`streamingProperty.fevertimeLeaderBadges`) 추가 |
+| 2026-12-27 | harvester: 피버타임 후원 1위, 구독 1위 배지(`streamingProperty.fevertimeLeaderBadges`)를 `FEVERTIME`으로 모은다. `badges`는 이 배지를 `fevertime` 그룹으로 안내한다. 두 배지는 목록에 넣음 |

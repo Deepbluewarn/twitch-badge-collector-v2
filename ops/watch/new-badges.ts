@@ -66,6 +66,7 @@ export function guess(b: { badgeId: string | null; scope: string; imageUrl: stri
     const file = decodeURIComponent(b.imageUrl.split('/').pop() ?? '');
     if (b.scope === 'ROLE') return { group: 'role', name: '' };
     if (b.scope === 'RANK') return { group: 'rank', name: '' };
+    if (b.scope === 'FEVERTIME') return { group: 'fevertime', name: '' };
     if (id.startsWith('chzzkpopup_')) return { group: 'popup', name: file.match(/디지털뱃지_(.+)\.\w+$/)?.[1] ?? '' };
     if (id.startsWith('cheat_key')) {
         const m = file.match(/cheatkey_(\d+)m/);

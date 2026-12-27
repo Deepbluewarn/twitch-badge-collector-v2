@@ -56,6 +56,22 @@
       ]
     },
     {
+      "id": "fevertime",
+      "title": "피버타임",
+      "badges": [
+        {
+          "name": "피버타임 후원 1위",
+          "imageUrl": "https://ssl.pstatic.net/static/nng/glive/image/%ED%94%BC%EB%B2%84%ED%83%80%EC%9E%84_%ED%9B%84%EC%9B%90%EB%A6%AC%EB%8D%94_128px.png",
+          "condition": "최근 피버타임 후원 금액 1위"
+        },
+        {
+          "name": "피버타임 구독 1위",
+          "imageUrl": "https://ssl.pstatic.net/static/nng/glive/image/%ED%94%BC%EB%B2%84%ED%83%80%EC%9E%84_%EA%B5%AC%EB%8F%85%EB%A6%AC%EB%8D%94_128px.png",
+          "condition": "최근 피버타임 구독 금액 1위"
+        }
+      ]
+    },
+    {
       "id": "donation",
       "title": "후원",
       "badges": [
