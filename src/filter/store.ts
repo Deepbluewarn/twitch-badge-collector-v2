@@ -1,3 +1,4 @@
+import { onStorageChange } from '@/utils/extension-api';
 import type { CompositeFilterElement } from "@/interfaces/filter";
 import { COLLECT_TABS_KEY, CollectTab, normalizeTabs } from "./tabs";
 
@@ -69,7 +70,7 @@ export function watchFilterState(onState: (state: FilterState) => void, onError?
         onState(state);
     };
     let stopped = false;
-    browser.storage.local.onChanged.addListener(listener);
+    const stopWatching = onStorageChange(listener);
     browser.storage.local.get([FILTER_KEY, COLLECT_TABS_KEY])
         .then(stored => {
             if (stopped) return;
@@ -80,7 +81,7 @@ export function watchFilterState(onState: (state: FilterState) => void, onError?
         .catch(() => onError?.());
     return () => {
         stopped = true;
-        browser.storage.local.onChanged.removeListener(listener);
+        stopWatching();
     };
 }
 

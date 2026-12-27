@@ -79,11 +79,3 @@ it('실패하면 까닭을 보이고 입력한 문장은 남긴다', async () =>
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('안녕');
     expect(screen.queryByRole('button', { name: 'styleAskUndo' })).toBeNull();
 });
-it('입력한 글자가 치지직 단축키로 새지 않고, Esc로 닫는다', () => {
-    const host = vi.fn(), close = vi.fn();
-    render(<div onKeyDown={host}><StyleAsk onClose={close} /></div>);
-    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'm' });
-    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
-    expect(host).not.toHaveBeenCalled();
-    expect(close).toHaveBeenCalledOnce();
-});

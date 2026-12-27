@@ -1,3 +1,4 @@
+import { onStorageChange, whileConnected } from '@/utils/extension-api';
 import { useEffect, useState } from "react";
 import { arrangeOf, buildTemplates, detectLook, DEFAULT_CHZZK_TEMPLATES, SEQS, upgradeLegacyLook, withArrange, type Arrange, type TemplateLook } from "./chzzk-templates";
 import { TEMPLATE_KINDS, TEMPLATE_STORAGE_KEY, sanitizeStoredTemplates, validateTemplate, type StoredTemplates } from "./template-store";
@@ -385,8 +386,9 @@ export function styleCss(input: TemplateStyle): string {
 let pretendardLoaded = false;
 export function ensureStyleFont(st: TemplateStyle) {
     if (pretendardLoaded || typeof FontFace === 'undefined' || !PART_KEYS.some(p => st[p].font === 'pretendard')) return;
+    const url = whileConnected(() => browser.runtime.getURL('/fonts/pretendard/PretendardVariable.woff2' as any));
+    if (!url) return;
     pretendardLoaded = true;
-    const url = browser.runtime.getURL('/fonts/pretendard/PretendardVariable.woff2' as any);
     const face = new FontFace('TBC Pretendard', `url("${url}") format("woff2")`, { weight: '45 920', display: 'swap' });
     document.fonts.add(face);
     face.load().catch(() => { pretendardLoaded = false; });
@@ -410,10 +412,10 @@ export function useStoredStyleState(): { style: TemplateStyle; loaded: boolean }
         const listener = (changes: Record<string, { newValue?: unknown }>) => {
             if (STYLE_STORAGE_KEY in changes) setState({ style: sanitizeStyle(changes[STYLE_STORAGE_KEY].newValue), loaded: true });
         };
-        browser.storage.local.onChanged.addListener(listener);
+        const stopWatching = onStorageChange(listener);
         return () => {
             alive = false;
-            browser.storage.local.onChanged.removeListener(listener);
+            stopWatching();
         };
     }, []);
     return state;

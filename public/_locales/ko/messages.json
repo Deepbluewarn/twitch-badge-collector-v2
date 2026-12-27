@@ -251,9 +251,6 @@
   "collectTabPicker": {
     "message": "수집 창에서 탭 전환"
   },
-  "chatStyle": {
-    "message": "채팅 스타일"
-  },
   "styleAskTitle": {
     "message": "AI로 스타일 변경"
   },

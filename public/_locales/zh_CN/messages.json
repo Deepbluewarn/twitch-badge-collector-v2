@@ -254,9 +254,6 @@
   "featureGuideShort": {
     "message": "使用指南"
   },
-  "chatStyle": {
-    "message": "聊天样式"
-  },
   "styleAskTitle": {
     "message": "用 AI 更改样式"
   },

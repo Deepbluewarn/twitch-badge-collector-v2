@@ -1,4 +1,4 @@
-import { LIVE, covers, everything, expect, test, word, type Platform } from './harness';
+import { LIVE, covers, everything, expect, test, word, type Ext, type Host, type Platform } from './harness';
 
 /**
  * 수집 창과 원본 채팅창에서 되는 일. '@live'는 채팅 내용을 가리지 않고 써서 실제 방송에서도 그대로 돈다.
@@ -493,4 +493,81 @@ test.describe('치지직만 있는 기능', () => {
         await expect.poll(() => host.pane.locator('.tbc-chat').count()).toBeGreaterThanOrEqual(3);
         await expect(host.pane).toHaveClass(/tbc-styled/);
     });
+});
+
+/** 업데이트의 빈틈처럼 확장이 꺼진 동안. 수집 창에서 할 수 있는 조작을 모두 해도 채팅이 남아 있어야 한다 */
+async function disconnect(ext: Ext, host: Host) {
+    const manage = await ext.ctx.newPage();
+    await manage.goto('chrome://extensions');
+    await manage.evaluate(id => (globalThis as any).chrome.management.setEnabled(id, false), ext.id);
+    await host.page.bringToFront();
+}
+const SOCKET = [['소켓 켬', '1'], ['소켓 끔', '0']] as const;
+/** 끊긴 뒤 6초가 지나면 확장이 스스로 창을 걷는다. 그 안에 끝나게 조작을 나눈다 */
+const kept = async (host: Host, n: number, what: string) => { await host.page.waitForTimeout(150); await expect(host.rows, what).toHaveCount(n, { timeout: 500 }); };
+for (const [name, on] of SOCKET) test.describe(`확장과 연결이 끊긴 동안 (${name})`, () => {
+    const init = `try { localStorage.setItem('tbc:socket-render','${on}') } catch {}`;
+    test('마우스, 스크롤, 맨 아래로, 새 채팅에도 채팅이 남는다', covers('pane:disconnected'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything()], jumpToOriginal: 'on' });
+        const host = await open('chzzk', undefined, { init });
+        await host.feed(30);
+        await expect(host.rows).toHaveCount(30);
+        await disconnect(ext, host);
+        await host.pane.hover();
+        await kept(host, 30, '마우스 올리기');
+        await host.page.mouse.wheel(0, -300);
+        await kept(host, 30, '스크롤');
+        await host.root.locator('.tbcv2-jump').click({ timeout: 1000 });
+        await kept(host, 30, '맨 아래로');
+        await host.rows.last().click({ timeout: 1000 });
+        await kept(host, 30, '채팅 누르기');
+        await host.chat({ text: '끊긴 뒤의 채팅' });
+        await kept(host, 30, '새 채팅');
+    });
+    test('구분선을 끌고 탭을 바꿔도 채팅이 남는다', covers('pane:disconnected'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything()], collectTabs: [{ id: 'default', name: '' }, { id: 't2', name: '둘째' }], collectTabPicker: 'on' });
+        const host = await open('chzzk', undefined, { init });
+        const { page } = host;
+        await host.feed(30);
+        await expect(host.rows).toHaveCount(30);
+        await disconnect(ext, host);
+        const box = (await host.handle.boundingBox())!;
+        await page.mouse.move(box.x + 40, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 40, box.y + 60, { steps: 4 });
+        await page.mouse.up();
+        await kept(host, 30, '구분선 끌기');
+        const picker = page.getByRole('button', { name: '수집 창 탭' });
+        await picker.click({ timeout: 1000 });
+        await kept(host, 30, '탭 목록 열기');
+        await page.getByRole('option', { name: '둘째' }).click({ timeout: 1000 });
+        await kept(host, 30, '탭 바꾸기');
+    });
+});
+test('확장과 연결이 끊긴 동안 방송을 옮겨도 수집 창이 내려가지 않는다', covers('pane:disconnected'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.feed(5);
+    await expect(host.rows).toHaveCount(5);
+    await disconnect(ext, host);
+    // 주소만 바꾼다. 가짜 페이지를 다시 그리면 우리 창도 함께 지워져 무엇 때문에 사라졌는지 알 수 없다
+    await host.page.evaluate(id => history.pushState({}, '', `/live/${id}`), 'b'.repeat(32));
+    await host.page.evaluate(() => window.dispatchEvent(new CustomEvent('tbc-channel-changed')));
+    await host.page.waitForTimeout(500);
+    await expect(host.page.locator('#chzzk-container .tbcv2-local')).toHaveCount(1, { timeout: 500 });
+});
+test('확장과 연결이 끊긴 동안 팝오버를 닫고 열어도 채팅이 남는다', covers('pane:disconnected'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], displayMode: 'floating' });
+    const host = await open();
+    const bar = host.page.locator('.tbcv2-float-bar'), pop = host.page.locator('.tbcv2-float-pop');
+    await host.feed(10);
+    await bar.click();
+    await expect(pop).toBeVisible();
+    await expect(host.rows).toHaveCount(10);
+    await disconnect(ext, host);
+    await host.page.locator('.tbcv2-float-close').click({ timeout: 1000 });
+    await expect(pop).toBeHidden({ timeout: 1000 });
+    await bar.click({ timeout: 1000 });
+    await expect(pop).toBeVisible({ timeout: 1000 });
+    await kept(host, 10, '팝오버 닫고 열기');
 });

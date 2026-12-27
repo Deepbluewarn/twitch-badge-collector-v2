@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { whileConnected } from '@/utils/extension-api';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
 import useChatStream, { TBC_VOD_REWOUND_EVENT } from "@/hooks/useChatStream";
@@ -19,8 +20,8 @@ import { markUsage } from "@/telemetry/usage-mark";
 import useActiveTab from "@/hooks/useActiveTab";
 import { activeTabOf, visibleTabs } from "@/filter/tabs";
 import { CollectTabPicker } from "./CollectTabPicker";
-import { StyleAsk } from "../style-ask/StyleAsk";
-import { isSocketRenderEnabled } from "@/content-scripts/chzzk/socket-mode";
+import { PartBoundary } from "./PartBoundary";
+import { CaptureBar, JumpToBottomButton } from "./PaneButtons";
 
 import { jumpFrom, jumpRowOf } from "@/content-scripts/base/jump-to-original";
 
@@ -211,8 +212,9 @@ export default function Local({
                 return Promise.resolve({ ok: true });
             }
         };
-        browser.runtime.onMessage.addListener(listener);
-        return () => browser.runtime.onMessage.removeListener(listener);
+        // 방송을 옮기면 다시 거는데, 업데이트의 빈틈에서 옮기면 여기서 예외가 나 수집 창이 내려갔다
+        whileConnected(() => browser.runtime.onMessage.addListener(listener));
+        return () => { whileConnected(() => browser.runtime.onMessage.removeListener(listener)); };
     }, [clear]);
 
     // 1분 inactivity 시 capture 모드 자동 해제.
@@ -347,22 +349,6 @@ export default function Local({
     const jumpingRef = useRef(false);
     const [showJumpToBottom, setShowJumpToBottom] = useState(false);
     const [hovered, setHovered] = useState(false);
-    // 채팅 스타일은 치지직 라이브의 소켓 모드에서만 먹는다(다시보기는 원본을 복제한다)
-    const canAskStyle = type === 'chzzk' && !videoSelector && isSocketRenderEnabled();
-    const [styleOpen, setStyleOpen] = useState(false);
-    // 입력창 높이와 위아래 8px만큼 채팅 목록을 줄인다. 예시 버튼과 안내가 줄바꿈되면 높이가 달라져 실제 크기를 잰다
-    const askPanelRef = useRef<HTMLDivElement>(null);
-    const [askHeight, setAskHeight] = useState(0);
-    useLayoutEffect(() => {
-        const panel = askPanelRef.current;
-        if (!panel) { setAskHeight(0); return; }
-        const measure = () => setAskHeight(Math.ceil(panel.getBoundingClientRect().height));
-        measure();
-        const ro = new ResizeObserver(measure);
-        ro.observe(panel);
-        return () => ro.disconnect();
-    }, [styleOpen, captureMode]);
-    const [panelBg, setPanelBg] = useState('#1f1f1f');
     // chzzk 라이트/다크 테마 자동 대응 — container 배경색 읽어 FAB 색 계산.
     // hover 시점에 한 번 읽으면 충분 (테마 자주 안 바뀜).
     const [jumpFabColors, setJumpFabColors] = useState({ bg: 'rgba(127,127,127,0.25)', fg: 'rgba(255,255,255,0.7)' });
@@ -376,7 +362,6 @@ export default function Local({
                 const r = +m[1], g = +m[2], b = +m[3];
                 const lum = 0.299 * r + 0.587 * g + 0.114 * b; // perceived brightness
                 const dark = lum < 128;
-                setPanelBg(`rgb(${r}, ${g}, ${b})`);
                 // 다크 배경: 약간 밝게 (흰색 alpha 8%), 라이트 배경: 약간 어둡게 (검정 alpha 8%).
                 setJumpFabColors({
                     bg: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
@@ -507,8 +492,6 @@ export default function Local({
         });
     }, []);
 
-    const allSelected = savedChats.length > 0 && selectedKeys.size === savedChats.length;
-
     return (
         <div
             ref={containerRef}
@@ -517,7 +500,7 @@ export default function Local({
             onMouseLeave={() => setHovered(false)}
         >
             {globalSetting.collectTabPicker === 'on' && shownTabs.length > 1 && (
-                <CollectTabPicker type={type} tabs={shownTabs} value={activeTab} onPick={setActive} />
+                <PartBoundary name="tabs"><CollectTabPicker type={type} tabs={shownTabs} value={activeTab} onPick={setActive} /></PartBoundary>
             )}
             <style>{`
                 .tbcv2-capture-mode { cursor: pointer; user-select: none; -webkit-user-select: none; }
@@ -535,8 +518,7 @@ export default function Local({
                     paddingTop: 0,
                     // capture 모드의 하단 액션 바(약 52px)에 가려지지 않도록 채팅 영역 height 축소.
                     // ResizeObserver가 변화를 감지해서 sentinel을 다시 시각 바닥으로 snap.
-                    // AI로 스타일 변경 입력이 열린 동안도 최신 채팅이 그 위에 보이게 줄인다.
-                    height: captureMode ? 'calc(100% - 52px)' : askHeight ? `calc(100% - ${askHeight + 16}px)` : '100%',
+                    height: captureMode ? 'calc(100% - 52px)' : '100%',
                 }}
             >
                 {/* 채팅은 화면 순서(오래된 것이 앞)로 담고, sentinel은 그 뒤(시각 바닥)에 둔다.
@@ -562,58 +544,20 @@ export default function Local({
                 hover 없이 항상 떠 있던 게 거슬린다는 피드백. 스크롤 자체가 hover 동반이므로
                 discoverability 손실 없음. */}
             {showJumpToBottom && globalSetting.jumpToBottomButton !== 'off' && (
-                <button
-                    type="button"
-                    className="tbcv2-jump"
-                    onClick={jumpToBottom}
-                    aria-label={browser.i18n.getMessage('scrollToBottom' as any)}
-                    style={{
-                        bottom: captureMode ? 64 : 12,
-                        background: jumpFabColors.bg,
-                        color: jumpFabColors.fg,
-                        opacity: hovered ? 1 : 0,
-                        pointerEvents: hovered ? 'auto' : 'none',
-                    }}
-                >
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" fill="currentColor" /></svg>
-                </button>
+                <PartBoundary name="jump">
+                    <JumpToBottomButton onClick={jumpToBottom} visible={hovered} bottom={captureMode ? 64 : 12} colors={jumpFabColors} />
+                </PartBoundary>
             )}
-
-            {/* AI로 스타일 변경: hover일 때만 보이는 버튼을 누르면 창 아래에 입력이 열린다. 저절로 열리지 않는다 */}
-            {canAskStyle && !captureMode && (styleOpen ? (
-                <div ref={askPanelRef} className="tbcv2-ask-panel" style={{ background: panelBg }}>
-                    <StyleAsk autoFocus onClose={() => setStyleOpen(false)} />
-                </div>
-            ) : (
-                <button
-                    type="button"
-                    className="tbcv2-ask-open"
-                    onClick={() => setStyleOpen(true)}
-                    aria-label={browser.i18n.getMessage('styleAskTitle' as any)}
-                    title={browser.i18n.getMessage('styleAskTitle' as any)}
-                    style={{ background: jumpFabColors.bg, color: jumpFabColors.fg }}
-                >
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor" /></svg>
-                </button>
-            ))}
 
             {/* 캡쳐 진입은 popup 버튼 → runtime.sendMessage('tbc-start-capture')로 트리거.
                 FAB는 작은 화면에서 채팅 가린다는 피드백으로 제거. */}
 
             {/* 캡쳐 모드 — 하단 full-width 액션 바. 채팅 layout 보존 (overlay). */}
             {captureMode && (
-                <div className="tbcv2-capture-bar">
-                    <button type="button" className="tbcv2-capture-btn" onClick={() => setCaptureMode(false)} disabled={capturing}>{browser.i18n.getMessage('cancel' as any)}</button>
-                    <button type="button" className="tbcv2-capture-btn" onClick={onSelectAllClick} disabled={capturing || savedChats.length === 0}>
-                        {browser.i18n.getMessage((allSelected ? 'deselectAll' : 'selectAll') as any)}
-                    </button>
-                    <span className="tbcv2-capture-count">
-                        {browser.i18n.getMessage('selectedCount' as any, [String(selectedKeys.size)])}
-                    </span>
-                    <button type="button" className="tbcv2-capture-btn primary" onClick={onCaptureClick} disabled={selectedKeys.size === 0 || capturing}>
-                        {browser.i18n.getMessage((capturing ? 'capturing' : 'downloadPng') as any)}
-                    </button>
-                </div>
+                <PartBoundary name="capture" onFail={() => setCaptureMode(false)}>
+                    <CaptureBar total={savedChats.length} selected={selectedKeys.size} capturing={capturing}
+                        onCancel={() => setCaptureMode(false)} onSelectAll={onSelectAllClick} onCapture={onCaptureClick} />
+                </PartBoundary>
             )}
         </div>
     );

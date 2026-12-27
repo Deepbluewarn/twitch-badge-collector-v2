@@ -1,3 +1,4 @@
+import { onStorageChange, whileConnected } from '@/utils/extension-api';
 import { useCallback, useEffect, useState } from "react";
 import { ACTIVE_TAB_KEY } from "@/filter/tabs";
 import { markUsage } from "@/telemetry/usage-mark";
@@ -15,14 +16,14 @@ export default function useActiveTab() {
         const listener = (changes: Record<string, { newValue?: unknown }>) => {
             if (ACTIVE_TAB_KEY in changes) apply(changes[ACTIVE_TAB_KEY].newValue);
         };
-        browser.storage.local.onChanged.addListener(listener);
-        return () => browser.storage.local.onChanged.removeListener(listener);
+        const stopWatching = onStorageChange(listener);
+        return stopWatching;
     }, []);
 
     const setActive = useCallback((id: string) => {
         markUsage('tabSwitch');
         setActiveState(id);
-        void browser.storage.local.set({ [ACTIVE_TAB_KEY]: id });
+        void whileConnected(() => browser.storage.local.set({ [ACTIVE_TAB_KEY]: id }));
     }, []);
 
     return { active, setActive };

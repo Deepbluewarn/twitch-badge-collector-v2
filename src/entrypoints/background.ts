@@ -301,7 +301,7 @@ export default defineBackground(() => {
       recordUsage(msg.flags.filter(isUsageFlag)).catch(e => console.warn('[tbcv2 bg] usage mark failed', e));
       return false;
     }
-    // AI로 스타일 변경 (src/render/jev). 수집 창, 팝업, 설정 화면이 모두 여기로 보낸다
+    // AI로 스타일 변경 (src/render/jev). 채팅 스타일 설정 화면이 보낸다
     if (msg?.type === STYLE_ASK_MESSAGE && STYLE_EXAMPLES.includes(msg.example) && _sender.id === browser.runtime.id) {
       runStyleExample(msg.example, msg.keepTemplate === true).then(sendResponse, () => sendResponse({ ok: false, why: 'failed' }));
       return true;

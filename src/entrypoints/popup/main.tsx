@@ -8,7 +8,7 @@ import { markUsage } from "@/telemetry/usage-mark";
 import { useResolvedDarkMode } from "@/hooks/useResolvedDarkMode";
 import useExtensionGlobalSetting from "@/hooks/useGlobalSettingExtension";
 import { useDocumentTheme } from "@/ui/useDocumentTheme";
-import { Button, IconButton, LinkButton, Stack, Switch, Tag } from "@/ui";
+import { Button, LinkButton, Stack, Switch, Tag } from "@/ui";
 import { CHANNEL_INFO_MESSAGE, setChannelOff, type ChannelInfo } from "@/utils/channel-off";
 import { fetchChzzkChannel } from "@/api/chzzk-channel";
 import { ChannelAvatar } from "@/components/filter/ChannelSearch";
@@ -16,9 +16,6 @@ import { contactUrl, DISCORD_URL, DONATE_URL, featureGuideUrl, GITHUB_URL, hasFe
 import "./popup.css";
 import DonateHeart from "@/components/DonateHeart";
 import { PopupSettings } from "@/components/PopupSettings";
-import { StyleAsk } from "@/components/style-ask/StyleAsk";
-import { ensureRolloutBucket, isSocketRenderEnabled } from "@/content-scripts/chzzk/socket-mode";
-import { getPlatformConfig, manifestReady } from "@/platform/host-selectors";
 import { PopupTabRow } from "@/components/collect-tabs/PopupTabRow";
 
 
@@ -102,7 +99,7 @@ function Popup() {
     });
   };
 
-  const [page, setPage] = React.useState<'main' | 'settings' | 'style'>('main');
+  const [page, setPage] = React.useState<'main' | 'settings'>('main');
   const [confirmClear, setConfirmClear] = React.useState(false);
   const [host, setHost] = useHostTab();
   // 캡쳐·초기화는 방송 페이지에서, 이 채널을 켜 둔 동안만 동작한다 — 아니면 잠근다
@@ -128,23 +125,6 @@ function Popup() {
     }
   }
 
-  // 채팅 스타일은 치지직 소켓 모드에서만 동작한다 (SettingLayout과 같은 조건)
-  const [socketRender, setSocketRender] = React.useState(false);
-  useEffect(() => {
-    Promise.all([manifestReady, ensureRolloutBucket()]).then(([, bucket]) =>
-      setSocketRender(isSocketRenderEnabled(getPlatformConfig('chzzk').constants, null, bucket)));
-  }, []);
-
-  if (page === 'style') return (
-    <Stack gap={8} style={{ padding: 12 }}>
-      <Stack dir='row' align='center' gap={6}>
-        <IconButton icon='arrow_back' size='sm' label={browser.i18n.getMessage('back' as any)} onClick={() => setPage('main')} />
-        <h1 className='tbc-popup-title'>{browser.i18n.getMessage('chatStyle' as any)}</h1>
-      </Stack>
-      <div className='tbc-popup-settings' style={{ padding: 12 }}><StyleAsk autoFocus /></div>
-      <Button icon='settings' block className='tbc-popup-btn' onClick={() => onPageButtonClicked('template')}>{browser.i18n.getMessage('moreSettings' as any)}</Button>
-    </Stack>
-  );
   if (page === 'settings') return (
     <PopupSettings platform={host?.platform} onBack={() => setPage('main')} onMore={() => onPageButtonClicked('general')} />
   );
@@ -199,13 +179,6 @@ function Popup() {
       >
         {browser.i18n.getMessage("settings" as any)}
       </Button>
-
-      {/* 채팅 스타일: AI 입력. 직접 고르는 화면은 그 안의 세부 설정으로 */}
-      {host?.platform === 'chzzk' && socketRender && (
-        <Button icon='palette' block className='tbc-popup-btn' disabled={!hostReady} onClick={() => setPage('style')}>
-          {browser.i18n.getMessage('chatStyle' as any)}
-        </Button>
-      )}
 
       {/* 채팅 캡쳐 시작 — 활성 탭의 content script로 메시지 */}
       <Button

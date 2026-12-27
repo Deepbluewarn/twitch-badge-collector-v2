@@ -1,3 +1,4 @@
+import { uiMessage } from '@/utils/extension-api';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CollectTab } from '@/filter/tabs';
@@ -72,7 +73,7 @@ export function CollectTabPicker({ type, tabs, value, onPick }: {
 export function TabPickerButton({ tabs, value, onPick, up, right, look, open: forced }: {
     tabs: CollectTab[]; value: CollectTab; onPick: (id: string) => void; up: boolean; right?: boolean; look: { border?: string; bg?: string }; open?: boolean;
 }) {
-    const msg = (k: string) => browser.i18n.getMessage(k as any);
+    const msg = uiMessage;
     const text = { defaultName: msg('collectTabDefault'), search: msg('collectTabSearch'), noMatch: msg('collectTabNoMatch') };
     const [own, setOpen] = useState(false);
     const open = forced ?? own;

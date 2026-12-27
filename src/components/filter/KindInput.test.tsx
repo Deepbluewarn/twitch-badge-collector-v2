@@ -59,6 +59,22 @@ describe('"N 이상" 칸', () => {
         await waitFor(() => expect(saved).toHaveLength(1));
         expect(saved[0].filters[0]).toMatchObject({ category: 'kind', value: 'subscriber', min: '12' });
     });
+    it.each([['donation', '0'], ['subscriber', '1']])('%s: 적지 않으면 기본값 %s이 보이고, 저장하지 않는다', async (kind, def) => {
+        const { saved } = renderAddDialog({}, undefined, { row: row(kind) });
+        const input = min(kind)!;
+        expect(input.value).toBe(def);
+        // 적는 동안에는 비어 있어 기본값 뒤에 이어 적히지 않는다
+        fireEvent.focus(input);
+        expect([input.value, input.placeholder]).toEqual(['', def]);
+        fireEvent.change(input, { target: { value: '12' } });
+        fireEvent.change(input, { target: { value: '' } });
+        expect(input.value).toBe('');
+        fireEvent.blur(input);
+        expect(input.value).toBe(def);
+        save();
+        await waitFor(() => expect(saved).toHaveLength(1));
+        expect('min' in saved[0].filters[0]).toBe(false);
+    });
     it('종류를 바꾸면 수를 지운다. 수가 없는 종류에는 칸이 없다', async () => {
         const init = row('donation'); init.filters[0].min = '10000';
         const { saved } = renderAddDialog({}, undefined, { row: init });

@@ -1,4 +1,5 @@
 import { Logger } from './logger';
+import { onStorageChange } from './extension-api';
 
 // export const isFirefoxAddon = async () => {
 //     if (typeof browser !== 'undefined' && typeof browser.runtime.getBrowserInfo !== 'undefined') {
@@ -14,7 +15,7 @@ import { Logger } from './logger';
 export const addStorageUpdateListener = (
     cb: (key: string, newValue: any, oldValue: any) => void,
 ) => {
-    browser.storage.local.onChanged.addListener(changes => {
+    onStorageChange(changes => {
         for (const key in changes) {
             const oldValue = changes[key].oldValue;
             const newValue = changes[key].newValue;

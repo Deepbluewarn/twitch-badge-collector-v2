@@ -1,4 +1,4 @@
-/** 화면(설정, 팝업, 수집 창)과 백그라운드 사이의 말. 콘텐츠 스크립트에 들어가므로 가볍게 둔다. */
+/** 채팅 스타일 설정 화면과 백그라운드 사이의 말. */
 /** 예시 버튼. 정해 둔 변경을 바로 적용한다(Jev에 묻지 않고 횟수도 쓰지 않는다). 내용은 run.ts, 문구는 _locales의 styleAskEx_* */
 export const STYLE_EXAMPLES = ['nick', 'badge', 'dark', 'bubble'] as const;
 export type StyleExample = typeof STYLE_EXAMPLES[number];

@@ -13,12 +13,10 @@ const FAIL: Record<Exclude<Extract<StyleAskResult, { ok: false }>['why'], 'limit
 };
 
 /**
- * 'AI로 스타일 변경' 입력(notes #74, 실험 기능). 설정, 팝업, 수집 창이 같은 것을 쓴다.
+ * 'AI로 스타일 변경' 입력(notes #74, 실험 기능). 채팅 스타일 설정 화면에만 둔다. 수집 창에 넣지 않는다: 여기서 난 예외가 수집한 채팅까지 지운다.
  * 요청과 저장은 백그라운드가 한다(src/render/jev/run.ts). 결과는 저장된 스타일을 따라 수집 창에 바로 나타난다.
- * 수집 창에도 들어가므로 문구는 _locales, 색은 놓인 곳의 글자색을 따른다.
  */
-export function StyleAsk({ autoFocus, onClose, keepTemplate }: {
-    autoFocus?: boolean; onClose?: () => void;
+export function StyleAsk({ keepTemplate }: {
     /** 설정 화면에 저장하지 않은 HTML이 있다. 배치처럼 HTML을 바꾸는 요청은 받지 않는다 */
     keepTemplate?: boolean;
 }) {
@@ -91,19 +89,13 @@ export function StyleAsk({ autoFocus, onClose, keepTemplate }: {
     const time = limit && new Date(limit.resetAt).toLocaleTimeString(browser.i18n.getUILanguage(), { hour: 'numeric', minute: '2-digit' });
     const status = limit ? msg('styleAskLimit', time!) : note;
     return (
-        <section className="tbcv2-ask" aria-labelledby={titleId}
-            onKeyDown={e => {
-                // 치지직 단축키(전체 화면, 음소거 등)가 입력한 글자에 반응하지 않게
-                e.stopPropagation();
-                if (e.key === 'Escape' && onClose && !e.nativeEvent.isComposing) onClose();
-            }}>
+        <section className="tbcv2-ask" aria-labelledby={titleId}>
             <div className="tbcv2-ask-head">
                 <strong id={titleId}>{msg('styleAskTitle')}</strong>
                 <span className="tbcv2-ask-tag">{msg('styleAskExperimental')}</span>
-                {onClose && <button type="button" className="tbcv2-ask-close" aria-label={msg('close')} onClick={onClose}>×</button>}
             </div>
             <div className="tbcv2-ask-row">
-                <input ref={inputRef} value={text} maxLength={MAX_LENGTH} autoFocus={autoFocus} disabled={!!limit} aria-label={msg('styleAskTitle')}
+                <input ref={inputRef} value={text} maxLength={MAX_LENGTH} disabled={!!limit} aria-label={msg('styleAskTitle')}
                     placeholder={msg('styleAskPlaceholder')}
                     onChange={e => { setText(e.target.value); setAsking(false); }}
                     onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submit(); }} />

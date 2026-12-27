@@ -1,3 +1,4 @@
+import { onStorageChange, uiMessage } from '@/utils/extension-api';
 import { CHAT_ATTR } from '@/interfaces/chat-attributes';
 import { userIdFromHostKey } from '@/platform/chzzk';
 import { getPlatformConfig } from '@/platform/host-selectors';
@@ -45,7 +46,7 @@ function decorate(popup: Element, userId: string): boolean {
     let reset: number | undefined;
     const show = (copied: boolean) => {
         b.innerHTML = `<svg width="25" height="25" viewBox="0 0 25 25" fill="none" aria-hidden="true" class="${iconClass}">${copied ? ICON.done : ICON.copy}</svg><span></span>`;
-        b.querySelector('span')!.textContent = browser.i18n.getMessage(copied ? 'profileIdCopied' : 'profileCopyId');
+        b.querySelector('span')!.textContent = uiMessage(copied ? 'profileIdCopied' : 'profileCopyId');
     };
     b.addEventListener('click', () => {
         markUsage('copyId');
@@ -82,7 +83,7 @@ export function setupProfileActions(): () => void {
         enabled = changes[SETTING].newValue !== 'off';
         if (!enabled) { stop(); removeButtons(); }
     };
-    browser.storage.local.onChanged.addListener(onSetting);
+    const stopWatching = onStorageChange(onSetting);
 
     let watching: { observer: MutationObserver; timer: number } | undefined;
     const stop = () => {
@@ -115,7 +116,7 @@ export function setupProfileActions(): () => void {
     document.addEventListener('click', onClick, true);
     return () => {
         document.removeEventListener('click', onClick, true);
-        browser.storage.local.onChanged.removeListener(onSetting);
+        stopWatching();
         stop();
         removeButtons();
     };

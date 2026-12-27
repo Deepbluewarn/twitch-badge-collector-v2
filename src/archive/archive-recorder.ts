@@ -1,3 +1,4 @@
+import { onStorageChange } from '@/utils/extension-api';
 import { archiveStore, channelOf, type ArchiveMode, type ArchivePlatform, type ArchivedChat, type ChatStore } from './chat-archive';
 
 /**
@@ -46,7 +47,7 @@ export function createArchiveRecorder(
     const onStorage = (changes: Record<string, { newValue?: unknown }>) => {
         if (store.settingKey in changes) enabled = store.sanitizeSetting(changes[store.settingKey].newValue).enabled;
     };
-    browser.storage.local.onChanged.addListener(onStorage);
+    const stopWatching = onStorageChange(onStorage);
 
     async function flush() {
         if (sending || (puts.length === 0 && hides.length === 0)) return;
@@ -111,7 +112,7 @@ export function createArchiveRecorder(
             clearInterval(timer);
             document.removeEventListener('visibilitychange', onHide);
             window.removeEventListener('pagehide', onHide);
-            browser.storage.local.onChanged.removeListener(onStorage);
+            stopWatching();
         },
     };
 }

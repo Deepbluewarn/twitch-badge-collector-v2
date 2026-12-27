@@ -1,3 +1,4 @@
+import { onStorageChange, whileConnected } from '@/utils/extension-api';
 import { useEffect, useState } from "react";
 import { initialState, settingsReducer } from "../reducer/setting";
 import { SettingInterface, SettingReducerAction } from "@/interfaces/setting";
@@ -47,7 +48,7 @@ export default function useExtensionGlobalSetting() {
             const next = settingsReducer(prev, action);
             // 바뀐 키만 쓴다. 전체를 쓰면 저장값을 읽기 전에 누른 한 번에 다른 설정이 기본값으로 덮인다
             const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => (prev as any)[k] !== v));
-            if (Object.keys(changed).length > 0) browser.storage.local.set(changed);
+            if (Object.keys(changed).length > 0) void whileConnected(() => browser.storage.local.set(changed));
             return next;
         });
     };
@@ -82,8 +83,8 @@ export default function useExtensionGlobalSetting() {
                 return next;
             });
         };
-        browser.storage.local.onChanged.addListener(listener);
-        return () => browser.storage.local.onChanged.removeListener(listener);
+        const stopWatching = onStorageChange(listener);
+        return stopWatching;
     }, []);
 
     return { globalSetting, dispatchGlobalSetting, settingLoaded };

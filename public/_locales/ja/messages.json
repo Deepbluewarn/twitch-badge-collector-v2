@@ -254,9 +254,6 @@
   "featureGuideShort": {
     "message": "ガイド"
   },
-  "chatStyle": {
-    "message": "チャットスタイル"
-  },
   "styleAskTitle": {
     "message": "AIでスタイル変更"
   },

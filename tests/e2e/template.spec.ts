@@ -211,32 +211,15 @@ test('AI로 스타일 변경: 설정 화면에서 바꾸고 되돌린다', cover
     await ask.getByRole('button', { name: '변경 취소' }).click();
     await expect.poll(size).toBe(before);
 });
-test('AI로 스타일 변경: 수집 창에서 마우스를 올리면 버튼이 나오고, 꺼져 있던 스타일이 켜진다 @live', covers('template:ask'), async ({ ext, open, net }) => {
-    net.on(h => h.path === ASK ? jev(h, ['nick', 'size', { go: 'up', deg: 2 }]) : undefined);
-    await ext.set({ filter: [everything()], styleJevNotice: true });
-    const host = await open('chzzk');
-    await host.feed(2);
-    const button = host.root.getByRole('button', { name: 'AI로 스타일 변경' });
-    await host.page.mouse.move(0, 0);
-    await expect(button).toHaveCSS('opacity', '0');
+test('AI로 스타일 변경은 설정에만 있다. 수집 창과 팝업에는 없다', covers('template:ask'), async ({ ext, open }) => {
+    const { host, page } = await start(ext, open);
+    await expect(page.getByRole('region', { name: 'AI로 스타일 변경' })).toBeVisible();
+    await host.chat({ text: '채팅' });
     await host.pane.hover();
-    await expect(button).toHaveCSS('opacity', '1');
-    await button.click();
-    const ask = host.root.getByRole('region', { name: 'AI로 스타일 변경' });
-    await ask.getByRole('textbox').fill('닉네임 크게');
-    await ask.getByRole('textbox').press('Enter');
-    await expect(ask.getByRole('status')).toContainText('변경했습니다.');
-    // 이미 그려져 있던 채팅도 스타일로 다시 그린다
-    await expect(host.pane.locator('.tbc-chat').first()).toBeVisible();
-    expect(await ext.get('styleJevHistory')).toHaveLength(1);
-    expect(await ext.get('chzzkCustomTemplate')).toBe('on');
-    // 입력창이 최신 채팅을 가리지 않는다
-    const [list, panel] = [await host.pane.boundingBox(), await ask.boundingBox()];
-    expect(list!.y + list!.height).toBeLessThanOrEqual(panel!.y);
-    // 사이 8px + 입력창 테두리와 안쪽 여백 13px. 이보다 크면 빈자리가 남는다
-    expect(panel!.y - (list!.y + list!.height)).toBeLessThan(23);
-    await ask.getByRole('textbox').press('Escape');
-    await expect(ask).toHaveCount(0);
+    await expect(host.page.getByRole('button', { name: /스타일/ })).toHaveCount(0);
+    const popup = await ext.popup(host.page);
+    await expect(popup.getByRole('button', { name: '설정', exact: true })).toBeVisible();
+    await expect(popup.getByRole('button', { name: /스타일/ })).toHaveCount(0);
 });
 test('AI로 스타일 변경: 예시 버튼은 서버를 부르지 않고 바로 적용한다', covers('template:ask'), async ({ ext, open, net }) => {
     const { host, page } = await start(ext, open);
@@ -248,17 +231,6 @@ test('AI로 스타일 변경: 예시 버튼은 서버를 부르지 않고 바로
     await ask.getByRole('button', { name: '변경 취소' }).click();
     await expect(host.pane.locator('.tbc-chat-bubble')).toHaveCount(0);
     expect(net.to('badgecollector.dev', ASK)).toHaveLength(0);
-});
-test('AI로 스타일 변경: 팝업에서 바꾸면 열린 설정 화면이 따라간다', covers('template:ask'), async ({ ext, open, net }) => {
-    net.on(h => h.path === ASK ? jev(h, ['window', 'layout', { go: 'bubble' }]) : undefined);
-    await ext.set({ styleJevNotice: true });
-    const { host, page } = await start(ext, open);
-    const popup = await ext.popup(host.page);
-    await popup.getByRole('button', { name: '채팅 스타일' }).click();
-    await popup.getByRole('textbox').fill('말풍선으로');
-    await popup.getByRole('textbox').press('Enter');
-    await expect(popup.getByRole('status')).toContainText('변경했습니다.');
-    await expect(page.locator('.tbc-chat-bubble').first()).toBeVisible();
 });
 test('AI로 스타일 변경: 배지와 닉네임을 숨기고 순서를 바꾼 뒤 차례로 되돌린다', covers('template:ask'), async ({ ext, open, net }) => {
     let picks: Parameters<typeof jev> extends [Hit, ...infer P] ? P : never = [['badge', 'show', { go: 'hide' }], ['nick', 'show', { go: 'hide' }]];

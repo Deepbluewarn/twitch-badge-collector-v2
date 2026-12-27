@@ -1,3 +1,4 @@
+import { onStorageChange } from '@/utils/extension-api';
 import { useEffect, useState } from "react";
 import { parseTemplate, TemplateError, type TemplateErrorCode } from "./template";
 import type { ChzzkTemplates } from "./chzzk-render";
@@ -67,10 +68,10 @@ export function useStoredTemplatesState(): { templates: StoredTemplates; loaded:
         const listener = (changes: Record<string, { newValue?: unknown }>) => {
             if (TEMPLATE_STORAGE_KEY in changes) setState({ templates: sanitizeStoredTemplates(changes[TEMPLATE_STORAGE_KEY].newValue), loaded: true });
         };
-        browser.storage.local.onChanged.addListener(listener);
+        const stopWatching = onStorageChange(listener);
         return () => {
             alive = false;
-            browser.storage.local.onChanged.removeListener(listener);
+            stopWatching();
         };
     }, []);
     return state;

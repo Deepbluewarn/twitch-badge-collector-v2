@@ -1,3 +1,5 @@
+import { onStorageChange } from '@/utils/extension-api';
+
 /**
  * 치지직 고정 영역(진행 중인 미션, 예측, 고정 채팅)은 채팅 상자 맨 위(top: 0)에 떠서 아래 채팅을 덮는다.
  * 수집 창을 위에 두면 그 자리가 수집 창이라 맨 위 채팅이 가려진다(notes #69).
@@ -47,7 +49,7 @@ export function keepCollectClearOfFixedOverlay(type: string, selector: string | 
         keys.forEach(k => { if (changes[k].newValue === 'on') on.add(k); else on.delete(k); });
         sync();
     };
-    browser.storage.local.onChanged.addListener(onSetting);
+    const stopWatching = onStorageChange(onSetting);
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => sync()) : null;
     const watched = new Set<Element>();
     const watch = (els: (Element | null)[]) => {
@@ -64,7 +66,7 @@ export function keepCollectClearOfFixedOverlay(type: string, selector: string | 
     return () => {
         window.clearInterval(t);
         ro?.disconnect();
-        browser.storage.local.onChanged.removeListener(onSetting);
+        stopWatching();
         const container = document.getElementById(`${type}-container`);
         if (container) release(container);
     };

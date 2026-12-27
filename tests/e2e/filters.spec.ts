@@ -79,7 +79,11 @@ test.describe('추가', () => {
         await pick(dialog, '채팅 종류');
         await dialog.getByRole('combobox').filter({ hasText: '후원' }).click();
         await page.getByRole('option', { name: '구독자' }).click();
-        await dialog.getByRole('textbox', { name: '개월 이상' }).fill('12');
+        const months = dialog.getByRole('textbox', { name: '개월 이상' });
+        await expect(months).toHaveValue('1');
+        await months.click();
+        await page.keyboard.type('12');
+        await expect(months).toHaveValue('12');
         await submit(page, dialog);
         await expect.poll(async () => (await chzzk(ext)).map(f => f.filters[0]).find(a => a.value === 'subscriber')).toMatchObject({ category: 'kind', min: '12' });
         await expect(page.getByText('구독자 12개월 이상')).toBeVisible();

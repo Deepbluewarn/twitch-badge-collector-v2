@@ -1,4 +1,4 @@
-/* AI로 스타일 변경 입력. 치지직 페이지 안에도 들어가 디자인 토큰 대신 놓인 곳의 글자색을 따른다 */
+/* AI로 스타일 변경 입력. 색은 놓인 곳의 글자색을 따른다 */
 .tbcv2-ask {
     display: flex;
     flex-direction: column;
@@ -34,13 +34,6 @@
 .tbcv2-ask button:disabled {
     opacity: 0.5;
     cursor: default;
-}
-.tbcv2-ask-close {
-    margin-left: auto;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: inherit;
 }
 .tbcv2-ask-row input {
     flex: 1;

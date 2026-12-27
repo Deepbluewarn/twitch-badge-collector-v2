@@ -1,3 +1,4 @@
+import { onStorageChange, uiMessage, whileConnected } from '@/utils/extension-api';
 import { CHANNEL_OFF_CLASS, isChannelOffNow } from './channel-off-flag';
 
 /**
@@ -99,7 +100,7 @@ export function setupSlimChat(host: SlimChatHost): (disconnected: boolean) => vo
     const items = host.cards?.items ?? [];
     const closedInput = `:is(${host.inputArea})${host.inputPopup ? `:not(:has(${host.inputPopup}))` : ''}`;
     // 확장이 끊긴 뒤에는 읽을 수 없어 미리 읽어 둔다
-    const msg = (key: string) => browser.i18n.getMessage(key as any);
+    const msg = uiMessage;
     const inputLabel = msg('slimChatInput');
     const cardLabels = items.map(i => msg(i.label));
 
@@ -111,7 +112,7 @@ export function setupSlimChat(host: SlimChatHost): (disconnected: boolean) => vo
 
     const inputBar = makeBar(INPUT_BAR_ID, () => {
         inputOpen = !inputOpen;
-        browser.storage.local.set({ [INPUT_OPEN]: inputOpen }).catch(() => { /* 이미 끊김 */ });
+        whileConnected(() => browser.storage.local.set({ [INPUT_OPEN]: inputOpen }))?.catch(() => { /* 저장 못 함 */ });
         sync();
     });
     const cardsBar = makeBar(CARDS_BAR_ID, () => { cardsOpen = !cardsOpen; sync(); });
@@ -199,7 +200,7 @@ export function setupSlimChat(host: SlimChatHost): (disconnected: boolean) => vo
         setOn(changes[SETTING].newValue === 'on');
     };
     document.addEventListener('focusin', onFocus, true);
-    browser.storage.local.onChanged.addListener(onSetting);
+    const stopWatching = onStorageChange(onSetting);
     browser.storage.local.get([SETTING, INPUT_OPEN]).then(r => {
         if (stopped) return;
         inputOpen = r[INPUT_OPEN] === true;
@@ -211,6 +212,6 @@ export function setupSlimChat(host: SlimChatHost): (disconnected: boolean) => vo
         window.clearInterval(timer);
         document.removeEventListener('focusin', onFocus, true);
         if (disconnected) clear();
-        try { browser.storage.local.onChanged.removeListener(onSetting); } catch { /* 이미 끊김 */ }
+        stopWatching();
     };
 }

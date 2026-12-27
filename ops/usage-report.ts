@@ -65,7 +65,7 @@ const USAGE_TEXT: Record<UsageFlag, [string, string]> = {
     jevMake: ['AI로 만들기', '필터 추가 창의 AI로 만들기(Jev)를 실행했다'],
     aiPromptCopy: ['AI 프롬프트 복사', '필터 목록의 AI 프롬프트 복사를 눌렀다'],
     jsonPaste: ['JSON 붙여넣기', 'JSON 붙여넣기로 필터를 읽었다'],
-    styleAsk: ['AI로 스타일 변경', '설정, 팝업, 수집 창에서 AI로 스타일 변경(Jev)을 실행했다'],
+    styleAsk: ['AI로 스타일 변경', '설정에서 AI로 스타일 변경(Jev)을 실행했다'],
 };
 const SETTING_TEXT: Record<SettingFlag, [string, string]> = {
     advancedFilter: ['고급 필터', '고급 필터 모드를 켜 두었다'],

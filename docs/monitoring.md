@@ -226,3 +226,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-27 | `socket`: 후원 금액 깨짐은 비율에 더해 3건 이상일 때만 알린다. 내용과 extras가 모두 빈 익명 후원 1건(15건 중)에 깨짐 이슈(notes #99)가 열렸다. 배지 출처 집계에 피버타임 1위 배지(`streamingProperty.fevertimeLeaderBadges`) 추가 |
 | 2026-12-27 | harvester: 피버타임 후원 1위, 구독 1위 배지(`streamingProperty.fevertimeLeaderBadges`)를 `FEVERTIME`으로 모은다. `badges`는 이 배지를 `fevertime` 그룹으로 안내한다. 두 배지는 목록에 넣음 |
 | 2026-12-27 | 방송 화면 모으기 `screens`(1시간)와 현황판 `/screens`. 괴물컵 중계를 보던 방송 두 곳(고수달, 빅헤드)의 화면에 수집 창 구분선이 보여서. ovm에 ffmpeg 설치, crontab 다시 설치 |
+| 2026-12-27 | `usage`: "AI로 스타일 변경" 설명을 설정 화면만으로 수정. 확장 v2.37.0은 수집 창과 팝업에 이 입력을 두지 않는다 |

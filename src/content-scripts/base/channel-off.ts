@@ -4,6 +4,7 @@
  * 페이지 쪽 스크립트는 <html>의 클래스(channel-off-flag.ts)를 보고 감시·전달·위조를 멈춘다.
  * 처음부터 꺼진 채널이면 호출 측(init)이 창을 아예 만들지 않는다.
  */
+import { whileConnected } from '@/utils/extension-api';
 import type { PlatformAdapter } from '@/platform';
 import { addStorageUpdateListener } from '@/utils/utils-browser';
 import { onTeardown } from './lifecycle';
@@ -36,7 +37,7 @@ export function setupChannelOff(adapter: PlatformAdapter, onChange: (off: boolea
         const id = currentChannel();
         const next = platformOff || (!!id && channelKey(adapter.type, id) in await getOffChannels());
         document.documentElement.classList.toggle(CHANNEL_OFF_CLASS, next);
-        if (isTop) browser.runtime.sendMessage({ type: CHANNEL_OFF_BADGE_MESSAGE, off: next }).catch(() => { /* background 깨는 중 */ });
+        if (isTop) whileConnected(() => browser.runtime.sendMessage({ type: CHANNEL_OFF_BADGE_MESSAGE, off: next }))?.catch(() => { /* background 깨는 중 */ });
         if (next !== off) {
             off = next;
             onChange(off);

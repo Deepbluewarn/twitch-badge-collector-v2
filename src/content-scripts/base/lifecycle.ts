@@ -12,6 +12,7 @@
  * - 그다음 이전 실행이 남긴 창·안내를 치운다(removeLeftovers). Firefox처럼 옛 스크립트가 정리할 틈 없이
  *   사라지는 경우에도 겹치지 않게.
  */
+import { contextAlive, uiMessage } from '@/utils/extension-api';
 import type { SettingInterface } from '@/interfaces/setting';
 import { snapshotLeftoverChats } from './salvage';
 
@@ -44,15 +45,6 @@ export function onTeardown(fn: Teardown) {
     teardowns.push(fn);
 }
 
-/** 확장과 아직 연결돼 있나. 끊긴 뒤 확장 API를 부르면 "Extension context invalidated"가 던져진다. */
-export function contextAlive(): boolean {
-    try {
-        return !!browser.runtime?.id;
-    } catch {
-        return false;
-    }
-}
-
 /**
  * 이전 실행(옛 버전)이 남긴 모아보기 창·손잡이·안내를 치운다. 새 스크립트가 맨 먼저 부른다.
  *
@@ -75,9 +67,8 @@ export function removeLeftovers(type: Platform) {
  * 순서가 중요하다: 옛 스크립트가 감시를 끊은 뒤에 치워야 옛 감시가 창을 다시 붙이지 않는다.
  */
 export function startInstance(type: Platform) {
-    // 끊긴 뒤엔 i18n도 못 부르니 문구는 미리 받아 둔다.
-    let message = '';
-    try { message = browser.i18n.getMessage('extensionDisconnected'); } catch { /* 이미 끊김 */ }
+    // 끊긴 뒤엔 읽을 수 없으니 문구는 미리 받아 둔다.
+    const message = uiMessage('extensionDisconnected');
 
     // 옛 창에 보이던 채팅을 떠 둔다 — 옛 스크립트가 신호를 받고 창을 걷기 전에(salvage.ts).
     snapshotLeftoverChats(type);

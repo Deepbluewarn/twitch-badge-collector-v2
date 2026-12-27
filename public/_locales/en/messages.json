@@ -254,9 +254,6 @@
   "collectTabPicker": {
     "message": "Switch tabs in the collection window"
   },
-  "chatStyle": {
-    "message": "Chat style"
-  },
   "styleAskTitle": {
     "message": "Change style with AI"
   },

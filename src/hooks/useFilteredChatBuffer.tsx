@@ -5,7 +5,7 @@ import { convertToJSX } from "@/utils/converter";
 import { PassedChat } from "./useChatStream";
 import { CHANNEL_MAX_BYTES, ChatHistoryTooLarge, hasChatHistoryStore, loadChatHistory, removeChatHistory, saveChatHistory } from "@/utils/chat-history-store";
 import { takeLeftoverChats } from "@/content-scripts/base/salvage";
-import { contextAlive } from "@/content-scripts/base/lifecycle";
+import { contextAlive, uiMessage } from "@/utils/extension-api";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
 
@@ -267,7 +267,7 @@ export default function useFilteredChatBuffer(
             });
             isHydratedRef.current = true;
             // preview는 아래 useEffect [savedChats]가 자동 도출/발행.
-        });
+        }).catch(e => { if (contextAlive()) throw e; /* 끊긴 동안은 읽을 수 없다. 새 스크립트가 다시 읽는다 */ });
         return () => { cancelled = true; };
     }, [persistenceKey, maxChats, adapter.chatOrder]);
 
@@ -459,10 +459,7 @@ export default function useFilteredChatBuffer(
                 if (c.channel) {
                     const parts = c.channel.split(':');
                     const channelId = parts[2] ?? c.channel;
-                    // 렌더 중이라 던지면 창이 통째로 내려간다 — 끊긴 뒤엔 표시만 건너뛴다.
-                    try {
-                        node.setAttribute('title', browser.i18n.getMessage((c.restored ? 'chatSourceRestored' : 'chatSource') as any, [channelId]));
-                    } catch { /* 확장과 끊김 */ }
+                    node.setAttribute('title', uiMessage(c.restored ? 'chatSourceRestored' : 'chatSource', [channelId]));
                 }
             }
             const content = node ? convertToJSX(node) : null;

@@ -1,3 +1,5 @@
+import { uiMessage, whileConnected } from '@/utils/extension-api';
+import { PartBoundary } from '@/components/Extension/PartBoundary';
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
 import "./floatingContainer.css";
@@ -146,6 +148,24 @@ interface ShellProps {
 // POPOVER_WIDTH는 anchor(aside)의 실제 width로 동적 결정 — bar/popover가 패널 가득.
 const POPOVER_HEIGHT = 480;
 
+function LatestChat({ chat }: { chat: NonNullable<Exclude<BarPreview, typeof TAB_EMPTY>> }) {
+    return (
+        <>
+            {chat.badges?.map((url, i) => <img key={i} className="tbcv2-float-badge" src={url} alt="" />)}
+            <span className="tbcv2-float-nick">{chat.nickname}</span>
+            {chat.text || <span className="tbcv2-float-muted">{uiMessage('emoticonOnly')}</span>}
+        </>
+    );
+}
+
+function CloseButton({ onClick }: { onClick: () => void }) {
+    return (
+        <button type="button" className="tbcv2-float-close" onClick={onClick} aria-label={uiMessage('close')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor" /></svg>
+        </button>
+    );
+}
+
 function FloatingShell({ adapter, type, anchor }: ShellProps) {
     const [open, setOpen] = useState(false);
     // 팝오버 닫힌 동안 들어온 미확인 채팅 개수. 열리면 0으로 reset.
@@ -168,7 +188,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
     });
     useEffect(() => {
         // 사용자 설정 floatingBgColor 우선 — 비어 있으면 자동 감지.
-        browser.storage.local.get('floatingBgColor').then((r) => {
+        whileConnected(() => browser.storage.local.get('floatingBgColor'))?.then((r) => {
             const userBg = (r.floatingBgColor as string) || '';
 
             let detected: typeof colors | null = null;
@@ -257,13 +277,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
                   덜 가져감. 첫 수집 시점에 등장. */}
             <div ref={barRef} className="tbcv2-float-bar" onClick={toggle} style={{ display: preview ? 'flex' : 'none' }}>
                 <div className="tbcv2-float-latest">
-                    {latestChat && (
-                        <>
-                            {latestChat.badges?.map((url, i) => <img key={i} className="tbcv2-float-badge" src={url} alt="" />)}
-                            <span className="tbcv2-float-nick">{latestChat.nickname}</span>
-                            {latestChat.text || <span className="tbcv2-float-muted">{browser.i18n.getMessage('emoticonOnly' as any)}</span>}
-                        </>
-                    )}
+                    {latestChat && <PartBoundary name="float-latest"><LatestChat chat={latestChat} /></PartBoundary>}
                 </div>
                 {unreadCount > 0 && <span className="tbcv2-float-unread">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </div>
@@ -273,9 +287,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
             <div ref={popRef} className="tbcv2-float-pop" style={{ height: POPOVER_HEIGHT, display: open ? 'flex' : 'none' }}>
                 {/* 헤더 — 닫기 버튼만 (타이틀 텍스트 제거). */}
                 <div className="tbcv2-float-head">
-                    <button type="button" className="tbcv2-float-close" onClick={() => setOpen(false)} aria-label={browser.i18n.getMessage('close' as any)}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor" /></svg>
-                    </button>
+                    <PartBoundary name="float-close"><CloseButton onClick={() => setOpen(false)} /></PartBoundary>
                 </div>
                 {/* App 본체 — Local 컨테이너가 chats 렌더. */}
                 <div className="tbcv2-float-body">

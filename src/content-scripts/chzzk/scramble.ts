@@ -1,3 +1,4 @@
+import { onStorageChange } from '@/utils/extension-api';
 import { CHAT_ATTR } from '@/interfaces/chat-attributes';
 import { userIdFromHostKey } from '@/platform/chzzk';
 import { getPlatformConfig } from '@/platform/host-selectors';
@@ -107,13 +108,13 @@ export function setupScramble(channelId: () => string | null): (disconnected: bo
         changed = true;
         setOn(changes[SETTING].newValue === 'on');
     };
-    browser.storage.local.onChanged.addListener(onSetting);
+    const stopWatching = onStorageChange(onSetting);
     browser.storage.local.get(SETTING).then(r => { if (!stopped && !changed) setOn(r[SETTING] === 'on'); });
 
     return disconnected => {
         stopped = true;
         if (disconnected) setOn(false);
         observer?.disconnect();
-        try { browser.storage.local.onChanged.removeListener(onSetting); } catch { /* 이미 끊김 */ }
+        stopWatching();
     };
 }
