@@ -107,13 +107,13 @@ await check('흐름', '첫 요청 없이 이어지는 질문', 'step을 2로 보
     const sql = q => execSync(`npx wrangler d1 execute audio-jev --local --command "${q}"`, { cwd: SITE, stdio: 'pipe' });
     const saved = JSON.parse(execSync(`npx wrangler d1 execute audio-jev --local --json --command "SELECT tokens FROM filter_jev_usage WHERE day='${day}' AND who='*'"`, { cwd: SITE, stdio: 'pipe' }))[0].results[0]?.tokens ?? 0;
     // 가짜 Jev는 요청마다 입력 토큰 6,000을 알려 준다. 남은 예산 30,000 → 이번 요청 뒤 24,000 / 8,000 = 3
-    sql(`INSERT INTO filter_jev_usage (day, who, tokens) VALUES ('${day}', '*', 19970000) ON CONFLICT (day, who) DO UPDATE SET tokens = 19970000`);
+    sql(`INSERT INTO filter_jev_usage (day, who, tokens) VALUES ('${day}', '*', 3970000) ON CONFLICT (day, who) DO UPDATE SET tokens = 3970000`);
     await check('한도', '전체 예산이 거의 바닥', '남은 횟수는 개인 19가 아니라 전체 예산 3', async () => expect(200, b => b.remaining === 3)(await post(base())));
     const client = randomUUID(), from = ip();
     await post(base({ client }), { from });
-    sql(`UPDATE filter_jev_usage SET tokens = 20000000 WHERE day='${day}' AND who='*'`);
-    await check('한도', '전체 토큰 2,000만', '새 만들기는 막힘', async () => expect(429, b => b.error === 'global_limit')(await post(base())));
-    await check('한도', '전체 토큰 2,000만, 이미 시작한 만들기', '1차를 통과한 만들기는 끝까지 받는다', async () => expect(200)(await post(base({ client, step: 2 }), { from })));
+    sql(`UPDATE filter_jev_usage SET tokens = 4000000 WHERE day='${day}' AND who='*'`);
+    await check('한도', '전체 토큰 400만', '새 만들기는 막힘', async () => expect(429, b => b.error === 'global_limit')(await post(base())));
+    await check('한도', '전체 토큰 400만, 이미 시작한 만들기', '1차를 통과한 만들기는 끝까지 받는다', async () => expect(200)(await post(base({ client, step: 2 }), { from })));
     sql(`UPDATE filter_jev_usage SET tokens = ${saved} WHERE day='${day}' AND who='*'`);
 }
 
