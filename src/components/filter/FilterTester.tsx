@@ -3,9 +3,12 @@ import { useTranslation } from 'react-i18next';
 import type { PlatformAdapter } from '@/platform';
 import { explainFilterGroup } from '@/filter/evaluate';
 import type { BadgeInterface, ChatInfo } from '@/interfaces/chat';
-import type { CompositeFilterElement } from '@/interfaces/filter';
-import { Icon, IconButton, Select } from '@/ui';
+import { MIN_KINDS, type ChatKind, type CompositeFilterElement } from '@/interfaces/filter';
+import { kindLabel } from '@/filter/kind-label';
+import { toMin } from '@/filter/kind-min';
+import { Icon, IconButton, Select, TextInput } from '@/ui';
 import BadgeList from './BadgeList';
+import { KIND_ICON } from './KindInput';
 import { DEFAULT_MARKER_COLOR, FilterChips } from './FilterList';
 import s from './FilterTester.module.css';
 
@@ -27,11 +30,14 @@ export interface TestInput {
     nickname: string;
     message: string;
     badges: BadgeInterface[];
+    kinds: ChatKind[];
+    /** 종류에 딸린 수(후원 금액 등). 비우면 1로 본다 */
+    amounts: Partial<Record<ChatKind, string>>;
     /** 채널을 지정한 필터를 시험할 채널. undefined = 그 밖의 채널 */
     channelId?: string;
 }
 
-export const EMPTY_TEST: TestInput = { nickname: '', message: '', badges: [] };
+export const EMPTY_TEST: TestInput = { nickname: '', message: '', badges: [], kinds: [], amounts: {} };
 
 /** tabColor: 고른 탭의 색. 수집 창처럼 탭 색이 있으면 필터 색보다 앞선다 */
 export function useFilterTest(input: TestInput, rules: CompositeFilterElement[], adapter: PlatformAdapter, tabColor?: string) {
@@ -41,6 +47,8 @@ export function useFilterTest(input: TestInput, rules: CompositeFilterElement[],
             textContents: [input.message],
             loginName: input.nickname,
             nickName: input.nickname,
+            kinds: input.kinds,
+            kindAmounts: Object.fromEntries(input.kinds.filter(k => MIN_KINDS.includes(k)).map(k => [k, Number(input.amounts[k] ?? 1)])),
         };
         const { channelId } = input;
         const final = explainFilterGroup(chat, rules, channelId);
@@ -91,6 +99,8 @@ export function FilterTesterPanel({ input, onInput, result, rules, adapter, onCl
     const set = (patch: Partial<TestInput>) => onInput({ ...input, ...patch });
     const toggleBadge = (b: BadgeInterface) => set({ badges: input.badges.some(x => x.id === b.id) ? input.badges.filter(x => x.id !== b.id) : [...input.badges, b] });
 
+    const toggleKind = (k: ChatKind) => set({ kinds: input.kinds.includes(k) ? input.kinds.filter(x => x !== k) : [...input.kinds, k] });
+
     // 채널을 지정한 필터가 있을 때만 채널을 고르게 한다.
     const channels = useMemo(() => {
         const m = new Map<string, string>();
@@ -135,6 +145,19 @@ export function FilterTesterPanel({ input, onInput, result, rules, adapter, onCl
                         <BadgeList onBadgeSelect={toggleBadge} />
                     </div>
                 )}
+                <div className={s.kinds} role="group" aria-label={t('filter.type.kind')}>
+                    {adapter.chatKinds.map(k => (
+                        <button key={k} type="button" className={`${s.kind} ${input.kinds.includes(k) ? s.on : ''}`} aria-pressed={input.kinds.includes(k)} onClick={() => toggleKind(k)}>
+                            <Icon name={KIND_ICON[k]} size={16} />{kindLabel(t, k)}
+                        </button>
+                    ))}
+                </div>
+                {adapter.chatKinds.filter(k => MIN_KINDS.includes(k) && input.kinds.includes(k)).map(k => (
+                    <label key={k} className={s.amount}>
+                        <span className={s.label}>{t(`filter_test.amount.${k}`)}</span>
+                        <TextInput inputMode="numeric" value={input.amounts[k] ?? ''} onChange={e => set({ amounts: { ...input.amounts, [k]: toMin(e.target.value) } })} />
+                    </label>
+                ))}
                 {channels.length > 0 && (
                     <Select value={input.channelId ?? ALL} onChange={v => set({ channelId: v === ALL ? undefined : v })} aria-label={t('filter_test.channel')}
                         options={[{ value: ALL, label: t('filter_test.other_channel') }, ...channels]} />

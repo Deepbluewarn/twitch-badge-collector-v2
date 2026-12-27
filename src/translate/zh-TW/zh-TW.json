@@ -390,6 +390,11 @@
         "message": "聊天",
         "badge": "徽章",
         "remove_badge": "移除",
+        "amount": {
+            "donation": "斗內金額（韓元）",
+            "subscriber": "訂閱月數",
+            "bits": "小奇點數量"
+        },
         "channel": "頻道",
         "other_channel": "其他頻道",
         "collected": "會收集",

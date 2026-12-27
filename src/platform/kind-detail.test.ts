@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { chzzkKindInfo, normalizeChzzkMessage, subscriberFromProps, toChatInfo } from './chzzk-socket';
 import { readKindAttrs, setKindAttrs } from './kind-detail';
-import { twitchKindInfo } from './twitch-kinds';
+import { twitchKindInfo, twitchVodKindInfo } from './twitch-kinds';
 
 const raw = (over: object, profile: unknown = { nickname: 'a' }) => normalizeChzzkMessage({
     uid: 'u'.repeat(32), msgTime: 1, msgTypeCode: 1, msgStatusType: 'NORMAL', msg: 'hi', extras: '{}', profile: JSON.stringify(profile), ...over })!;
@@ -32,6 +32,11 @@ describe('트위치', () => {
     it('개월은 배지 번호가 아니라 badgeDynamicData', () => {
         expect(twitchKindInfo({ type: 0, badges: { subscriber: '9' }, badgeDynamicData: { subscriber: '13' } })).toEqual({ kinds: ['subscriber'], kindAmounts: { subscriber: 13 } });
         expect(twitchKindInfo({ type: 0, badges: { founder: '0' }, badgeDynamicData: { founder: '28' } })).toEqual({ kinds: ['subscriber'], kindAmounts: { subscriber: 28 } });
+    });
+    it('다시보기는 구독자인지만 알고 나머지는 모름', () => {
+        expect(twitchVodKindInfo({ subscriber: '12' })).toEqual({ kinds: ['subscriber'], unknownKinds: ['bits', 'subscription', 'emote_only'] });
+        expect(twitchVodKindInfo({})!.kinds).toEqual([]);
+        for (const bad of [undefined, null, []]) expect(twitchVodKindInfo(bad)).toBeNull();
     });
     it('이름이 비슷한 배지는 구독자가 아니고, 배지를 못 읽으면 모름', () => {
         expect(twitchKindInfo({ type: 0, badges: { 'mod-founder': '1' }, badgeDynamicData: {} })).toEqual({ kinds: [] });

@@ -202,6 +202,16 @@ test.describe('목록', () => {
         await page.getByPlaceholder('필터 검색').or(page.getByRole('textbox', { name: '필터 검색' })).first().fill('단어11');
         await expect(rows).toHaveCount(1);
     });
+    test('필터 시험: 채팅 종류와 금액을 넣는다', covers('filter:tester'), async ({ ext }) => {
+        await ext.set({ filter: [filter({ category: 'kind', value: 'donation', min: '10000' })] });
+        const page = await ext.settings('#/filter');
+        await page.getByRole('button', { name: '필터 시험' }).click();
+        const panel = page.getByRole('region', { name: '필터 시험' });
+        await panel.getByRole('button', { name: '후원' }).click();
+        await expect(panel.getByRole('status')).toContainText('수집 안 됨');
+        await panel.getByRole('textbox', { name: '후원 금액(원)' }).fill('10000');
+        await expect(panel.getByRole('status')).toContainText('수집됨');
+    });
     test('필터 시험: 넣은 채팅이 수집되는지 보여 준다', covers('filter:tester'), async ({ ext }) => {
         const page = await ext.settings('#/filter');
         await page.getByRole('button', { name: '필터 시험' }).click();

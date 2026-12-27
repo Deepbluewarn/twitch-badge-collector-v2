@@ -390,6 +390,11 @@
         "message": "聊天",
         "badge": "徽章",
         "remove_badge": "移除",
+        "amount": {
+            "donation": "打赏金额（韩元）",
+            "subscriber": "订阅月数",
+            "bits": "Bits 数量"
+        },
         "channel": "频道",
         "other_channel": "其他频道",
         "collected": "会收集",

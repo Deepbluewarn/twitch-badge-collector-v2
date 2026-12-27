@@ -390,6 +390,11 @@
         "message": "チャット",
         "badge": "バッジ",
         "remove_badge": "外す",
+        "amount": {
+            "donation": "投げ銭の金額（ウォン）",
+            "subscriber": "サブスク月数",
+            "bits": "ビッツ数"
+        },
         "channel": "チャンネル",
         "other_channel": "その他のチャンネル",
         "collected": "収集される",

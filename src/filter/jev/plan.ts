@@ -14,15 +14,18 @@
  * 메모는 비워 둔다(사용자가 남기는 칸이고, 조건은 목록에 보인다).
  *
  * 모호하면 추측하지 않고 그 조각은 만들지 않은 채 이유(Hint)를 남긴다. 확장은 이유마다 쓰는 법을 안내한다.
+ * "1만 원 이상"의 숫자는 Jev에 묻지 않고 코드가 읽어(amount.ts) 채팅 종류 조건에 붙인다.
  * 키워드와 닉네임은 따옴표 안 값만 쓴다. 따옴표 없이 말했으면 'quote'.
  */
 import { nanoid } from 'nanoid';
 import type { BadgeInterface } from '@/interfaces/chat';
-import type { AtomicFilterElement, CompositeFilterElement, FilterType } from '@/interfaces/filter';
+import { MIN_KINDS, type AtomicFilterElement, type CompositeFilterElement, type FilterType } from '@/interfaces/filter';
 import { badgeCondition } from '../badge';
 import type { FilterDraft } from '../ai-json';
 import { tabIdOf, type CollectTab } from '../tabs';
 import { badgeShortName } from '../badge-name';
+import { withMin } from '../kind-min';
+import { amountOf, joinDigits } from './amount';
 import { MAX_WORDS, NO, bareWord, cutPoints, quoted, words, type JevContext, type Polarity, type QuestionSpec } from './questions';
 
 export interface JevAnswer { noul?: number; choice?: string; probabilities?: Record<string, number> }
@@ -189,6 +192,7 @@ interface Shared {
  * 자를 자리가 있으면 Jev에게 자리마다 묻고 조각마다 따로 만든다.
  */
 export async function planRequest(input: PlanInput, ask: Ask): Promise<Plan> {
+    input = { ...input, request: joinDigits(input.request) };
     const hints = new Set<Hint>();
     const st: Shared = { kinds: {}, guessed: false };
     let drafts = await planParts(input, ask, hints, st);
@@ -285,7 +289,7 @@ async function planParts(input: PlanInput, ask: Ask, hints: Set<Hint>, st: Share
     // 같은 말을 되풀이한 문장은 같은 필터가 여럿 나온다
     const seen = new Set<string>();
     return lists.flat().filter(d => {
-        const key = JSON.stringify([d.type, d.tabId, d.rows.map(r => [r.category, r.type, r.value])]);
+        const key = JSON.stringify([d.type, d.tabId, d.rows.map(r => [r.category, r.type, r.value, r.min])]);
         return !seen.has(key) && !!seen.add(key);
     });
 }
@@ -372,8 +376,12 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     // "매", "ㅋ"처럼 값만 입력했다. 모으거나 빼라는 말이 없으니 필터 요청이 아니다(12-11)
     const bare = (t: string) => t.replace(/['"“”‘’「」,.!?\s]/g, '');
     if (conds.some(c => (c.cat === 'keyword' || c.cat === 'name') && bare(c.value) === bare(request))) return [];
-    const kind = picked(a.kind);
+    const amount = amountOf(request);
+    if (amount) conds.splice(0, conds.length, ...conds.filter(c => quotes.includes(c.value) || !amount.text.includes(c.value)));
+    // 단위가 종류를 정한다("1만 원 이상만"은 후원). 단위가 없으면 Jev가 고른 종류
+    const kind = amount?.kind && ctx.kinds.includes(amount.kind) ? amount.kind : picked(a.kind);
     if (kind && ctx.kinds.includes(kind)) conds.push({ cat: 'kind', value: kind });
+    const kindAmount = amount && kind && MIN_KINDS.includes(kind) && (amount.kind ?? kind) === kind ? amount : undefined;
     // 다른 조건을 하나도 못 찾았으면 배지 조건이 없다고 답했어도 배지를 묻는다(필터 요청이면 조건이 있어야 한다)
     const wantBadge = hasBadges && (yes(a.hasBadge) || !conds.length);
     if (!conds.length && !wantBadge) return [];
@@ -404,7 +412,7 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
             // "후원 1등", "구독권 선물한 팬"의 후원, 구독은 배지 설명이지 채팅 종류가 아닐 때가 많다
             ...(kindCond ? { kindAlso: { t: 'kindAlso', kind: kindCond.value, badge: first } } : {}),
         } as Record<string, QuestionSpec>, ctx.request);
-        if (kindCond && (c.kindAlso?.noul ?? 0) < CUT.kindAlso) conds.splice(conds.indexOf(kindCond), 1);
+        if (kindCond && !kindAmount && (c.kindAlso?.noul ?? 0) < CUT.kindAlso) conds.splice(conds.indexOf(kindCond), 1);
         either = c.join?.choice === 'any';
         badges[0].has = has(c.p0, action === 'exclude');
         // 배지 이름을 키워드로도 골랐으면(치락실 TENGAI 1등 배지) 키워드는 뺀다
@@ -418,14 +426,20 @@ export async function planFilters(input: PlanInput, ask: Ask, hints = new Set<Hi
     }
     if (!conds.length && !badges.length) return [];
 
+    // "1만 원 미만 후원이 아닌 채팅"은 조건을 모두 맞추는 필터 하나로 적을 수 없다
+    if (kindAmount?.under && conds.some(c => c.cat === 'kind' && c.has === false)) return [];
     const row = (c: Cond): AtomicFilterElement => {
         const type = c.has === false ? 'exclude' : 'include';
         if (c.cat === 'badge') return { ...badgeCondition(input.badges.find(x => x.badgeName === c.value)!, input.platform), type };
-        return { id: nanoid(), category: c.cat === 'name' ? 'name' : c.cat, type, value: c.value };
+        const plain: AtomicFilterElement = { id: nanoid(), category: c.cat, type, value: c.value };
+        return c.cat === 'kind' && kindAmount && !kindAmount.under ? withMin(plain, kindAmount.min) : plain;
     };
+    /** 미만: 그 종류이면서(row) "N 이상"이 아닌 것 */
+    const underRow = (c: Cond): AtomicFilterElement[] => c.cat === 'kind' && kindAmount?.under
+        ? [{ id: nanoid(), category: 'kind', type: 'exclude', value: c.value, min: kindAmount.min }] : [];
     const draft = (list: Cond[]): FilterDraft => ({
         type: action === 'exclude' ? 'exclude' : 'include',
-        rows: list.map(row),
+        rows: list.flatMap(c => [row(c), ...underRow(c)]),
         ...(tab ? { tabId: tab.id } : {}),
     });
     // 필터 안 조건은 모두 맞아야 한다. 한 사람이 두 닉네임일 수 없고, "스트리머와 매니저 채팅"은 하나라도 가진 사람이라 필터를 나눈다

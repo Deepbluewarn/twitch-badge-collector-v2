@@ -390,6 +390,11 @@
         "message": "Повідомлення",
         "badge": "Значок",
         "remove_badge": "прибрати",
+        "amount": {
+            "donation": "Донат (KRW)",
+            "subscriber": "Місяців підписки",
+            "bits": "Bits"
+        },
         "channel": "Канал",
         "other_channel": "Інші канали",
         "collected": "Збирається",

@@ -390,6 +390,11 @@
         "message": "Chat",
         "badge": "Emblema",
         "remove_badge": "remover",
+        "amount": {
+            "donation": "Doação (KRW)",
+            "subscriber": "Meses de inscrição",
+            "bits": "Bits"
+        },
         "channel": "Canal",
         "other_channel": "Outros canais",
         "collected": "Coletado",

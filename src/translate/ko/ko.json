@@ -389,6 +389,11 @@
         "message": "채팅",
         "badge": "배지",
         "remove_badge": "빼기",
+        "amount": {
+            "donation": "후원 금액(원)",
+            "subscriber": "구독 개월 수",
+            "bits": "비트 수"
+        },
         "channel": "채널",
         "other_channel": "그 밖의 채널",
         "collected": "수집됨",

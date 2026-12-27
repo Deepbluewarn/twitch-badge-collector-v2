@@ -134,6 +134,39 @@
     resize: none;
     overflow: hidden;
 }
+.kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 10px 0 8px;
+    border: 1.5px solid var(--ui-line);
+    border-radius: 999px;
+    background: var(--ui-paper);
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.kind:hover {
+    color: var(--ui-ink);
+}
+.kind.on {
+    background: var(--ui-yellow);
+    color: var(--ui-on-yellow, #000);
+}
+.amount {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8px;
+}
 .picker {
     display: flex;
     flex-direction: column;

@@ -26,6 +26,15 @@ export function twitchKinds(message: { type?: unknown; bits?: unknown; messagePa
 }
 
 /**
+ * 다시보기. 메시지 내용의 모양을 확인하지 못해(한국 IP에서는 목록이 비어 있다) 배지로 구독자 여부만 읽고 나머지는 모름으로 둔다.
+ * 배지를 못 읽으면 null(종류 전체를 모름).
+ */
+export function twitchVodKindInfo(badges: unknown): KindInfo | null {
+    if (!badges || typeof badges !== 'object' || Array.isArray(badges)) return null;
+    return { kinds: 'subscriber' in badges || 'founder' in badges ? ['subscriber'] : [], unknownKinds: ['bits', 'subscription', 'emote_only'] };
+}
+
+/**
  * 종류와 거기 딸린 수(비트 수, 구독 개월). 구독자는 배지(subscriber, 초기 구독자는 founder)로 가린다.
  * 배지 번호는 배지 단계라 개월과 다르다(13개월 구독자도 9). 개월은 badgeDynamicData에 온다(2026-12-27 실제 방송 확인).
  * badges를 못 읽으면 구독자인지 모름으로 둔다.
