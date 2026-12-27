@@ -3,7 +3,8 @@ import { getReactProps } from "@/utils/react";
 import { Observer } from "../base/observer";
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TbcChatPassedMessage } from "@/interfaces/chat-attributes";
 import { getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
-import { twitchKinds } from "@/platform/twitch-kinds";
+import { twitchKindInfo } from "@/platform/twitch-kinds";
+import { setKindAttrs } from "@/platform/kind-detail";
 
 // 채팅 종류를 읽는 props 경로(라이브만). OTA manifest에 없으면 이 값을 쓴다. 다시보기는 경로가 달라(messageContext.comment) 확인 전까지 읽지 않는다
 const MESSAGE_PATH = "children.props.message";
@@ -52,7 +53,7 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
             if (isLive()) {
                 // type은 모든 채팅에 있다. 못 읽으면 속성을 달지 않아 extract가 kind를 모름으로 둔다
                 const message = getAtPath<Record<string, unknown>>(_props, propPaths.message ?? MESSAGE_PATH);
-                if (message && typeof message.type === 'number') el.setAttribute(CHAT_ATTR.KINDS, JSON.stringify(twitchKinds(message)));
+                if (message && typeof message.type === 'number') setKindAttrs(el, twitchKindInfo(message));
             }
 
             // key 없으면 ISOLATED에서 querySelector로 못 찾으므로 skip.

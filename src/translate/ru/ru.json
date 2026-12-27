@@ -75,14 +75,31 @@
         "kind": {
             "donation": "Донат",
             "subscription": "Уведомление о подписке",
+            "subscriber": "Подписчик",
             "bits": "Bits",
             "emote_only": "Только эмоуты"
         },
         "kind_chip": {
             "donation": "Сообщение с донатом",
             "subscription": "Уведомление о подписке в чате",
+            "subscriber": "Подписчик",
             "bits": "Сообщение с Bits",
             "emote_only": "Сообщение только из эмоутов"
+        },
+        "kind_min": {
+            "donation": "Донат от ₩{{n}}",
+            "subscriber": "Подписчик от {{n}} мес.",
+            "bits": "Bits от {{n}}"
+        },
+        "kind_chip_min": {
+            "donation": "Донат от ₩{{n}}",
+            "subscriber": "Подписчик от {{n}} мес.",
+            "bits": "Bits от {{n}}"
+        },
+        "min_unit": {
+            "donation": "KRW и больше",
+            "subscriber": "мес. и больше",
+            "bits": "Bits и больше"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>не являются</n> сообщениями «{{v}}»",
             "subscription": "<n>не являются</n> сообщениями «{{v}}»",
+            "subscriber": "<n>не являются</n> сообщениями «{{v}}»",
+            "subscriber_and": "<n>не являются</n> сообщениями «{{v}}»",
             "bits": "<n>не являются</n> сообщениями «{{v}}»",
             "donation_and": "<n>не являются</n> сообщениями «{{v}}»",
             "subscription_and": "<n>не являются</n> сообщениями «{{v}}»",

@@ -9,6 +9,7 @@ import { nanoid } from 'nanoid';
 import type { BadgeInterface } from '@/interfaces/chat';
 import type { AtomicFilterElement, ChatKind, CompositeFilterElement, FilterType } from '@/interfaces/filter';
 import { badgeCondition } from './badge';
+import { isValidMin } from './kind-min';
 import type { CollectTab } from './tabs';
 
 type Platform = CompositeFilterElement['platform'];
@@ -38,7 +39,7 @@ type Lang = 'ko' | 'en';
 
 const TEXT: Record<Lang, {
     ask: (platform: Platform) => string; tabName: string; note: string; rules: string; ruleLines: string[];
-    types: (list: string) => string; tabRule: (names: string) => string; kinds: string; kind: Record<ChatKind, string>; badges: string; end: string;
+    types: (list: string) => string; tabRule: (names: string) => string; kinds: string; kind: Record<ChatKind, string>; min: (units: string) => string; minUnit: Partial<Record<ChatKind, string>>; badges: string; end: string;
 }> = {
     ko: {
         ask: p => `${p === 'chzzk' ? '치지직' : '트위치'} 채팅 필터를 만들어 주세요. 설명 없이 아래 모양의 JSON으로만 답해 주세요.`,
@@ -53,7 +54,9 @@ const TEXT: Record<Lang, {
         types: list => `type은 ${list} 중 하나입니다.`,
         tabRule: names => `tab은 필터를 넣을 수집 창 탭입니다. 생략 시 현재 선택한 탭에 추가합니다. 탭 목록: ${names}`,
         kinds: 'chat_kind의 value',
-        kind: { donation: '후원 채팅', subscription: '구독 알림 채팅(구독, 구독 선물)', bits: '비트 응원 채팅', emote_only: '이모티콘만 있는 채팅' },
+        kind: { donation: '후원 채팅', subscription: '구독 알림 채팅(구독, 구독 선물)', subscriber: '구독자가 쓴 채팅', bits: '비트 응원 채팅', emote_only: '이모티콘만 있는 채팅' },
+        min: units => `chat_kind에는 min을 붙일 수 있습니다. 그 수 이상인 채팅입니다(${units}). 예: { "type": "chat_kind", "value": "subscriber", "min": 12 }`,
+        minUnit: { donation: '금액(원)', subscriber: '누적 구독 개월 수', bits: '비트 수' },
         badges: 'badge의 value (번호를 사용합니다. 목록에 없는 배지는 사용하지 않습니다)',
         end: '만들 필터: ',
     },
@@ -70,7 +73,9 @@ const TEXT: Record<Lang, {
         types: list => `type is one of ${list}.`,
         tabRule: names => `tab is the collection window tab for the filter. Omitted means the currently selected tab. Tabs: ${names}`,
         kinds: 'Values of chat_kind',
-        kind: { donation: 'donation chats', subscription: 'subscription alerts (subscriptions and gifts)', bits: 'Bits cheers', emote_only: 'chats with only emotes' },
+        kind: { donation: 'donation chats', subscription: 'subscription alerts (subscriptions and gifts)', subscriber: 'chats written by subscribers', bits: 'Bits cheers', emote_only: 'chats with only emotes' },
+        min: units => `chat_kind may have min, which matches that number or more (${units}). Example: { "type": "chat_kind", "value": "subscriber", "min": 12 }`,
+        minUnit: { donation: 'amount in KRW', subscriber: 'total subscribed months', bits: 'number of Bits' },
         badges: 'Values of badge (use the number; do not use badges that are not listed)',
         end: 'Filters to create: ',
     },
@@ -83,6 +88,7 @@ export function buildAiPrompt(ctx: AiContext, lang: Lang = 'ko'): string {
     // 트위치는 배지 목록을 받을 곳이 없어 배지 조건을 빼고 묻는다
     const badges = ctx.badges.length > 0;
     const types = [...(badges ? ['badge'] : []), 'nickname', 'keyword', 'chat_kind'];
+    const minUnits = ctx.kinds.flatMap(k => x.minUnit[k] ? [`${k}: ${x.minUnit[k]}`] : []).join(', ');
     return [
         x.ask(ctx.platform),
         '{',
@@ -101,6 +107,7 @@ export function buildAiPrompt(ctx: AiContext, lang: Lang = 'ko'): string {
         x.rules,
         ...x.ruleLines.map(l => `- ${l}`),
         `- ${x.types(types.join(', '))}`,
+        ...(minUnits ? [`- ${x.min(minUnits)}`] : []),
         ...(tabs ? [`- ${x.tabRule(ctx.tabs.map(t => tabLabel(t, ctx)).join(', '))}`] : []),
         '',
         x.kinds,
@@ -131,8 +138,13 @@ function toCondition(c: unknown, ctx: AiContext): AtomicFilterElement | null {
             const b = findBadge(value, ctx);
             return b ? { ...badgeCondition(b, ctx.platform), type } : null;
         }
-        case 'chat_kind':
-            return ctx.kinds.includes(value as ChatKind) ? { id: nanoid(), category: 'kind', type, value } : null;
+        case 'chat_kind': {
+            if (!ctx.kinds.includes(value as ChatKind)) return null;
+            if (c.min === undefined || c.min === null) return { id: nanoid(), category: 'kind', type, value };
+            // 틀린 수를 떼고 받으면 더 넓은 조건이 된다. 조건째 버린다
+            const min = String(c.min);
+            return isValidMin(value, min) ? { id: nanoid(), category: 'kind', type, value, min } : null;
+        }
         case 'nickname':
             return { id: nanoid(), category: 'name', type, value };
         case 'keyword':

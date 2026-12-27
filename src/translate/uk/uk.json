@@ -75,14 +75,31 @@
         "kind": {
             "donation": "Донат",
             "subscription": "Сповіщення про підписку",
+            "subscriber": "Підписник",
             "bits": "Bits",
             "emote_only": "Лише емоути"
         },
         "kind_chip": {
             "donation": "Повідомлення з донатом",
             "subscription": "Сповіщення про підписку в чаті",
+            "subscriber": "Підписник",
             "bits": "Повідомлення з Bits",
             "emote_only": "Повідомлення лише з емоутів"
+        },
+        "kind_min": {
+            "donation": "Донат від ₩{{n}}",
+            "subscriber": "Підписник від {{n}} міс.",
+            "bits": "Bits від {{n}}"
+        },
+        "kind_chip_min": {
+            "donation": "Донат від ₩{{n}}",
+            "subscriber": "Підписник від {{n}} міс.",
+            "bits": "Bits від {{n}}"
+        },
+        "min_unit": {
+            "donation": "KRW і більше",
+            "subscriber": "міс. і більше",
+            "bits": "Bits і більше"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>не є</n> повідомленнями «{{v}}»",
             "subscription": "<n>не є</n> повідомленнями «{{v}}»",
+            "subscriber": "<n>не є</n> повідомленнями «{{v}}»",
+            "subscriber_and": "<n>не є</n> повідомленнями «{{v}}»",
             "bits": "<n>не є</n> повідомленнями «{{v}}»",
             "donation_and": "<n>не є</n> повідомленнями «{{v}}»",
             "subscription_and": "<n>не є</n> повідомленнями «{{v}}»",

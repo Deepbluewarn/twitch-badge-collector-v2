@@ -11,10 +11,10 @@ import { getAdapter } from '@/platform';
 
 /**
  * 조건 종류를 바꾼다. 채팅 종류는 글자를 쓰지 않아 고르면 그 플랫폼 첫 종류로, 벗어나면 빈 칸으로.
- * 그 밖에는 적던 글자(text, 없으면 지금 값)를 이어 간다. 고른 사람은 닉네임 조건에만 붙어 뗀다.
+ * 그 밖에는 적던 글자(text, 없으면 지금 값)를 이어 간다. 고른 사람은 닉네임 조건에만, "N 이상"은 채팅 종류에만 붙어 뗀다.
  */
 export function changeCategory(row: AtomicFilterElement, category: FilterCategory, platform: SettingInterface['platform'], text?: string): AtomicFilterElement {
-    const { userId: _, userImage: __, ...rest } = row;
+    const { userId: _, userImage: __, min: ___, ...rest } = row;
     const value = category === 'kind' ? getAdapter(platform).chatKinds[0]
         : row.category === 'kind' ? '' : text ?? row.value;
     return { ...rest, category, value };

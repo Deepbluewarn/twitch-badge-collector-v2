@@ -75,14 +75,31 @@
         "kind": {
             "donation": "斗內",
             "subscription": "訂閱通知",
+            "subscriber": "訂閱者",
             "bits": "小奇點",
             "emote_only": "僅表情符號"
         },
         "kind_chip": {
             "donation": "斗內訊息",
             "subscription": "訂閱通知訊息",
+            "subscriber": "訂閱者",
             "bits": "小奇點訊息",
             "emote_only": "僅含表情符號的訊息"
+        },
+        "kind_min": {
+            "donation": "{{n}}韓元以上的斗內",
+            "subscriber": "{{n}}個月以上的訂閱者",
+            "bits": "{{n}}以上的小奇點"
+        },
+        "kind_chip_min": {
+            "donation": "斗內 {{n}}韓元以上",
+            "subscriber": "訂閱者 {{n}}個月以上",
+            "bits": "小奇點 {{n}}以上"
+        },
+        "min_unit": {
+            "donation": "韓元以上",
+            "subscriber": "個月以上",
+            "bits": "小奇點以上"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>不是</n>{{v}}",
             "subscription": "<n>不是</n>{{v}}",
+            "subscriber": "<n>不是</n>{{v}}",
+            "subscriber_and": "<n>不是</n>{{v}}",
             "bits": "<n>不是</n>{{v}}",
             "donation_and": "<n>不是</n>{{v}}",
             "subscription_and": "<n>不是</n>{{v}}",

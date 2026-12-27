@@ -75,14 +75,31 @@
         "kind": {
             "donation": "Donation",
             "subscription": "Subscription alert",
+            "subscriber": "Subscriber",
             "bits": "Bits",
             "emote_only": "Emotes only"
         },
         "kind_chip": {
             "donation": "Donation chat",
             "subscription": "Subscription alert chat",
+            "subscriber": "Subscriber",
             "bits": "Bits chat",
             "emote_only": "Emote-only chat"
+        },
+        "kind_min": {
+            "donation": "₩{{n}}+ donation",
+            "subscriber": "{{n}}+ month subscriber",
+            "bits": "{{n}}+ Bits"
+        },
+        "kind_chip_min": {
+            "donation": "Donation ₩{{n}}+",
+            "subscriber": "Subscriber {{n}}+ months",
+            "bits": "{{n}}+ Bits"
+        },
+        "min_unit": {
+            "donation": "KRW or more",
+            "subscriber": "months or more",
+            "bits": "Bits or more"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>are not</n> {{v}} chats",
             "subscription": "<n>are not</n> {{v}} chats",
+            "subscriber": "<n>are not</n> {{v}} chats",
+            "subscriber_and": "<n>are not</n> {{v}} chats",
             "bits": "<n>are not</n> {{v}} chats",
             "donation_and": "<n>are not</n> {{v}} chats",
             "subscription_and": "<n>are not</n> {{v}} chats",

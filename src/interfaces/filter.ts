@@ -7,11 +7,14 @@ export const FilterCategoryArr = ["badge", "name", "keyword", "kind"] as const;
 export type FilterCategory = typeof FilterCategoryArr[number];
 
 /**
- * kind 조건의 값(채팅 종류). 플랫폼마다 쓰는 것이 다르다: 치지직 후원, 구독, 이모티콘만 / 트위치 비트, 구독, 이모티콘만.
- * 한 채팅이 여러 종류일 수 있다(이모티콘만 있는 후원).
+ * kind 조건의 값(채팅 종류). 플랫폼마다 쓰는 것이 다르다: 치지직 후원, 구독, 구독자, 이모티콘만 / 트위치 비트, 구독, 구독자, 이모티콘만.
+ * subscription은 구독 알림 채팅, subscriber는 구독자가 쓴 채팅이다. 한 채팅이 여러 종류일 수 있다(구독자의 이모티콘만 있는 후원).
  */
-export const ChatKindArr = ["donation", "subscription", "bits", "emote_only"] as const;
+export const ChatKindArr = ["donation", "subscription", "subscriber", "bits", "emote_only"] as const;
 export type ChatKind = typeof ChatKindArr[number];
+
+/** "N 이상"(min)을 붙일 수 있는 종류. 후원은 금액, 구독자는 누적 개월, 비트는 개수 */
+export const MIN_KINDS: readonly string[] = ["donation", "subscriber", "bits"];
 
 /**
  * 원자형 Filter Element — Filter 트리의 잎. 채팅의 한 측면(category)을
@@ -31,6 +34,8 @@ export interface AtomicFilterElement {
     userId?: string;
     /** userId로 고른 사람의 프로필 사진 주소. 목록 표시용 */
     userImage?: string;
+    /** kind 조건의 "N 이상"(MIN_KINDS). 1 이상의 정수를 글자로 적는다. 없으면 종류만 본다 */
+    min?: string;
 }
 
 /**

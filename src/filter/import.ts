@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 import { AtomicFilterElement, ChatKindArr, CompositeFilterElement, FilterCategoryArr, TypeArr } from '@/interfaces/filter';
 import { migrateVerifiedMarkFilters } from './verified-migration';
 import { CollectTab, tabIdOf } from './tabs';
+import { isValidMin } from './kind-min';
 
 export type ParsedFilterImport =
     | { ok: true; list: CompositeFilterElement[]; skipped: number }
@@ -16,6 +17,8 @@ function toAtomic(v: unknown): AtomicFilterElement | null {
     if (!nonEmptyString(v.value)) return null;
     // 채팅 종류는 정해진 값만. 모르는 값은 어떤 채팅에도 맞지 않아, 불일치로 걸면 전원이 맞는다
     if (v.category === 'kind' && !ChatKindArr.includes(v.value as never)) return null;
+    // 틀린 "N 이상"을 떼고 받으면 더 넓은 필터가 된다. 필터째 버린다
+    if (v.min !== undefined && !(v.category === 'kind' && isValidMin(v.value, v.min))) return null;
     return { ...v, id: nonEmptyString(v.id) ? v.id : nanoid() } as AtomicFilterElement;
 }
 

@@ -75,14 +75,31 @@
         "kind": {
             "donation": "投げ銭",
             "subscription": "サブスク通知",
+            "subscriber": "サブスク登録者",
             "bits": "ビッツ",
             "emote_only": "エモートのみ"
         },
         "kind_chip": {
             "donation": "投げ銭のチャット",
             "subscription": "サブスク通知のチャット",
+            "subscriber": "サブスク登録者",
             "bits": "ビッツのチャット",
             "emote_only": "エモートだけのチャット"
+        },
+        "kind_min": {
+            "donation": "{{n}}ウォン以上の投げ銭",
+            "subscriber": "{{n}}か月以上のサブスク登録者",
+            "bits": "{{n}}以上のビッツ"
+        },
+        "kind_chip_min": {
+            "donation": "投げ銭 {{n}}ウォン以上",
+            "subscriber": "サブスク登録者 {{n}}か月以上",
+            "bits": "ビッツ {{n}}以上"
+        },
+        "min_unit": {
+            "donation": "ウォン以上",
+            "subscriber": "か月以上",
+            "bits": "ビッツ以上"
         }
     },
     "setting": {
@@ -567,6 +584,8 @@
             "donation_and": "{{v}}<n>ではなく</n>",
             "subscription": "{{v}}<n>ではない</n>",
             "subscription_and": "{{v}}<n>ではなく</n>",
+            "subscriber": "{{v}}<n>ではない</n>",
+            "subscriber_and": "{{v}}<n>ではなく</n>",
             "bits": "{{v}}<n>ではない</n>",
             "bits_and": "{{v}}<n>ではなく</n>"
         },

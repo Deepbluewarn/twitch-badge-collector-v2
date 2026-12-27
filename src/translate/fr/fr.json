@@ -75,14 +75,31 @@
         "kind": {
             "donation": "Don",
             "subscription": "Alerte d'abonnement",
+            "subscriber": "Abonné",
             "bits": "Bits",
             "emote_only": "Emotes uniquement"
         },
         "kind_chip": {
             "donation": "Chat de don",
             "subscription": "Chat d'alerte d'abonnement",
+            "subscriber": "Abonné",
             "bits": "Chat de Bits",
             "emote_only": "Chat composé uniquement d'emotes"
+        },
+        "kind_min": {
+            "donation": "Don de ₩{{n}} ou plus",
+            "subscriber": "Abonné depuis {{n}} mois ou plus",
+            "bits": "{{n}} Bits ou plus"
+        },
+        "kind_chip_min": {
+            "donation": "Don de ₩{{n}} ou plus",
+            "subscriber": "Abonné depuis {{n}} mois ou plus",
+            "bits": "{{n}} Bits ou plus"
+        },
+        "min_unit": {
+            "donation": "KRW ou plus",
+            "subscriber": "mois ou plus",
+            "bits": "Bits ou plus"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>ne sont pas</n> des messages {{v}}",
             "subscription": "<n>ne sont pas</n> des messages {{v}}",
+            "subscriber": "<n>ne sont pas</n> des messages {{v}}",
+            "subscriber_and": "<n>ne sont pas</n> des messages {{v}}",
             "bits": "<n>ne sont pas</n> des messages {{v}}",
             "donation_and": "<n>ne sont pas</n> des messages {{v}}",
             "subscription_and": "<n>ne sont pas</n> des messages {{v}}",

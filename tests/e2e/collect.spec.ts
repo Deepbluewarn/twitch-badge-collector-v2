@@ -15,6 +15,9 @@ for (const [mode, flag] of [['소켓', '1'], ['HTML', '0']] as const) {
             ['사람(ID)', [filter({ category: 'name', value: '옛이름', userId: 'e'.repeat(32) })], { uid: 'e'.repeat(32), nick: '새이름', text: '맞음' }, { nick: '옛이름', text: '아님' }, ['collect:filters']],
             ['배지', [filter({ category: 'badge', value: BADGE, badgeName: '매니저' })], { badges: [BADGE], text: '맞음' }, { text: '아님' }, ['collect:filters']],
             ['종류: 후원', [filter({ category: 'kind', value: 'donation' })], { type: 10, amount: 1000, text: '후원합니다' }, { text: '일반' }, ['collect:filters']],
+            ['종류: 후원 금액 이상', [filter({ category: 'kind', value: 'donation', min: '10000' })], { type: 10, amount: 10000, text: '만 원 후원' }, { type: 10, amount: 9000, text: '구천 원 후원' }, ['collect:kind-min']],
+            ['종류: 구독자', [filter({ category: 'kind', value: 'subscriber' })], { months: 1, text: '구독자 채팅' }, { type: 11, text: '비구독자 채팅' }, ['collect:kind-min']],
+            ['종류: 구독 개월 이상', [filter({ category: 'kind', value: 'subscriber', min: '12' })], { months: 12, text: '열두 달' }, { months: 11, text: '열한 달' }, ['collect:kind-min']],
             ['종류: 구독 알림', [filter({ category: 'kind', value: 'subscription' })], { type: 11, text: '구독했습니다' }, { text: '일반' }, ['collect:filters']],
             ['종류: 이모티콘만', [filter({ category: 'kind', value: 'emote_only' })], { nick: '이모티콘님', text: '{:smile:}', emojis: SMILE }, { text: '글자 {:smile:}', emojis: SMILE }, ['collect:filters']],
             ['조건이 여럿이면 모두 맞아야', [filter([{ category: 'keyword', value: '사과' }, { category: 'name', value: '홍길동' }])], { nick: '홍길동', text: '사과 둘다' }, { text: '사과 하나만' }, []],
@@ -25,7 +28,7 @@ for (const [mode, flag] of [['소켓', '1'], ['HTML', '0']] as const) {
             ['다른 플랫폼 필터는 쓰이지 않는다', [word('사과', { platform: 'twitch' }), word('배')], { text: '배 먹자' }, { text: '사과 먹자' }, []],
         ];
         for (const [name, filters, yes, no, ids] of cases) {
-            test(name, covers('collect:filters'), async ({ ext, open }) => {
+            test(name, covers('collect:filters', ...ids.filter(i => i === 'collect:kind-min')), async ({ ext, open }) => {
                 await ext.set({ filter: filters });
                 const host = await open('chzzk', undefined, { init });
                 await expect(host.pane).toBeVisible();
@@ -112,11 +115,13 @@ test.describe('트위치', () => {
         ['배지', filter({ category: 'badge', value: MOD, badgeName: 'Moderator' }, tw), { badgeIds: [MOD], badges: { moderator: '1' }, text: 'yes' }, { text: 'no' }],
         ['종류: 구독 알림', filter({ category: 'kind', value: 'subscription' }, tw), { type: 15, text: 'yes' }, { text: 'no' }],
         ['종류: 비트', filter({ category: 'kind', value: 'bits' }, tw), { bits: 100, text: 'yes' }, { text: 'no' }],
+        ['종류: 비트 수 이상', filter({ category: 'kind', value: 'bits', min: '100' }, tw), { bits: 100, text: 'yes' }, { bits: 50, text: 'no' }],
+        ['종류: 구독 개월 이상', filter({ category: 'kind', value: 'subscriber', min: '12' }, tw), { badges: { subscriber: '9' }, dynamic: { subscriber: '13' }, text: 'yes' }, { badges: { subscriber: '9' }, dynamic: { subscriber: '11' }, text: 'no' }],
         ['종류: 이모티콘만', filter({ category: 'kind', value: 'emote_only' }, tw), { emoteOnly: true, text: 'yes' }, { text: 'no' }],
         ['적용 채널', word('a', { ...tw, filterChannelId: 'streamer' }), { text: 'a yes' }, { text: 'no' }],
     ];
     for (const [name, f, yes, no] of cases) {
-        test(name, covers('collect'), async ({ ext, open }) => {
+        test(name, covers('collect', ...(name.endsWith('이상') ? ['collect:kind-min'] : [])), async ({ ext, open }) => {
             await ext.set({ filter: [f, word('a', { ...tw, filterChannelId: 'other' })] });
             const host = await open('twitch');
             await expect(host.pane).toBeVisible();

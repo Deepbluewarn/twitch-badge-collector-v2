@@ -1,5 +1,6 @@
 import { BadgeInterface, ChatInfo } from "@/interfaces/chat";
 import type { PlatformAdapter } from "./";
+import { readKindAttrs } from "./kind-detail";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { getPlatformConfig, detectPageMode, extractChannelId } from "./host-selectors";
 
@@ -19,7 +20,7 @@ export class TwitchAdapter implements PlatformAdapter {
     readonly supportsChannelBadgeQuery = false;
 
     readonly supportsChatPersistence = false;
-    readonly chatKinds = ['bits', 'subscription', 'emote_only'] as const;
+    readonly chatKinds = ['bits', 'subscriber', 'subscription', 'emote_only'] as const;
 
     extract(node: Node): ChatInfo | undefined {
         const nodeElement = node as HTMLElement;
@@ -70,10 +71,7 @@ export class TwitchAdapter implements PlatformAdapter {
         const channelId = chat_clone.getAttribute(CHAT_ATTR.CHANNEL_ID);
         // 채팅 종류는 inject가 단 값만. 못 읽었으면 kind만 모름으로 둔다(불일치 조건이 전원 매칭으로 뒤집히지 않게).
         // 위의 "부분 수집은 chzzk만"은 채팅을 버릴지의 이야기이고, 이것은 채팅을 버리지 않는다.
-        const kinds = (() => {
-            try { const v = JSON.parse(chat_clone.getAttribute(CHAT_ATTR.KINDS) ?? 'null'); return Array.isArray(v) ? v : null; }
-            catch { return null; }
-        })();
+        const kinds = readKindAttrs(chat_clone);
 
         return {
             textContents: Array.from(textContents).map((text) => text.textContent),
@@ -82,7 +80,7 @@ export class TwitchAdapter implements PlatformAdapter {
             nickName: nickName,
             channelLogin: channel,
             channelId: channelId,
-            ...(kinds ? { kinds } : { unavailable: ['kind'] }),
+            ...(kinds ? kinds : { unavailable: ['kind'] }),
         } as ChatInfo;
     }
 

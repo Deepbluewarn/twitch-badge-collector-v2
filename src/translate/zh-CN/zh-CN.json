@@ -75,14 +75,31 @@
         "kind": {
             "donation": "打赏",
             "subscription": "订阅通知",
+            "subscriber": "订阅者",
             "bits": "Bits",
             "emote_only": "仅表情"
         },
         "kind_chip": {
             "donation": "打赏消息",
             "subscription": "订阅通知消息",
+            "subscriber": "订阅者",
             "bits": "Bits 消息",
             "emote_only": "仅含表情的消息"
+        },
+        "kind_min": {
+            "donation": "{{n}}韩元以上的打赏",
+            "subscriber": "{{n}}个月以上的订阅者",
+            "bits": "{{n}}以上的 Bits"
+        },
+        "kind_chip_min": {
+            "donation": "打赏 {{n}}韩元以上",
+            "subscriber": "订阅者 {{n}}个月以上",
+            "bits": "Bits {{n}}以上"
+        },
+        "min_unit": {
+            "donation": "韩元以上",
+            "subscriber": "个月以上",
+            "bits": "Bits 以上"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>不是</n>{{v}}",
             "subscription": "<n>不是</n>{{v}}",
+            "subscriber": "<n>不是</n>{{v}}",
+            "subscriber_and": "<n>不是</n>{{v}}",
             "bits": "<n>不是</n>{{v}}",
             "donation_and": "<n>不是</n>{{v}}",
             "subscription_and": "<n>不是</n>{{v}}",

@@ -21,7 +21,7 @@ function client() {
                 }<span class="chat-line__username"><span class="chat-author__display-name" data-a-user="${c.login}">${esc(c.nick)}</span></span>: <span class="text-fragment">${esc(c.text)}</span></div>`;
             const props = vod
                 ? { messageContext: { comment: { message: { id: c.id }, channelId: '1234', userBadges: c.badges } } }
-                : { channelLogin: login, message: { id: c.id, type: c.type, bits: c.bits, badges: c.badges, messageParts: [c.emoteOnly ? { type: 6, content: {} } : { type: 0, content: c.text }] } };
+                : { channelLogin: login, message: { id: c.id, type: c.type, bits: c.bits, badges: c.badges, badgeDynamicData: c.dynamic ?? {}, messageParts: [c.emoteOnly ? { type: 6, content: {} } : { type: 0, content: c.text }] } };
             (el as any)['__reactProps$e2e'] = { children: { props } };
             const box = document.querySelector(vod ? '.video-chat__message-list-wrapper' : '.scrollable-area')!;
             // 라이브는 스크롤 영역과 채팅 줄 사이에 상자가 하나 더 있다 (2026-12-25 실제 페이지)

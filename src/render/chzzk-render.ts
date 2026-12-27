@@ -1,8 +1,9 @@
 import DOMPurify from "dompurify";
-import { chzzkKinds, type ChzzkSocketChat } from "@/platform/chzzk-socket";
+import { kindInfoOfChat, type ChzzkSocketChat } from "@/platform/chzzk-socket";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { compileTemplate, type CompiledTemplate } from "./template";
 import { DEFAULT_CHZZK_TEMPLATES, type ChzzkTemplates } from "./chzzk-templates";
+import { setKindAttrs } from "@/platform/kind-detail";
 import { CHZZK_VIEW_RAW_FIELDS, toChzzkChatView, type ChzzkChatKind, type ChzzkViewOptions } from "./chzzk-chat-view";
 
 /**
@@ -110,6 +111,6 @@ export function renderChzzkChat(chat: ChzzkSocketChat, opts: RenderOptions = {})
     root.setAttribute(CHAT_ATTR.TIME, String(chat.playerTime ?? chat.time));
     if (chat.playerTime !== undefined) root.setAttribute(CHAT_ATTR.REPLAY_CHAT, 'true');
     root.setAttribute(CHAT_ATTR.BADGES, JSON.stringify(chat.badges));
-    root.setAttribute(CHAT_ATTR.KINDS, JSON.stringify(chzzkKinds(chat.type, chat.message, chat.emojis)));
+    setKindAttrs(root, kindInfoOfChat(chat));
     return root;
 }

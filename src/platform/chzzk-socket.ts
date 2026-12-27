@@ -1,5 +1,6 @@
 import type { ChatInfo } from "@/interfaces/chat";
 import type { ChatKind } from "@/interfaces/filter";
+import { positiveNumber, type KindInfo } from "./kind-detail";
 import nicknameColors from "./chzzk-nickname-colors.json";
 import { isVerifiedMarkType, verifiedMarkUrl, type VerifiedMarkType } from "./chzzk-verified";
 export { CHAT_SOCKET_URL } from "./chzzk-socket-url";
@@ -63,6 +64,8 @@ export interface ChzzkSocketChat {
     verified: boolean;
     /** 인증 마크 종류 (profile.verifiedMarkType). 인증됐는데 종류가 없으면 비어 있다. */
     verifiedMarkType?: VerifiedMarkType;
+    /** 이 채널 구독자(profile.streamingProperty.subscription). months는 누적 개월, 못 읽었으면 없다 */
+    subscriber?: { months?: number };
     userRoleCode: string;
     /** 닉네임 색 코드 (예: "CC000"). 실제 색은 host의 colorMap에 있어 여기선 코드만. */
     nicknameColorCode?: string;
@@ -127,6 +130,13 @@ export function deriveDisplayBadges(profile: Json | null): string[] {
     return out.filter(Boolean);
 }
 
+function subscriberOf(profile: Json | null | undefined): { subscriber?: { months?: number } } {
+    const sub = profile?.streamingProperty?.subscription;
+    if (!sub) return {};
+    const months = positiveNumber(sub.accumulativeMonth);
+    return { subscriber: months ? { months } : {} };
+}
+
 /** 세 가지 입력 모양 중 하나를 정규화. 채팅으로 볼 수 없으면 null. */
 export function normalizeChzzkMessage(raw: unknown): ChzzkSocketChat | null {
     if (!raw || typeof raw !== 'object') return null;
@@ -167,6 +177,7 @@ export function normalizeChzzkMessage(raw: unknown): ChzzkSocketChat | null {
         badges: deriveDisplayBadges(profile),
         verified: profile?.verifiedMark === true || isVerifiedMarkType(profile?.verifiedMarkType),
         ...(isVerifiedMarkType(profile?.verifiedMarkType) ? { verifiedMarkType: profile.verifiedMarkType } : {}),
+        ...subscriberOf(profile),
         userRoleCode: typeof profile?.userRoleCode === 'string' ? profile.userRoleCode : '',
         ...(profile?.streamingProperty?.nicknameColor?.colorCode
             ? { nicknameColorCode: profile.streamingProperty.nicknameColor.colorCode } : {}),
@@ -293,6 +304,35 @@ export function chzzkKinds(type: number, message: string, emojis: Record<string,
     return kinds;
 }
 
+/**
+ * 채팅 종류와 거기 딸린 수(후원 금액, 구독 개월). HTML 경로(inject)는 chatMessage의 profile, extras를 풀어 넘긴다.
+ * profile이 undefined면 경로가 깨진 것이라 구독자인지 모름으로 둔다. null은 익명이라 구독자가 아니다.
+ */
+export function chzzkKindInfo(m: { type: number; message: string; emojis: Record<string, string>; payAmount: unknown; subscriber: ChzzkSocketChat['subscriber'] | 'unknown' }): KindInfo {
+    const kinds = chzzkKinds(m.type, m.message, m.emojis);
+    const amounts: KindInfo['kindAmounts'] = {};
+    const pay = kinds.includes('donation') ? positiveNumber(m.payAmount) : undefined;
+    if (pay) amounts.donation = pay;
+    if (m.subscriber && m.subscriber !== 'unknown') {
+        kinds.push('subscriber');
+        if (m.subscriber.months) amounts.subscriber = m.subscriber.months;
+    }
+    return {
+        kinds,
+        ...(Object.keys(amounts).length ? { kindAmounts: amounts } : {}),
+        ...(m.subscriber === 'unknown' ? { unknownKinds: ['subscriber' as const] } : {}),
+    };
+}
+
+export const kindInfoOfChat = (c: ChzzkSocketChat): KindInfo =>
+    chzzkKindInfo({ type: c.type, message: c.message, emojis: c.emojis, payAmount: c.extras.payAmount, subscriber: c.subscriber });
+
+/** inject가 props의 profile에서 읽는다. 글자(JSON)로 와도 푼다 */
+export function subscriberFromProps(profile: unknown): ChzzkSocketChat['subscriber'] | 'unknown' {
+    if (profile === undefined) return 'unknown';
+    return subscriberOf(parseMaybeJson(profile)).subscriber;
+}
+
 /** `{:name:}` 이모지 토큰을 지운 순수 텍스트. HTML 경로에서 이모지는 <img>라 textContent에 안 잡히는 것과 맞춘다. */
 export function stripEmojiTokens(message: string, emojis: Record<string, string>): string {
     return message.replace(/\{:([^:{}]+):\}/g, (tok, name) => (name in emojis ? '' : tok)).trim();
@@ -328,7 +368,7 @@ export function toChatInfo(chat: ChzzkSocketChat): ChatInfo {
     return {
         badges,
         textContents: text ? [text] : [],
-        kinds: chzzkKinds(chat.type, chat.message, chat.emojis),
+        ...kindInfoOfChat(chat),
         loginName: chat.nickname,
         nickName: chat.nickname,
         ...(chat.anonymous ? {} : { userId: chat.uid }),

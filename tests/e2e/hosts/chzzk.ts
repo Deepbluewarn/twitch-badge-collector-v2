@@ -33,6 +33,8 @@ function client() {
         const time = o.time ?? (lastTime = Math.max(lastTime + 1, Date.now()));
         return { uid: 'b'.repeat(32), nick: '시청자', text: '안녕', badges: [], emojis: {}, type: 1, amount: 0, ...o, time, key: `${o.uid ?? 'b'.repeat(32)}_${time}${vod ? '' : `_r${++seq}`}` };
     };
+    /** months: 누적 구독 개월. 없으면 구독자가 아니다 */
+    const subOf = (c: any) => ({ streamingProperty: c.months ? { subscription: { accumulativeMonth: c.months, tier: 1 } } : {} });
     const row = (c: any) => {
         const el = document.createElement('div');
         el.className = '_item_1li40_7';
@@ -44,7 +46,7 @@ function client() {
             ? `<div class="_container_dn_1"><div class="_header_dn_2"><button type="button" class="_profile_button_dn_3" aria-haspopup="true">${name}</button></div><p class="_text_dn_4">${text}</p><strong class="_money_dn_5">${c.amount}</strong></div>`
             : `<div class="_container_jbnq0_1"><div class="_chatting_message_jbnq0_21"><button type="button" class="_nickname_jbnq0_33" aria-haspopup="true" aria-expanded="false">${name}</button><span class="_text_jbnq0_1">${text}</span></div></div>`;
         (el as any)[PROPS] = { children: { props: { isReplayChat: vod, chatMessage: {
-            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, originalContent: c.text, extras: { emojis: c.emojis },
+            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, originalContent: c.text, extras: { emojis: c.emojis, ...(c.type === 10 ? { payAmount: c.amount } : {}) }, profile: { nickname: c.nick, ...subOf(c) },
             displayBadgeList: c.badges.map((imageSource: string) => ({ imageSource })),
         } } } };
         // 닉네임을 누르면 그 채팅 안에 프로필 창이 열린다
@@ -57,7 +59,7 @@ function client() {
     const draw = (c: any) => vod ? list().append(row(c)) : list().querySelector('[class*="_list_bottom_"]')!.after(row(c));
     const body = (c: any) => ({
         uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: 'NORMAL', cid: 'TESTCID',
-        profile: JSON.stringify({ userIdHash: c.uid, nickname: c.nick, userRoleCode: 'common_user', viewerBadges: c.badges.map((imageUrl: string, i: number) => ({ order: i, badge: { scope: 'COMMON', imageUrl } })) }),
+        profile: JSON.stringify({ userIdHash: c.uid, nickname: c.nick, userRoleCode: 'common_user', ...subOf(c), viewerBadges: c.badges.map((imageUrl: string, i: number) => ({ order: i, badge: { scope: 'COMMON', imageUrl } })) }),
         extras: JSON.stringify({ emojis: c.emojis, ...(c.type === 10 ? { payAmount: c.amount, donationType: 'CHAT', isAnonymous: false } : {}) }),
     });
     w.fake = {

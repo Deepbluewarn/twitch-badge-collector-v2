@@ -11,6 +11,8 @@ import { ChatKind, FilterType } from "./filter";
  */
 export type UnavailableChatField = 'name' | 'keyword' | 'badge' | 'kind';
 
+export type KindAmounts = Partial<Record<ChatKind, number>>;
+
 export interface ChatInfo {
     badges: string[];
     textContents: string[];
@@ -27,6 +29,10 @@ export interface ChatInfo {
     unavailable?: UnavailableChatField[];
     /** 채팅 종류(후원, 구독 등). 일반 채팅은 빈 배열이나 없음. 못 읽었으면 unavailable에 kind */
     kinds?: ChatKind[];
+    /** 종류에 딸린 수(후원 금액, 구독 개월, 비트 수). 종류는 맞는데 값이 없으면 수를 못 읽은 것 */
+    kindAmounts?: KindAmounts;
+    /** 다른 종류는 읽었는데 이 종류인지는 알 수 없는 것(화면 읽기 경로에서 profile을 못 읽은 구독자) */
+    unknownKinds?: ChatKind[];
 }
 export interface ChatExtractor {
     extract(node: Node): ChatInfo | undefined;

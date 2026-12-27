@@ -75,14 +75,31 @@
         "kind": {
             "donation": "Spende",
             "subscription": "Abo-Hinweis",
+            "subscriber": "Abonnent",
             "bits": "Bits",
             "emote_only": "Nur Emotes"
         },
         "kind_chip": {
             "donation": "Spenden-Chat",
             "subscription": "Abo-Hinweis im Chat",
+            "subscriber": "Abonnent",
             "bits": "Bits-Chat",
             "emote_only": "Chat nur mit Emotes"
+        },
+        "kind_min": {
+            "donation": "Spende ab ₩{{n}}",
+            "subscriber": "Abonnent ab {{n}} Monaten",
+            "bits": "Bits ab {{n}}"
+        },
+        "kind_chip_min": {
+            "donation": "Spende ab ₩{{n}}",
+            "subscriber": "Abonnent ab {{n}} Monaten",
+            "bits": "Bits ab {{n}}"
+        },
+        "min_unit": {
+            "donation": "KRW oder mehr",
+            "subscriber": "Monate oder mehr",
+            "bits": "Bits oder mehr"
         }
     },
     "setting": {
@@ -558,6 +575,8 @@
         "kind_not": {
             "donation": "<n>keine</n> {{v}}-Chats sind",
             "subscription": "<n>keine</n> {{v}}-Chats sind",
+            "subscriber": "<n>keine</n> {{v}}-Chats sind",
+            "subscriber_and": "<n>keine</n> {{v}}-Chats sind",
             "bits": "<n>keine</n> {{v}}-Chats sind",
             "donation_and": "<n>keine</n> {{v}}-Chats sind",
             "subscription_and": "<n>keine</n> {{v}}-Chats sind",

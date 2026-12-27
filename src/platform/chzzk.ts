@@ -2,6 +2,7 @@ import { BadgeInterface, ChatInfo, UnavailableChatField } from "@/interfaces/cha
 import type { PlatformAdapter } from "./";
 import { msToTime } from "@/utils/utils-common";
 import { fetchChzzkBadgeGroups } from "@/api/chzzk";
+import { readKindAttrs } from "./kind-detail";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { getPlatformConfig, detectPageMode, extractChannelId } from "./host-selectors";
 import { verifiedMarkUrl, type VerifiedMarkType } from "./chzzk-verified";
@@ -51,7 +52,7 @@ export class ChzzkAdapter implements PlatformAdapter {
     readonly supportsChannelBadgeQuery = false;
 
     readonly supportsChatPersistence = true;
-    readonly chatKinds = ['donation', 'subscription', 'emote_only'] as const;
+    readonly chatKinds = ['donation', 'subscriber', 'subscription', 'emote_only'] as const;
 
     extract(node: Node): ChatInfo | undefined {
         const nodeElement = node as HTMLElement;
@@ -115,10 +116,7 @@ export class ChzzkAdapter implements PlatformAdapter {
         const userId = userIdFromHostKey(chat_clone.getAttribute(CHAT_ATTR.KEY) ?? '');
 
         // 채팅 종류는 inject가 props에서 읽어 단 값만 쓴다. 글자나 그림으로 짐작하면 원래 없는 채팅과 구분이 안 된다
-        const kinds = (() => {
-            try { const v = JSON.parse(chat_clone.getAttribute(CHAT_ATTR.KINDS) ?? 'null'); return Array.isArray(v) ? v : null; }
-            catch { return null; }
-        })();
+        const kinds = readKindAttrs(chat_clone);
         if (!kinds) unavailable.push('kind');
 
         return {
@@ -127,7 +125,7 @@ export class ChzzkAdapter implements PlatformAdapter {
             loginName: nameText,
             nickName: nameText,
             ...(userId ? { userId } : {}),
-            ...(kinds ? { kinds } : {}),
+            ...(kinds ? kinds : {}),
             ...(unavailable.length > 0 ? { unavailable } : {}),
         } as ChatInfo;
     }

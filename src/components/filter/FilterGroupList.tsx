@@ -70,7 +70,7 @@ export function FilterGroupList({ tabId, onTabId, startAddTab }: {
         let rows = filterByView(tabFilters, channelView);
         if (broadOnly) rows = rows.filter(isBroadFilter);
         if (dupOnly) rows = rows.filter(r => duplicates.has(r.id)).sort((a, b) => filterSignature(a).localeCompare(filterSignature(b)));
-        return search.trim() ? rows.filter(r => matchesFilterSearch(r, search, v => kindChipLabel(t, v))) : rows;
+        return search.trim() ? rows.filter(r => matchesFilterSearch(r, search, (v, min) => kindChipLabel(t, v, min))) : rows;
     }, [tabFilters, channelView, broadOnly, dupOnly, duplicates, search, t]);
     // 채널을 지정한 필터가 없으면 채널 목록 없이 지금 모양 그대로
     const rail = channels.length > 0;

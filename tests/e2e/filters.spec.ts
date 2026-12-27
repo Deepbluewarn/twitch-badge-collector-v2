@@ -74,6 +74,16 @@ test.describe('추가', () => {
         await submit(page, dialog);
         await expect.poll(async () => (await chzzk(ext)).some(f => f.filters[0].category === 'kind')).toBe(true);
     });
+    test('구독자 개월 수를 적어 추가하면 목록에 보인다', covers('filter:add'), async ({ ext }) => {
+        const { page, dialog } = await openAdd(ext);
+        await pick(dialog, '채팅 종류');
+        await dialog.getByRole('combobox').filter({ hasText: '후원' }).click();
+        await page.getByRole('option', { name: '구독자' }).click();
+        await dialog.getByRole('textbox', { name: '개월 이상' }).fill('12');
+        await submit(page, dialog);
+        await expect.poll(async () => (await chzzk(ext)).map(f => f.filters[0]).find(a => a.value === 'subscriber')).toMatchObject({ category: 'kind', min: '12' });
+        await expect(page.getByText('구독자 12개월 이상')).toBeVisible();
+    });
     test('고급 설정: 조건 여러 개를 한 필터로', covers('filter:advanced'), async ({ ext }) => {
         const { page, dialog } = await openAdd(ext, true);
         await expect.poll(() => ext.get('advancedFilter')).toBe('on');

@@ -38,7 +38,16 @@ export function compositeSkip(chat: ChatInfo, composite: CompositeFilterElement,
     const unavailable = chat.unavailable;
     if (unavailable && unavailable.length > 0
         && composite.filters.some(f => f.type === 'exclude' && unavailable.includes(f.category))) return 'unavailable';
+    if (composite.filters.some(f => f.type === 'exclude' && kindUnknown(chat, f))) return 'unavailable';
     return null;
+}
+
+/** 종류나 그 수를 못 읽어 맞는지 알 수 없는 kind 조건인지. 예: 금액을 못 읽은 후원에 "1만 원 이상" */
+function kindUnknown(chat: ChatInfo, filter: AtomicFilterElement): boolean {
+    if (filter.category !== 'kind') return false;
+    const kind = filter.value as ChatKind;
+    return !!chat.unknownKinds?.includes(kind)
+        || (!!filter.min && !!chat.kinds?.includes(kind) && chat.kindAmounts?.[kind] === undefined);
 }
 
 /** atomic 하나가 이 채팅에 맞는지. exclude는 뒤집고, sleep은 늘 false(부모 composite가 판정에 영향이 없게 된다) */
@@ -57,7 +66,9 @@ export function conditionMatches(chat: ChatInfo, filter: AtomicFilterElement): b
     } else if (filter.category === "keyword") {
         matched = chat.textContents.some(text => text !== null ? text.includes(filter.value) : false);
     } else if (filter.category === "kind") {
-        matched = !!chat.kinds?.includes(filter.value as ChatKind);
+        const kind = filter.value as ChatKind;
+        matched = !!chat.kinds?.includes(kind)
+            && (!filter.min || (chat.kindAmounts?.[kind] ?? 0) >= Number(filter.min));
     }
     return filter.type === 'exclude' ? !matched : matched;
 }

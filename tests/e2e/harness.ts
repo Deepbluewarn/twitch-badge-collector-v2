@@ -212,7 +212,7 @@ export const switchOf = (page: Page, label: string) =>
 // 필터 만들기
 
 let n = 0;
-type Atom = { category: 'badge' | 'name' | 'keyword' | 'kind'; value: string; type?: 'include' | 'exclude' | 'sleep'; userId?: string; badgeName?: string };
+type Atom = { category: 'badge' | 'name' | 'keyword' | 'kind'; value: string; type?: 'include' | 'exclude' | 'sleep'; userId?: string; badgeName?: string; min?: string };
 export function filter(atoms: Atom | Atom[], rest: Record<string, unknown> = {}) {
     return { id: `f${++n}`, platform: 'chzzk', filterType: 'include', filterNote: '', ...rest,
         filters: [atoms].flat().map(a => ({ id: `a${++n}`, type: 'include', ...a })) };

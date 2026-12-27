@@ -75,14 +75,31 @@
         "kind": {
             "donation": "후원",
             "subscription": "구독 알림",
+            "subscriber": "구독자",
             "bits": "비트",
             "emote_only": "이모티콘만"
         },
         "kind_chip": {
             "donation": "후원 채팅",
             "subscription": "구독 알림 채팅",
+            "subscriber": "구독자",
             "bits": "비트 채팅",
             "emote_only": "이모티콘만 있는 채팅"
+        },
+        "kind_min": {
+            "donation": "{{n}}원 이상 후원",
+            "subscriber": "{{n}}개월 이상 구독자",
+            "bits": "{{n}}개 이상 비트"
+        },
+        "kind_chip_min": {
+            "donation": "후원 {{n}}원 이상",
+            "subscriber": "구독자 {{n}}개월 이상",
+            "bits": "비트 {{n}}개 이상"
+        },
+        "min_unit": {
+            "donation": "원 이상",
+            "subscriber": "개월 이상",
+            "bits": "비트 이상"
         }
     },
     "setting": {
@@ -566,6 +583,8 @@
             "donation_and": "{{v}}이 <n>아니고</n>",
             "subscription": "{{v}}이 <n>아닌</n>",
             "subscription_and": "{{v}}이 <n>아니고</n>",
+            "subscriber": "{{v}}가 <n>아닌</n>",
+            "subscriber_and": "{{v}}가 <n>아니고</n>",
             "bits": "{{v}}가 <n>아닌</n>",
             "bits_and": "{{v}}가 <n>아니고</n>"
         },

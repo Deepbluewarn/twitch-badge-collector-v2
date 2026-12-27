@@ -230,7 +230,7 @@ function AtomChip({ atom, adapter, onEdit, onRemove, mark }: {
     const { t } = useTranslation();
     const person = atom.category === 'name' && !!atom.userId;
     const label = atom.category === 'badge' || person ? (atom.badgeName || atom.value) : atom.category === 'name' ? `@${atom.value}`
-        : atom.category === 'kind' ? kindChipLabel(t, atom.value) : `“${atom.value}”`;
+        : atom.category === 'kind' ? kindChipLabel(t, atom.value, atom.min) : `“${atom.value}”`;
     const body = (
         <>
             {mark !== undefined && <span className={`${s.mark} ${mark ? s.markOk : s.markBad}`} aria-label={mark ? '✓' : '✕'}>{mark ? '✓' : '✕'}</span>}

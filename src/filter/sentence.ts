@@ -11,7 +11,7 @@
 import type { TFunction } from 'i18next';
 import type { AtomicFilterElement, FilterType } from '@/interfaces/filter';
 import { badgeShortName } from './badge-name';
-import { kindLabel } from './kind-label';
+import { kindPhrase } from './kind-label';
 
 export type Tok =
     | { text: string; em?: 'strong' | 'neg' }
@@ -46,7 +46,7 @@ function condition(t: TFunction, r: AtomicFilterElement, and: boolean): Tok[] {
         case 'name': return fill(t, form(has ? 'name_has' : 'name_lacks'), { v: [{ value: r.value, quote: true, ...(r.userImage ? { avatar: r.userImage } : {}) }] });
         case 'kind':
             if (r.value === 'emote_only') return fill(t, form('text_has'), {});
-            return fill(t, form(`kind_not.${r.value}`), { v: [{ value: kindLabel(t, r.value), quote: false }] });
+            return fill(t, form(`kind_not.${r.value}`), { v: [{ value: kindPhrase(t, r.value, r.min), quote: false }] });
         default: return fill(t, form(has ? 'keyword_has' : 'keyword_lacks'), { v: [{ value: r.value, quote: true }] });
     }
 }
@@ -64,7 +64,7 @@ export function filterSentence(t: TFunction, type: FilterType, rows: AtomicFilte
         ...condition(t, r, i < mods.length - 1 || clauseHead),
     ]);
     const head = headRow
-        ? fill(t, clauseHead ? 'head_emote_only' : 'head_kind', { v: [{ value: kindLabel(t, headRow.value), quote: false }] })
+        ? fill(t, clauseHead ? 'head_emote_only' : 'head_kind', { v: [{ value: kindPhrase(t, headRow.value, headRow.min), quote: false }] })
         : fill(t, 'head_chat', {});
     const who = mods.length ? fill(t, 'who', { mods: modToks, head }) : head;
     const where = channel?.id ? fill(t, 'where', { v: [{ value: channel.name || channel.id, quote: true, ...(channel.image ? { avatar: channel.image } : {}) }] }) : [];

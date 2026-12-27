@@ -207,8 +207,8 @@ function BasicFilterInputForm(
                         />
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
                             {props.filterInput?.category === 'kind' ? (
-                                <KindValueInput platform={globalSetting.platform} value={props.filterInput.value}
-                                    onChange={v => props.setFilterInput(l => l ? { ...l, value: v } : l)} />
+                                <KindValueInput platform={globalSetting.platform} value={props.filterInput}
+                                    onChange={v => props.setFilterInput(l => l ? v : l)} />
                             ) : props.filterInput?.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}

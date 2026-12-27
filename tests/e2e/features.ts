@@ -36,6 +36,7 @@ export const FEATURES = define({
     // 수집
     'collect': { name: '채팅 수집', settings: ['platform'], flags: ['collected', 'chzzk', 'twitch'], live: true },
     'collect:filters': { name: '필터 종류마다 수집', flags: ['filterBadge', 'filterName', 'filterKeyword', 'filterPerson'], live: CONTENT },
+    'collect:kind-min': { name: '구독자, 후원 금액과 구독 개월과 비트 수 이상', live: CONTENT },
     'collect:socket-only': { name: '원본 줄 없이 소켓으로 수집', live: CONTENT },
     'collect:html-fallback': { name: '소켓 없이 원본 줄로 수집', live: CONTENT },
     'collect:blind': { name: '가려진 채팅을 따라 가림', live: CONTENT },

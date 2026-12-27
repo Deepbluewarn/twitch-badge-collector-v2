@@ -24,6 +24,8 @@ export const CHAT_ATTR = {
     REPLAY_CHAT: 'data-tbc-chat-replay-chat',
     /** JSON.stringified 채팅 종류 배열(ChatKind). 없으면 종류를 못 읽은 것 */
     KINDS: 'data-tbc-chat-kinds',
+    /** JSON.stringified 종류에 딸린 수와 알 수 없는 종류(KindDetail). 둘 다 없으면 달지 않는다 */
+    KIND_DETAIL: 'data-tbc-chat-kind-detail',
     /** 수집 창에 그린 채팅의 걸린 탭(JSON 배열). 업데이트 때 새 창으로 넘기는 데(salvage.ts) 쓴다 */
     TABS: 'data-tbc-chat-tabs',
     /** 다른 탭 채팅이라 숨겨 그린 것(Local.css). 업데이트 때 넘기면서 뗀다 */

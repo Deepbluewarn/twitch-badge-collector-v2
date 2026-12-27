@@ -82,7 +82,7 @@ function summary(t: TFunction, d: FilterDraft) {
     const rows = d.rows.map(a => {
         const label = a.category === 'badge' ? badgeShortName(a)
             : a.category === 'name' ? `@${a.value}`
-            : a.category === 'kind' ? kindChipLabel(t, a.value) : `“${a.value}”`;
+            : a.category === 'kind' ? kindChipLabel(t, a.value, a.min) : `“${a.value}”`;
         return a.type === 'exclude' ? `${t('filter.category.exclude')} ${label}` : label;
     }).join(' + ');
     return d.type === 'exclude' ? `${t('filter.action.exclude')}: ${rows}` : rows;

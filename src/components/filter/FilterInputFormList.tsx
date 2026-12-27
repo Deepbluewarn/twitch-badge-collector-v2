@@ -282,8 +282,8 @@ function AdvancedFilterInputForm(props: {
 
                         <Field label={<>{t('common.value')}<span className={s.req} aria-hidden="true">*</span></>} className={s.grow}>
                             {props.value.category === 'kind' ? (
-                                <KindValueInput platform={globalSetting.platform} value={props.value.value}
-                                    onChange={v => update(l => ({ ...l, value: v }))} />
+                                <KindValueInput platform={globalSetting.platform} value={props.value}
+                                    onChange={v => update(() => v)} />
                             ) : props.value.category === 'name' ? (
                                 <NicknameInput
                                     platform={globalSetting.platform}

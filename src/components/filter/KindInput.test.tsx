@@ -46,10 +46,36 @@ describe('수정 창의 채팅 종류', () => {
     });
 });
 
+describe('"N 이상" 칸', () => {
+    afterEach(cleanup);
+    const min = (kind: string) => screen.queryByRole('textbox', { name: i18n.t(`filter.min_unit.${kind}`) }) as HTMLInputElement | null;
+    const save = () => fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
+
+    it('구독자 개월을 적으면 저장되고, 숫자가 아닌 글자는 버린다', async () => {
+        const { saved } = renderAddDialog({}, undefined, { row: row('subscriber') });
+        fireEvent.change(min('subscriber')!, { target: { value: '012개월' } });
+        expect(min('subscriber')!.value).toBe('12');
+        save();
+        await waitFor(() => expect(saved).toHaveLength(1));
+        expect(saved[0].filters[0]).toMatchObject({ category: 'kind', value: 'subscriber', min: '12' });
+    });
+    it('종류를 바꾸면 수를 지운다. 수가 없는 종류에는 칸이 없다', async () => {
+        const init = row('donation'); init.filters[0].min = '10000';
+        const { saved } = renderAddDialog({}, undefined, { row: init });
+        expect(min('donation')!.value).toBe('10000');
+        await pickOption(byText(i18n.t('filter.kind.donation')), i18n.t('filter.kind.emote_only'));
+        expect(min('donation')).toBeNull();
+        save();
+        await waitFor(() => expect(saved).toHaveLength(1));
+        expect(saved[0].filters[0].value).toBe('emote_only');
+        expect('min' in saved[0].filters[0]).toBe(false);
+    });
+});
+
 describe('플랫폼별 채팅 종류(PlatformAdapter.chatKinds), 이름', () => {
     it('플랫폼마다 종류가 다르다', () => {
-        expect(kindValues('chzzk')).toEqual(['donation', 'subscription', 'emote_only']);
-        expect(kindValues('twitch')).toEqual(['bits', 'subscription', 'emote_only']);
+        expect(kindValues('chzzk')).toEqual(['donation', 'subscriber', 'subscription', 'emote_only']);
+        expect(kindValues('twitch')).toEqual(['bits', 'subscriber', 'subscription', 'emote_only']);
     });
     it('모르는 값은 그대로 보인다', () => {
         expect(kindLabel(i18n.t, 'zzz')).toBe('zzz');

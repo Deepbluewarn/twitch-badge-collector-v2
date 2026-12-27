@@ -71,7 +71,7 @@ _Avoid_: missing, empty, null 필드.
 
 **Filter Category**:
 Which chat property an atomic Filter Element checks. One of `badge`, `name`, `keyword`, `kind`.
-`kind`(채팅 종류)는 후원, 구독 알림(선물 포함), 비트, 이모티콘만이다. 플랫폼마다 쓰는 값이 다르고(치지직은 비트 없음, 트위치는 후원 없음, `PlatformAdapter.chatKinds`), 값을 못 읽으면 `unavailable`에 `kind`를 싣는다.
+`kind`(채팅 종류)는 후원, 구독자, 구독 알림(선물 포함), 비트, 이모티콘만이다. 구독자는 구독자가 쓴 채팅이고 구독 알림은 알림 채팅이다. 후원(금액), 구독자(누적 개월), 비트(개수)에는 `min`("N 이상")을 붙일 수 있고, 수는 `kindAmounts`에 온다. 수나 구독 여부만 못 읽은 채팅은 그 조건을 불일치로 쓴 필터에서만 빠진다. 플랫폼마다 쓰는 값이 다르고(치지직은 비트 없음, 트위치는 후원 없음, `PlatformAdapter.chatKinds`), 값을 못 읽으면 `unavailable`에 `kind`를 싣는다.
 치지직 `name`은 사람으로 고를 수 있다(`userId` = userIdHash = 그 사람의 채널 ID). 그러면 `value`는 고른 때의 닉네임(표시용)이고 판정은 ID로 하므로 닉네임을 바꿔도 맞는다. 채팅에서 ID를 못 꺼내면(`ChatInfo.userId` 없음) 닉네임으로 맞춘다.
 
 **Channel Scope**:

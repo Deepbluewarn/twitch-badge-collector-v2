@@ -3,13 +3,16 @@ import { isChannelOffNow } from "../base/channel-off-flag";
 import { Observer } from "../base/observer";
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TbcChatPassedMessage } from "@/interfaces/chat-attributes";
 import { getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
-import { chzzkKinds } from "@/platform/chzzk-socket";
+import { chzzkKindInfo, subscriberFromProps } from "@/platform/chzzk-socket";
+import { setKindAttrs } from "@/platform/kind-detail";
 
 // 종류를 읽는 props 경로. OTA manifest에 없으면(옛 manifest) 이 값을 쓴다
 const KIND_PATHS = {
     messageType: "children.props.chatMessage.type",
     messageContent: "children.props.chatMessage.originalContent",
     messageEmojis: "children.props.chatMessage.extras.emojis",
+    messagePayAmount: "children.props.chatMessage.extras.payAmount",
+    messageProfile: "children.props.chatMessage.profile",
 };
 
 const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
@@ -47,7 +50,13 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
             if (typeof type === 'number') {
                 const content = getAtPath<string>(_props, propPaths.messageContent ?? KIND_PATHS.messageContent);
                 const emojis = getAtPath<Record<string, string>>(_props, propPaths.messageEmojis ?? KIND_PATHS.messageEmojis);
-                el.setAttribute(CHAT_ATTR.KINDS, JSON.stringify(chzzkKinds(type, typeof content === 'string' ? content : '', emojis ?? {})));
+                setKindAttrs(el, chzzkKindInfo({
+                    type,
+                    message: typeof content === 'string' ? content : '',
+                    emojis: emojis ?? {},
+                    payAmount: getAtPath(_props, propPaths.messagePayAmount ?? KIND_PATHS.messagePayAmount),
+                    subscriber: subscriberFromProps(getAtPath(_props, propPaths.messageProfile ?? KIND_PATHS.messageProfile)),
+                }));
             }
 
             // key 없으면 ISOLATED에서 querySelector로 못 찾으므로 skip.
