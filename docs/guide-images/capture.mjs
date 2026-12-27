@@ -7,7 +7,7 @@
 //   --advanced 는 고급 설정 사진만 찍는다
 //   --dialog 는 필터 추가 창 사진(상태마다 한 장)과 자리(dialog.json)만 만든다
 //   --tabcolor 는 탭의 이름, 색상 변경 창만 찍는다
-//   --looks 는 채팅 모양 사진(불러온 모양 셋과 HTML 편집 화면)만 찍는다
+//   --looks 는 채팅 스타일 사진(불러온 모양 셋과 HTML 편집 화면)만 찍는다
 //   --live --capture 는 채팅 캡처 사진만 찍는다(낮은 창이라 고른 줄과 다운로드 버튼이 한 장에 든다)
 //   --tabs 는 주요 기능의 탭 사진(tabs-main)만 찍는다
 //   --live --pane 은 수집 창 대표 사진만 찍는다
@@ -621,17 +621,21 @@ async function tabColor(p, page) {
   console.log("saved tab-color");
 }
 
-// 채팅 모양: 서로 다른 모양 셋과 HTML 직접 편집 화면
+// 채팅 스타일: 서로 다른 모양 셋과 HTML 편집 화면
 async function looks(p, page) {
   await page("template");
-  await p.getByRole("switch").first().click();
+  await p.getByRole("button", { name: "채팅 스타일 사용" }).click();
+  // 고른 부분의 노란 테두리는 설명서 그림에 넣지 않는다
+  await p.addStyleTag({ content: ".tbc-styled, .tbc-styled * { outline: none !important }" });
   await p.waitForTimeout(800);
   const preview = () => p.evaluate(() => {
     const b = document.querySelector(".tbc-styled").getBoundingClientRect();
-    return { x: b.x, y: b.y, width: b.width, height: b.height };
+    // 미리보기는 칸 안에서 스크롤된다. 보이는 데까지만 담는다
+    const box = document.querySelector(".tbc-styled").parentElement.parentElement.getBoundingClientRect();
+    return { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, box.bottom - b.y) };
   });
-  for (const [name, preset, theme] of [["look-bubble", "말풍선", "어둡게"], ["look-big", "큼직하게", "밝게"], ["look-overlay", "방송 화면용", "어둡게"]]) {
-    await p.getByRole("combobox", { name: "모양 불러오기" }).click();
+  for (const [name, preset, theme] of [["look-bubble", "말풍선", "어두운 테마"], ["look-big", "큰 글자", "밝은 테마"], ["look-overlay", "방송 화면용", "어두운 테마"]]) {
+    await p.getByRole("combobox", { name: "스타일 선택" }).click();
     await p.getByRole("option", { name: preset, exact: true }).click();
     await p.getByText(theme, { exact: true }).click();
     await p.mouse.move(0, 0);
@@ -639,7 +643,7 @@ async function looks(p, page) {
     await p.screenshot({ path: join(OUT, `${name}.png`), clip: await preview() });
     console.log("saved", name);
   }
-  await p.getByText("HTML 직접 편집", { exact: true }).click();
+  await p.getByText("HTML 편집", { exact: true }).click();
   await p.waitForTimeout(1000);
   await p.screenshot({ path: join(OUT, "look-html.png") });
   console.log("saved look-html");
@@ -750,13 +754,15 @@ try {
   await p.keyboard.press("Escape");
   // 3-3. 고급 설정
   await advanced(p, page);
-  // 4. 채팅 모양: 템플릿을 켜고 모양 코드로 예시 셋. 메시지 강조, 닉네임 강조(같은 배경과 테두리를 본문과 닉네임에), 닉네임은 파란 상자, 본문은 빨간 상자
+  // 4. 채팅 스타일: 템플릿을 켜고 스타일 코드로 예시 셋. 메시지 강조, 닉네임 강조(같은 배경과 테두리를 본문과 닉네임에), 닉네임은 파란 상자, 본문은 빨간 상자
   await page("template");
-  await p.getByRole("switch").first().click();
+  await p.getByRole("button", { name: "채팅 스타일 사용" }).click();
+  // 고른 부분의 노란 테두리는 설명서 그림에 넣지 않는다
+  await p.addStyleTag({ content: ".tbc-styled, .tbc-styled * { outline: none !important }" });
   await p.waitForTimeout(1200);
   for (const [name, code] of [["look-text", "TBC2:RAgoAxf5nFHJMATv-A"], ["look-nick", "TBC2:RBAoAxf5nFHJMATv-A"], ["look-color", "TBC2:RBAoAxf5nFHJMATv-gv-WlpnFHJN_pqaA"]]) {
-    await p.getByRole("button", { name: "모양 코드 적용" }).click();
-    await p.getByRole("textbox", { name: "모양 코드 적용" }).fill(code);
+    await p.getByRole("button", { name: "공유" }).click();
+    await p.getByRole("textbox", { name: "스타일 코드 적용" }).fill(code);
     await p.getByRole("button", { name: "적용", exact: true }).click();
     await p.mouse.move(0, 0); // 미리보기에 마우스가 올라가 있으면 그 부분에 점선 테두리가 생긴다
     await p.waitForTimeout(1500);

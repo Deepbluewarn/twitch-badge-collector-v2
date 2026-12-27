@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "ガイド"
+  },
+  "chatStyle": {
+    "message": "チャットスタイル"
+  },
+  "styleAskTitle": {
+    "message": "AIでスタイル変更"
+  },
+  "styleAskExperimental": {
+    "message": "実験的機能"
+  },
+  "styleAskPlaceholder": {
+    "message": "例: ニックネームを大きく"
+  },
+  "styleAskEx_nick": {
+    "message": "ニックネームを大きく"
+  },
+  "styleAskEx_badge": {
+    "message": "バッジを非表示"
+  },
+  "styleAskEx_dark": {
+    "message": "背景を黒に"
+  },
+  "styleAskEx_bubble": {
+    "message": "吹き出しに"
+  },
+  "styleAskRun": {
+    "message": "変更"
+  },
+  "styleAskRunning": {
+    "message": "変更中"
+  },
+  "styleAskDone": {
+    "message": "変更しました。"
+  },
+  "styleAskUndo": {
+    "message": "元に戻す"
+  },
+  "styleAskUndone": {
+    "message": "元に戻しました。"
+  },
+  "styleAskUndoStale": {
+    "message": "元に戻す変更はありません。"
+  },
+  "styleAskUnclear": {
+    "message": "変更内容が見つかりませんでした。"
+  },
+  "styleAskCannot": {
+    "message": "対応していない変更です。"
+  },
+  "styleAskSame": {
+    "message": "すでに適用済みか、これ以上変更できません。"
+  },
+  "styleAskHtml": {
+    "message": "直接編集したHTMLの配置は変更できません。"
+  },
+  "styleAskLong": {
+    "message": "一度に変更できるのは4つまでです。"
+  },
+  "styleAskFailed": {
+    "message": "リクエストに失敗しました。"
+  },
+  "styleAskBadKey": {
+    "message": "APIキーが正しくありません。"
+  },
+  "styleAskLimit": {
+    "message": "本日はこれ以上使用できません。$TIME$から再び使用できます。",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "入力した文は米国TypeSafeのAIモデルJevに送信されます。"
+  },
+  "styleAskNoticeOk": {
+    "message": "確認"
   }
 }

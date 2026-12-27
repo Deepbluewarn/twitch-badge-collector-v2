@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "Guide"
+  },
+  "chatStyle": {
+    "message": "Style du chat"
+  },
+  "styleAskTitle": {
+    "message": "Modifier le style avec l'IA"
+  },
+  "styleAskExperimental": {
+    "message": "Expérimental"
+  },
+  "styleAskPlaceholder": {
+    "message": "ex. pseudos plus grands"
+  },
+  "styleAskEx_nick": {
+    "message": "Pseudos plus grands"
+  },
+  "styleAskEx_badge": {
+    "message": "Masquer les badges"
+  },
+  "styleAskEx_dark": {
+    "message": "Fond noir"
+  },
+  "styleAskEx_bubble": {
+    "message": "Bulles"
+  },
+  "styleAskRun": {
+    "message": "Modifier"
+  },
+  "styleAskRunning": {
+    "message": "Modification"
+  },
+  "styleAskDone": {
+    "message": "Modifié."
+  },
+  "styleAskUndo": {
+    "message": "Annuler"
+  },
+  "styleAskUndone": {
+    "message": "Annulé."
+  },
+  "styleAskUndoStale": {
+    "message": "Aucune modification à annuler."
+  },
+  "styleAskUnclear": {
+    "message": "Aucune modification reconnue."
+  },
+  "styleAskCannot": {
+    "message": "Cette modification n’est pas prise en charge."
+  },
+  "styleAskSame": {
+    "message": "Déjà appliqué ou impossible à modifier davantage."
+  },
+  "styleAskHtml": {
+    "message": "La disposition d'un HTML personnalisé ne peut pas être modifiée."
+  },
+  "styleAskLong": {
+    "message": "4 modifications au maximum à la fois."
+  },
+  "styleAskFailed": {
+    "message": "La requête a échoué."
+  },
+  "styleAskBadKey": {
+    "message": "La clé API n'est pas valide."
+  },
+  "styleAskLimit": {
+    "message": "Limite du jour atteinte. De nouveau disponible à partir de $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "La phrase est envoyée à Jev, un modèle d'IA de TypeSafe aux États-Unis."
+  },
+  "styleAskNoticeOk": {
+    "message": "OK"
   }
 }

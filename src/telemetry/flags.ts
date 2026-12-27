@@ -30,6 +30,8 @@ export const USAGE_FLAGS = [
     'jevMake',
     'aiPromptCopy',
     'jsonPaste',
+    // v2.37.0
+    'styleAsk',
 ] as const;
 export type UsageFlag = typeof USAGE_FLAGS[number];
 

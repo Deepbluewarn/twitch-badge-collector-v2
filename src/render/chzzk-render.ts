@@ -82,7 +82,9 @@ export function renderChzzkChat(chat: ChzzkSocketChat, opts: RenderOptions = {})
         if (view.donation.party) root.classList.add('tbc-chat--party');
     } else if (view.donation?.level !== undefined) root.classList.add(`tbc-chat--level${view.donation.level}`);
     // host 카드 장식도 루트에 — 사용자 템플릿에도 같이 붙는다. 모양은 chzzk-chat.css가 host 값으로 그린다.
-    if (view.donation?.streakDays) root.classList.add('tbc-chat--streak');
+    // 영상 후원은 치지직이 채팅창에 그리지 않는다. 치지직 카드로 보이지 않게 모양을 달리하고 불꽃 장식도 붙이지 않는다.
+    if (view.donation?.video) root.classList.add('tbc-chat--video');
+    else if (view.donation?.streakDays) root.classList.add('tbc-chat--streak');
     if (view.cheering) root.classList.add('tbc-chat--cheering');
     if (view.gift?.toChannel) root.classList.add('tbc-chat--channel-gift');
     if (view.subscription?.tier === 2 || (view.gift?.toChannel && view.gift.tier === 2)) root.classList.add('tbc-chat--tier2');

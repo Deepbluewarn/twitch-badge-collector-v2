@@ -114,7 +114,7 @@ test('메뉴로 모든 화면을 연다', covers('settings:nav'), async ({ ext }
     const page: Page = await ext.settings();
     // 화면이 늘면 여기에 적고 시험을 더한다
     await expect(page.locator('nav a[href^="#/"]')).toHaveCount(5);
-    for (const [link, title] of [['필터 설정', '필터 설정'], ['채팅 모양', '채팅 모양'], ['채팅 보관함', '채팅 보관함'], ['내 채팅', '내 채팅'], ['일반 설정', '일반 설정']]) {
+    for (const [link, title] of [['필터 설정', '필터 설정'], ['채팅 스타일', '채팅 스타일'], ['채팅 보관함', '채팅 보관함'], ['내 채팅', '내 채팅'], ['일반 설정', '일반 설정']]) {
         await page.getByRole('navigation').getByRole('link', { name: link }).click();
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     }

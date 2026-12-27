@@ -41,6 +41,21 @@ describe('useFilteredChatBuffer', () => {
         expect(result.current.chats[0].key).toBe('a');
     });
 
+    it('redraw는 그릴 수 있는 채팅만 바꾸고 순서와 나머지는 그대로 둔다', () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100));
+        act(() => result.current.addChat(passed({ key: 'a', time: 1, nickname: '가' })));
+        act(() => result.current.addChat(passed({ key: 'b', time: 2 })));
+        const old = result.current.savedChats[1];
+        act(() => result.current.redraw(key => {
+            if (key !== 'a') return null;
+            const el = document.createElement('b');
+            el.textContent = '새 틀';
+            return el;
+        }));
+        expect(result.current.savedChats[0]).toMatchObject({ key: 'a', nickname: '가', html: '<b>새 틀</b>' });
+        expect(result.current.savedChats[1]).toBe(old);
+    });
+
     it('dedupes by key — same key added twice produces one entry', () => {
         const { result } = renderHook(() => useFilteredChatBuffer(makeAdapter('newest-bottom'), 100));
 

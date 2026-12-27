@@ -10,7 +10,7 @@ const plan: Plan = { drafts: [{ type: 'include', rows: [{ id: 'r', category: 'ke
 
 /** ask를 몇 번 부르고 끝나는 가짜 planRequest. fail이 있으면 그 뒤에 던진다 */
 function setup(o: { calls?: number; fail?: unknown } = {}) {
-    let state: JevState = { apiKey: '', quota: {}, noticeSeen: true };
+    let state: JevState = { apiKey: '', quota: {}, styleQuota: {}, noticeSeen: true };
     const sent: unknown[] = [];
     const asked: string[] = [];
     const deps: Partial<MakeDeps> = {

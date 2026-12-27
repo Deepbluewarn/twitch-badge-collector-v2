@@ -116,6 +116,14 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
             }),
         },
         {
+            label: 'donation_video',
+            chat: sample({
+                uid: 'sample-vd', type: 10, nickname: '고양이집사', message: '10분 만에 만드는 굴짬뽕',
+                badges: [`${G}/badge/fan_03.png`],
+                extras: { payAmount: 10000, donationType: 'VIDEO', isAnonymous: false, continuousDonationDays: 3 },
+            }),
+        },
+        {
             label: 'donation_event',
             chat: sample({
                 uid: 'sample-ev', type: 10, nickname: '이벤트참여', message: '연말 이벤트 후원!',
@@ -183,7 +191,7 @@ export const TEMPLATE_SAMPLES: Record<ChzzkChatKind, { label: string; chat: Chzz
     ],
 };
 
-/** 편집기의 "쓸 수 있는 값" 안내. 설명은 i18n `template.fields.<name>`. */
+/** 템플릿에 사용할 수 있는 값. 편집기 목록(template/value-completion.ts)에 모두 있는지 시험이 본다. 이름은 i18n `template.field_short.<name>`. */
 export const TEMPLATE_FIELDS: { name: string; kinds?: ChzzkChatKind[] }[] = [
     { name: 'nickname' },
     { name: 'messageHtml' },
@@ -206,6 +214,7 @@ export const TEMPLATE_FIELDS: { name: string; kinds?: ChzzkChatKind[] }[] = [
     { name: 'donation.mission', kinds: ['donation'] },
     { name: 'donation.participation', kinds: ['donation'] },
     { name: 'donation.missionText', kinds: ['donation'] },
+    { name: 'donation.video', kinds: ['donation'] },
     { name: 'donation.party', kinds: ['donation'] },
     { name: 'donation.partyName', kinds: ['donation'] },
     { name: 'donation.streakDays', kinds: ['donation'] },

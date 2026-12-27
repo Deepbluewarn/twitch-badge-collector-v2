@@ -33,7 +33,7 @@ const SETTING_SINCE: Partial<Record<SettingFlag, string>> = {
     jumpToOriginal: '2.36.0',
 };
 // 하루 기록 day2 행에 나중에 덧붙인 항목. 위와 같이 그 버전보다 옛 행은 그 칸의 분모에서 뺀다
-const USAGE_SINCE: Partial<Record<UsageFlag, string>> = { tabSwitch: '2.33.0', jevMake: '2.33.0', aiPromptCopy: '2.33.0', jsonPaste: '2.33.0' };
+const USAGE_SINCE: Partial<Record<UsageFlag, string>> = { tabSwitch: '2.33.0', jevMake: '2.33.0', aiPromptCopy: '2.33.0', jsonPaste: '2.33.0', styleAsk: '2.37.0' };
 const olderThan = (v: string, base: string) => {
     const a = v.split('.').map(Number), b = base.split('.').map(Number);
     for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i];
@@ -47,7 +47,7 @@ const USAGE_TEXT: Record<UsageFlag, [string, string]> = {
     collected: ['채팅 수집', '필터에 맞는 채팅이 모아보기에 한 번 이상 모였다'],
     vod: ['다시보기', '다시보기 화면에서 모아보기 창이 떴다'],
     filterEdit: ['필터 수정', '설정에서 필터를 추가, 수정, 삭제했다'],
-    templateEdit: ['템플릿 수정', '치지직 채팅 모양(템플릿, 스타일)을 저장했다'],
+    templateEdit: ['템플릿 수정', '치지직 채팅 스타일을 저장했다'],
     archiveOpen: ['보관함 열기', '설정의 채팅 보관함 화면을 열었다'],
     archiveSearch: ['보관함 검색', '보관함에서 채팅을 검색했다'],
     archiveExport: ['보관함 내보내기', '보관함 채팅을 TXT나 CSV로 내려받았다'],
@@ -65,11 +65,12 @@ const USAGE_TEXT: Record<UsageFlag, [string, string]> = {
     jevMake: ['AI로 만들기', '필터 추가 창의 AI로 만들기(Jev)를 실행했다'],
     aiPromptCopy: ['AI 프롬프트 복사', '필터 목록의 AI 프롬프트 복사를 눌렀다'],
     jsonPaste: ['JSON 붙여넣기', 'JSON 붙여넣기로 필터를 읽었다'],
+    styleAsk: ['AI로 스타일 변경', '설정, 팝업, 수집 창에서 AI로 스타일 변경(Jev)을 실행했다'],
 };
 const SETTING_TEXT: Record<SettingFlag, [string, string]> = {
     advancedFilter: ['고급 필터', '고급 필터 모드를 켜 두었다'],
     floating: ['팝오버', '모아보기를 채팅창 안이 아니라 떠 있는 창으로 본다'],
-    template: ['치지직 템플릿', '치지직 채팅 모양 템플릿을 켜 두었다'],
+    template: ['치지직 템플릿', '치지직 채팅 스타일 템플릿을 켜 두었다'],
     filterBadge: ['배지 필터', '직접 만든 배지 조건이 있다 (설치 때 들어가는 기본 필터는 빼고 셈)'],
     filterName: ['닉네임 필터', '직접 만든 닉네임 조건이 있다 (기본 필터 제외)'],
     filterKeyword: ['키워드 필터', '직접 만든 키워드 조건이 있다'],

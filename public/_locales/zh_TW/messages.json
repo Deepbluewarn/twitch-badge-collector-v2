@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "使用說明"
+  },
+  "chatStyle": {
+    "message": "聊天樣式"
+  },
+  "styleAskTitle": {
+    "message": "用 AI 變更樣式"
+  },
+  "styleAskExperimental": {
+    "message": "實驗功能"
+  },
+  "styleAskPlaceholder": {
+    "message": "例如：暱稱放大"
+  },
+  "styleAskEx_nick": {
+    "message": "暱稱放大"
+  },
+  "styleAskEx_badge": {
+    "message": "隱藏徽章"
+  },
+  "styleAskEx_dark": {
+    "message": "黑色背景"
+  },
+  "styleAskEx_bubble": {
+    "message": "氣泡樣式"
+  },
+  "styleAskRun": {
+    "message": "變更"
+  },
+  "styleAskRunning": {
+    "message": "變更中"
+  },
+  "styleAskDone": {
+    "message": "已變更。"
+  },
+  "styleAskUndo": {
+    "message": "復原"
+  },
+  "styleAskUndone": {
+    "message": "已復原。"
+  },
+  "styleAskUndoStale": {
+    "message": "沒有可復原的變更。"
+  },
+  "styleAskUnclear": {
+    "message": "找不到要變更的內容。"
+  },
+  "styleAskCannot": {
+    "message": "不支援此變更。"
+  },
+  "styleAskSame": {
+    "message": "已經套用或無法繼續變更。"
+  },
+  "styleAskHtml": {
+    "message": "無法變更自訂 HTML 的版面。"
+  },
+  "styleAskLong": {
+    "message": "一次最多變更 4 項。"
+  },
+  "styleAskFailed": {
+    "message": "請求失敗。"
+  },
+  "styleAskBadKey": {
+    "message": "API 金鑰不正確。"
+  },
+  "styleAskLimit": {
+    "message": "今天無法繼續使用。$TIME$ 起可再次使用。",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "輸入的句子會傳送到美國 TypeSafe 的 AI 模型 Jev。"
+  },
+  "styleAskNoticeOk": {
+    "message": "確定"
   }
 }

@@ -397,6 +397,21 @@ export default function useFilteredChatBuffer(
         });
     }, []);
 
+    /** 들어 있는 채팅을 다시 그린다(템플릿이 바뀌었을 때). draw가 null을 주는 채팅은 그대로 둔다 */
+    const redraw = useCallback((draw: (key: string) => HTMLElement | null) => {
+        if (!contextAlive()) return;
+        setSavedChats(prev => {
+            let changed = false;
+            const next = prev.map(c => {
+                const html = draw(c.key)?.outerHTML;
+                if (html === undefined || html === c.html) return c;
+                changed = true;
+                return { ...c, html };
+            });
+            return changed ? next : prev;
+        });
+    }, []);
+
     const clear = useCallback(() => {
         setSavedChats([]);
         // persisted storage도 즉시 비움 — 디바운스된 save가 결국 빈 payload를 쓰겠지만
@@ -464,5 +479,5 @@ export default function useFilteredChatBuffer(
     }, [savedChats, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
 
     // 밖(캡처 선택 등)에는 보이는 채팅만 — 다른 탭 채팅이 '전체 선택'에 끼지 않게
-    return { chats, addChat, updateChat, clear, savedChats: viewChats };
+    return { chats, addChat, updateChat, redraw, clear, savedChats: viewChats };
 }

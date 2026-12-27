@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "Guía"
+  },
+  "chatStyle": {
+    "message": "Estilo del chat"
+  },
+  "styleAskTitle": {
+    "message": "Cambiar el estilo con IA"
+  },
+  "styleAskExperimental": {
+    "message": "Experimental"
+  },
+  "styleAskPlaceholder": {
+    "message": "p. ej. nombres más grandes"
+  },
+  "styleAskEx_nick": {
+    "message": "Nombres más grandes"
+  },
+  "styleAskEx_badge": {
+    "message": "Ocultar insignias"
+  },
+  "styleAskEx_dark": {
+    "message": "Fondo negro"
+  },
+  "styleAskEx_bubble": {
+    "message": "Burbujas"
+  },
+  "styleAskRun": {
+    "message": "Cambiar"
+  },
+  "styleAskRunning": {
+    "message": "Cambiando"
+  },
+  "styleAskDone": {
+    "message": "Cambiado."
+  },
+  "styleAskUndo": {
+    "message": "Deshacer"
+  },
+  "styleAskUndone": {
+    "message": "Deshecho."
+  },
+  "styleAskUndoStale": {
+    "message": "No hay cambios que deshacer."
+  },
+  "styleAskUnclear": {
+    "message": "No se encontró qué cambiar."
+  },
+  "styleAskCannot": {
+    "message": "Este cambio no es compatible."
+  },
+  "styleAskSame": {
+    "message": "Ya está aplicado o no se puede cambiar más."
+  },
+  "styleAskHtml": {
+    "message": "No se puede cambiar la disposición del HTML personalizado."
+  },
+  "styleAskLong": {
+    "message": "Hasta 4 cambios a la vez."
+  },
+  "styleAskFailed": {
+    "message": "La solicitud falló."
+  },
+  "styleAskBadKey": {
+    "message": "La clave API no es válida."
+  },
+  "styleAskLimit": {
+    "message": "No hay más solicitudes hoy. Disponible de nuevo a partir de $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "La frase se envía a Jev, un modelo de IA de TypeSafe en EE. UU."
+  },
+  "styleAskNoticeOk": {
+    "message": "Aceptar"
   }
 }

@@ -250,5 +250,82 @@
   },
   "collectTabPicker": {
     "message": "수집 창에서 탭 전환"
+  },
+  "chatStyle": {
+    "message": "채팅 스타일"
+  },
+  "styleAskTitle": {
+    "message": "AI로 스타일 변경"
+  },
+  "styleAskExperimental": {
+    "message": "실험 기능"
+  },
+  "styleAskPlaceholder": {
+    "message": "예: 닉네임 크기 확대"
+  },
+  "styleAskEx_nick": {
+    "message": "닉네임 확대"
+  },
+  "styleAskEx_badge": {
+    "message": "배지 숨김"
+  },
+  "styleAskEx_dark": {
+    "message": "검은색 배경"
+  },
+  "styleAskEx_bubble": {
+    "message": "말풍선 배치"
+  },
+  "styleAskRun": {
+    "message": "변경"
+  },
+  "styleAskRunning": {
+    "message": "변경 중"
+  },
+  "styleAskDone": {
+    "message": "변경했습니다."
+  },
+  "styleAskUndo": {
+    "message": "변경 취소"
+  },
+  "styleAskUndone": {
+    "message": "변경을 취소했습니다."
+  },
+  "styleAskUndoStale": {
+    "message": "취소할 변경이 없습니다."
+  },
+  "styleAskUnclear": {
+    "message": "변경할 내용을 찾지 못했습니다."
+  },
+  "styleAskCannot": {
+    "message": "지원하지 않는 변경입니다."
+  },
+  "styleAskSame": {
+    "message": "이미 적용되어 있거나 더 변경할 수 없습니다."
+  },
+  "styleAskHtml": {
+    "message": "직접 편집한 HTML의 배치는 변경할 수 없습니다."
+  },
+  "styleAskLong": {
+    "message": "한 번에 4가지까지 변경할 수 있습니다."
+  },
+  "styleAskFailed": {
+    "message": "요청에 실패했습니다."
+  },
+  "styleAskBadKey": {
+    "message": "API 키가 올바르지 않습니다."
+  },
+  "styleAskLimit": {
+    "message": "오늘은 더 이상 사용할 수 없습니다. $TIME$부터 다시 사용할 수 있습니다.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "입력한 문장은 미국 TypeSafe의 AI 모델 Jev로 전송됩니다."
+  },
+  "styleAskNoticeOk": {
+    "message": "확인"
   }
 }

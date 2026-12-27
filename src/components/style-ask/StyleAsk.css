@@ -1,0 +1,114 @@
+/* AI로 스타일 변경 입력. 치지직 페이지 안에도 들어가 디자인 토큰 대신 놓인 곳의 글자색을 따른다 */
+.tbcv2-ask {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.tbcv2-ask-head,
+.tbcv2-ask-row,
+.tbcv2-ask-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.tbcv2-ask-note[hidden] {
+    display: none;
+}
+.tbcv2-ask-head strong {
+    font-weight: 800;
+}
+.tbcv2-ask-tag {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255, 212, 0, 0.25);
+    font-size: 11px;
+    font-weight: 700;
+}
+.tbcv2-ask button {
+    font: inherit;
+    cursor: pointer;
+}
+.tbcv2-ask button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.tbcv2-ask-close {
+    margin-left: auto;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+}
+.tbcv2-ask-row input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+.tbcv2-ask .tbcv2-ask-row input:focus,
+.tbcv2-ask .tbcv2-ask-row input:focus-visible {
+    outline: none;
+    border-color: currentColor;
+    box-shadow: none;
+}
+.tbcv2-ask-row input::placeholder {
+    color: inherit;
+    opacity: 0.55;
+}
+.tbcv2-ask-run {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #ffd400;
+    color: #111;
+}
+.tbcv2-ask .tbcv2-ask-run {
+    font-weight: 700;
+}
+.tbcv2-ask-run:hover:not(:disabled) {
+    background: #ffe04d;
+}
+.tbcv2-ask-note {
+    justify-content: space-between;
+    font-size: 12px;
+}
+.tbcv2-ask-link {
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+}
+.tbcv2-ask .tbcv2-ask-link {
+    font-weight: 700;
+}
+.tbcv2-ask-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.tbcv2-ask-examples button {
+    padding: 3px 10px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+}
+.tbcv2-ask .tbcv2-ask-examples button {
+    font-size: 12px;
+}
+.tbcv2-ask-examples button:hover:not(:disabled) {
+    background: rgba(127, 127, 127, 0.18);
+}

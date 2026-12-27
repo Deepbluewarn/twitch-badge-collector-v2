@@ -27,7 +27,7 @@ const sum = (rows: JevRow[], outcome: string) => rows.filter((r) => r.outcome ==
 export function judgeJev(hour: JevRow[], day: JevRow[], at: number): CheckReport {
     const findings: Finding[] = [];
     const errors = sum(hour, 'jev_error');
-    const ok = sum(hour, 'ok') + sum(hour, 'edit_request');
+    const ok = sum(hour, 'ok') + sum(hour, 'edit_request') + sum(hour, 'style_ok');
     if (errors >= MIN_ERRORS && errors / (ok + errors) >= RISK_ERROR_SHARE) {
         const codes = hour.filter((r) => r.outcome === 'jev_error').sort((a, b) => b.n - a.n).map((r) => `${r.status || '연결 실패'} ${r.n}건`);
         findings.push({

@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "Anleitung"
+  },
+  "chatStyle": {
+    "message": "Chat-Stil"
+  },
+  "styleAskTitle": {
+    "message": "Stil mit KI ändern"
+  },
+  "styleAskExperimental": {
+    "message": "Experimentell"
+  },
+  "styleAskPlaceholder": {
+    "message": "z. B. Namen größer"
+  },
+  "styleAskEx_nick": {
+    "message": "Namen größer"
+  },
+  "styleAskEx_badge": {
+    "message": "Badges ausblenden"
+  },
+  "styleAskEx_dark": {
+    "message": "Schwarzer Hintergrund"
+  },
+  "styleAskEx_bubble": {
+    "message": "Sprechblasen"
+  },
+  "styleAskRun": {
+    "message": "Ändern"
+  },
+  "styleAskRunning": {
+    "message": "Wird geändert"
+  },
+  "styleAskDone": {
+    "message": "Geändert."
+  },
+  "styleAskUndo": {
+    "message": "Rückgängig"
+  },
+  "styleAskUndone": {
+    "message": "Rückgängig gemacht."
+  },
+  "styleAskUndoStale": {
+    "message": "Es gibt keine Änderungen zum Rückgängigmachen."
+  },
+  "styleAskUnclear": {
+    "message": "Keine Änderung erkannt."
+  },
+  "styleAskCannot": {
+    "message": "Diese Änderung wird nicht unterstützt."
+  },
+  "styleAskSame": {
+    "message": "Bereits angewendet oder nicht weiter änderbar."
+  },
+  "styleAskHtml": {
+    "message": "Das Layout von eigenem HTML kann nicht geändert werden."
+  },
+  "styleAskLong": {
+    "message": "Höchstens 4 Änderungen auf einmal."
+  },
+  "styleAskFailed": {
+    "message": "Die Anfrage ist fehlgeschlagen."
+  },
+  "styleAskBadKey": {
+    "message": "Der API-Schlüssel ist ungültig."
+  },
+  "styleAskLimit": {
+    "message": "Heute nicht mehr verfügbar. Wieder ab $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "Der Satz wird an Jev gesendet, ein KI-Modell von TypeSafe in den USA."
+  },
+  "styleAskNoticeOk": {
+    "message": "OK"
   }
 }

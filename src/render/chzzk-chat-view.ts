@@ -55,13 +55,14 @@ export interface ChzzkChatView {
      * level은 금액 단계 0~4 (donationLevel) — 금액이 없으면 없다. 금액별 모양은 HTML에서 이걸로.
      * participation은 진행 중인 미션에 치즈를 보탠 후원(MISSION_PARTICIPATION). 미션 이름이 본문으로 온다.
      * party는 파티 후원(PARTY). 파티 이름은 partyName, 본문은 후원 메시지.
+     * video는 영상 후원(VIDEO). 본문은 영상 제목이고 영상 주소는 오지 않는다. host는 채팅창에 그리지 않는다.
      * streakDays는 연속 후원 일수 — host처럼 2일 이상일 때만 있다.
      * eventSkinUrl은 이벤트 후원 그림. 렌더러가 카드에 붙이는 장식이라 템플릿 안내에는 없다.
      */
     donation?: {
         amount: number; amountText: string; amountNumber: string; level?: number;
         mission: boolean; participation: boolean; missionText?: string;
-        party: boolean; partyName?: string; streakDays?: number; eventSkinUrl?: string;
+        video: boolean; party: boolean; partyName?: string; streakDays?: number; eventSkinUrl?: string;
     };
     /** tier는 구독 등급 번호 (2면 host가 금메달과 강조 색으로 그린다). */
     subscription?: { month: number; tierName: string; tier: number };
@@ -197,6 +198,7 @@ export function toChzzkChatView(chat: ChzzkSocketChat, opts: ChzzkViewOptions = 
                 mission: x.donationType === 'MISSION',
                 participation: x.donationType === 'MISSION_PARTICIPATION',
                 ...(typeof x.missionText === 'string' ? { missionText: x.missionText } : {}),
+                video: x.donationType === 'VIDEO',
                 party: x.donationType === 'PARTY',
                 ...(typeof x.partyName === 'string' ? { partyName: x.partyName } : {}),
                 ...(plainDonation && streakDays > 1 ? { streakDays } : {}),

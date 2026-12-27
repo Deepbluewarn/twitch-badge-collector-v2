@@ -1,5 +1,5 @@
 import { carryState, isHandingOff, takeQueued, takeState } from '@/content-scripts/base/handoff';
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ChatInfo } from "@/interfaces/chat";
 import { PlatformAdapter } from "@/platform";
 import {
@@ -117,6 +117,7 @@ export default function useChatStream(
     ready = true,
 ) {
     const drainRef = useRef<() => void>(() => {});
+    const redrawRef = useRef<(key: string) => HTMLElement | null>(() => null);
     useEffect(() => {
         // 같은 key는 한 번만 처리 (extract/predicate/addChat).
         const seenKeys = new Set<string>();
@@ -373,6 +374,8 @@ export default function useChatStream(
             const at = builtAwaitingNative.get(id);
             if (at === undefined) return false;
             builtAwaitingNative.delete(id);
+            // 기다리는 사이 사용자 템플릿을 켰으면 이미 그 템플릿으로 다시 그렸다
+            if (getTemplateMode().custom) return true;
             const chat = passedSocketChats.get(id);
             // 그사이 블라인드됐으면 원본(블라인드 전 모습일 수 있음)으로 바꾸지 않는다.
             if (!chat || chat.status !== 'NORMAL' || Date.now() - at > LATE_NATIVE_SWAP_MS) return true;
@@ -548,6 +551,10 @@ export default function useChatStream(
             from.recent.forEach(r => onChatPassed(r.chat));
             from.pending.forEach(({ chat, blocked }) => waitForNative(chat, blocked));
         }
+        redrawRef.current = key => {
+            const chat = passedSocketChats.get(key) ?? vodChats.get(key);
+            return chat ? renderBuilt(chat) : null;
+        };
         drainRef.current = () => { if (isHandingOff()) takeQueued().forEach(handleMessage); };
 
         window.addEventListener('message', handleMessage);
@@ -584,4 +591,10 @@ export default function useChatStream(
 
     // 위 effect보다 뒤에 둔다. 처음부터 ready여도 이어받을 준비가 끝난 뒤에 돈다
     useEffect(() => { if (ready) drainRef.current(); }, [ready]);
+
+    /**
+     * 이미 넘긴 채팅을 지금 템플릿으로 다시 그린다. 소켓 데이터가 없는 채팅(새로고침 전 채팅, HTML 경로)은 null.
+     * 소켓 원본은 PASSED_SOCKET_CHAT_LIMIT개까지만 들고 있다.
+     */
+    return useCallback((key: string) => redrawRef.current(key), []);
 }

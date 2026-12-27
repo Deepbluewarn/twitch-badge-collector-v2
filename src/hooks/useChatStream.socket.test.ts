@@ -488,3 +488,23 @@ describe('useChatStream — 차단한 사용자', () => {
         expect(adapter.extract).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('useChatStream: 다시 그리기', () => {
+    beforeEach(() => { localStorage.setItem('tbc:socket-render', '1'); vi.useFakeTimers(); });
+    afterEach(() => { unmounts.splice(0).forEach(u => u()); vi.useRealTimers(); localStorage.clear(); });
+
+    it('넘긴 채팅을 지금 템플릿으로 그리고, 데이터가 없는 채팅은 null. 늦게 온 원본으로 바꾸지 않는다', () => {
+        const mode = { custom: false, templates: {} as Record<string, string> };
+        const updated = vi.fn();
+        const { result, unmount } = renderHook(() => useChatStream(adapter, () => ({ pass: true }), vi.fn(), updated, () => mode));
+        unmounts.push(unmount);
+        sock({ kind: 'chats', recent: false, chats: [chat()] });
+        noOriginal();
+        mode.custom = true;
+        mode.templates = { chat: '<b>{{nickname}}</b>' };
+        expect(result.current('u1_1000')?.innerHTML).toBe('<b>시청자</b>');
+        expect(result.current('없는 채팅')).toBeNull();
+        send({ action: TBC_CHAT_PASSED_ACTION, key: 'u1_1000_abc', time: 1000, prevKey: null, html: '<div>원본</div>' });
+        expect(updated).not.toHaveBeenCalled();
+    });
+});

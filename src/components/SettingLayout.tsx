@@ -13,7 +13,7 @@ import DonateHeart from './DonateHeart';
 import s from './SettingLayout.module.css';
 
 /**
- * 설정 페이지 틀 (Chrome 설정형) — 위쪽 검색 막대, 왼쪽 메뉴(필터 설정·일반 설정·채팅 모양·채팅 보관함·내 채팅),
+ * 설정 페이지 틀 (Chrome 설정형) — 위쪽 검색 막대, 왼쪽 메뉴(필터 설정·일반 설정·채팅 스타일·채팅 보관함·내 채팅),
  * 가운데 열에 화면 제목 + 화면. 팝업에는 '필터 설정'과 '일반 설정' 두 진입점만 둔다.
  * 좁은 창에서는 메뉴가 위쪽 탭 줄이 된다.
  */
@@ -32,7 +32,7 @@ export default function SettingLayout() {
     const location = useLocation();
     const navigate = useNavigate();
     const [q, setQ] = useState('');
-    // 채팅 모양(템플릿)은 치지직 소켓 모드에서만 동작한다 — 꺼진 사용자에게는 숨긴다
+    // 채팅 스타일(템플릿)은 치지직 소켓 모드에서만 동작한다 — 꺼진 사용자에게는 숨긴다
     const [socketRender, setSocketRender] = useState(false);
     useEffect(() => {
         Promise.all([manifestReady, ensureRolloutBucket()]).then(([, bucket]) =>

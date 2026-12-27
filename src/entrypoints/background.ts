@@ -1,3 +1,5 @@
+import { runStyleAsk, runStyleExample, undoStyleAsk } from '@/render/jev/run';
+import { STYLE_ASK_MESSAGE, STYLE_EXAMPLES, STYLE_UNDO_MESSAGE } from '@/render/jev/message';
 import { MatchPattern } from 'wxt/utils/match-patterns';
 import { FILTER_KEY, updateStoredFilters } from "@/filter/store";
 import { splitBadgeName } from "@/filter/badge-name";
@@ -298,6 +300,19 @@ export default defineBackground(() => {
     if (import.meta.env.BROWSER !== 'firefox' && msg?.type === USAGE_MARK_MESSAGE && Array.isArray(msg.flags) && _sender.id === browser.runtime.id) {
       recordUsage(msg.flags.filter(isUsageFlag)).catch(e => console.warn('[tbcv2 bg] usage mark failed', e));
       return false;
+    }
+    // AI로 스타일 변경 (src/render/jev). 수집 창, 팝업, 설정 화면이 모두 여기로 보낸다
+    if (msg?.type === STYLE_ASK_MESSAGE && STYLE_EXAMPLES.includes(msg.example) && _sender.id === browser.runtime.id) {
+      runStyleExample(msg.example, msg.keepTemplate === true).then(sendResponse, () => sendResponse({ ok: false, why: 'failed' }));
+      return true;
+    }
+    if (msg?.type === STYLE_ASK_MESSAGE && typeof msg.text === 'string' && _sender.id === browser.runtime.id) {
+      runStyleAsk(msg.text, undefined, msg.keepTemplate === true).then(sendResponse);
+      return true;
+    }
+    if (msg?.type === STYLE_UNDO_MESSAGE && _sender.id === browser.runtime.id) {
+      undoStyleAsk().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
     }
     if (msg?.type === 'tbc-force-ota-fetch') {
       // content script가 selector 매칭 실패 감지 시 즉시 OTA fetch 요청.

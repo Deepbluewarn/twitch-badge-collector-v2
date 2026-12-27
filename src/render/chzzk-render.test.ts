@@ -305,6 +305,36 @@ describe('renderChzzkChat', () => {
         expect(once.querySelector('.tbc-chat-streak')).toBeNull();
     });
 
+    it('영상 후원: 금액 옆에 표시한다 (금액이 없어도). 다른 후원에는 없다', () => {
+        const video = (extras: object) => renderChzzkChat(chat({ type: 10, message: '영상 제목', extras: { donationType: 'VIDEO', ...extras } }));
+        const el = video({ payAmount: 10000, continuousDonationDays: 3 });
+        expect([...el.querySelector('.tbc-chat-event-foot')!.children].map(e => e.textContent)).toEqual(['10,000', '영상 후원', '연속후원 3일']);
+        expect(el.querySelector('.tbc-chat-text')!.textContent).toBe('영상 제목');
+        const bare = video({ payAmount: 0, continuousDonationDays: 2 });
+        expect(bare.querySelectorAll('.tbc-chat-event-foot')).toHaveLength(1);
+        expect([...bare.querySelector('.tbc-chat-event-foot')!.children].map(e => e.textContent)).toEqual(['영상 후원', '연속후원 2일']);
+        for (const donationType of ['CHAT', 'MISSION', 'MISSION_PARTICIPATION', 'PARTY']) {
+            expect(renderChzzkChat(chat({ type: 10, extras: { donationType, payAmount: 1000 } })).querySelector('.tbc-chat-video')).toBeNull();
+        }
+    });
+
+    it('영상 후원은 치지직 카드와 다른 모양이다 (사용자 템플릿에도). 불꽃 장식은 없다', () => {
+        const video = chat({ type: 10, extras: { donationType: 'VIDEO', payAmount: 10000, continuousDonationDays: 3 } });
+        for (const el of [renderChzzkChat(video), renderChzzkChat(video, { templates: { donation: '<b>{{message}}</b>' } })]) {
+            expect(el.classList.contains('tbc-chat--video')).toBe(true);
+            expect(el.classList.contains('tbc-chat--streak')).toBe(false);
+            expect(el.className).toMatch(/tbc-chat--level\d/);
+        }
+        expect(renderChzzkChat(chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 10000 } })).classList.contains('tbc-chat--video')).toBe(false);
+    });
+
+    it('영상 후원 조건을 사용자 템플릿에서 쓴다', () => {
+        const templates = { donation: '{{#donation.video}}<b>영상</b>{{/donation.video}}{{^donation.video}}<i>그 밖</i>{{/donation.video}}' };
+        const text = (donationType: string) => renderChzzkChat(chat({ type: 10, extras: { donationType, payAmount: 1000 } }), { templates }).textContent;
+        expect(text('VIDEO')).toBe('영상');
+        expect(text('CHAT')).toBe('그 밖');
+    });
+
     it('이벤트 후원: 루트 표시와 오른쪽 그림 (사용자 템플릿에도)', () => {
         const c = chat({ type: 10, extras: { donationType: 'CHAT', payAmount: 1000, donationCampaignSkinUrl: 'https://ssl.pstatic.net/skin.png' } });
         for (const el of [renderChzzkChat(c), renderChzzkChat(c, { templates: { donation: '<b>{{nickname}}</b>' } })]) {

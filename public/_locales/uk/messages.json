@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "Посібник"
+  },
+  "chatStyle": {
+    "message": "Стиль чату"
+  },
+  "styleAskTitle": {
+    "message": "Змінити стиль за допомогою ШІ"
+  },
+  "styleAskExperimental": {
+    "message": "Експеримент"
+  },
+  "styleAskPlaceholder": {
+    "message": "напр. більші ніки"
+  },
+  "styleAskEx_nick": {
+    "message": "Більші ніки"
+  },
+  "styleAskEx_badge": {
+    "message": "Сховати значки"
+  },
+  "styleAskEx_dark": {
+    "message": "Чорне тло"
+  },
+  "styleAskEx_bubble": {
+    "message": "Хмаринки"
+  },
+  "styleAskRun": {
+    "message": "Змінити"
+  },
+  "styleAskRunning": {
+    "message": "Змінення"
+  },
+  "styleAskDone": {
+    "message": "Змінено."
+  },
+  "styleAskUndo": {
+    "message": "Скасувати"
+  },
+  "styleAskUndone": {
+    "message": "Скасовано."
+  },
+  "styleAskUndoStale": {
+    "message": "Немає змін для скасування."
+  },
+  "styleAskUnclear": {
+    "message": "Не вдалося зрозуміти, що змінити."
+  },
+  "styleAskCannot": {
+    "message": "Ця зміна не підтримується."
+  },
+  "styleAskSame": {
+    "message": "Уже застосовано або далі змінити неможливо."
+  },
+  "styleAskHtml": {
+    "message": "Розташування у власному HTML змінити неможливо."
+  },
+  "styleAskLong": {
+    "message": "Не більше 4 змін за раз."
+  },
+  "styleAskFailed": {
+    "message": "Запит не виконано."
+  },
+  "styleAskBadKey": {
+    "message": "Неправильний ключ API."
+  },
+  "styleAskLimit": {
+    "message": "На сьогодні ліміт вичерпано. Знову доступно з $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "Текст надсилається до Jev, моделі ШІ компанії TypeSafe (США)."
+  },
+  "styleAskNoticeOk": {
+    "message": "ОК"
   }
 }

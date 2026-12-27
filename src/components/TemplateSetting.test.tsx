@@ -35,6 +35,9 @@ const typeTemplate = (value: string) => act(() => {
     view().dispatch({ changes: { from: 0, to: view().state.doc.length, insert: value } });
 });
 
+/** 고른 부분의 설정 칸 */
+const inspector = (name: RegExp) => screen.getByRole('region', { name });
+
 /** 고르기 상자(Radix Select) — 키보드로 펼치고 항목을 고른다 */
 async function pickOption(trigger: HTMLElement, name: RegExp) {
     fireEvent.keyDown(trigger, { key: 'Enter' });
@@ -48,25 +51,46 @@ describe('TemplateSetting', () => {
 
     it('기본 템플릿으로 시작하고 샘플 채팅을 미리보기에 그린다', async () => {
         renderPage();
-        expect(document.querySelector('.cm-editor')).toBeNull();   // 편집기는 접혀 있다
+        expect(document.querySelector('.cm-editor')).toBeNull();   // 처음엔 부분 설정이다
         await openEditor();
         await waitFor(() => expect(editorValue()).toBe(DEFAULT_CHZZK_TEMPLATES.chat));
         expect(document.querySelectorAll('.tbc-chat').length).toBeGreaterThan(0);
         expect(document.querySelector('details.tbc-chat-cleanbot')).not.toBeNull();
     });
 
-    it('꺼져 있으면 스위치만 보이고 모양 설정과 미리보기는 숨긴다', async () => {
+    it('꺼져 있으면 켜는 버튼과 설명만 보인다. AI 입력도 숨긴다', async () => {
         renderPage('off');
-        expect(screen.getByRole('switch')).toBeTruthy();
-        await act(async () => {});
+        expect(await screen.findByRole('button', { name: /채팅 스타일 사용|Render with template/ })).toBeTruthy();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(document.querySelector('.tbcv2-ask')).toBeNull();
+        expect(screen.queryByRole('switch')).toBeNull();
         expect(screen.queryByRole('button', { name: /HTML/ })).toBeNull();
         expect(document.querySelectorAll('.tbc-chat').length).toBe(0);
     });
 
-    it('토글을 켜면 설정을 dispatch', async () => {
+    it('열어 둔 동안 팝업이나 수집 창에서 바꾼 스타일을 따라가고, 옛 값으로 덮어쓰지 않는다', async () => {
+        renderPage();
+        await waitFor(() => expect(document.querySelectorAll('.tbc-chat').length).toBeGreaterThan(0));
+        const { DEFAULT_STYLE } = await import('@/render/chzzk-style');
+        await act(async () => {
+            await fakeBrowser.storage.local.set({
+                chzzkTemplateStyle: { ...DEFAULT_STYLE, nick: { ...DEFAULT_STYLE.nick, size: 150 } },
+                chzzkTemplates: buildTemplates({ layout: 'bubble', badges: true, size: 'normal' }),
+            });
+        });
+        await waitFor(() => expect(document.querySelector('.tbc-chat-bubble')).not.toBeNull());
+        await pickOption(await screen.findByRole('combobox', { name: /스타일 선택|Load a look/ }), /^(기본|Default)$/);
+        await waitFor(async () => expect(((await fakeBrowser.storage.local.get('chzzkTemplateStyle')).chzzkTemplateStyle as any).nick.size).toBe(100));
+    });
+
+    it('버튼으로 켜고 스위치로 끈다', async () => {
         const { dispatch } = renderPage('off');
-        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.click(await screen.findByRole('button', { name: /채팅 스타일 사용|Render with template/ }));
         expect(dispatch).toHaveBeenCalledWith({ type: 'SET_CHZZK_CUSTOM_TEMPLATE', payload: 'on' });
+        cleanup();
+        const on = renderPage();
+        fireEvent.click(await screen.findByRole('switch', { name: /채팅 스타일 사용|Render with template/ }));
+        expect(on.dispatch).toHaveBeenCalledWith({ type: 'SET_CHZZK_CUSTOM_TEMPLATE', payload: 'off' });
     });
 
     it('편집하면 미리보기가 바뀌고, 저장하면 기본값과 다른 종류만 저장한다', async () => {
@@ -92,10 +116,10 @@ describe('TemplateSetting', () => {
     it('창 전체에서 배치를 고르면 네 종류를 바꾸고, 배지 숨김은 템플릿을 두고 스타일로 감춘다', async () => {
         renderPage();
         fireEvent.click(await screen.findByRole('button', { name: /창 전체|Whole window/ }));
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(말풍선|Bubble)$/ }));
+        fireEvent.click(within(inspector(/창 전체|Whole window/)).getByRole('button', { name: /^(말풍선|Bubble)$/ }));
         await waitFor(() => expect(document.querySelector('.tbc-chat-bubble')).not.toBeNull());
-        fireEvent.click(screen.getByRole('button', { name: /^(배지|Badges)/ }));
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(숨김|Hide)$/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^(배지|Badges)$/ }));
+        fireEvent.click(within(inspector(/^(배지|Badges)$/)).getByRole('button', { name: /^(숨김|Hide)$/ }));
         await waitFor(async () => {
             const r = await fakeBrowser.storage.local.get(['chzzkTemplates', 'chzzkTemplateStyle']);
             // 기본과 다른 종류(말풍선 일반 채팅)만 저장된다
@@ -109,36 +133,54 @@ describe('TemplateSetting', () => {
 
     it('말풍선에서 켠 배치를 말풍선 설정에서 바로 되돌린다', async () => {
         renderPage();
-        fireEvent.click(await screen.findByRole('button', { name: /^(말풍선|Bubble)/ }));
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(말풍선|Bubble)$/ }));
+        fireEvent.click(await screen.findByRole('button', { name: /^(말풍선|Bubble)$/ }));
+        fireEvent.click(within(inspector(/^(말풍선|Bubble)$/)).getByRole('button', { name: /^(말풍선|Bubble)$/ }));
         await waitFor(() => expect(document.querySelector('.tbc-chat-bubble')).not.toBeNull());
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(한 줄|One line)$/ }));
+        fireEvent.click(within(inspector(/^(말풍선|Bubble)$/)).getByRole('button', { name: /^(한 줄|One line)$/ }));
         await waitFor(() => expect(document.querySelector('.tbc-chat-bubble')).toBeNull());
     });
 
-    it('스크롤해도 부분 설정 상자는 닫히지 않는다', async () => {
+    it('목록의 눈 버튼으로 숨기고, 끌어서 순서를 바꾼다', async () => {
         renderPage();
-        fireEvent.click(await screen.findByRole('button', { name: /^(닉네임|Nickname)/ }));
-        expect(screen.getByRole('dialog')).not.toBeNull();
-        fireEvent.scroll(window);
-        expect(screen.queryByRole('dialog')).not.toBeNull();
+        const eye = await screen.findByRole('button', { name: /^(배지|Badges) / });
+        expect(eye.getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(eye);
+        expect(eye.getAttribute('aria-pressed')).toBe('false');
+        await waitFor(async () => expect((await fakeBrowser.storage.local.get('chzzkTemplateStyle')).chzzkTemplateStyle?.badge.hide).toBe(true));
+        const rows = () => [...document.querySelectorAll<HTMLElement>('[draggable="true"]')];
+        const names = () => rows().map(r => r.querySelector('button')!.textContent);
+        const [time, badge, nick, text] = names();
+        fireEvent.dragStart(rows()[2]);
+        fireEvent.drop(rows()[0]);
+        await waitFor(() => expect(names()).toEqual([nick, time, badge, text]));
+        await waitFor(async () => {
+            const { chat } = (await fakeBrowser.storage.local.get('chzzkTemplates')).chzzkTemplates;
+            expect(chat.indexOf('tbc-chat-nick')).toBeLessThan(chat.indexOf('tbcv2-chat-time'));
+        });
+    });
+
+    it('완성된 스타일에서 값을 바꾸면 사용자 지정으로 보인다', async () => {
+        renderPage();
+        const select = await screen.findByRole('combobox', { name: /스타일 선택|Load a look/ });
+        expect(select.textContent).toMatch(/기본|Default/);
+        fireEvent.click(screen.getByRole('button', { name: /^(이모티콘|Emotes?|Emoji) / }));
+        await waitFor(() => expect(select.textContent).toMatch(/사용자 지정|Custom/));
     });
 
     it('부분 글꼴은 목록에서 고르고, 목록 첫 항목 끄기로 지운다', async () => {
         renderPage();
-        fireEvent.click(await screen.findByRole('button', { name: /^(닉네임|Nickname)/ }));
-        const dialog = screen.getByRole('dialog');
+        fireEvent.click(await screen.findByRole('button', { name: /^(닉네임|Nickname)$/ }));
+        const dialog = inspector(/^(닉네임|Nickname)$/);
         fireEvent.click(within(dialog).getByRole('button', { name: /^(글자|Text)$/ }));
         const font = within(dialog).getByRole('combobox', { name: /^(글꼴|Font)$/ });
         const nickFont = async () => (await fakeBrowser.storage.local.get('chzzkTemplateStyle')).chzzkTemplateStyle?.nick.font;
         await pickOption(font, /^(명조|Serif)$/);
         await waitFor(async () => expect(await nickFont()).toBe('serif'));
-        await pickOption(font, /^(끄기|Off)$/);
+        await pickOption(font, /^(지정 안 함|Off)$/);
         await waitFor(async () => expect(await nickFont()).toBe('inherit'));
-        expect(screen.queryByRole('dialog')).not.toBeNull();
     });
 
-    it('정해진 모양과 다른 HTML이면 HTML 직접 편집 옆에 점이 붙는다', async () => {
+    it('정해진 모양과 다른 HTML이면 HTML 편집 옆에 점이 붙는다', async () => {
         const dot = () => screen.getByRole('button', { name: /HTML/ }).querySelector('span[aria-hidden="true"]:not(.material-icons-round)');
         renderPage();
         await screen.findByRole('button', { name: /HTML/ });
@@ -156,7 +198,7 @@ describe('TemplateSetting', () => {
         await waitFor(() => expect(editorValue()).toBe('<b>{{nickname}}</b>'));
         closeEditor();
         fireEvent.click(screen.getByRole('button', { name: /창 전체|Whole window/ }));
-        expect(within(screen.getByRole('dialog')).getByRole('button', { name: /^(한 줄|One line)$/ }).getAttribute('aria-pressed')).toBe('false');
+        expect(within(inspector(/창 전체|Whole window/)).getByRole('button', { name: /^(한 줄|One line)$/ }).getAttribute('aria-pressed')).toBe('false');
     });
 
     it('직접 고친 템플릿은 묻고 나서 덮는다 — 취소하면 그대로', async () => {
@@ -166,7 +208,7 @@ describe('TemplateSetting', () => {
         await waitFor(() => expect(editorValue()).toBe('<b>{{nickname}}</b>'));
         closeEditor();
         fireEvent.click(screen.getByRole('button', { name: /창 전체|Whole window/ }));
-        fireEvent.click(within(screen.getAllByRole('dialog')[0]).getByRole('button', { name: /^(두 줄|Two lines)$/ }));
+        fireEvent.click(within(inspector(/창 전체|Whole window/)).getByRole('button', { name: /^(두 줄|Two lines)$/ }));
         const ask = await screen.findByRole('dialog', { name: /덮어씁니다|overwrite/i });
         fireEvent.click(within(ask).getByRole('button', { name: /취소|Cancel/ }));
         await waitFor(() => expect(screen.queryByRole('dialog', { name: /덮어씁니다|overwrite/i })).toBeNull());
@@ -179,7 +221,7 @@ describe('TemplateSetting', () => {
         const chip = await screen.findByRole('button', { name: /채팅 줄|Chat line/ });
         expect(chip.querySelector('span')).toBeNull();
         fireEvent.click(chip);
-        const [divider] = within(screen.getByRole('dialog')).getAllByRole('switch');
+        const [divider] = within(inspector(/채팅 줄|Chat line/)).getAllByRole('switch');
         fireEvent.click(divider);
         expect(document.querySelector('.tbc-styled')!.previousElementSibling!.textContent).toContain('.tbc-chat ~ .tbc-chat::after');
         expect(chip.querySelector('span')).not.toBeNull();
@@ -187,52 +229,64 @@ describe('TemplateSetting', () => {
             const stored = (await fakeBrowser.storage.local.get('chzzkTemplateStyle')).chzzkTemplateStyle;
             expect(stored.line.divider).toBe(true);
         });
-        fireEvent.click(screen.getByRole('button', { name: /이 부분 되돌리기|Reset this part/ }));
+        fireEvent.click(screen.getByRole('button', { name: /기본값으로 초기화|Reset this part/ }));
         expect(document.querySelector('.tbc-styled')!.previousElementSibling!.textContent).not.toContain('.tbc-chat ~ .tbc-chat::after');
     });
 
     it('미리보기의 닉네임을 누르면 닉네임 설정이 열린다', async () => {
         renderPage();
-        await screen.findByRole('button', { name: /창 전체|Whole window/ });
+        fireEvent.click(await screen.findByRole('button', { name: /창 전체|Whole window/ }));
         fireEvent.click(document.querySelector('.tbc-chat-nick')!);
-        expect(screen.getByRole('dialog', { name: /^(닉네임|Nickname)$/ })).not.toBeNull();
+        expect(inspector(/^(닉네임|Nickname)$/)).not.toBeNull();
     });
 
     it('시각 표시는 채팅 시간 표시 설정과 같은 값이다', async () => {
         const { dispatch } = renderPage();
-        fireEvent.click(await screen.findByRole('button', { name: /^(시각|Time)/ }));
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('switch'));
+        fireEvent.click(await screen.findByRole('button', { name: /^(시각|Time\w*)$/ }));
+        fireEvent.click(within(inspector(/^(시각|Time\w*)$/)).getByRole('switch'));
         expect(dispatch).toHaveBeenCalledWith({ type: 'SET_CHAT_TIME', payload: 'on' });
     });
 
     it('완성된 모양을 고르면 템플릿과 스타일을 함께 바꾼다', async () => {
         renderPage();
-        await pickOption(await screen.findByRole('combobox', { name: /모양 불러오기|Load a look/ }), /^(빽빽하게|Compact)$/);
+        await pickOption(await screen.findByRole('combobox', { name: /스타일 선택|Load a look/ }), /^(좁은 간격|Compact)$/);
         await waitFor(async () => {
             const r = await fakeBrowser.storage.local.get(['chzzkTemplates', 'chzzkTemplateStyle']);
-            // 빽빽하게: 템플릿은 기본(한 줄, 배지 있음)이라 저장할 게 없고 배지는 스타일로 숨긴다
+            // 좁은 간격: 템플릿은 기본(한 줄, 배지 있음)이라 저장할 게 없고 배지는 스타일로 숨긴다
             expect(r.chzzkTemplates ?? {}).toEqual({});
             expect(r.chzzkTemplateStyle.line.zebra).toBe(true);
             expect(r.chzzkTemplateStyle.badge.hide).toBe(true);
         });
     });
 
-    it('값 목록을 누르면 편집기 커서 자리에 넣는다', async () => {
+    it('미리보기에서 후원 채팅을 누르면 후원 HTML로 바뀐다', async () => {
         renderPage();
         await openEditor();
         await waitFor(() => expect(editorValue()).toBe(DEFAULT_CHZZK_TEMPLATES.chat));
-        typeTemplate('');
-        fireEvent.click(screen.getByRole('button', { name: /^(쓸 수 있는 값|Available values)$/ }));
-        fireEvent.click(screen.getByRole('button', { name: '{{nickname}}' }));
-        expect(editorValue()).toBe('{{nickname}}');
+        fireEvent.click(document.querySelector('.tbc-chat--donation')!);
+        await waitFor(() => expect(editorValue()).toBe(DEFAULT_CHZZK_TEMPLATES.donation));
     });
 
-    it('모양 코드 적용 — 붙여 넣은 코드의 모양과 스타일을 저장하고, 틀린 코드는 알린다', async () => {
+    it('저장하지 않은 HTML은 닫았다 열어도 남고, 그동안 AI에 템플릿을 바꾸지 말라고 알린다', async () => {
+        const send = vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue({ ok: true } as never);
+        renderPage();
+        await openEditor();
+        await waitFor(() => expect(editorValue()).toBe(DEFAULT_CHZZK_TEMPLATES.chat));
+        typeTemplate('<b>{{nickname}}</b>');
+        closeEditor();
+        await openEditor();
+        expect(editorValue()).toBe('<b>{{nickname}}</b>');
+        fireEvent.click(document.querySelector('.tbcv2-ask-examples button')!);
+        await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({ example: 'nick', keepTemplate: true })));
+        send.mockRestore();
+    });
+
+    it('스타일 코드 적용 — 붙여 넣은 코드의 모양과 스타일을 저장하고, 틀린 코드는 알린다', async () => {
         const { exportStyleCode, withStyle, DEFAULT_STYLE } = await import('@/render/chzzk-style');
         const code = await exportStyleCode(withStyle(DEFAULT_STYLE, { line: { zebra: true } }), {});
         renderPage();
-        fireEvent.click(await screen.findByRole('button', { name: /모양 코드 적용|Apply look code/ }));
-        const dialog = await screen.findByRole('dialog', { name: /모양 코드 적용|Apply look code/ });
+        fireEvent.click(await screen.findByRole('button', { name: /^(공유|Share)$/ }));
+        const dialog = await screen.findByRole('dialog', { name: /^(공유|Share)$/ });
         fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'TBC2:nope' } });
         fireEvent.click(within(dialog).getByRole('button', { name: /^(적용|Apply)$/ }));
         expect(await within(dialog).findByRole('alert')).not.toBeNull();

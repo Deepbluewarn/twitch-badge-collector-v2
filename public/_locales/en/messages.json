@@ -253,5 +253,82 @@
   },
   "collectTabPicker": {
     "message": "Switch tabs in the collection window"
+  },
+  "chatStyle": {
+    "message": "Chat style"
+  },
+  "styleAskTitle": {
+    "message": "Change style with AI"
+  },
+  "styleAskExperimental": {
+    "message": "Experimental"
+  },
+  "styleAskPlaceholder": {
+    "message": "e.g. bigger nicknames"
+  },
+  "styleAskEx_nick": {
+    "message": "Bigger nicknames"
+  },
+  "styleAskEx_badge": {
+    "message": "Hide badges"
+  },
+  "styleAskEx_dark": {
+    "message": "Black background"
+  },
+  "styleAskEx_bubble": {
+    "message": "Speech bubbles"
+  },
+  "styleAskRun": {
+    "message": "Change"
+  },
+  "styleAskRunning": {
+    "message": "Changing"
+  },
+  "styleAskDone": {
+    "message": "Changed."
+  },
+  "styleAskUndo": {
+    "message": "Undo"
+  },
+  "styleAskUndone": {
+    "message": "Undone."
+  },
+  "styleAskUndoStale": {
+    "message": "There are no changes to undo."
+  },
+  "styleAskUnclear": {
+    "message": "Could not find what to change."
+  },
+  "styleAskCannot": {
+    "message": "This change is not supported."
+  },
+  "styleAskSame": {
+    "message": "Already applied, or cannot be changed further."
+  },
+  "styleAskHtml": {
+    "message": "The layout of custom HTML cannot be changed."
+  },
+  "styleAskLong": {
+    "message": "Up to 4 changes at a time."
+  },
+  "styleAskFailed": {
+    "message": "The request failed."
+  },
+  "styleAskBadKey": {
+    "message": "The API key is not valid."
+  },
+  "styleAskLimit": {
+    "message": "No more requests today. Available again from $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "Your sentence is sent to Jev, an AI model by TypeSafe in the US."
+  },
+  "styleAskNoticeOk": {
+    "message": "OK"
   }
 }

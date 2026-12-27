@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Segmented, Select, Switch, TextInput } from '@/ui';
+import { IconButton, Segmented, Select, Switch, TextInput } from '@/ui';
 import { FONTS, PART_KEYS, PART_SPEC, partIsDefault, type FieldGroup, type FieldSpec, type FieldValue, type Part, type PartStyle, type TemplateStyle } from '@/render/chzzk-style';
-import { DEFAULT_LOOK, LOOK_LAYOUTS, type TemplateLook } from '@/render/chzzk-templates';
+import { DEFAULT_ARRANGE, DEFAULT_LOOK, LOOK_LAYOUTS, arrangeOf, movePiece, type Piece, type TemplateLook } from '@/render/chzzk-templates';
 import s from '../TemplateSetting.module.css';
 
 /**
@@ -13,6 +13,8 @@ import s from '../TemplateSetting.module.css';
 export type { Part };
 export const PARTS = PART_KEYS;
 const PART_LOOK: Partial<Record<Part, ('layout' | 'badges')[]>> = { window: ['layout'], badge: ['badges'] };
+/** 순서를 바꾸는 줄이 있는 부분. 셋을 옮기면 모든 순서가 나오므로 본문에는 두지 않는다(글자 설정 앞에 탭이 하나 더 생긴다) */
+const isPiece = (p: Part): p is Piece & Part => p === 'time' || p === 'badge' || p === 'nick';
 
 /** 누른 요소가 어느 부분인지. 채팅 밖(창의 빈 곳)은 창 전체. */
 export function partOf(el: Element): Part {
@@ -33,20 +35,23 @@ export const PART_ANCHOR = '.tbc-chat-badge, .tbc-chat-verified, .tbc-chat-emoji
 
 /** look이 null이면(HTML을 직접 고친 템플릿) 구조는 비교하지 않는다. */
 export function partModified(part: Part, style: TemplateStyle, look: TemplateLook | null) {
-    return !partIsDefault(style, part) || (!!look && (PART_LOOK[part] ?? []).some(f => look[f] !== DEFAULT_LOOK[f]));
+    return !partIsDefault(style, part) || (!!look && (PART_LOOK[part] ?? []).some(f => look[f] !== DEFAULT_LOOK[f]))
+        || (part === 'window' && !!look?.arrange);
 }
 
-export function partLookDefaults(part: Part): Partial<Pick<TemplateLook, 'layout' | 'badges'>> {
-    return Object.fromEntries((PART_LOOK[part] ?? []).map(f => [f, DEFAULT_LOOK[f]]));
+/** 조각 순서는 부분 하나의 것이 아니라 창 전체를 되돌릴 때 함께 돌아간다 */
+export function partLookDefaults(part: Part): LookChange {
+    return { ...Object.fromEntries((PART_LOOK[part] ?? []).map(f => [f, DEFAULT_LOOK[f]])), ...(part === 'window' ? { arrange: DEFAULT_ARRANGE } : {}) };
 }
 
+export type LookChange = Partial<Pick<TemplateLook, 'layout' | 'badges' | 'arrange'>>;
 export interface PartControlsProps {
     part: Part;
     style: TemplateStyle;
     look: TemplateLook | null;
     chatTime: boolean;
     setPartStyle: (change: PartStyle) => void;
-    setLook: (change: Partial<Pick<TemplateLook, 'layout' | 'badges'>>) => void;
+    setLook: (change: LookChange) => void;
     setChatTime: (on: boolean) => void;
 }
 
@@ -70,7 +75,7 @@ function partHidden(part: Part, v: PartStyle, look: TemplateLook | null, chatTim
     if (part === 'time') return !chatTime;
     if (part === 'badge') return v.hide === true || look?.badges === false;
     if (part === 'bubble') return look?.layout !== 'bubble';
-    return false;
+    return v.hide === true;
 }
 
 /** 다른 값에 따라 의미가 없는 줄은 감춘다. */
@@ -91,7 +96,7 @@ const COLOR_START: Partial<Record<string, string>> = { bg: '#80808033', color: '
 function Field({ part, k, f, value, onChange }: { part: Part; k: string; f: FieldSpec; value: FieldValue; onChange: (v: FieldValue) => void }) {
     const { t } = useTranslation();
     const L = (key: string) => t(`template.style.${key}`);
-    const label = part === 'window' && k === 'size' ? L('font_size') : L(k);
+    const label = part === 'window' && k === 'size' ? L('font_size') : part === 'card' && k === 'nick' ? t('template.parts.nick') : L(k);
     const optionLabel = (v: string | number) => {
         if (k === 'font') return t(`template.fonts.${v}`);
         if (k === 'weight' || k === 'amountWeight') return L(`weight_${v}`);
@@ -190,6 +195,27 @@ export function PartControls({ part, style, look, chatTime, setPartStyle, setLoo
                 options={[{ value: 'show', label: t('template.badges_show') }, { value: 'hide', label: t('template.badges_hide') }]} />
         </Row>,
     );
+    if (part === 'nick' || part === 'emoji' || part === 'card') extras.push(
+        <Row key="show" label={t(`template.parts.${part}`)}>
+            <Switch checked={v.hide !== true} onChange={on => setPartStyle({ hide: !on })} label={v.hide !== true ? t('template.badges_show') : t('template.badges_hide')} />
+        </Row>,
+    );
+    if (isPiece(part) && !hidden) {
+        const arrange = arrangeOf(look ?? {});
+        const at = arrange.seq.indexOf(part);
+        const move = (to: number) => setLook({ arrange: movePiece(arrange, part, to < at ? 'before' : 'after', arrange.seq[to]) });
+        extras.push(
+            <Row key="order" label={L('order')}>
+                <IconButton size="sm" icon="chevron_left" label={L('order_before')} disabled={at === 0} onClick={() => move(at - 1)} />
+                <IconButton size="sm" icon="chevron_right" label={L('order_after')} disabled={at === arrange.seq.length - 1} onClick={() => move(at + 1)} />
+            </Row>,
+        );
+        if (part === 'nick') extras.push(
+            <Row key="colon" label={L('colon')}>
+                <Switch checked={arrange.colon} onChange={colon => setLook({ arrange: { ...arrange, colon } })} />
+            </Row>,
+        );
+    }
     // 가려진 채팅을 숨기면 표시 방식만 남는다
     const visible = (g: FieldGroup) => specs.filter(([k, f]) => f.g === g && fieldShown(k, v) && (!hidden || (part === 'hidden' && k === 'mode')));
     const groups = GROUP_ORDER.filter(g => visible(g).length > 0 || (g === 'own' && extras.length > 0));

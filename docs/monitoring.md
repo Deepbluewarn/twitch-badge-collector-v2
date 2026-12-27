@@ -219,5 +219,6 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-25 | `info`: Chrome 스토어 사용자 수가 비던 문제. 스토어 표기가 "10,000 users"에서 "10K"와 "users"가 태그로 나뉜 모양으로 바뀌어 못 읽었다. 페이지 안 데이터의 정수를 먼저 읽고, 없으면 화면 표기를 읽는다(`ops/watch/cws.ts`) |
 | 2026-12-25 | `usage`: 주간 설정 통계에 "원본 채팅으로 이동"(`jumpToOriginal`) 추가. 확장 v2.36.0부터 보낸다. 사이트 `ping.ts`도 같은 순서로 덧붙임 |
 | 2026-12-25 | 기능 전수 시험 `features`(6시간, 치지직 배포 직후): 확장의 기능을 하나씩 실제 방송과 가짜 페이지에서 조작한다(`docs/e2e.md`). crontab 다시 설치 필요 |
+| 2026-12-26 | `usage`: 하루 항목에 "AI로 스타일 변경"(`styleAsk`) 추가, 확장 v2.37.0부터. `jev` 감시는 스타일 요청의 성공(`style_ok`)도 성공으로 센다. 사이트 `ping.ts`, `filter-jev.ts`와 함께 바뀐다 |
 | 2026-12-27 | `socket`: 후원 금액 깨짐은 비율에 더해 3건 이상일 때만 알린다. 내용과 extras가 모두 빈 익명 후원 1건(15건 중)에 깨짐 이슈(notes #99)가 열렸다. 배지 출처 집계에 피버타임 1위 배지(`streamingProperty.fevertimeLeaderBadges`) 추가 |
 | 2026-12-27 | harvester: 피버타임 후원 1위, 구독 1위 배지(`streamingProperty.fevertimeLeaderBadges`)를 `FEVERTIME`으로 모은다. `badges`는 이 배지를 `fevertime` 그룹으로 안내한다. 두 배지는 목록에 넣음 |

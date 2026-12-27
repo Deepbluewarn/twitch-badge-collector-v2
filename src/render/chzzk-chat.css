@@ -50,6 +50,18 @@
     margin-right: 8px;
 }
 
+/* 조각 순서를 바꾼 모양(chzzk-templates.ts Arrange). 닉네임과 본문 사이 여백(8px) 안에 콜론을 두고,
+   본문 뒤로 간 조각은 본문과 6px 띄운다. 직접 고친 HTML에는 걸지 않게 옮긴 조각(tbc-chat-moved)에만 */
+.tbc-chat-colon {
+    margin-left: -6px;
+    margin-right: 6px;
+}
+span.tbc-chat-text + .tbc-chat-moved,
+.tbcv2_chatTime_on .tbc-chat .tbc-chat-nick + .tbcv2-chat-time.tbc-chat-moved,
+.tbcv2_chatTime_on .tbc-chat .tbc-chat-badge + .tbcv2-chat-time.tbc-chat-moved {
+    margin-left: 6px;
+}
+
 /* 2단계 구독자 닉네임 꾸미기 — 치지직 닉네임 컴포넌트와 같은 방식 (index-*.css의
    _has_gradient_ / _has_highlight_ 규칙). 색은 nickStyle의 CSS 변수로 온다. */
 .tbc-chat-nick--gradient {
@@ -378,6 +390,28 @@
     line-height: 1.154;
     letter-spacing: -0.3px;
     color: var(--sem-color-content-neutral-alpha-stronger-static, #fffc);
+}
+/* 영상 후원: 치지직이 채팅창에 그리지 않는 후원이라 치지직 카드와 구분한다. 배경 없이 금액 단계 색 테두리만.
+   수집 표시가 box-shadow를 쓰므로 테두리는 outline으로 */
+.tbc-chat.tbc-chat--video {
+    background: transparent;
+    outline: 1px solid var(--tbc-card-bg);
+    outline-offset: -1px;
+    color: var(--sem-color-content-neutral-cool-stronger, inherit);
+}
+.tbc-chat--video .tbc-chat-cheese {
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.tbc-chat-video {
+    flex: none;
+    font-size: 0.9286em;
+    line-height: 1.154;
+    letter-spacing: -0.3px;
+}
+.tbc-chat-video,
+.tbc-chat--video .tbc-chat-streak {
+    color: inherit;
+    opacity: 0.65;
 }
 
 /* 이벤트 후원: 카드 오른쪽에 80px 그림, 그 자리만큼 이름 줄과 본문을 비운다 */

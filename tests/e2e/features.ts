@@ -78,11 +78,12 @@ export const FEATURES = define({
     'copyId': { name: '프로필 ID 복사', settings: ['chzzkProfileCopyId'], flags: ['copyId', 'copyIdOff'], toggle: { key: 'chzzkProfileCopyId', label: '프로필 창에 ID 복사 버튼 표시', def: true }, live: true },
     'clearOverlay': { name: '고정 메시지 비키기', settings: ['chzzkClearFixedOverlay'], toggle: { key: 'chzzkClearFixedOverlay', label: '고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시', def: false }, live: RARE },
 
-    // 채팅 모양
-    'template': { name: '채팅 모양', settings: ['chzzkCustomTemplate'], flags: ['template', 'templateEdit'], live: true },
-    'template:preset': { name: '모양 불러오기', live: OWN },
+    // 채팅 스타일
+    'template': { name: '채팅 스타일', settings: ['chzzkCustomTemplate'], flags: ['template', 'templateEdit'], live: true },
+    'template:preset': { name: '스타일 선택', live: OWN },
     'template:parts': { name: '부분별 모양', live: OWN },
-    'template:share': { name: '모양 코드 공유', live: OWN },
+    'template:ask': { name: 'AI로 스타일 변경', flags: ['styleAsk'], live: true },
+    'template:share': { name: '스타일 코드 공유', live: OWN },
     'template:html': { name: '모양 HTML 편집', live: OWN },
     'template:sanitize': { name: '모양 HTML 정리', live: OWN },
     'template:preview-theme': { name: '미리 보기 테마', live: OWN },

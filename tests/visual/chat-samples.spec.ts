@@ -24,6 +24,9 @@ for (const theme of ['light', 'dark']) {
         box.dataset.label = s.label;
         box.append(renderChzzkChat(s.chat, { formatTime: () => '21:00' }));
         col.append(box);
+        // 높이를 정수로 맞춘다. 소수 높이가 쌓이면 샘플을 하나 더할 때 아래 샘플이 모두 1px 안팎으로 달라진다
+        box.style.boxSizing = 'border-box';
+        box.style.height = \`\${Math.ceil(box.getBoundingClientRect().height)}px\`;
     }
 }
 `;

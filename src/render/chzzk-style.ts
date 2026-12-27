@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { buildTemplates, detectLook, DEFAULT_CHZZK_TEMPLATES, upgradeLegacyLook, type TemplateLook } from "./chzzk-templates";
+import { arrangeOf, buildTemplates, detectLook, DEFAULT_CHZZK_TEMPLATES, SEQS, upgradeLegacyLook, withArrange, type Arrange, type TemplateLook } from "./chzzk-templates";
 import { TEMPLATE_KINDS, TEMPLATE_STORAGE_KEY, sanitizeStoredTemplates, validateTemplate, type StoredTemplates } from "./template-store";
+import { alphaOf, inkOn } from "./color";
 
 /**
  * 치지직 모아보기 채팅의 스타일 — storage.local `chzzkTemplateStyle`.
@@ -38,7 +39,8 @@ const FONT_KEYS = FONTS.map(f => f.key);
 export type Part = 'window' | 'line' | 'time' | 'badge' | 'nick' | 'text' | 'emoji' | 'bubble' | 'card' | 'hidden';
 export type FieldGroup = 'own' | 'text' | 'box';
 
-export type FieldSpec = { g: FieldGroup } & (
+/** v: 공유 코드 판 3에서 더한 값. 판 2 코드에는 칸이 없다 */
+export type FieldSpec = { g: FieldGroup; v?: 3 } & (
     | { t: 'range'; min: number; max: number; step: number; def: number; unit: string }
     | { t: 'enum'; values: readonly (string | number)[]; def: string | number }
     | { t: 'bool'; def: boolean }
@@ -85,7 +87,10 @@ function box(padY: number, padX: number, radius: number, bg = '', auto = 'none')
     };
 }
 
-/** 부분마다의 값. 순서가 설정 화면의 줄 순서이자 공유 코드의 칸 순서다 — 끝에만 더한다. */
+/**
+ * 부분마다의 값. 순서가 설정 화면의 줄 순서이자 공유 코드의 칸 순서다. 있는 값의 차례는 바꾸지 않는다.
+ * 값을 더할 때는 v로 판을 적는다. 그래야 예전 코드를 읽을 때 건너뛴다.
+ */
 export const PART_SPEC: Record<Part, Record<string, FieldSpec>> = {
     window: {
         font: { g: 'text', t: 'enum', values: FONT_KEYS, def: 'chzzk' },
@@ -124,11 +129,14 @@ export const PART_SPEC: Record<Part, Record<string, FieldSpec>> = {
         effects: { g: 'own', t: 'bool', def: true },
         ...text({ color: 'chzzk' }),
         ...box(0, 0, 0),
+        // 일반 채팅의 닉네임만 숨긴다. 후원, 구독 카드의 닉네임은 card.nick
+        hide: { g: 'own', t: 'bool', def: false, v: 3 },
     },
     text: { ...text(), ...box(0, 0, 0) },
     emoji: {
         size: { g: 'own', t: 'range', min: 16, max: 48, step: 1, def: 24, unit: 'px' },
         ...box(0, 0, 0),
+        hide: { g: 'own', t: 'bool', def: false, v: 3 },
     },
     bubble: { ...box(4, 10, 12, '#80808029') },
     card: {
@@ -138,6 +146,9 @@ export const PART_SPEC: Record<Part, Record<string, FieldSpec>> = {
         // 정하지 않은 배경은 chzzk-chat.css의 카드 색(후원은 금액 단계별). 정하면 후원, 구독, 선물 카드 모두에.
         // 종류나 금액에 따라 다르게 하려면 HTML에서 (donation.level 등)
         ...box(10, 12, 8, '', 'same_card'),
+        hide: { g: 'own', t: 'bool', def: false, v: 3 },
+        nick: { g: 'own', t: 'bool', def: true, v: 3 },
+        amountSize: { g: 'text', t: 'range', min: 50, max: 200, step: 5, def: 100, unit: '%', v: 3 },
     },
     hidden: {
         mode: { g: 'own', t: 'enum', values: ['dim', 'hide'], def: 'dim' },
@@ -304,10 +315,13 @@ export function styleCss(input: TemplateStyle): string {
     // 후원 카드는 기본으로 진한 단계 색에 흰 글자다. 카드 배경을 하나로 정하면(옅은 반투명이 흔하다)
     // 흰 글자가 라이트 테마에서 안 보이므로 일반 글자색을 따른다.
     if (st.card.bg && !st.card.color) rule('.tbc-chat--donation', ['color: inherit']);
+    // 영상 후원은 배경 없이 테두리만 (chzzk-chat.css). 카드 배경이나 테두리를 정했으면 그 값을 따른다
+    rule('.tbc-chat--video', [!st.card.bg && 'background: transparent', (!!st.card.bg || (st.card.borderWidth as number) > 0) && 'outline: none']);
     rule(SEL.card.text, textDecls('card'));
     // 선물 문장은 기본 모양에서 글자색이 따로 있다. 카드 글자색을 고르면 그 색으로
     if (st.card.color) rule('.tbc-chat-sentence', ['color: inherit']);
-    rule('.tbc-chat-amount', [!!st.card.amountColor && `color: ${st.card.amountColor}`, st.card.amountWeight !== 0 && `font-weight: ${st.card.amountWeight}`]);
+    rule('.tbc-chat-amount', [!!st.card.amountColor && `color: ${st.card.amountColor}`, st.card.amountWeight !== 0 && `font-weight: ${st.card.amountWeight}`,
+        st.card.amountSize !== 100 && `font-size: ${(st.card.amountSize as number) / 100}em`]);
 
     // 수집 표시 — 다른 배경보다 뒤에
     if (line.marker === 'bar') rule('.tbc-chat--marked', ['box-shadow: inset 4px 0 0 var(--tbc-marker-color, #FFC107)']);
@@ -339,10 +353,20 @@ export function styleCss(input: TemplateStyle): string {
         out.push(`.theme_dark ${ROOT} .tbc-chat-nick--gradient, ${ROOT}.theme_dark .tbc-chat-nick--gradient { color: var(--tbc-nick-dark) !important; }`);
     }
 
+    // 숨기기. 닉네임에 붙는 인증 마크, 콜론, "님이"도 함께 감춘다
+    const nameOf = (scope: string) => ['.tbc-chat-nick', '.tbc-chat-verified', '.tbc-chat-colon', '.tbc-chat-particle'].map(x => `${scope} ${x}`);
+    if (st.nick.hide) rule(nameOf('.tbc-chat--chat').join(', '), ['display: none']);
+    if (!st.card.nick) rule(SEL.card.box.split(',').flatMap(x => nameOf(`${x.trim()} .tbc-chat-event-head`)).join(', '), ['display: none']);
+    if (st.emoji.hide) rule('.tbc-chat-emoji', ['display: none']);
+    if (st.card.hide) rule(SEL.card.box, ['display: none']);
+
     // 본문·말풍선·이모티콘
     rule(SEL.text.text, textDecls('text'));
     rule(SEL.text.box, boxDecls('text'));
     rule(SEL.bubble.box, boxDecls('bubble'));
+    // 꽉 찬 말풍선 배경에서는 본문 글자색을 배경에 맞춘다. 글자색을 정했으면 그 색
+    const bubbleBg = st.bubble.bg as string;
+    if (bubbleBg && alphaOf(bubbleBg) >= 0.6 && !st.text.color) rule('.tbc-chat-bubble', [`color: ${inkOn(bubbleBg)}`]);
     const emoji = st.emoji.size as number;
     rule(SEL.emoji.box, [`width: ${emoji}px`, `height: ${emoji}px`, ...boxDecls('emoji')]);
 
@@ -436,7 +460,8 @@ export function presetTemplates(p: StylePreset): StoredTemplates {
 // '.' 뒤에 덧붙인다 — 첫 글자 z = 압축, j = 그대로.
 
 const CODE_PREFIX = 'TBC2:';
-const CODE_VERSION = 2;
+// 판 3은 v: 3인 값과 조각 순서를 담는다. 둘 다 안 쓴 스타일은 판 2로 만들어 예전 확장에서도 읽힌다
+type CodeVersion = 2 | 3;
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const LAYOUTS: TemplateLook['layout'][] = ['inline', 'stacked', 'bubble'];
@@ -513,19 +538,25 @@ function takeValue(b: Bits, f: FieldSpec): FieldValue {
 }
 
 /** 고정 길이가 아닌 이름 값은 코드 몸통에서 뺀다. */
-const codeFields = (p: Part) => fields(p).filter(([, f]) => f.t !== 'name');
+const codeFields = (p: Part, version: CodeVersion) => fields(p).filter(([, f]) => f.t !== 'name' && (f.v ?? 2) <= version);
 
 function packBody(st: TemplateStyle, look: TemplateLook | null, hasTail: boolean): string {
     const b = new Bits();
-    b.put(CODE_VERSION, 3);
+    const version: CodeVersion = look?.arrange || PART_KEYS.some(p => fields(p).some(([k, f]) => f.v === 3 && st[p][k] !== f.def)) ? 3 : 2;
+    b.put(version, 3);
     b.put(LAYOUTS.indexOf(look?.layout ?? 'inline'), 2);
     b.put(look?.badges === false ? 0 : 1, 1);
     b.put(hasTail ? 1 : 0, 1);
+    if (version === 3) {
+        const { seq, colon } = arrangeOf(look ?? {});
+        b.put(SEQS.findIndex(s => s.join() === seq.join()), 5);
+        b.put(colon ? 1 : 0, 1);
+    }
     for (const p of PART_KEYS) {
-        const changed = codeFields(p).filter(([k, f]) => st[p][k] !== f.def);
+        const changed = codeFields(p, version).filter(([k, f]) => st[p][k] !== f.def);
         b.put(changed.length ? 1 : 0, 1);
         if (!changed.length) continue;
-        for (const [k, f] of codeFields(p)) {
+        for (const [k, f] of codeFields(p, version)) {
             const diff = st[p][k] !== f.def;
             b.put(diff ? 1 : 0, 1);
             if (diff) putValue(b, f, st[p][k]);
@@ -536,20 +567,27 @@ function packBody(st: TemplateStyle, look: TemplateLook | null, hasTail: boolean
 
 function unpackBody(text: string) {
     const b = Bits.from(text);
-    if (b.take(3) !== CODE_VERSION) throw new Error('version');
+    const version = b.take(3) as CodeVersion;
+    if (version !== 2 && version !== 3) throw new Error('version');
     const layout = LAYOUTS[b.take(2)] ?? 'inline';
     const badges = b.take(1) === 1;
     const hasTail = b.take(1) === 1;
+    let arrange: Arrange | undefined;
+    if (version === 3) {
+        const seq = SEQS[b.take(5)];
+        if (!seq) throw new Error('order');
+        arrange = { seq, colon: b.take(1) === 1 };
+    }
     const st: Record<string, Record<string, unknown>> = {};
     for (const p of PART_KEYS) {
         st[p] = {};
         if (!b.take(1)) continue;
-        for (const [k, f] of codeFields(p)) {
+        for (const [k, f] of codeFields(p, version)) {
             if (b.take(1)) st[p][k] = takeValue(b, f);
         }
     }
     if (!b.done()) throw new Error('long code');
-    return { style: st, layout, badges, hasTail };
+    return { style: st, look: withArrange<TemplateLook>({ layout, badges, size: 'normal' }, arrange ?? arrangeOf({})), hasTail };
 }
 
 const KIND_SHORT = { chat: 'c', donation: 'd', subscription: 's', gift: 'g' } as const;
@@ -591,7 +629,7 @@ export async function importStyleCode(code: string): Promise<{ style: TemplateSt
         if (rest.length) return null;
         const f = unpackBody(head);
         if (f.hasTail !== !!tailText) return null;
-        let templates = templatesToStore(buildTemplates({ layout: f.layout, badges: f.badges, size: 'normal' }));
+        let templates = templatesToStore(buildTemplates(f.look));
         if (tailText) {
             const bytes = unb64url(tailText.slice(1));
             const json = tailText[0] === 'z' ? new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw')))

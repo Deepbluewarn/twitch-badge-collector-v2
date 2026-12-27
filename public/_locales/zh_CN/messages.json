@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "使用指南"
+  },
+  "chatStyle": {
+    "message": "聊天样式"
+  },
+  "styleAskTitle": {
+    "message": "用 AI 更改样式"
+  },
+  "styleAskExperimental": {
+    "message": "实验功能"
+  },
+  "styleAskPlaceholder": {
+    "message": "例如：昵称放大"
+  },
+  "styleAskEx_nick": {
+    "message": "昵称放大"
+  },
+  "styleAskEx_badge": {
+    "message": "隐藏徽章"
+  },
+  "styleAskEx_dark": {
+    "message": "黑色背景"
+  },
+  "styleAskEx_bubble": {
+    "message": "气泡样式"
+  },
+  "styleAskRun": {
+    "message": "更改"
+  },
+  "styleAskRunning": {
+    "message": "更改中"
+  },
+  "styleAskDone": {
+    "message": "已更改。"
+  },
+  "styleAskUndo": {
+    "message": "撤销"
+  },
+  "styleAskUndone": {
+    "message": "已撤销。"
+  },
+  "styleAskUndoStale": {
+    "message": "没有可撤销的更改。"
+  },
+  "styleAskUnclear": {
+    "message": "未找到要更改的内容。"
+  },
+  "styleAskCannot": {
+    "message": "不支持此更改。"
+  },
+  "styleAskSame": {
+    "message": "已经生效或无法继续更改。"
+  },
+  "styleAskHtml": {
+    "message": "无法更改自定义 HTML 的布局。"
+  },
+  "styleAskLong": {
+    "message": "一次最多更改 4 项。"
+  },
+  "styleAskFailed": {
+    "message": "请求失败。"
+  },
+  "styleAskBadKey": {
+    "message": "API 密钥不正确。"
+  },
+  "styleAskLimit": {
+    "message": "今天无法继续使用。$TIME$ 起可再次使用。",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "输入的句子会发送到美国 TypeSafe 的 AI 模型 Jev。"
+  },
+  "styleAskNoticeOk": {
+    "message": "确定"
   }
 }

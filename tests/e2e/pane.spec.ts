@@ -485,7 +485,7 @@ test.describe('치지직만 있는 기능', () => {
         await expect.poll(() => color('배')).toBe('#00FF00');
     });
 
-    test('채팅 모양 템플릿으로 그린다 @live', covers('template'), async ({ ext, open }) => {
+    test('채팅 스타일 템플릿으로 그린다 @live', covers('template'), async ({ ext, open }) => {
         await ext.set({ chzzkCustomTemplate: 'on' });
         const host = await open();
         await expect(host.pane).toBeVisible();

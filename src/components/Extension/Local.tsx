@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
 import useChatStream, { TBC_VOD_REWOUND_EVENT } from "@/hooks/useChatStream";
@@ -19,6 +19,8 @@ import { markUsage } from "@/telemetry/usage-mark";
 import useActiveTab from "@/hooks/useActiveTab";
 import { activeTabOf, visibleTabs } from "@/filter/tabs";
 import { CollectTabPicker } from "./CollectTabPicker";
+import { StyleAsk } from "../style-ask/StyleAsk";
+import { isSocketRenderEnabled } from "@/content-scripts/chzzk/socket-mode";
 
 import { jumpFrom, jumpRowOf } from "@/content-scripts/base/jump-to-original";
 
@@ -90,7 +92,7 @@ export default function Local({
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
-    const { chats, addChat, updateChat, clear, savedChats } = useFilteredChatBuffer(
+    const { chats, addChat, updateChat, redraw, clear, savedChats } = useFilteredChatBuffer(
         adapter, maxNumChats, channelId, persistenceKey, captureView, tabView,
     );
 
@@ -165,7 +167,7 @@ export default function Local({
     // useChatStream은 처음 받은 판정 함수를 계속 쓴다 — 채널은 ref로 읽어야 SPA로 채널을 옮겨도 채널 지정 필터가 맞는다.
     const filterChannelRef = useRef(channelId);
     filterChannelRef.current = channelId;
-    useChatStream(adapter, chat => {
+    const drawAgain = useChatStream(adapter, chat => {
         const r = checkFilter(chat, filterChannelRef.current);
         return {
             pass: r.pass,
@@ -177,6 +179,15 @@ export default function Local({
                 : (r.markerColor ?? '#FFC107'),
         };
     }, onChatPassed, onChatUpdated, () => templateModeRef.current, filterLoaded && settingLoaded !== false);
+    // 템플릿이 바뀌면(설정, AI로 스타일 변경, 되돌리기) 이미 그려진 채팅도 새 템플릿으로 다시 그린다.
+    // templateModeRef를 채우는 effect보다 뒤에 있어야 한다. 꺼진 채로 있을 때는 원본 복제를 건드리지 않는다.
+    const templateKey = type === 'chzzk' && globalSetting.chzzkCustomTemplate === 'on' ? JSON.stringify(storedTemplates) : 'off';
+    const drawnKeyRef = useRef(templateKey);
+    useEffect(() => {
+        if (drawnKeyRef.current === templateKey) return;
+        drawnKeyRef.current = templateKey;
+        redraw(drawAgain);
+    }, [templateKey, redraw, drawAgain]);
 
     // 캡쳐 모드 OFF로 전환되면 선택 + anchor + range 초기화.
     useEffect(() => {
@@ -336,6 +347,22 @@ export default function Local({
     const jumpingRef = useRef(false);
     const [showJumpToBottom, setShowJumpToBottom] = useState(false);
     const [hovered, setHovered] = useState(false);
+    // 채팅 스타일은 치지직 라이브의 소켓 모드에서만 먹는다(다시보기는 원본을 복제한다)
+    const canAskStyle = type === 'chzzk' && !videoSelector && isSocketRenderEnabled();
+    const [styleOpen, setStyleOpen] = useState(false);
+    // 입력창 높이와 위아래 8px만큼 채팅 목록을 줄인다. 예시 버튼과 안내가 줄바꿈되면 높이가 달라져 실제 크기를 잰다
+    const askPanelRef = useRef<HTMLDivElement>(null);
+    const [askHeight, setAskHeight] = useState(0);
+    useLayoutEffect(() => {
+        const panel = askPanelRef.current;
+        if (!panel) { setAskHeight(0); return; }
+        const measure = () => setAskHeight(Math.ceil(panel.getBoundingClientRect().height));
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(panel);
+        return () => ro.disconnect();
+    }, [styleOpen, captureMode]);
+    const [panelBg, setPanelBg] = useState('#1f1f1f');
     // chzzk 라이트/다크 테마 자동 대응 — container 배경색 읽어 FAB 색 계산.
     // hover 시점에 한 번 읽으면 충분 (테마 자주 안 바뀜).
     const [jumpFabColors, setJumpFabColors] = useState({ bg: 'rgba(127,127,127,0.25)', fg: 'rgba(255,255,255,0.7)' });
@@ -349,6 +376,7 @@ export default function Local({
                 const r = +m[1], g = +m[2], b = +m[3];
                 const lum = 0.299 * r + 0.587 * g + 0.114 * b; // perceived brightness
                 const dark = lum < 128;
+                setPanelBg(`rgb(${r}, ${g}, ${b})`);
                 // 다크 배경: 약간 밝게 (흰색 alpha 8%), 라이트 배경: 약간 어둡게 (검정 alpha 8%).
                 setJumpFabColors({
                     bg: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
@@ -507,7 +535,8 @@ export default function Local({
                     paddingTop: 0,
                     // capture 모드의 하단 액션 바(약 52px)에 가려지지 않도록 채팅 영역 height 축소.
                     // ResizeObserver가 변화를 감지해서 sentinel을 다시 시각 바닥으로 snap.
-                    height: captureMode ? 'calc(100% - 52px)' : '100%',
+                    // AI로 스타일 변경 입력이 열린 동안도 최신 채팅이 그 위에 보이게 줄인다.
+                    height: captureMode ? 'calc(100% - 52px)' : askHeight ? `calc(100% - ${askHeight + 16}px)` : '100%',
                 }}
             >
                 {/* 채팅은 화면 순서(오래된 것이 앞)로 담고, sentinel은 그 뒤(시각 바닥)에 둔다.
@@ -549,6 +578,24 @@ export default function Local({
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" fill="currentColor" /></svg>
                 </button>
             )}
+
+            {/* AI로 스타일 변경: hover일 때만 보이는 버튼을 누르면 창 아래에 입력이 열린다. 저절로 열리지 않는다 */}
+            {canAskStyle && !captureMode && (styleOpen ? (
+                <div ref={askPanelRef} className="tbcv2-ask-panel" style={{ background: panelBg }}>
+                    <StyleAsk autoFocus onClose={() => setStyleOpen(false)} />
+                </div>
+            ) : (
+                <button
+                    type="button"
+                    className="tbcv2-ask-open"
+                    onClick={() => setStyleOpen(true)}
+                    aria-label={browser.i18n.getMessage('styleAskTitle' as any)}
+                    title={browser.i18n.getMessage('styleAskTitle' as any)}
+                    style={{ background: jumpFabColors.bg, color: jumpFabColors.fg }}
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor" /></svg>
+                </button>
+            ))}
 
             {/* 캡쳐 진입은 popup 버튼 → runtime.sendMessage('tbc-start-capture')로 트리거.
                 FAB는 작은 화면에서 채팅 가린다는 피드백으로 제거. */}

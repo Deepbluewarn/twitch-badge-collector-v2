@@ -7,8 +7,8 @@ test('조작이 모두 있다: 새 조작이 생기면 시험을 더하고 여�
     const popup = await ext.popup(host.page);
     await expect(popup.getByText('시험방송')).toBeVisible();
     const names = await popup.locator('button, a').evaluateAll(els => els.map(e => (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/^[a-z_]+(?=[가-힣])/, '').replace(/\s+/g, ' ').trim()));
-    for (const n of ['수집 창 탭', '필터 설정', '설정', '채팅 캡처 시작', '수집 창 비우기', '비율 초기화', '설명서', '문의', '후원']) expect(names.some(x => x.includes(n)), `${n} / ${names.join(', ')}`).toBe(true);
-    expect(names.length, names.join(', ')).toBe(12);
+    for (const n of ['수집 창 탭', '필터 설정', '설정', '채팅 스타일', '채팅 캡처 시작', '수집 창 비우기', '비율 초기화', '설명서', '문의', '후원']) expect(names.some(x => x.includes(n)), `${n} / ${names.join(', ')}`).toBe(true);
+    expect(names.length, names.join(', ')).toBe(13);
     await expect(popup.getByRole('switch')).toHaveCount(2);
     await ext.used('popupOpen');
 });

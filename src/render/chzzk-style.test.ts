@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from '@webext-core/fake-browser';
-import { buildTemplates, DEFAULT_LOOK } from './chzzk-templates';
+import { buildTemplates, DEFAULT_LOOK, SEQS } from './chzzk-templates';
 
 vi.stubGlobal('browser', fakeBrowser);
 const { DEFAULT_STYLE, PART_KEYS, PRESETS, sanitizeStyle, styleCss, exportStyleCode, importStyleCode, migrateBadgeLook, migrateLargeLook, migrateLegacyTemplates, presetTemplates, templatesToStore, withStyle } = await import('./chzzk-style');
@@ -73,6 +73,20 @@ describe('styleCss', () => {
         expect(stealth).toBeGreaterThan(nick);
     });
 
+    it('닉네임 숨김은 일반 채팅에만 걸리고, 카드 닉네임은 따로 숨긴다', () => {
+        const css = styleCss(withStyle(DEFAULT_STYLE, { nick: { hide: true } }));
+        expect(css).toMatch(/\.tbc-chat--chat \.tbc-chat-nick, .*display: none/);
+        expect(rulesFor(css, 'tbc-chat--donation').join()).not.toContain('display: none');
+        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { nick: false } }))).toMatch(/--donation \.tbc-chat-event-head \.tbc-chat-nick, .*display: none/);
+    });
+
+    it('이모티콘, 카드 숨김과 금액 크기', () => {
+        const css = styleCss(withStyle(DEFAULT_STYLE, { emoji: { hide: true }, card: { hide: true, amountSize: 150 } }));
+        expect(css).toContain('.tbc-chat-emoji { display: none; }');
+        expect(css).toMatch(/--donation, .*--gift \{ display: none; \}/);
+        expect(css).toContain('.tbc-chat-amount { font-size: 1.5em; }');
+    });
+
     it('특징 설정', () => {
         const css = styleCss(withStyle(DEFAULT_STYLE, {
             line: { divider: true, zebra: true, marker: 'fill' }, badge: { firstOnly: true, verified: false },
@@ -119,6 +133,24 @@ describe('공유 코드', () => {
             size: 120, weight: 800, italic: true, color: '#ffffff', font: 'serif',
         }])));
         expect((await importStyleCode(await exportStyleCode(style, {})))?.style).toEqual(style);
+    });
+
+    // 2.36.0이 만든 코드(docs/guide-images/capture.mjs에 적힌 것). 새 값을 더해도 같은 스타일로 읽혀야 한다
+    it('예전 확장이 만든 코드를 그대로 읽고, 새 값을 안 쓴 스타일은 예전 형식으로 만든다', async () => {
+        for (const old of ['TBC2:RAgoAxf5nFHJMATv-A', 'TBC2:RBAoAxf5nFHJMATv-A', 'TBC2:RBAoAxf5nFHJMATv-gv-WlpnFHJN_pqaA']) {
+            const r = (await importStyleCode(old))!;
+            expect(r.style).not.toEqual(DEFAULT_STYLE);
+            expect(await exportStyleCode(r.style, r.templates)).toBe(old);
+        }
+    });
+
+    it('숨김, 카드 닉네임, 조각 순서도 돌아온다', async () => {
+        const style = withStyle(DEFAULT_STYLE, { nick: { hide: true, size: 150 }, emoji: { hide: true }, card: { nick: false, amountSize: 140 } });
+        const templates = templatesToStore(buildTemplates({ ...DEFAULT_LOOK, layout: 'stacked', arrange: { seq: SEQS[23], colon: true } }));
+        const code = await exportStyleCode(style, templates);
+        expect(code).not.toContain('.');
+        expect(await importStyleCode(code)).toEqual({ style, templates });
+        expect((await importStyleCode(await exportStyleCode(DEFAULT_STYLE, templates)))?.templates).toEqual(templates);
     });
 
     it('비울 수 있는 색을 비운 것도 돌아온다', async () => {

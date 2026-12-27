@@ -253,5 +253,82 @@
   },
   "featureGuideShort": {
     "message": "Руководство"
+  },
+  "chatStyle": {
+    "message": "Стиль чата"
+  },
+  "styleAskTitle": {
+    "message": "Изменить стиль с ИИ"
+  },
+  "styleAskExperimental": {
+    "message": "Эксперимент"
+  },
+  "styleAskPlaceholder": {
+    "message": "напр. ники крупнее"
+  },
+  "styleAskEx_nick": {
+    "message": "Ники крупнее"
+  },
+  "styleAskEx_badge": {
+    "message": "Скрыть значки"
+  },
+  "styleAskEx_dark": {
+    "message": "Чёрный фон"
+  },
+  "styleAskEx_bubble": {
+    "message": "Облачка"
+  },
+  "styleAskRun": {
+    "message": "Изменить"
+  },
+  "styleAskRunning": {
+    "message": "Изменение"
+  },
+  "styleAskDone": {
+    "message": "Изменено."
+  },
+  "styleAskUndo": {
+    "message": "Отменить"
+  },
+  "styleAskUndone": {
+    "message": "Отменено."
+  },
+  "styleAskUndoStale": {
+    "message": "Нет изменений для отмены."
+  },
+  "styleAskUnclear": {
+    "message": "Не удалось понять, что изменить."
+  },
+  "styleAskCannot": {
+    "message": "Это изменение не поддерживается."
+  },
+  "styleAskSame": {
+    "message": "Уже применено или дальше изменить нельзя."
+  },
+  "styleAskHtml": {
+    "message": "Расположение в собственном HTML изменить нельзя."
+  },
+  "styleAskLong": {
+    "message": "Не более 4 изменений за раз."
+  },
+  "styleAskFailed": {
+    "message": "Запрос не выполнен."
+  },
+  "styleAskBadKey": {
+    "message": "Неверный ключ API."
+  },
+  "styleAskLimit": {
+    "message": "На сегодня лимит исчерпан. Снова доступно с $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "styleAskNotice": {
+    "message": "Текст отправляется в Jev, модель ИИ компании TypeSafe (США)."
+  },
+  "styleAskNoticeOk": {
+    "message": "ОК"
   }
 }

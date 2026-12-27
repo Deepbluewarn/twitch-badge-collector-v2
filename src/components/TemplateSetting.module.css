@@ -4,7 +4,6 @@
     font-weight: 900;
 }
 
-
 .label {
     font-size: 13px;
     font-weight: 800;
@@ -15,44 +14,12 @@
     width: auto;
 }
 
-
-
 /* 부분 상자의 묶음(기본·글자·배경) 탭 */
 .groupTabs {
     margin-bottom: 12px;
 }
 
-
-
-
 /* ── 부분 목록 ── */
-
-.parts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.partChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border: 1.5px solid var(--ui-field);
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.partChip[aria-pressed='true'] {
-    border-color: var(--ui-yellow);
-    background: var(--ui-yellow);
-    color: var(--ui-on-yellow);
-}
 
 .partDot {
     width: 6px;
@@ -105,17 +72,10 @@
     vertical-align: middle;
 }
 
-.partChip[aria-pressed='true'] .partDot {
-    background: var(--ui-on-yellow);
-}
-
 /* ── 미리보기: 실제 모아보기 폭(340px)과 여백(#tbc-clone__chzzkui 좌우 12px) ── */
 .previewStage {
     display: flex;
     justify-content: center;
-    padding: 12px 0;
-    border-radius: 10px;
-    background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(128, 128, 128, 0.08) 8px 16px);
 }
 
 .preview {
@@ -191,33 +151,6 @@
     white-space: nowrap;
 }
 
-/* ── 부분 상자 ── */
-.partBox {
-    position: fixed;
-    z-index: 50;
-    overflow-y: auto;
-    width: 440px;
-    padding: 16px;
-    box-sizing: border-box;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-}
-
-.partBoxHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-}
-
-.close {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: inherit;
-    font-size: 20px;
-    cursor: pointer;
-}
-
 .controls {
     display: grid;
     grid-template-columns: 110px 1fr;
@@ -256,58 +189,7 @@
     cursor: pointer;
 }
 
-
-.editor {
-    border: 1.5px solid var(--ui-field);
-    border-radius: 8px;
-    overflow: hidden;
-    font-size: 13px;
-}
-
-.editorError {
-    border-color: var(--ui-danger);
-}
-
-
-
-
-
-
-.code {
-    display: inline-block;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--ui-ink);
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: 12px;
-    font-weight: 400;
-    text-align: left;
-    cursor: pointer;
-}
-
-.code:hover {
-    background: var(--ui-soft);
-}
-
-.code:focus-visible {
-    outline: 2px solid var(--ui-yellow);
-}
-
-/* ── 미리보기 카드 ── */
-.previewCard {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 16px 20px;
-}
-
-.previewCard > * + * {
-    border-top: 0 !important;
-}
-
-/* ── 모양 코드 적용 대화상자 ── */
+/* ── 스타일 코드 적용 대화상자 ── */
 .applyInput {
     width: 100%;
     box-sizing: border-box;
@@ -321,100 +203,311 @@
     color: var(--ui-bad-fg);
 }
 
-/* ── HTML 직접 편집 하위 페이지: 본문 열보다 넓게, 미리보기는 옆에 ── */
-.wide {
-    width: min(1180px, calc(100vw - 330px));
-}
-
-.split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 20px;
-    align-items: stretch;
-}
-
-.editorBody {
-    padding: 0 20px 16px;
-    border-top: 0 !important;
-}
-
-.editorBody .editor {
-    border-width: 1px;
-    border-color: var(--ui-hair);
-}
-
-/* 오른쪽 칸은 높이를 내지 않는다(contain: size) — 줄 높이는 왼쪽 편집기 카드가 정하고, 오른쪽은 그만큼 늘어나 안에서 스크롤 */
-.side {
-    contain: size;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-height: 0;
-}
-
-.sideScroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.fieldGroup + .fieldGroup {
-    margin-top: 12px;
-}
-
-.h3 {
-    margin: 0 0 6px 4px;
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--ui-muted);
-}
-
-.field {
+.copyRow {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 36px;
-    padding: 2px 8px 2px 14px;
-    font-size: 13px;
-    font-weight: 700;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
-.field > button {
-    flex: none;
-    max-width: 60%;
-    overflow-wrap: anywhere;
-    text-align: right;
+/* ── 화면 틀: 위 막대 + 카드 하나(AI 입력, 부분 목록, 미리보기, 설정) ── */
+
+/* 꺼진 화면: 제목 아래 카드 가운데에 켜는 버튼과 한 줄 설명 */
+.off {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 212px;
+    padding: 20px;
+    text-align: center;
+}
+.off > * + * {
+    border-top: 0;
+}
+.off p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
     color: var(--ui-muted);
 }
 
-.syntax {
-    margin-top: 14px;
+/* 제목(h1, SettingLayout) 줄로 끌어올린다: 제목 아래 여백 20px + 글자 줄 */
+.power {
+    display: flex;
+    justify-content: flex-end;
+    height: 28px;
+    margin: -48px 0 20px auto;
+    width: fit-content;
 }
 
-.syntax summary {
-    padding: 4px;
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.toolbarEnd {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.toolbar .pressed,
+.toolbar .pressed:hover {
+    background: var(--ui-yellow);
+    color: var(--ui-on-yellow);
+}
+.pressed .htmlDot {
+    background: var(--ui-on-yellow);
+}
+
+.studio {
+    display: grid;
+    overflow: hidden;
+    --studio-height: clamp(480px, calc(100vh - 330px), 760px);
+}
+.studio[data-mode='parts'] {
+    grid-template-columns: 190px 364px minmax(0, 1fr);
+}
+.studio[data-mode='html'] {
+    grid-template-columns: 364px minmax(0, 1fr);
+}
+/* 카드의 줄 사이 선(SettingsUI .card > * + *) 대신 칸 사이 선을 쓴다 */
+.studio > * + * {
+    border-top: 0;
+}
+
+.ask {
+    grid-column: 1 / -1;
+    padding: 14px 20px;
+}
+.studio .ask {
+    border-bottom: 1px solid var(--ui-hair);
+}
+
+.partList {
+    max-height: var(--studio-height);
+    overflow-y: auto;
+    padding: 14px 8px;
+    border-right: 1px solid var(--ui-hair);
+}
+.partList h3 {
+    margin: 0;
+    padding: 12px 10px 6px;
     font-size: 12px;
     font-weight: 800;
     color: var(--ui-muted);
+}
+.partList h3:first-child {
+    padding-top: 0;
+}
+.part {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 4px 0 8px;
+    border-radius: 8px;
+}
+.part[draggable='true'] {
+    cursor: grab;
+}
+.part:hover {
+    background: var(--ui-tint);
+}
+.part[data-on] {
+    background: var(--ui-soft);
+}
+.part[data-off] .partName {
+    opacity: 0.45;
+}
+.part[data-drag] {
+    opacity: 0.4;
+}
+.partGap {
+    flex: none;
+    width: 16px;
+}
+.partName {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
     cursor: pointer;
 }
 
-.syntax .field + .field {
-    border-top: 1px solid var(--ui-hair);
+.stage {
+    height: var(--studio-height);
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 12px;
+    background: var(--ui-tint);
+}
+.inspector {
+    height: var(--studio-height);
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 16px 18px;
+    border-left: 1px solid var(--ui-hair);
+}
+.inspector .subtitle {
+    margin-bottom: 12px;
+}
+.reset {
+    margin-top: 8px;
 }
 
-/* 좁은 창 — 편집기와 옆 칸을 위아래로 */
-@media (max-width: 1000px) {
-    .wide {
-        width: auto;
-    }
+/* ── HTML 편집 ── */
+.html {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    height: var(--studio-height);
+    box-sizing: border-box;
+    padding: 14px 18px;
+    border-left: 1px solid var(--ui-hair);
+}
+.htmlHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.htmlActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.htmlFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-muted);
+}
+.htmlFoot [role='alert'] {
+    color: var(--ui-bad-fg);
+}
+.code {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1.5px solid var(--ui-field);
+    border-radius: 8px;
+    font-size: 13px;
+}
+.code > div {
+    height: 100%;
+}
+.codeError {
+    border-color: var(--ui-danger);
+}
+.code :global(.cm-snippetField) {
+    border-radius: 3px;
+    background: rgba(255, 214, 10, 0.3);
+}
 
-    .split {
+/* 값 목록. CodeMirror 테마가 나중에 들어와 이기므로 !important로 누른다 */
+.code :global(.cm-tooltip-autocomplete) {
+    overflow: hidden;
+    border: 1px solid var(--ui-float-line) !important;
+    border-radius: 10px;
+    background: var(--ui-paper) !important;
+    color: var(--ui-ink) !important;
+    box-shadow: var(--ui-float-shadow);
+}
+.code :global(.cm-tooltip-autocomplete > ul) {
+    min-width: 300px !important;
+    max-height: 290px !important;
+    padding: 6px !important;
+    font-family: var(--ui-font) !important;
+    font-size: 13px;
+}
+.code :global(.cm-tooltip-autocomplete > ul > li) {
+    display: flex !important;
+    gap: 20px;
+    padding: 6px 10px !important;
+    border-radius: 6px;
+    line-height: 1.4 !important;
+}
+.code :global(.cm-tooltip-autocomplete > ul > li[aria-selected]) {
+    background: var(--ui-soft) !important;
+    color: var(--ui-ink) !important;
+}
+.code :global(.cm-tooltip-autocomplete completion-section) {
+    display: block !important;
+    padding: 8px 10px 4px !important;
+    border: 0 !important;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ui-muted);
+    opacity: 1 !important;
+}
+.code :global(.cm-completionLabel) {
+    font-weight: 700;
+}
+.code :global(.cm-completionDetail) {
+    margin-left: auto !important;
+    font-style: normal !important;
+    color: var(--ui-muted);
+}
+
+/* 본문 열 = 창 - 312px(왼쪽 메뉴와 여백). 세 칸이 안 들어가면 부분 목록을 위에 가로로 */
+@media (max-width: 1190px) {
+    .studio[data-mode='parts'] {
+        grid-template-columns: 364px minmax(0, 1fr);
+    }
+    .partList {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 6px;
+        max-height: none;
+        padding: 8px 12px;
+        border-right: 0;
+        border-bottom: 1px solid var(--ui-hair);
+    }
+    .partList h3,
+    .partGap {
+        display: none;
+    }
+    .part {
+        padding: 0 8px;
+    }
+}
+@media (max-width: 960px) {
+    .studio[data-mode='parts'],
+    .studio[data-mode='html'] {
         grid-template-columns: minmax(0, 1fr);
     }
-
-    .side {
-        contain: none;
+    .stage {
+        height: 360px;
+    }
+    .inspector {
+        height: auto;
+    }
+    .inspector,
+    .html {
+        border-left: 0;
+        border-top: 1px solid var(--ui-hair);
     }
 }
