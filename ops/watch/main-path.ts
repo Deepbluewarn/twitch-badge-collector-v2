@@ -32,6 +32,8 @@ export interface PageObservation {
     pane: number;
     paneWithBadge: number;
     paneWithName: number;
+    /** 수집 창 채팅 중 키가 소켓 경로 형식인 것 (live-path.ts isSocketKey) */
+    paneSocketKeys?: number;
     /** 확장이 수집 창을 붙이는 채팅 컨테이너 선택자가 지금 화면에서 맞는 수 */
     container: number;
     /** 내용 비교 재료 (주 경로 시험만) */

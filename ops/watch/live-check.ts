@@ -28,6 +28,7 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 import type { CheckReport, Finding } from './incidents.ts';
 import bundledManifest from '../../src/platform/bundled-selectors.prod.json' with { type: 'json' };
 import { hostChats, judgeMain, mergeStoreReport, type ContentSample, type MainRun, type OtaRevs, type PageObservation, type ShadowMismatch } from './main-path.ts';
+import { isSocketKey, judgeLive, type LiveVerdict } from './live-path.ts';
 import { discoverVideos } from '../../scripts/canary/discover-channels.ts';
 import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRROR_DEP_KINDS, mirrorDrift, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
 import { CACHE_DIR, REPO, UA, attempt, fetchJson, isError, readJson, writeCheck, writeJson } from './state.ts';
@@ -67,7 +68,9 @@ export interface LiveRun {
     paneWithBadge: number;
     /** 모아보기 창 채팅 중 닉네임이 비지 않은 것 */
     paneWithName: number;
-    verdict: 'ok' | 'broken' | 'unknown';
+    /** 수집 창 채팅 중 소켓 경로로 들어온 것 (키 형식으로 가린다) */
+    paneSocketKeys?: number;
+    verdict: LiveVerdict;
     error?: string;
 }
 
@@ -195,10 +198,10 @@ async function twitchLives(ctx: BrowserContext): Promise<string[]> {
     }
 }
 
-async function configure(ctx: BrowserContext, id: string, socket: boolean): Promise<void> {
+async function configure(ctx: BrowserContext, id: string): Promise<void> {
     const page = await ctx.newPage();
     await page.goto(`chrome-extension://${id}/popup.html`);
-    await page.evaluate(async (socket) => {
+    await page.evaluate(async () => {
         const { chrome } = globalThis as unknown as { chrome: { storage: { local: { set(items: object): Promise<void> } } } };
         const filter = ['chzzk', 'twitch'].map((platform) => ({
             filterType: 'include',
@@ -208,8 +211,8 @@ async function configure(ctx: BrowserContext, id: string, socket: boolean): Prom
             // 닉네임이 \u0000이 아님: 모든 채팅이 통과한다. 빈 키워드는 글자 없는 채팅(글 없는 후원 등)을 빠뜨린다
             filters: [{ category: 'name', id: `watch-${platform}-1`, type: 'exclude', value: '\u0000' }],
         }));
-        await chrome.storage.local.set({ filter, 'tbc-socket-rollout-bucket': socket ? 0 : 99 });
-    }, socket);
+        await chrome.storage.local.set({ filter, 'tbc-socket-rollout-bucket': 0 });
+    });
     await page.close();
 }
 
@@ -235,7 +238,7 @@ function readShadowLine(text: string, into: ContentSample): void {
     if (s) into.shadowSummary = { matched: +s[1], mismatched: +s[2], socketOnly: +s[3], htmlOnly: +s[4] };
 }
 
-async function observe(ctx: BrowserContext, url: string, platform: 'chzzk' | 'twitch', files?: BundleFile[], compare = false): Promise<PageObservation> {
+async function observe(ctx: BrowserContext, url: string, platform: 'chzzk' | 'twitch', files?: BundleFile[], compare = false, socketOff = false): Promise<PageObservation> {
     const vod = platform === 'chzzk' && url.includes('/video/');
     const page: Page = await ctx.newPage();
     const pending: Promise<void>[] = [];
@@ -248,10 +251,18 @@ async function observe(ctx: BrowserContext, url: string, platform: 'chzzk' | 'tw
     }
     if (platform === 'chzzk') {
         // 탭이 확장(ISOLATED)에 넘기는 window 메시지를 페이지에서 센다 (ws-tap.ts, TBC_SOCKET_CHAT_ACTION)
-        await page.addInitScript((compare) => {
+        await page.addInitScript(({ compare, socketOff }) => {
             const w = window as unknown as { __tbcWatchTap: number; __tbcWatchChats: unknown[] };
             w.__tbcWatchTap = 0;
             w.__tbcWatchChats = [];
+            // 설치별 숫자로는 못 끈다. OTA socketRenderPercent가 100이면 99도 켠 쪽이다. 페이지 스위치(socket-mode.ts)로 끈다.
+            // 같은 프로필로 다음에 여는 다시보기에 남지 않게, 끄지 않을 때는 지운다
+            try {
+                if (socketOff) localStorage.setItem('tbc:socket-render', '0');
+                else localStorage.removeItem('tbc:socket-render');
+            } catch {
+                // 저장소를 못 쓰면 못 끈다. 판정(live-path.ts)이 키를 보고 확인 못 함으로 낸다
+            }
             // 비교 도구는 이 값이 있으면 켜진다 (socket-shadow.ts isSocketShadowEnabled)
             if (compare) {
                 try {
@@ -266,7 +277,7 @@ async function observe(ctx: BrowserContext, url: string, platform: 'chzzk' | 'tw
                 w.__tbcWatchTap += chats.length;
                 if (compare) for (const c of chats) w.__tbcWatchChats.push({ id: c.id, type: c.type, status: c.status, nickname: c.nickname ?? '', anonymous: !!c.anonymous, message: c.message ?? '', badges: c.badges ?? [] });
             });
-        }, compare);
+        }, { compare, socketOff });
         page.on('websocket', (ws) => {
             const entry = { url: ws.url(), chats: 0 };
             sockets.push(entry);
@@ -321,14 +332,14 @@ async function observe(ctx: BrowserContext, url: string, platform: 'chzzk' | 'tw
         }, { platform, container: platform === 'chzzk' ? bundledManifest.platforms.chzzk.selectors[vod ? 'chatRoomVod' : 'chatRoomLive'] : '' });
         const { chats, items, ...rest } = counts;
         if (content) Object.assign(content, { chats, items });
-        return { url, sockets, ...rest, ...(content ? { content } : {}) };
+        return { url, sockets, ...rest, paneSocketKeys: items.filter((i) => isSocketKey(i.key)).length, ...(content ? { content } : {}) };
     } finally {
         await page.close();
     }
 }
 
 /** 방송을 순서대로 보다가 채팅이 MIN_HOST_CHATS 이상인 첫 결과. 끝내 모자라면 마지막 결과, 모두 못 열면 마지막 오류를 던진다 */
-async function observeBusy(ctx: BrowserContext, urls: string[], platform: 'chzzk' | 'twitch', files?: BundleFile[], compare = false): Promise<PageObservation> {
+async function observeBusy(ctx: BrowserContext, urls: string[], platform: 'chzzk' | 'twitch', files?: BundleFile[], compare = false, socketOff = false): Promise<PageObservation> {
     if (!urls.length) throw new Error('볼 방송이 없음');
     let last: PageObservation | undefined;
     let error: unknown;
@@ -336,7 +347,7 @@ async function observeBusy(ctx: BrowserContext, urls: string[], platform: 'chzzk
         // 번들은 마지막으로 본 방송 것만
         files?.splice(0);
         try {
-            last = await observe(ctx, url, platform, files, compare);
+            last = await observe(ctx, url, platform, files, compare, socketOff);
             if (hostChats(last) >= MIN_HOST_CHATS) return last;
             console.error(`[live] ${url} 방송 채팅 ${hostChats(last)}줄, 다음 방송으로`);
         } catch (e) {
@@ -348,13 +359,14 @@ async function observeBusy(ctx: BrowserContext, urls: string[], platform: 'chzzk
     throw error;
 }
 
-async function watch(ctx: BrowserContext, name: string, urls: string[], platform: 'chzzk' | 'twitch', files?: BundleFile[]): Promise<LiveRun> {
+async function watch(ctx: BrowserContext, name: string, urls: string[], platform: 'chzzk' | 'twitch', files?: BundleFile[], socketOff = false): Promise<LiveRun> {
     const url = urls[0];
     try {
-        const o = await observeBusy(ctx, urls, platform, files);
-        const host = hostChats(o);
-        const verdict = o.pane > 0 ? 'ok' : host > 0 ? 'broken' : 'unknown';
-        return { name, url: o.url, host, paneExists: o.paneExists, pane: o.pane, paneWithBadge: o.paneWithBadge, paneWithName: o.paneWithName, verdict };
+        const o = await observeBusy(ctx, urls, platform, files, false, socketOff);
+        // 소켓을 끈 시험은 화면 줄 수가 기준이다 (live-path.ts)
+        const host = socketOff && o.domChats ? o.domChats : hostChats(o);
+        const { verdict, note } = judgeLive(o, socketOff);
+        return { name, url: o.url, host, paneExists: o.paneExists, pane: o.pane, paneWithBadge: o.paneWithBadge, paneWithName: o.paneWithName, paneSocketKeys: o.paneSocketKeys, verdict, ...(note ? { error: note } : {}) };
     } catch (e) {
         return { name, url, host: 0, pane: 0, paneWithBadge: 0, paneWithName: 0, verdict: 'unknown', error: firstLine(e) };
     }
@@ -370,7 +382,7 @@ async function withExtension<T>(ext: Extension, fn: (ctx: BrowserContext, id: st
             headless: true,
             userAgent: UA,
             viewport: { width: 1500, height: 950 },
-            args: [`--disable-extensions-except=${ext.dir}`, `--load-extension=${ext.dir}`],
+            args: ['--mute-audio', `--disable-extensions-except=${ext.dir}`, `--load-extension=${ext.dir}`],
         });
         const worker = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker', { timeout: 30_000 }));
         return await fn(ctx, new URL(worker.url()).host);
@@ -414,7 +426,7 @@ async function mainRun(ext: Extension | (() => Promise<Extension>), urls: string
         const e = typeof ext === 'function' ? await ext() : ext;
         run.version = e.version;
         await withExtension(e, async (ctx, id) => {
-            await configure(ctx, id, true);
+            await configure(ctx, id);
             Object.assign(run, await observeBusy(ctx, typeof urls === 'function' ? await urls() : urls, 'chzzk', undefined, true));
             // 확장은 뜨자마자 선택자를 받는다. 다 본 뒤에 읽는다
             run.ota = await otaRevs(ctx, id, e.version);
@@ -469,13 +481,12 @@ async function main(): Promise<void> {
         const ext = await latestExtension();
         result.version = ext.version;
         await withExtension(ext, async (ctx, id) => {
-            await configure(ctx, id, false);
-            result.runs.push(await watch(ctx, '치지직 (소켓 끔)', await chzzkLives(), 'chzzk', files));
+            await configure(ctx, id);
+            result.runs.push(await watch(ctx, '치지직 (소켓 끔)', await chzzkLives(), 'chzzk', files, true));
             const twitchUrls = await attempt(() => twitchLives(ctx));
             if (!isError(twitchUrls)) result.runs.push(await watch(ctx, '트위치', twitchUrls, 'twitch'));
             else result.runs.push({ name: '트위치', host: 0, pane: 0, paneWithBadge: 0, paneWithName: 0, verdict: 'unknown', error: `방송 찾기 실패: ${twitchUrls.error}` });
             // 다시보기는 사용자와 같이 소켓 모드 켬(다시보기 채팅 REST 탭)으로
-            await configure(ctx, id, true);
             const vodUrls = await attempt(async () => (await discoverVideos({ max: STREAM_TRIES })).map((no) => `https://chzzk.naver.com/video/${no}`));
             if (!isError(vodUrls)) result.runs.push(await watch(ctx, '치지직 다시보기', vodUrls, 'chzzk'));
             else result.runs.push({ name: '치지직 다시보기', host: 0, pane: 0, paneWithBadge: 0, paneWithName: 0, verdict: 'unknown', error: `다시보기 찾기 실패: ${vodUrls.error}` });
@@ -487,15 +498,15 @@ async function main(): Promise<void> {
     writeCheck({
         check: 'live',
         at: result.at,
-        status: result.error ? 'error' : result.runs.some((r) => r.verdict === 'broken') ? 'issue' : 'ok',
+        status: result.error ? 'error' : result.runs.some((r) => r.verdict === 'broken' || r.verdict === 'low') ? 'issue' : 'ok',
         note: result.error,
         unknownParts: result.runs.filter((r) => r.verdict === 'unknown').map((r) => ({ part: r.name, note: r.error ?? '방송 채팅 없음' })),
-        findings: result.runs.filter((r) => r.verdict === 'broken').map((r) => ({
-            key: `live:${r.name}:${r.paneExists === false ? 'no-pane' : 'empty-pane'}`,
+        findings: result.runs.filter((r) => r.verdict === 'broken' || r.verdict === 'low').map((r) => ({
+            key: `live:${r.name}:${r.verdict === 'low' ? 'low' : r.paneExists === false ? 'no-pane' : 'empty-pane'}`,
             part: r.name,
-            level: 'broken',
-            title: `확장 실제 시험 ${r.name}: ${r.paneExists === false ? '수집 창이 생기지 않음' : '수집 창이 비었음'}`,
-            lines: [`방송 채팅 ${r.host}줄, 수집 창 0줄 (v${result.version})`, ...(r.url ? [r.url] : [])],
+            level: r.verdict === 'low' ? 'risk' : 'broken',
+            title: `확장 실제 시험 ${r.name}: ${r.verdict === 'low' ? '화면 채팅의 절반도 수집하지 못함' : r.paneExists === false ? '수집 창이 생기지 않음' : '수집 창이 비었음'}`,
+            lines: [`방송 채팅 ${r.host}줄, 수집 창 ${r.pane}줄 (v${result.version})`, ...(r.url ? [r.url] : [])],
         })),
     });
 

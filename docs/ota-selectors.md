@@ -199,6 +199,31 @@ fetch(browser.runtime.getURL('platform/bundled-selectors.json')).then(r => r.jso
 
 MAIN world의 소켓 탭 자체는 이 값과 관계없이 설치된다(listener만 붙는 수동 탭). 개별 디버그는 치지직 페이지 콘솔에서 `localStorage.setItem('tbc:socket-render', '0' | '1')` — OTA보다 우선한다(팝업 항목은 OTA·비율만 본다).
 
+### E. 소켓, DOM 경로가 깨졌을 때
+치지직 라이브는 소켓이 주 경로, DOM(HTML)이 대체 경로다. 어느 쪽이 깨졌는지 먼저 가린다.
+
+| 깨진 곳 | 사용자에게 보이는 것 | 감지 | 대응 |
+|---|---|---|---|
+| 소켓: 신호가 전혀 없음 | DOM으로 자동 수집 | `main:socket-path` (위험) | 소켓 코드를 고쳐 릴리스 |
+| 소켓: 신호는 오는데 채팅을 못 읽음 | **수집 창이 빔.** 자동 전환 없음 | `main:empty-pane`, `socket:<문구>` (깨짐) | 바로 OTA `socketRender: 0`, 그다음 소켓 코드를 고쳐 릴리스 |
+| DOM: 내용 선택자(닉네임, 본문, 배지) | 라이브 수집은 계속됨. 1.2초 안에 원본이 없으면 직접 그림 | `selector:<이름>` (위험) | OTA로 선택자 수정. 대체 경로가 없는 상태이므로 미루지 않는다 |
+| DOM: 채팅 컨테이너(`chatRoomLive`) | 소켓이 살아 있어도 수집 창이 안 생김 | `selector:chatRoomLive`, `main:no-pane` (깨짐) | 바로 OTA로 선택자 수정 |
+| 둘 다 | 수집 안 됨 | 위 사건이 함께 열림 | 아래 순서 |
+
+자동 전환이 없는 이유: `useChatStream.ts`의 `socketActive`는 연결 신호(`connected`)만 와도 켜지고 다시 꺼지지 않는다.
+켜진 동안 DOM 채팅은 수집하지 않는다. 도중에 소켓 채팅만 끊긴 경우도 같다.
+
+둘 다 깨졌을 때:
+1. DOM부터 복구한다. 선택자는 OTA로 고칠 수 있지만 소켓 해석은 코드라 릴리스와 스토어 심사가 필요하다.
+2. 고친 선택자와 `socketRender: 0`을 **같은 rev에** 넣는다. 선택자만 고치면 소켓 신호가 남아 있는 사용자는 DOM 채팅이 계속 버려진다.
+3. 푸시 전에 치지직 페이지에서 `localStorage.setItem('tbc:socket-render', '0')` 후 새로고침해 DOM만으로 수집되는지 확인한다.
+4. 푸시 후 jsDelivr에 새 rev가 닿았는지 확인한다. 이미 열린 탭은 새로고침해야 소켓이 꺼진다.
+5. 소켓 코드를 고쳐 릴리스한 뒤 `socketRender`를 지우고 `socketRenderPercent`를 10부터 다시 올린다. 옛 버전은 소켓이 여전히 깨져 있으므로 새 버전이 충분히 퍼진 뒤에 올린다.
+
+평소에 DOM 경로가 혼자 수집하는지는 ovm `live`의 "소켓 끔"(6시간, 치지직 배포 직후)이 본다([docs/monitoring.md](monitoring.md)).
+
+선택자 교체로 안 되는 구조 변경이면 OTA로 복구할 수 없다. 긴급 릴리스뿐이다.
+
 ## 관련 파일
 
 - `src/platform/bundled-selectors.json` — 진실 원천. 번들 + OTA fetch 대상.
