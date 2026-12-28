@@ -33,17 +33,35 @@ function run(live: boolean, combo = 0): FeatureResult {
     return judgeFeatures(JSON.parse(readFileSync(out, 'utf8')) as PlaywrightReport, live ? 'live' : 'full');
 }
 
+const head = () => execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+let built = '';
+/** 빌드한 뒤에 확장이나 시험이 바뀌었는지. 문서나 감시 코드만 바뀐 것은 아니다 */
+const moved = () => built !== head() && spawnSync('git', ['diff', '--quiet', built, 'HEAD', '--', '.', ':!docs', ':!ops', ':!*.md'], { cwd: ROOT }).status !== 0;
+function build(): void {
+    built = head();
+    execFileSync('npx', ['tsx', 'tests/e2e/build.ts'], { cwd: ROOT, stdio: 'inherit' });
+}
+/** 도는 중에 pull이 새 시험을 가져오면 옛 빌드를 새 시험으로 보게 된다. 그때 난 실패는 새로 빌드해 한 번 더 본다 */
+function runFresh(live: boolean, combo?: number): FeatureResult {
+    if (moved()) build();
+    const first = run(live, combo);
+    if (!first.failed || !moved()) return first;
+    console.log(`[features] 도는 중에 코드가 바뀜 (${built} → ${head()}). 다시 빌드해 시험`);
+    build();
+    return run(live, combo);
+}
+
 const at = Date.now();
 const prev = readJson<FeaturesState>('features');
 try {
-    const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
-    execFileSync('npx', ['tsx', 'tests/e2e/build.ts'], { cwd: ROOT, stdio: 'inherit' });
+    build();
+    const commit = built;
     // 실제 방송의 설정 조합은 두 가지씩 돌아가며 본다. 통과했을 때만 넘어간다. 넘어가면 고치지 않은 사건이 닫힌다
     const stay = [...(prev?.live?.findings.map((f) => f.key) ?? []), ...(prev?.live?.unknownParts.map((u) => `features:${u.part}`) ?? [])].includes('features:live:combo');
     const combo = (prev?.combo ?? -1) + (stay ? 0 : 1);
-    const state: FeaturesState = { ...prev, at, commit, combo, live: run(true, Math.max(combo, 0)) };
+    const state: FeaturesState = { ...prev, at, commit, combo, live: runFresh(true, Math.max(combo, 0)) };
     if (process.argv.includes('--full') || prev?.fullCommit !== commit || at - (prev?.fullAt ?? 0) > DAY) {
-        Object.assign(state, { full: run(false), fullAt: at, fullCommit: commit });
+        Object.assign(state, { full: runFresh(false), fullAt: at, fullCommit: built });
     }
     if (!process.argv.includes('--dry-run')) writeJson('features', state);
     // 가짜 페이지 시험을 건너뛴 때는 지난 결과를 그대로 싣는다. 빼면 고치지 않은 사건이 닫힌다
