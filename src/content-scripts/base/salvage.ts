@@ -31,11 +31,15 @@ function tabsAttr(el: HTMLElement): string[] | undefined {
 }
 
 let leftovers: LeftoverChat[] = [];
+/** 새 창이 가져갔지만 아직 그리지 않은 채팅. 그 전에 창을 또 바꾸면 화면에서 떠 올 수 없다 */
+let unshown: LeftoverChat[] = [];
 
 /** 옛 창(이름 바꾸기 전, 또는 이미 -stale로 숨긴 것)의 채팅을 버퍼 순서(치지직은 최신 것부터)로 떠 둔다. 동기. */
 export function snapshotLeftoverChats(type: Platform) {
     const panes = [`#${type}-container`, `#tbc-floating-${type}`, `#${type}-container-stale`, `#tbc-floating-${type}-stale`];
     const seen = new Set<string>();
+    const waiting = [...leftovers, ...unshown];
+    unshown = [];
     leftovers = [...document.querySelectorAll<HTMLElement>(panes.join(','))]
         .flatMap(pane => {
             const rows = [...pane.querySelectorAll<HTMLElement>(`[${CHAT_ATTR.KEY}]`)];
@@ -54,12 +58,19 @@ export function snapshotLeftoverChats(type: Platform) {
             clone.removeAttribute(CHAT_ATTR.TAB_HIDDEN);
             return [{ key, time: Number(el.getAttribute(CHAT_ATTR.TIME)) || 0, html: clone.outerHTML, title, ...(tabs ? { tabs } : {}) }];
         });
+    // 앞서 떠 둔 채팅은 지금 화면에 있는 것보다 오래됐다
+    leftovers.push(...waiting.filter(c => !seen.has(c.key)));
 }
 
 /** 떠 둔 채팅 중 이 채널 것을 한 번만 내준다. 채널이 아직 정해지지 않았으면 남겨 둔다. */
 export function takeLeftoverChats(channelId: string | null | undefined): Omit<LeftoverChat, 'title'>[] {
     if (!channelId || leftovers.length === 0) return [];
-    const taken = leftovers.filter(c => !c.title || c.title.includes(channelId)).map(({ title: _, ...c }) => c);
+    unshown = leftovers.filter(c => !c.title || c.title.includes(channelId));
     leftovers = [];
-    return taken;
+    return unshown.map(({ title: _, ...c }) => c);
+}
+
+/** 가져간 채팅이 화면에 그려졌다. 이제부터는 화면에서 떠 온다 (지운 채팅이 되살아나지 않게 들고 있지 않는다) */
+export function leftoverChatsShown() {
+    unshown = [];
 }

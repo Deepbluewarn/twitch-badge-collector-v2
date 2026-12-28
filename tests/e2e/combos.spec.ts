@@ -144,7 +144,7 @@ async function useLive(c: Combo, ext: Ext, open: (p?: 'chzzk', path?: string, o?
     await expect(host.page.locator(FLOAT)).toHaveCount(floating ? 1 : 0);
     await host.feed(3);
     const second = await settle();
-    expect(first.slice(0, 3).filter(k => !second.includes(k)), '표시 방식을 바꾼 뒤 없어진 채팅').toEqual([]);
+    expect(first.slice(0, 3).filter(k => !second.includes(k)), `표시 방식을 바꾼 뒤 없어진 채팅 (전 ${first.length}개, 후 ${second.length}개, 겹침 ${first.filter(k => second.includes(k)).length}개)`).toEqual([]);
     await host.page.waitForTimeout(1500);
     await host.page.reload({ waitUntil: 'domcontentloaded' });
     await host.feed(3);

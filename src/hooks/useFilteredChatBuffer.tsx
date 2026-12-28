@@ -4,7 +4,7 @@ import { PlatformAdapter } from "@/platform";
 import { convertToJSX } from "@/utils/converter";
 import { PassedChat } from "./useChatStream";
 import { CHANNEL_MAX_BYTES, ChatHistoryTooLarge, hasChatHistoryStore, loadChatHistory, removeChatHistory, saveChatHistory } from "@/utils/chat-history-store";
-import { takeLeftoverChats } from "@/content-scripts/base/salvage";
+import { leftoverChatsShown, takeLeftoverChats } from "@/content-scripts/base/salvage";
 import { contextAlive, uiMessage } from "@/utils/extension-api";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
 import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
@@ -270,6 +270,9 @@ export default function useFilteredChatBuffer(
         }).catch(e => { if (contextAlive()) throw e; /* 끊긴 동안은 읽을 수 없다. 새 스크립트가 다시 읽는다 */ });
         return () => { cancelled = true; };
     }, [persistenceKey, maxChats, adapter.chatOrder]);
+
+    // effect가 돌 때는 화면에 반영된 뒤다
+    useEffect(() => { if (savedChats.length > 0) leftoverChatsShown(); }, [savedChats]);
 
     // savedChats 변경 시: bar preview용 latest 도출 후 발행.
     // 소스는 배열 자체 — 어떤 경로(addChat/loadPersisted/trim)로 배열이 바뀌든

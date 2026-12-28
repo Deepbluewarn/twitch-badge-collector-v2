@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { snapshotLeftoverChats, takeLeftoverChats } from './salvage';
+import { leftoverChatsShown, snapshotLeftoverChats, takeLeftoverChats } from './salvage';
 
 const chat = (key: string, time: number, channel = 'ch1') =>
     `<div class="_item" data-tbc-chat-key="${key}" data-tbc-chat-time="${time}" title="채널: ${channel}"><span data-tbc-chat-key="inner">${key}</span></div>`;
@@ -12,6 +12,29 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         document.body.innerHTML = '';
         snapshotLeftoverChats('chzzk');
         takeLeftoverChats('reset');
+        leftoverChatsShown();
+    });
+
+    it('새 창이 그리기 전에 또 바꾸면 앞서 떠 둔 채팅을 다시 넘긴다. 가져가기 전이든 뒤든 같다', () => {
+        for (const taken of [false, true]) {
+            document.body.innerHTML = pane('chzzk-container', chat('b', 2), chat('a', 1));
+            snapshotLeftoverChats('chzzk');
+            if (taken) takeLeftoverChats('ch1');
+            document.body.innerHTML = pane('tbc-floating-chzzk', chat('c', 3));
+            snapshotLeftoverChats('chzzk');
+            expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['c', 'b', 'a']);
+            leftoverChatsShown();
+        }
+    });
+
+    it('그린 뒤에 지운 채팅은 되살리지 않는다', () => {
+        document.body.innerHTML = pane('chzzk-container', chat('a', 1));
+        snapshotLeftoverChats('chzzk');
+        takeLeftoverChats('ch1');
+        leftoverChatsShown();
+        document.body.innerHTML = pane('chzzk-container');
+        snapshotLeftoverChats('chzzk');
+        expect(takeLeftoverChats('ch1')).toEqual([]);
     });
 
     it('옛 창의 채팅을 최신 것부터 떠 두고, title은 빼서 내준다', () => {

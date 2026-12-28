@@ -8,6 +8,7 @@ vi.stubGlobal('browser', { runtime: { id: 'test' } });
 
 // 소켓 모드: 옛 창에 보이던 채팅(salvage)은 화면 key(uid_time_random), 저장소는 버퍼 key(uid_time)다.
 vi.mock('@/content-scripts/base/salvage', () => ({
+    leftoverChatsShown: () => {},
     takeLeftoverChats: () => [
         { key: 'u2_200_r2', time: 200, html: '<div>b</div>' },
         { key: 'u1_100_r1', time: 100, html: '<div>a</div>' },

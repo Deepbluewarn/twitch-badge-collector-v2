@@ -120,3 +120,21 @@ for (const socket of ['0', '1']) test(`표시 방식을 바꾸는 순간의 채�
     await expect.poll(async () => { const t = (await host.rows.allTextContents()).join(' '); return Array.from({ length: 200 }, (_, i) => i).filter(i => !t.includes(`번호${i}번`)); }).toEqual([]);
     await expect(host.rows).toHaveCount(200);
 });
+
+// 새 창이 채팅을 그리기 전에 다시 바꾸면, 넘기던 채팅을 빈 창의 내용으로 덮어 모두 사라졌다 (2026-12-28 실제 방송 시험)
+for (const from of ['floating', 'inline']) test(`표시 방식을 바꾸자마자 되돌려도 채팅이 남는다 (${from})`, covers('setting:displayMode'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], chatPersistence: 'off', displayMode: from });
+    const host = await open('chzzk', undefined, { init: 'localStorage.setItem("tbc:socket-render", "1")' });
+    for (let i = 1; i <= 30; i++) await host.say(`번호${i}번`);
+    await expect(host.rows).toHaveCount(30);
+    const to = from === 'floating' ? 'inline' : 'floating';
+    for (const wait of [0, 10, 25, 40, 55, 70, 85, 100, 130, 160, 200]) {
+        await ext.set({ displayMode: to });
+        // 옛 창을 걷은 때부터 센다
+        await host.page.waitForFunction(id => !document.getElementById(id), from === 'floating' ? 'tbc-floating-chzzk' : 'chzzk-container', { polling: 5 });
+        await host.page.waitForTimeout(wait);
+        await ext.set({ displayMode: from });
+        await expect(host.page.locator(FLOAT)).toHaveCount(from === 'floating' ? 1 : 0);
+        await expect(host.rows, `${wait}ms 뒤`).toHaveCount(30);
+    }
+});
