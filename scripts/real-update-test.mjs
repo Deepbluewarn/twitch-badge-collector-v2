@@ -14,6 +14,7 @@
  *     --all           모든 채팅을 수집하는 필터를 대신 넣음 (ovm의 update 작업)
  *     --url <주소>      처음 열 방송. 기본은 지금 시청자가 많은 치지직 라이브 30위쯤
  *     --port <번호>     시험 서버 포트. 기본 8765 (VS Code 등이 이미 쓰고 있으면 바꾼다)
+ *     --no-sandbox      Chrome 샌드박스를 끈다. ovm(Ubuntu)은 샌드박스가 쓰는 커널 기능을 막아 Chrome이 바로 죽는다
  *     --headless        화면 없이 띄운다 (SSH로만 접속해 X, Wayland가 없을 때)
  *
  *   예) npm run zip 이전 버전 zip → node scripts/real-update-test.mjs .output/...-2.24.0-chrome.zip .output/chrome-mv3
@@ -48,6 +49,7 @@ const FILTER = opt('filter', 'ㅋ');
 const ALL = args.includes('--all');
 const PORT = Number(opt('port', '8765')), CDP_PORT = 9334;
 const HEADLESS = args.includes('--headless');
+const SANDBOX = args.includes('--no-sandbox') ? ['--no-sandbox'] : [];
 const UPDATE_URL = `http://localhost:${PORT}/update.xml`;
 const CHROME = chromium.executablePath();
 if (!existsSync(CHROME)) { console.error(`Chromium 없음: ${CHROME} — npx playwright install chromium`); process.exit(1); }
@@ -71,7 +73,7 @@ function prepare(src, name, version) {
     m.update_url = UPDATE_URL;
     if (version) m.version = version;
     writeFileSync(join(out, 'manifest.json'), JSON.stringify(m));
-    execFileSync(CHROME, ['--headless=new', `--pack-extension=${out}`, `--pack-extension-key=${keyPath}`, '--no-message-box'], { stdio: 'ignore' });
+    execFileSync(CHROME, ['--headless=new', ...SANDBOX, `--pack-extension=${out}`, `--pack-extension-key=${keyPath}`, '--no-message-box'], { stdio: 'ignore' });
     return { crx: `${out}.crx`, version: m.version };
 }
 const older = prepare(oldArg, 'old');
@@ -171,7 +173,7 @@ await new Promise((ok, fail) => server.once('error', fail).listen(PORT, '127.0.0
 });
 
 const proc = spawn(CHROME, [`--user-data-dir=${profile}`, `--remote-debugging-port=${CDP_PORT}`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
-    '--window-size=1500,950', ...(HEADLESS ? ['--headless=new'] : []), 'chrome://extensions'], { stdio: 'ignore' });
+    '--window-size=1500,950', ...(HEADLESS ? ['--headless=new'] : []), ...SANDBOX, 'chrome://extensions'], { stdio: 'ignore' });
 process.on('SIGINT', () => { proc.kill(); process.exit(0); });
 for (let i = 0; i < 50 && !browser; i++) {
     await new Promise(r => setTimeout(r, 300));

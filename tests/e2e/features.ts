@@ -33,6 +33,10 @@ const RARE = '방송에 늘 있지는 않은 화면';
 const define = <K extends string>(list: Record<K, Feature>) => list;
 
 export const FEATURES = define({
+    // 여러 기능을 함께 (combos.spec.ts)
+    'combo': { name: '설정 조합', live: true },
+    'scenario': { name: '사용 시나리오', live: CONTENT },
+
     // 수집
     'collect': { name: '채팅 수집', settings: ['platform'], flags: ['collected', 'chzzk', 'twitch'], live: true },
     'collect:filters': { name: '필터 종류마다 수집', flags: ['filterBadge', 'filterName', 'filterKeyword', 'filterPerson'], live: CONTENT },

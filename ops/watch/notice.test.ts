@@ -43,5 +43,9 @@ describe('알림 문구', () => {
         const kinds = read('./bundle.ts');
         for (const k of ['메시지 타입', '소켓 cmd', '이벤트 타입', '후원 카드 갈래', '채팅 번역 키']) expect(kinds).toContain(`'${k}': [`);
     });
+    it('설정 조합이 실패하면 어떤 조합인지 적는다', () => {
+        const a = alert('features:live:combo', { title: '기능 시험 실패 (실제 방송): 설정 조합', lines: ['설정 조합 > 조합 5: 팝오버, 간소화, DOM @live (combos.spec.ts:1)', 'x'] });
+        expect(noticeLines(a, 0)).toEqual(['**🟡 기능 시험 (실제 방송): 설정 조합 실패**', '조합 5: 팝오버, 간소화, DOM']);
+    });
     it('받침에 맞는 조사', () => { expect([subject('배지'), subject('닉네임')]).toEqual(['배지가', '닉네임이']); });
 });

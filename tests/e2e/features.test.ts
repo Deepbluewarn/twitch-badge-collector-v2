@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SETTING_FLAGS, USAGE_FLAGS } from '@/telemetry/flags';
+import { ALONE, allPairs, AXES, COMBOS, covered } from './combos';
 import { featureList } from './features';
 
 /**
@@ -35,6 +36,18 @@ describe('기능 목록과 코드가 같다', () => {
     it('간소화가 접는 카드', () => {
         const cards = ['chzzk', 'twitch'].flatMap(p => [...read(`src/content-scripts/${p}/slim-chat.ts`).matchAll(/label: '(\w+)'/g)].map(m => m[1]));
         same(own(f => f.cards), [...new Set(cards)]);
+    });
+});
+
+describe('설정 조합', () => {
+    it('모든 설정이 조합에 들어가거나, 빼는 까닭이 적혀 있다', () => {
+        const body = /export interface SettingInterface \{([\s\S]*?)\n\}/.exec(read('src/interfaces/setting.ts'))![1];
+        same([...Object.keys(AXES).filter(k => k !== 'socket'), ...Object.keys(ALONE)], [...body.matchAll(/^ {4}(\w+)\??:/gm)].map(m => m[1]));
+    });
+    it('어떤 두 값을 골라도 함께 켜지는 조합이 있고, 조합은 적다', () => {
+        const have = covered(COMBOS);
+        expect(allPairs().filter(p => !have.has(p))).toEqual([]);
+        expect(COMBOS.length).toBeLessThanOrEqual(16);
     });
 });
 

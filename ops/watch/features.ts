@@ -19,14 +19,14 @@ import { readJson, writeCheck, writeJson } from './state.ts';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const DAY = 24 * 3_600_000;
 
-export interface FeaturesState { at: number; commit: string; live?: FeatureResult; full?: FeatureResult; fullAt?: number; fullCommit?: string }
+export interface FeaturesState { at: number; commit: string; live?: FeatureResult; full?: FeatureResult; fullAt?: number; fullCommit?: string; combo?: number }
 
-function run(live: boolean): FeatureResult {
+function run(live: boolean, combo = 0): FeatureResult {
     const out = join(ROOT, `.output/e2e-report-${live ? 'live' : 'full'}.json`);
     rmSync(out, { force: true });
     // cron에는 언어 설정이 없어 Chromium이 한글 파일 이름을 download로 바꾼다
     const env: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C.UTF-8', E2E_REPORT: out, E2E_EXT: join(ROOT, '.output/e2e/chrome-mv3'), E2E_WORKERS: '2' };
-    if (live) env.E2E_LIVE = '1'; else delete env.E2E_LIVE;
+    if (live) Object.assign(env, { E2E_LIVE: '1', E2E_COMBO: String(combo) }); else delete env.E2E_LIVE;
     const r = spawnSync('npx', ['playwright', 'test', '-c', 'tests/e2e/playwright.config.ts'], { cwd: ROOT, env, encoding: 'utf8', timeout: 25 * 60_000, maxBuffer: 1 << 26 });
     console.log(r.stdout?.split('\n').slice(-60).join('\n'), r.stderr ?? '');
     if (!existsSync(out)) throw new Error(`시험이 결과를 남기지 않음 (종료 코드 ${r.status}, ${r.signal ?? '신호 없음'})`);
@@ -38,7 +38,10 @@ const prev = readJson<FeaturesState>('features');
 try {
     const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
     execFileSync('npx', ['tsx', 'tests/e2e/build.ts'], { cwd: ROOT, stdio: 'inherit' });
-    const state: FeaturesState = { ...prev, at, commit, live: run(true) };
+    // 실제 방송의 설정 조합은 두 가지씩 돌아가며 본다. 통과했을 때만 넘어간다. 넘어가면 고치지 않은 사건이 닫힌다
+    const stay = [...(prev?.live?.findings.map((f) => f.key) ?? []), ...(prev?.live?.unknownParts.map((u) => `features:${u.part}`) ?? [])].includes('features:live:combo');
+    const combo = (prev?.combo ?? -1) + (stay ? 0 : 1);
+    const state: FeaturesState = { ...prev, at, commit, combo, live: run(true, Math.max(combo, 0)) };
     if (process.argv.includes('--full') || prev?.fullCommit !== commit || at - (prev?.fullAt ?? 0) > DAY) {
         Object.assign(state, { full: run(false), fullAt: at, fullCommit: commit });
     }

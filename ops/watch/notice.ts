@@ -120,7 +120,7 @@ export function noticeOf(a: Source): Notice | null | undefined {
             return { where: '치지직 라이브', what: SOCKET.find(([re]) => re.test(rest))?.[1] ?? '채팅 데이터를 읽지 못함', fact: /(\d+)\/(\d+)/.exec(a.title)?.[0].replace(/(\d+)\/(\d+)/, '$2건 중 $1건') };
         case 'mirror': return { where: '치지직 수집 창', what: '카드 모양이 치지직과 달라짐' };
         case 'bundle': return { where: '치지직', what: '확장이 사용하던 항목이 치지직에서 사라짐', fact: rest.replace(/^gone:/, '') };
-        case 'features': return { where: { live: '기능 시험 (실제 방송)', full: '기능 시험', store: '기능 시험 (스토어 버전)' }[tail[0]] ?? '기능 시험', what: `${a.title.split(': ').slice(1).join(': ')} 실패` };
+        case 'features': return { where: { live: '기능 시험 (실제 방송)', full: '기능 시험', store: '기능 시험 (스토어 버전)' }[tail[0]] ?? '기능 시험', what: `${a.title.split(': ').slice(1).join(': ')} 실패`, fact: /(?:조합 \d+|시나리오): [^@(]+/.exec(a.lines.join('\n'))?.[0].trim() };
         case 'update': return { where: '업데이트 시험', what: UPDATE[tail[0]] ?? '문제가 있음', fact: tail[1]?.replace('소켓', 'SOCKET') };
         case 'collect': {
             const [now, base] = [...a.title.matchAll(/([\d.]+)%/g)].map((m) => m[1]);

@@ -39,7 +39,7 @@ async function one(old: { dir: string; version: string }, next: string, socket: 
     // 시험 스크립트는 프로필과 CRX를 임시 폴더에 남긴다. 날마다 쌓이지 않게 따로 두고 지운다
     // 경로가 길면 Chromium이 프로필 잠금 소켓을 못 만들어 뜨지 않는다(108자 제한)
     const tmp = mkdtempSync(join(tmpdir(), 'tbc-up-'));
-    const child = spawn('node', ['scripts/real-update-test.mjs', old.dir, next, '--socket', socket ? 'on' : 'off', '--persist', persist ? 'on' : 'off', '--url', url, '--port', String(PORT), '--all', '--headless'], { cwd: ROOT, env: { ...process.env, TMPDIR: tmp }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('node', ['scripts/real-update-test.mjs', old.dir, next, '--socket', socket ? 'on' : 'off', '--persist', persist ? 'on' : 'off', '--url', url, '--port', String(PORT), '--all', '--headless', '--no-sandbox'], { cwd: ROOT, env: { ...process.env, TMPDIR: tmp }, stdio: ['ignore', 'pipe', 'pipe'] });
     const closed = new Promise<void>((r) => child.once('close', () => r()));
     let log = '';
     for (const s of [child.stdout, child.stderr]) s.on('data', (b: Buffer) => { log += b; process.stdout.write(b); });
