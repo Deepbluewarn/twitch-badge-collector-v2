@@ -11,8 +11,11 @@ interface Test {
 interface Suite { title: string; file?: string; suites?: Suite[]; specs?: { title: string; file: string; line: number; tests: Test[] }[] }
 export interface PlaywrightReport { suites: Suite[]; errors?: { message?: string }[] }
 
+/** store: 스토어에 나가 있는 버전을 그 버전의 시험으로 (store-features.ts) */
+export type FeatureRun = 'live' | 'full' | 'store';
+
 export interface FeatureResult {
-    run: 'live' | 'full';
+    run: FeatureRun;
     /** 시험 수 */
     passed: number;
     failed: number;
@@ -25,11 +28,11 @@ export interface FeatureResult {
 }
 
 const nameOf = (id: string) => (FEATURES as Record<string, { name: string } | undefined>)[id]?.name ?? id;
-const RUN_NAME = { live: '실제 방송', full: '가짜 페이지' };
+const RUN_NAME = { live: '실제 방송', full: '가짜 페이지', store: '스토어 버전' };
 // eslint-disable-next-line no-control-regex
 const plain = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, '');
 
-export function judgeFeatures(report: PlaywrightReport, run: 'live' | 'full'): FeatureResult {
+export function judgeFeatures(report: PlaywrightReport, run: FeatureRun): FeatureResult {
     const tests: { title: string; where: string; test: Test }[] = [];
     const walk = (s: Suite, path: string[]) => {
         for (const x of s.suites ?? []) walk(x, [...path, x.title]);

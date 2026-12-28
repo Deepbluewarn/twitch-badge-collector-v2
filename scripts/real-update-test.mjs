@@ -11,6 +11,7 @@
  *     --socket on|off   치지직 소켓 모드(설치별 숫자와 페이지 스위치를 고정). 기본 off. 둘 다 시험할 것
  *     --persist on|off  채팅 유지 저장(chatPersistence). 기본 on. 둘 다 시험할 것
  *     --filter ㅋ       재현용 키워드 필터(치지직). 기본 ㅋ, 빈 값이면 넣지 않음
+ *     --all           모든 채팅을 수집하는 필터를 대신 넣음 (ovm의 update 작업)
  *     --url <주소>      처음 열 방송. 기본은 지금 시청자가 많은 치지직 라이브 30위쯤
  *     --port <번호>     시험 서버 포트. 기본 8765 (VS Code 등이 이미 쓰고 있으면 바꾼다)
  *     --headless        화면 없이 띄운다 (SSH로만 접속해 X, Wayland가 없을 때)
@@ -20,6 +21,7 @@
  * 띄운 뒤:
  *   http://localhost:8765/update   업데이트 서버를 새 버전으로 바꾸고 Chrome 업데이터를 바로 돌린다
  *   http://localhost:8765/gap      확장을 껐다 10초 뒤 켠다 — 빈틈을 길게 만들어 그동안 창이 버티는지 본다
+ *   http://localhost:8765/reload   방송 탭을 새로고침한다
  *   http://localhost:8765/state    탭 상태(모아보기 채팅 수, 숨긴 옛 창, 안내 띠)
  * 시험 브라우저 주소창에 쳐도 되고 curl로 불러도 된다. Ctrl+C로 끝낸다.
  *
@@ -43,6 +45,7 @@ if (!oldArg || !newArg) {
 const SOCKET = opt('socket', 'off') === 'on';
 const PERSIST = opt('persist', 'on') === 'off' ? 'off' : 'on';
 const FILTER = opt('filter', 'ㅋ');
+const ALL = args.includes('--all');
 const PORT = Number(opt('port', '8765')), CDP_PORT = 9334;
 const HEADLESS = args.includes('--headless');
 const UPDATE_URL = `http://localhost:${PORT}/update.xml`;
@@ -102,6 +105,7 @@ async function state() {
         const type = p.url().includes('chzzk') ? 'chzzk' : 'twitch';
         out.push({ url: p.url(), ...await p.evaluate(t => ({
             pane: document.querySelectorAll(`#${t}-container [data-tbc-chat-key], #tbc-floating-${t} [data-tbc-chat-key]`).length,
+            keys: [...document.querySelectorAll(`#${t}-container [data-tbc-chat-key], #tbc-floating-${t} [data-tbc-chat-key]`)].map(e => e.getAttribute('data-tbc-chat-key')),
             stale: document.querySelectorAll('[id$="-stale"]').length,
             notice: !!document.getElementById('tbcv2-updated-notice'),
             pageAgeSec: Math.round(performance.now() / 1000),
@@ -153,6 +157,10 @@ const server = createServer(async (req, res) => {
             await ext.evaluate(id => chrome.management.setEnabled(id, true), ID);
             return send(200, JSON.stringify({ record: r, note: '다시 켜도 열린 탭엔 새 코드가 안 들어간다 — 새로고침하고 다음 시험' }, null, 2));
         }
+        if (path === '/reload') {
+            for (const p of tabs()) await p.reload({ waitUntil: 'domcontentloaded' });
+            return send(200, JSON.stringify(await state(), null, 2));
+        }
         if (path === '/state') return send(200, JSON.stringify(await state(), null, 2));
         send(404, 'not found');
     } catch (e) { send(500, String(e?.stack ?? e)); }
@@ -179,16 +187,16 @@ for (let i = 0; i < 30; i++) {
 }
 const setup = await ctx.newPage();
 await setup.goto(`chrome-extension://${ID}/popup.html`);
-await setup.evaluate(async ({ socket, filter, persist }) => {
+await setup.evaluate(async ({ socket, filter, persist, all }) => {
     const set = { 'tbc-socket-rollout-bucket': socket ? 0 : 99, chatPersistence: persist };
-    if (filter) {
+    if (filter || all) {
         const { filter: list = [] } = await chrome.storage.local.get('filter');
         if (!list.some(f => f.id === 'real-update-test')) list.push({ filterType: 'include', id: 'real-update-test', filterNote: '실제 업데이트 시험', platform: 'chzzk',
-            filters: [{ category: 'keyword', id: 'real-update-test-1', type: 'include', value: filter }] });
+            filters: [all ? { category: 'name', id: 'real-update-test-1', type: 'exclude', value: '\u0000' } : { category: 'keyword', id: 'real-update-test-1', type: 'include', value: filter }] });
         set.filter = list;
     }
     await chrome.storage.local.set(set);
-}, { socket: SOCKET, filter: FILTER, persist: PERSIST });
+}, { socket: SOCKET, filter: FILTER, persist: PERSIST, all: ALL });
 await setup.close();
 
 let url = opt('url', '');

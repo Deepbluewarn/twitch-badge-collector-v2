@@ -50,8 +50,7 @@ async function main(): Promise<void> {
             writeCheck(judgeIssues(synced.run, now));
             for (const a of alerts) {
                 const url = synced.links.get(a.key);
-                // 다시 알림은 앞 몇 줄만 보이므로 맨 앞에
-                if (url && a.state !== 'resolved') a.lines = [`이슈: ${url}`, ...a.lines];
+                if (url && a.state !== 'resolved') a.issue = url;
             }
         }
     }

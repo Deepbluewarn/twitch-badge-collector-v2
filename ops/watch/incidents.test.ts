@@ -107,13 +107,13 @@ describe('reconcile', () => {
 
 describe('formatAlerts', () => {
     it('깨짐은 긴급으로 멘션, 회복과 참고는 참고로 보낸다', () => {
-        const a = reconcile(empty, [report('selector', T0, [badge, { key: 'i', level: 'info', title: '배포 감지' }])], T0);
+        const a = reconcile(empty, [report('selector', T0, [badge, { key: 'spike:1', level: 'info', title: '스토어 방문 급증: 최근 30분 39명 (South Korea 39)' }, { key: 'deploy:1', level: 'info', title: '배포 감지' }])], T0);
         const out = formatAlerts(a.alerts, T0, 'URL');
         expect(out.mention).toBe(true);
-        expect(out.urgent[0]).toBe('**깨짐: 선택자 badge 깨짐**');
-        expect(out.normal[0]).toBe('**배포 감지**');
+        expect(out.urgent[0]).toBe('**🔴 치지직 라이브: 배지를 읽지 못함**');
+        expect(out.normal[0]).toBe('**🔵 스토어 방문 증가: 최근 30분 39명**');
         const r = reconcile(a.ledger, [report('selector', T0 + 3 * H)], T0 + 3 * H);
-        expect(formatAlerts(r.alerts, T0 + 3 * H, 'URL')).toEqual({ urgent: [], normal: ['**회복: 선택자 badge 깨짐** (3시간 만)', '', 'URL'], mention: false });
+        expect(formatAlerts(r.alerts, T0 + 3 * H, 'URL')).toEqual({ urgent: [], normal: ['**🟢 해결, 치지직 라이브: 배지를 읽지 못함**', '3시간 만'], mention: false });
     });
 });
 

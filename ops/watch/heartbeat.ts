@@ -37,6 +37,8 @@ export const JOBS: { job: string; label: string; maxAgeMin: number }[] = [
     { job: 'live', label: '확장 실제 시험 (6시간)', maxAgeMin: 420 },
     { job: 'main', label: '주 경로 시험 (1시간)', maxAgeMin: 150 },
     { job: 'features', label: '기능 전수 시험 (6시간)', maxAgeMin: 420 },
+    { job: 'store-features', label: '스토어 버전 기능 시험 (6시간)', maxAgeMin: 420 },
+    { job: 'update', label: '실제 업데이트 시험 (매일 2시 10분)', maxAgeMin: 26 * 60 },
     { job: 'info', label: '스토어, 배지, GA 수집 (3시간)', maxAgeMin: 240 },
     { job: 'usage', label: '확장 사용 통계 (5분)', maxAgeMin: 30 },
     { job: 'pull', label: '리포 갱신 (10분)', maxAgeMin: 40 },

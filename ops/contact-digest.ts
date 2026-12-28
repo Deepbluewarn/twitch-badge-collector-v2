@@ -65,7 +65,7 @@ async function main(): Promise<void> {
         else kept.push(c);
     }
 
-    const lines = [`**익명 문의 (지난 ${DAYS}일 ${kept.length}건${dropped ? `, 욕설, 스팸 ${dropped}건 뺌` : ''})**`];
+    const lines = [`**🔵 익명 문의: 지난 ${DAYS}일 ${kept.length}건**${dropped ? `\n욕설, 스팸 ${dropped}건 제외` : ''}`];
     for (const c of kept) {
         const meta = [kstDate(Date.parse(`${c.at.replace(' ', 'T')}Z`)), c.v && `v${c.v}`, c.b, c.email && '메일 있음'].filter(Boolean).join(' ');
         lines.push(`${meta}\n> ${c.text.slice(0, 1500).replace(/\n/g, '\n> ')}`);

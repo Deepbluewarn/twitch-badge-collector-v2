@@ -13,6 +13,8 @@
  * 확인을 못 한 보고(unknown, error)는 사건을 닫지 않는다. 같은 확인이 연달아 못 하면 위험 사건(blind:)을 연다.
  */
 
+import { noticeLines } from './notice.ts';
+
 export type Level = 'broken' | 'risk' | 'info';
 
 export interface Finding {
@@ -66,6 +68,8 @@ export interface Alert {
     title: string;
     lines: string[];
     firstSeen: number;
+    /** 이 사건의 GitHub 이슈 주소 (dispatch.ts가 붙인다) */
+    issue?: string;
     evidence?: unknown;
 }
 
@@ -76,7 +80,7 @@ const RANK: Record<Level, number> = { info: 0, risk: 1, broken: 2 };
 
 /** 몇 번 연달아 확인 못 하면 위험으로 올릴지. 주기가 길수록 적게 */
 // collect는 5분마다 보고서를 내므로 한 시간쯤 이어질 때만
-export const BLIND_AFTER: Record<string, number> = { selector: 2, live: 3, main: 2, bundle: 3, socket: 3, collect: 6, vod: 2, jev: 6, features: 3, info: 2, 'publish-result': 6 };
+export const BLIND_AFTER: Record<string, number> = { selector: 2, live: 3, main: 2, bundle: 3, socket: 3, collect: 6, vod: 2, jev: 6, features: 3, info: 2, 'publish-result': 6, 'store-features': 3, update: 2 };
 const DEFAULT_BLIND_AFTER = 3;
 
 export const CHECK_LABEL: Record<string, string> = {
@@ -98,6 +102,8 @@ export const CHECK_LABEL: Record<string, string> = {
     publish: '스토어 배포 실행',
     'publish-result': '스토어 배포 결과',
     info: '스토어, GA 수집',
+    'store-features': '스토어 버전 기능 시험',
+    update: '실제 업데이트 시험',
 };
 export const LEVEL_LABEL: Record<Level, string> = { broken: '깨짐', risk: '위험', info: '참고' };
 
@@ -199,13 +205,6 @@ export function stableKey(text: string): string {
         .trim();
 }
 
-function duration(ms: number): string {
-    const m = Math.max(1, Math.round(ms / 60_000));
-    if (m < 60) return `${m}분`;
-    const h = Math.round(m / 60);
-    return h < 48 ? `${h}시간` : `${Math.round(h / 24)}일`;
-}
-
 /** 긴급: 깨짐, 위험이 생기거나 심해지거나 이어질 때. 참고: 그 밖(참고 사건, 회복, 완화) */
 export function isUrgent(a: Alert): boolean {
     return a.level !== 'info' && (a.state === 'open' || a.state === 'up' || a.state === 'recur');
@@ -213,30 +212,13 @@ export function isUrgent(a: Alert): boolean {
 
 const MAX_PER_MESSAGE = 15;
 
-function alertLines(a: Alert, now: number): string[] {
-    const label = LEVEL_LABEL[a.level];
-    switch (a.state) {
-        case 'open':
-            return [a.level === 'info' ? `**${a.title}**` : `**${label}: ${a.title}**`, ...a.lines];
-        case 'up':
-            return [`**${LEVEL_LABEL[a.prevLevel!]} → ${label}: ${a.title}**`, ...a.lines];
-        case 'down':
-            return [`**완화 (${LEVEL_LABEL[a.prevLevel!]} → ${label}): ${a.title}**`, ...a.lines];
-        case 'recur':
-            return [`**아직 ${label} (${duration(now - a.firstSeen)}째): ${a.title}**`, ...a.lines.slice(0, 6)];
-        case 'resolved':
-            return [`**회복: ${a.title}** (${duration(now - a.firstSeen)} 만)`];
-    }
-}
-
-/** 알림 묶음을 Discord 메시지 두 개(긴급, 참고)의 줄로 만든다. 비어 있으면 그 메시지는 보내지 않는다 */
+/** 알림 묶음을 Discord 메시지 두 개(긴급, 참고)의 줄로 만든다. 문구는 notice.ts. 비어 있으면 그 메시지는 보내지 않는다 */
 export function formatAlerts(alerts: Alert[], now: number, dashboard: string): { urgent: string[]; normal: string[]; mention: boolean } {
     const build = (list: Alert[]) => {
-        if (!list.length) return [];
-        const shown = list.slice(0, MAX_PER_MESSAGE);
-        const lines = shown.flatMap((a, i) => [...(i ? [''] : []), ...alertLines(a, now)]);
-        if (list.length > shown.length) lines.push('', `외 ${list.length - shown.length}건은 현황판과 ovm alerts.jsonl에`);
-        return [...lines, '', dashboard];
+        const items = list.map((a) => noticeLines(a, now)).filter((l) => l.length);
+        const lines = items.slice(0, MAX_PER_MESSAGE).flatMap((l, i) => [...(i ? [''] : []), ...l]);
+        if (items.length > MAX_PER_MESSAGE) lines.push('', `외 ${items.length - MAX_PER_MESSAGE}건, ${dashboard}`);
+        return lines;
     };
     const urgent = alerts.filter(isUrgent);
     return {

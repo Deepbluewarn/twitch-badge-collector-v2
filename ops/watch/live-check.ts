@@ -9,7 +9,7 @@
  * 채팅이 MIN_HOST_CHATS 미만이거나 페이지를 못 열면 다음 순위 방송으로 다시 본다(STREAM_TRIES곳까지).
  * 끝내 채팅이 없으면 그 경로는 확인 못 함이다(깨짐이 아니다).
  *
- * 확장은 GitHub 릴리스 zip을 버전별로 캐시한다(CACHE_DIR/ext, 최근 KEEP_VERSIONS개). 받기는 다시 시도하고,
+ * 확장은 GitHub 릴리스 zip을 버전별로 캐시한다(release.ts). 받기는 다시 시도하고,
  * 릴리스 정보를 끝내 못 받으면 캐시의 가장 높은 버전으로 시험한다.
  * 주 경로 시험은 스토어 버전(info 작업이 모은 값)이 최신 릴리스와 다르면 같은 방송에서 스토어 버전도 시험한다.
  *
@@ -20,7 +20,7 @@
  * 시험용: --ext=<폴더> 릴리스 대신 이 확장, --url=<치지직 방송>[,<다음 방송>...] 인기 목록 대신 이 방송들
  */
 import { execFileSync } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -31,7 +31,8 @@ import { STORE_PART, hostChats, judgeMain, mergeStoreReport, type ContentSample,
 import { isSocketKey, judgeLive, type LiveVerdict } from './live-path.ts';
 import { discoverVideos } from '../../scripts/canary/discover-channels.ts';
 import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRROR_DEP_KINDS, mirrorDrift, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
-import { CACHE_DIR, REPO, UA, attempt, fetchJson, isError, readJson, writeCheck, writeJson } from './state.ts';
+import { cachedVersions, download, releaseExtension, retry, storeVersion, versionDir, type Extension, type Release } from './release.ts';
+import { REPO, UA, attempt, fetchJson, isError, readJson, writeCheck, writeJson } from './state.ts';
 
 // Playwright 오류는 브라우저 실행 로그까지 붙어 길다. 첫 줄만 남긴다
 const firstLine = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0].slice(0, 300);
@@ -49,7 +50,6 @@ const CHZZK_URL = process.argv.find((a) => a.startsWith('--url='))?.slice(6);
 const MIN_HOST_CHATS = 10;
 const STREAM_TRIES = 3;
 const VOD_SECONDS = 90;
-const KEEP_VERSIONS = 5;
 
 // 확장의 소켓 파서. ops tsconfig로는 src의 경로 별칭을 따라갈 수 없어 경로를 변수로 두고 불러온다(tsx는 실행한다)
 const PARSER = '../../src/platform/chzzk-socket.ts';
@@ -90,68 +90,6 @@ export interface BundleResult {
     history: { at: number; diff: SignalDiff }[];
 }
 
-interface Release {
-    tag_name: string;
-    assets: { name: string; browser_download_url: string }[];
-}
-interface Extension {
-    version: string;
-    dir: string;
-}
-
-const EXT_CACHE = join(CACHE_DIR, 'ext');
-const versionDir = (version: string) => join(EXT_CACHE, version);
-const isCached = (version: string) => existsSync(join(versionDir(version), 'manifest.json'));
-const semver = (v: string) => v.split('.').map(Number);
-const newestFirst = (a: string, b: string) => {
-    const [x, y] = [semver(a), semver(b)];
-    return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
-};
-
-/** 캐시에 있는 버전, 높은 순 */
-function cachedVersions(): string[] {
-    if (!existsSync(EXT_CACHE)) return [];
-    return readdirSync(EXT_CACHE).filter((v) => /^\d+\.\d+\.\d+$/.test(v) && isCached(v)).sort(newestFirst);
-}
-
-/** 실패하면 기다렸다가 다시. 마지막 실패는 던진다 */
-async function retry<T>(fn: () => Promise<T>, waits = [5_000, 20_000]): Promise<T> {
-    for (const wait of waits) {
-        try {
-            return await fn();
-        } catch {
-            await new Promise((r) => setTimeout(r, wait));
-        }
-    }
-    return fn();
-}
-
-/** 릴리스의 chrome zip을 받아 버전 폴더에 푼다. 반쯤 푼 폴더가 남지 않게 임시 폴더에 풀고 이름을 바꾼다 */
-async function download(rel: Release): Promise<Extension> {
-    const version = rel.tag_name.replace(/^v/, '');
-    if (isCached(version)) return { version, dir: versionDir(version) };
-    const asset = rel.assets.find((a) => a.name.endsWith('-chrome.zip'));
-    if (!asset) throw new Error(`${rel.tag_name}에 chrome zip 없음`);
-    const data = await retry(async () => {
-        const res = await fetch(asset.browser_download_url);
-        if (!res.ok) throw new Error(`zip ${res.status}`);
-        return Buffer.from(await res.arrayBuffer());
-    });
-    const dir = versionDir(version);
-    const tmp = `${dir}.tmp`;
-    rmSync(tmp, { recursive: true, force: true });
-    mkdirSync(tmp, { recursive: true });
-    const zip = join(tmp, 'ext.zip');
-    writeFileSync(zip, data);
-    // ovm엔 unzip이 없다
-    execFileSync('python3', ['-m', 'zipfile', '-e', zip, tmp]);
-    rmSync(zip);
-    rmSync(dir, { recursive: true, force: true });
-    renameSync(tmp, dir);
-    for (const old of cachedVersions().slice(KEEP_VERSIONS)) rmSync(versionDir(old), { recursive: true, force: true });
-    return { version, dir };
-}
-
 async function latestExtension(): Promise<Extension> {
     if (EXT_DIR) return { version: `local ${EXT_DIR}`, dir: EXT_DIR };
     const rel = await attempt(() => retry(() => fetchJson<Release>(`https://api.github.com/repos/${REPO}/releases/latest`)));
@@ -160,19 +98,6 @@ async function latestExtension(): Promise<Extension> {
     if (!cached) throw new Error(`릴리스 정보를 못 받음: ${rel.error}`);
     console.error(`[live] 릴리스 정보를 못 받아 캐시의 v${cached}로 시험: ${rel.error}`);
     return { version: cached, dir: versionDir(cached) };
-}
-
-/** 이 버전의 릴리스. 캐시에 있으면 받지 않는다 */
-async function releaseExtension(version: string): Promise<Extension> {
-    if (isCached(version)) return { version, dir: versionDir(version) };
-    return download(await retry(() => fetchJson<Release>(`https://api.github.com/repos/${REPO}/releases/tags/v${version}`)));
-}
-
-/** info 작업이 모은 Chrome 웹 스토어 버전 */
-function storeVersion(): string | undefined {
-    const info = readJson<{ stores?: { chrome?: { version?: string | null } } }>('info');
-    const v = info?.stores?.chrome?.version ?? undefined;
-    return v && /^\d+\.\d+\.\d+$/.test(v) ? v : undefined;
 }
 
 /** 1위는 채팅이 너무 빨라 창이 상한에 걸린다. 5위부터 STREAM_TRIES곳 */

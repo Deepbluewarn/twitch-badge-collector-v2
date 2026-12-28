@@ -65,7 +65,7 @@ async function main(): Promise<void> {
 
     const weekday = new Date(`${yesterday}T12:00:00+09:00`).toLocaleDateString('ko-KR', { weekday: 'short', timeZone: 'Asia/Seoul' });
     const [, mm, dd] = yesterday.split('-').map(Number);
-    const lines = [`**통계 ${mm}/${dd} (${weekday})**`];
+    const lines = [`**🔵 하루 통계: ${mm}월 ${dd}일 (${weekday})**`];
 
     const notes: string[] = [];
     if (avg > 0 && visits >= avg * SURGE) notes.push(`스토어 방문이 평소의 ${(visits / avg).toFixed(1)}배`);

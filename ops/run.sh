@@ -45,6 +45,8 @@ run() {
         live) npx tsx ops/watch/live-check.ts ;;
         main) npx tsx ops/watch/live-check.ts --main ;;
         features) npx tsx ops/watch/features.ts ;;
+        store-features) npx tsx ops/watch/store-features.ts ;;
+        update) npx tsx ops/watch/update-check.ts ;;
         ota) npx tsx ops/watch/ota.ts ;;
         info) npx tsx ops/watch/info.ts ;;
         badges) npx tsx ops/watch/new-badges.ts ;;
@@ -61,9 +63,9 @@ run() {
     esac
 }
 
-# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features)은 서로 기다린다(odroid 메모리 7GB)
+# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features, store-features, update)은 서로 기다린다(odroid 메모리 7GB)
 lock="/tmp/badge-collector-$job.lock"
-case "$job" in canary|vod|live|main|features) lock="/tmp/badge-collector-browser.lock"; wait=-w1800 ;; *) wait=-n ;; esac
+case "$job" in canary|vod|live|main|features|store-features|update) lock="/tmp/badge-collector-browser.lock"; wait=-w3600 ;; *) wait=-n ;; esac
 
 start=$(date +%s)
 exec 9>"$lock"
@@ -100,7 +102,7 @@ case "$job" in
                 hook="${DISCORD_URGENT_WEBHOOK:-$DISCORD_COMMUNITY_WEBHOOK}"
                 if [ -n "$hook" ] && [ $((end - last)) -ge 3600 ]; then
                     curl -fsS -m 20 -H 'Content-Type: application/json' \
-                        -d '{"content":"**상황실(dispatch) 실패**: 감시 알림이 나가지 않는다. ssh ovm, ~/.local/state/badge-collector/logs/dispatch.log"}' \
+                        -d '{"content":"**🔴 감시 서버: 알림을 보내지 못함**\n→ Claude에 ovm logs/dispatch.log 확인 요청"}' \
                         "$hook" > /dev/null && echo "$end" > "$STATE/dispatch-fail-at"
                 fi
             fi
@@ -110,7 +112,7 @@ esac
 
 # 현황판. 1분마다 도는 deploy, 30분마다 도는 spike 뒤에는 그리지 않는다
 case "$job" in
-    canary|vod|socket|live|main|features|info|heartbeat|usage|badges|traffic)
+    canary|vod|socket|live|main|features|store-features|update|info|heartbeat|usage|badges|traffic)
         npx tsx ops/watch/render.ts 9>&- > "$LOGS/render.log" 2>&1 || echo "$(date '+%F %T') render 실패 (after $job)" >> "$STATE/ops.log"
         ;;
 esac
