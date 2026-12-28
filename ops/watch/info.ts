@@ -9,7 +9,8 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { SITE, STORE, dateHourToKstTime, kstDate, report } from '../common.ts';
 import { parseCws } from './cws.ts';
-import { RAW, REPO, attempt, fetchJson, fetchText, writeJson } from './state.ts';
+import { judgeInfo } from './health-judge.ts';
+import { RAW, REPO, attempt, fetchJson, fetchText, isError, writeCheck, writeJson } from './state.ts';
 
 const CWS_ID = 'gbcdobpipglclbhabpkacoecddmopojp';
 const AMO_SLUG = 'twitch-badge-collector-v2';
@@ -127,6 +128,16 @@ async function analytics() {
 async function main(): Promise<void> {
     const [s, g, b, ga] = await Promise.all([attempt(stores), attempt(github), attempt(badges), attempt(analytics)]);
     writeJson('info', { at: Date.now(), stores: s, github: g, badges: b, ga });
+    const failed = (x: unknown) => (isError(x) ? x.error : undefined);
+    const store = (name: 'chrome' | 'firefox' | 'release') => failed(s) ?? (isError(s) ? undefined : failed(s[name]) ?? ((s[name] as { version?: string | null }).version ? undefined : '페이지에서 버전을 읽지 못함'));
+    writeCheck(judgeInfo({
+        'Chrome 스토어': store('chrome'),
+        'Firefox 스토어': store('firefox'),
+        '최신 릴리스': store('release'),
+        'GitHub 이슈': failed(g) ?? (isError(g) ? undefined : failed(g.issues)),
+        '배지 목록': failed(b),
+        '방문 통계': failed(ga),
+    }, Date.now()));
     console.log(`[info] ${new Date().toISOString()} ${[s, g, b, ga].map((x) => ('error' in (x as object) ? 'error' : 'ok')).join(' ')}`);
 }
 

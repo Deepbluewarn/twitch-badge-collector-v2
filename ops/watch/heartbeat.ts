@@ -4,7 +4,7 @@
  *
  * 근거는 run.sh가 남기는 ~/.local/state/badge-collector/runs/<작업>.json 의 마지막 성공 시각이다.
  * 정해 둔 시간보다 오래 성공하지 못한 작업, 멈춘 서비스를 보고서(checks/heartbeat.json)에 위험 사건으로 남긴다.
- * 상황실이 알리고 24시간마다 다시 알린다.
+ * 상황실이 알리고 24시간마다 다시 알린다. 스토어 배포 작업이 끝까지 성공했는지도 같이 본다(publish-result.ts).
  *
  * ovm 자체가 꺼지면 이 스크립트도 못 돈다. ~/.config/badge-collector/ops.env 에 OPS_HEALTHCHECK_URL이 있으면
  * 돌 때마다 그 주소에 신호를 보낸다(healthchecks.io 같은 외부 서비스가 신호가 끊기면 알린다).
@@ -16,6 +16,8 @@ import { execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
+import { UNREGISTERED, judgeServices } from './health-judge.ts';
+import { checkPublishResult } from './publish-result.ts';
 import { readJson, writeCheck, writeJson } from './state.ts';
 
 const OPS_ENV = join(homedir(), '.config/badge-collector/ops.env');
@@ -49,7 +51,7 @@ export const JOBS: { job: string; label: string; maxAgeMin: number }[] = [
     // 상주 서비스 badge-mentions가 20분마다 남긴다
     { job: 'mentions', label: '방송 언급 감시 (20분)', maxAgeMin: 60 },
 ];
-/** systemd 사용자 서비스. 등록돼 있지 않으면 건너뛴다 */
+/** systemd 사용자 서비스. 등록이 지워진 것도 멈춘 것이다 */
 const SERVICES = ['badge-dashboard', 'badge-harvester', 'badge-mentions'];
 
 interface RunRecord { job: string; start: number; end: number; code: number; lastOk: number }
@@ -116,7 +118,7 @@ async function main(): Promise<void> {
             stale: now - (lastOk ?? firstSeen) > maxAgeMin * 60_000,
         };
     });
-    const services = SERVICES.filter(serviceExists).map((name) => ({ name, state: serviceState(name) }));
+    const services = SERVICES.map((name) => ({ name, state: serviceExists(name) ? serviceState(name) : UNREGISTERED }));
 
     const kst = (ms: number | null) => (ms ? new Date(ms).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) : '없음');
     const findings = [
@@ -126,12 +128,7 @@ async function main(): Promise<void> {
             title: `감시 작업 멈춤: ${j.label}`,
             lines: [`마지막 성공 ${kst(j.lastOk)}${j.code ? `, 마지막 종료 코드 ${j.code}` : ''}`, '로그: ssh ovm, ~/.local/state/badge-collector/ops.log'],
         })),
-        ...services.filter((s) => s.state !== 'active').map((s) => ({
-            key: `heartbeat:service:${s.name}`,
-            level: 'risk' as const,
-            title: `서비스 ${s.name}: ${s.state}`,
-            lines: [`systemctl --user status ${s.name}`],
-        })),
+        ...judgeServices(services),
     ];
     const problems = findings.map((f) => f.title);
     const staleSince: Record<string, number> = {};
@@ -139,6 +136,7 @@ async function main(): Promise<void> {
 
     writeJson('heartbeat', { at: now, installedAt, jobs, services, staleSince } satisfies Heartbeat);
     writeCheck({ check: 'heartbeat', at: now, status: findings.length ? 'issue' : 'ok', findings });
+    await checkPublishResult(now);
 
     const url = process.env.OPS_HEALTHCHECK_URL;
     if (url) await fetch(problems.length ? `${url.replace(/\/$/, '')}/fail` : url, { method: 'POST', body: problems.join('\n') }).catch(() => {});

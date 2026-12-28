@@ -27,7 +27,7 @@ import { fileURLToPath } from 'url';
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import type { CheckReport, Finding } from './incidents.ts';
 import bundledManifest from '../../src/platform/bundled-selectors.prod.json' with { type: 'json' };
-import { hostChats, judgeMain, mergeStoreReport, type ContentSample, type MainRun, type OtaRevs, type PageObservation, type ShadowMismatch } from './main-path.ts';
+import { STORE_PART, hostChats, judgeMain, mergeStoreReport, type ContentSample, type MainRun, type OtaRevs, type PageObservation, type ShadowMismatch } from './main-path.ts';
 import { isSocketKey, judgeLive, type LiveVerdict } from './live-path.ts';
 import { discoverVideos } from '../../scripts/canary/discover-channels.ts';
 import { checkDependencies, diffLines, diffSignals, judgeDependencies, extractSignals, isChzzkBundle, MIRROR_DEP_KINDS, mirrorDrift, type BundleFile, type BundleSignals, type Dependency, type SignalDiff } from './bundle.ts';
@@ -462,6 +462,8 @@ async function mainPath(): Promise<void> {
         storeRun = await mainRun(() => releaseExtension(store), latest.url ? [latest.url] : chzzkLives);
         report = mergeStoreReport(report, judgeMain(storeRun, groups), store);
     }
+    // 스토어 버전을 모르면 그쪽 시험이 빠진다. 조용히 넘기지 않고 열린 사건도 닫지 않는다
+    if (!store && !EXT_DIR) report = { ...report, unknownParts: [...(report.unknownParts ?? []), { part: STORE_PART, note: '스토어 버전을 읽지 못함 (info 작업)' }] };
     // 비교 재료는 알림을 조사할 때 보도록 따로 둔다(덮어쓴다)
     if (latest.content) writeJson('main-content', latest.content);
     if (storeRun?.content) writeJson('main-content-store', storeRun.content);
@@ -471,6 +473,13 @@ async function mainPath(): Promise<void> {
     console.log(`[main] ${at} ${logLine(latest, judgeMain(latest, groups))}`);
     if (storeRun) console.log(`[main] ${at} 스토어 ${logLine(storeRun, judgeMain(storeRun, groups))}`);
 }
+
+const PARTIAL: Partial<Record<LiveVerdict, string>> = {
+    low: '화면 채팅의 일부만 수집함',
+    'no-name': '수집한 채팅에 닉네임이 없음',
+    'no-badge': '수집한 채팅에 배지가 하나도 없음',
+};
+const isBad = (r: LiveRun) => r.verdict !== 'ok' && r.verdict !== 'unknown';
 
 async function main(): Promise<void> {
     if (MAIN) return mainPath();
@@ -498,14 +507,14 @@ async function main(): Promise<void> {
     writeCheck({
         check: 'live',
         at: result.at,
-        status: result.error ? 'error' : result.runs.some((r) => r.verdict === 'broken' || r.verdict === 'low') ? 'issue' : 'ok',
+        status: result.error ? 'error' : result.runs.some(isBad) ? 'issue' : 'ok',
         note: result.error,
         unknownParts: result.runs.filter((r) => r.verdict === 'unknown').map((r) => ({ part: r.name, note: r.error ?? '방송 채팅 없음' })),
-        findings: result.runs.filter((r) => r.verdict === 'broken' || r.verdict === 'low').map((r) => ({
-            key: `live:${r.name}:${r.verdict === 'low' ? 'low' : r.paneExists === false ? 'no-pane' : 'empty-pane'}`,
+        findings: result.runs.filter(isBad).map((r) => ({
+            key: `live:${r.name}:${r.verdict !== 'broken' ? r.verdict : r.paneExists === false ? 'no-pane' : 'empty-pane'}`,
             part: r.name,
-            level: r.verdict === 'low' ? 'risk' : 'broken',
-            title: `확장 실제 시험 ${r.name}: ${r.verdict === 'low' ? '화면 채팅의 절반도 수집하지 못함' : r.paneExists === false ? '수집 창이 생기지 않음' : '수집 창이 비었음'}`,
+            level: r.verdict === 'broken' ? 'broken' : 'risk',
+            title: `확장 실제 시험 ${r.name}: ${PARTIAL[r.verdict] ?? (r.paneExists === false ? '수집 창이 생기지 않음' : '수집 창이 비었음')}`,
             lines: [`방송 채팅 ${r.host}줄, 수집 창 ${r.pane}줄 (v${result.version})`, ...(r.url ? [r.url] : [])],
         })),
     });

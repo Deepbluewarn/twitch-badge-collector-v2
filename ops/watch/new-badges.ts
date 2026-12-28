@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { harvestAge } from './health-judge.ts';
 import { lookupNames, type BadgeName } from './badge-name.ts';
 import { fetchJson, readJson, writeCheck, writeJson } from './state.ts';
 
@@ -32,6 +33,7 @@ interface HarvestedBadge {
     imageUrl: string;
     imageUrls: string[];
     firstSeen: number;
+    lastSeen: number;
     channels: string[];
 }
 
@@ -100,6 +102,9 @@ async function main(): Promise<void> {
     const names = readJson<Record<string, BadgeName>>('badge-names') ?? {};
     if (existsSync(HARVESTER_FILE)) {
         const harvested = Object.values((JSON.parse(readFileSync(HARVESTER_FILE, 'utf8')) as { badges: Record<string, HarvestedBadge> }).badges);
+        // 서비스가 떠 있어도 채팅이 끊기면 파일은 그대로다. '새 배지 없음'으로 넘기지 않는다
+        const stale = harvestAge(harvested.map((b) => b.lastSeen), Date.now());
+        if (stale) errors.push(stale);
         const fresh = harvested.filter((b) => b.scope !== 'SUBSCRIPTION' && !b.imageUrls.some((u) => known.has(u)));
         const nameless = fresh.filter((b) => !names[b.imageUrl]);
         if (nameless.length) {

@@ -99,6 +99,8 @@ export const CONTENT_RATIO = 0.1;
 export const CONTENT_MIN = 3;
 /** 비교한 채팅이 이보다 적으면 내용은 판정하지 않는다 */
 export const CONTENT_MIN_COMPARED = 10;
+/** 소켓으로 온 채팅 중 화면에서도 읽힌 것이 이 비율에 못 미치면 화면(DOM) 경로가 멈춘 것으로 본다 */
+export const PAIRED_RATIO = 0.2;
 /** 비교 도구가 불일치를 자세히 남기는 건수 (socket-shadow.ts DETAILED_MISMATCH_LOGS) */
 export const SHADOW_DETAIL_LIMIT = 50;
 
@@ -130,6 +132,13 @@ export function judgeContent(c: ContentSample, groupOf: Map<string, string>): Fi
     // 1. 소켓 데이터가 화면과 같은가
     const sum = c.shadowSummary;
     const compared = comparedCount(c);
+    // 화면 쪽이 통째로 멈추면 짝이 없어 비교 수가 모자란다. 비교할 것이 없는 게 아니라 고장이다
+    if (sum) {
+        const paired = sum.matched + sum.mismatched;
+        if (sum.socketOnly >= CONTENT_MIN_COMPARED && paired / (paired + sum.socketOnly) < PAIRED_RATIO) {
+            findings.push({ key: 'main:dom-silent', level: 'risk', title: `화면(DOM) 경로가 채팅을 읽지 못함: 소켓 채팅 ${paired + sum.socketOnly}건 중 ${paired}건`, lines: ['소켓 경로는 정상이라 수집은 된다. 소켓까지 깨지면 수집이 멈춘다', '고치는 법: docs/ota-selectors.md'] });
+        }
+    }
     if (compared >= CONTENT_MIN_COMPARED) {
         const tally = new Map<string, { level: 'risk' | 'info'; title: string; ids: Set<string>; types: Map<number, number>; samples: Set<string> }>();
         const add = (key: string, level: 'risk' | 'info', title: string, m: ShadowMismatch, sample?: string) => {
@@ -193,6 +202,8 @@ export function judgeContent(c: ContentSample, groupOf: Map<string, string>): Fi
     return findings;
 }
 
+const COMPARE_PART = '소켓과 화면 비교';
+
 export const hostChats = (o: Partial<PageObservation>) => Math.max((o.sockets ?? []).reduce((n, s) => n + s.chats, 0), o.domChats ?? 0);
 
 export function judgeMain(run: MainRun, groupOf = new Map<string, string>()): CheckReport {
@@ -254,7 +265,9 @@ export function judgeMain(run: MainRun, groupOf = new Map<string, string>()): Ch
         });
     }
 
-    return { ...base, status: findings.length ? 'issue' : 'ok', findings };
+    // 비교 도구는 30초마다 요약을 낸다. 없으면 비교를 못 한 것이지 같은 것이 아니다
+    const unknownParts = run.pane && run.content && !run.content.shadowSummary ? [{ part: COMPARE_PART, note: '비교 도구의 요약이 없음' }] : [];
+    return { ...base, status: findings.length ? 'issue' : 'ok', findings, ...(unknownParts.length ? { unknownParts } : {}) };
 }
 
 /**
@@ -263,7 +276,7 @@ export function judgeMain(run: MainRun, groupOf = new Map<string, string>()): Ch
  * 스토어 쪽 사건은 key를 main:store:로 구분한다. 한쪽만 확인 못 했으면 그쪽을 unknownParts로 남겨 그쪽 사건을 닫지 않는다.
  */
 const LATEST_PART = '최신 릴리스';
-const STORE_PART = '스토어 버전';
+export const STORE_PART = '스토어 버전';
 
 export function mergeStoreReport(latest: CheckReport, store: CheckReport, storeVersion: string): CheckReport {
     const findings = [
@@ -275,6 +288,8 @@ export function mergeStoreReport(latest: CheckReport, store: CheckReport, storeV
     const unknownParts = [
         ...(blind(latest) ? [{ part: LATEST_PART, note: latest.note ?? '확인 못 함' }] : []),
         ...(blind(store) ? [{ part: STORE_PART, note: store.note ?? '확인 못 함' }] : []),
+        ...(latest.unknownParts ?? []),
+        ...(store.unknownParts ?? []).map((u) => ({ ...u, part: `${STORE_PART} ${u.part}` })),
     ];
     return { check: 'main', at: latest.at, status: findings.length ? 'issue' : 'ok', findings, ...(unknownParts.length ? { unknownParts } : {}) };
 }

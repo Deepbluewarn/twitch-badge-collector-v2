@@ -136,6 +136,17 @@ describe('judgeContent', () => {
         expect(contentKeys(c)).toEqual([]);
     });
 
+    it('화면 쪽이 통째로 멈추면 비교 수가 모자라도 위험', () => {
+        const c = (matched: number, socketOnly: number): ContentSample => ({ chats: [], items: [], mismatches: [], shadowSummary: { matched, mismatched: 0, socketOnly, htmlOnly: 0 } });
+        expect(judgeContent(c(0, 40), new Map()).map((f) => f.key)).toEqual(['main:dom-silent']);
+        expect(judgeContent(c(30, 12), new Map())).toEqual([]);
+        expect(judgeContent(c(0, 4), new Map())).toEqual([]);
+    });
+
+    it('비교 요약이 없으면 정상이 아니라 비교를 못 한 것', () => {
+        expect(judgeMain({ ...healthy, content: { chats: [], items: [], mismatches: [] } }).unknownParts).toEqual([{ part: '소켓과 화면 비교', note: '비교 도구의 요약이 없음' }]);
+    });
+
     it('소켓이 놓친 채팅(원래 채팅에만)이 많으면 위험', () => {
         const c = sample(40, { shadowSummary: { matched: 40, mismatched: 0, socketOnly: 0, htmlOnly: 10 } });
         expect(contentKeys(c)).toEqual([['main:compare:html-only', 'risk']]);
