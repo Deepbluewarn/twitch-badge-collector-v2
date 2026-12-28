@@ -6,6 +6,7 @@ Chrome 웹 스토어, Firefox 부가 기능, Edge 추가 기능에 올리는 이
 |---|---|
 | `screenshot-1-chat-1280x800.png` | 스크린샷 1. 채팅창과 모아보기 (지어낸 채팅으로 그림) |
 | `screenshot-2-filters-1280x800.png` | 스크린샷 2. 필터 목록 (실제 설정 화면) |
+| `screenshot-3-tabs-1280x800.png` | 스크린샷 3. 수집 창 탭 (지어낸 채팅으로 그림. 탭 버튼과 목록 모양이 바뀌면 `compose.html`도 고친다) |
 | `promo-small-440x280.png` | 작은 프로모션 타일 |
 | `promo-marquee-1400x560.png` | 마키 프로모션 타일 (Edge에서는 큰 프로모션 타일) |
 | `sponsor-1280x720.png` (`ko-`만) | 후원 페이지(fairy.hada.io) 소개 이미지. 16:9로 잘려 보인다 |
