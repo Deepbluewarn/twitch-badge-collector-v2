@@ -46,6 +46,7 @@ describe('알림 문구', () => {
     it('원본과 다른 모양, 처음 보는 채팅', () => {
         expect(noticeLines(alert('look:sample-donation-party', { title: '파티 후원의 모양이 원본과 다름: 배경색, 글자 색' }), 0)).toEqual(['**🟡 치지직 수집 창: 파티 후원의 모양이 원본과 다름**', '배경색, 글자 색', '→ [비교 화면](<http://192.168.1.162:3400/looks>)']);
         expect(noticeLines(alert('socket-rare:type:121', { level: 'info' }), 0)).toEqual(['**🔵 치지직 채팅: 처음 보는 종류의 채팅**', 'type:121']);
+        expect(noticeLines(alert('card:donation:NEW', { level: 'info', lines: ['그림: http://192.168.1.162:3400/looks/card-donation-NEW.png'], issue: 'https://github.com/a/b/issues/9' }), 0)).toEqual(['**🔵 치지직 채팅: 새 카드를 이슈로 정리함**', 'donation:NEW', '→ [카드 그림](<http://192.168.1.162:3400/looks/card-donation-NEW.png>), [이슈 #9](<https://github.com/a/b/issues/9>)']);
     });
     it('설정 조합이 실패하면 어떤 조합인지 적는다', () => {
         const a = alert('features:live:combo', { title: '기능 시험 실패 (실제 방송): 설정 조합', lines: ['설정 조합 > 조합 5: 팝오버, 간소화, DOM @live (combos.spec.ts:1)', 'x'] });

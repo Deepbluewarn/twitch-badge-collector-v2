@@ -89,7 +89,51 @@ async function draw(list: HTMLElement, chat: ChzzkSocketChat, width: number, css
     return ours;
 }
 
+/** 넣기 전에 있던 줄 */
+let before = new Set<Element>();
+const fresh = (list: HTMLElement) => [...list.children].find(r => !before.has(r) && r.firstElementChild && r.getBoundingClientRect().height > 1);
+
+/** 그 카드에 걸리는 규칙과, 규칙이 쓰는 색 변수의 테마별 값 */
+function rulesOf(card: Element, sheets: string[]): string {
+    const all = [card, ...card.querySelectorAll('*')], out: string[] = [], vars = new Map<string, Set<string>>();
+    const rules = sheets.flatMap(t => {
+        const sheet = new CSSStyleSheet();
+        try { sheet.replaceSync(t); } catch { return []; }
+        const flat = (rs: CSSRuleList): CSSStyleRule[] => [...rs].flatMap(r => r instanceof CSSStyleRule ? [r] : r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r instanceof CSSLayerBlockRule ? flat(r.cssRules) : []);
+        return flat(sheet.cssRules);
+    });
+    const hits = (sel: string) => { try { return all.some(e => e.matches(sel)); } catch { return false; } };
+    for (const r of rules) {
+        // CSS 모듈 class가 든 규칙만. 초기화 규칙은 뺀다
+        const on = r.selectorText.split(',').map(x => x.trim()).filter(x => /\._?[\w-]+_[\w]+_\d+/.test(x) && hits(x.replace(/::[\w-]+(\([^)]*\))?/g, '') || '*'));
+        if (on.length) out.push(`${on.join(', ')} { ${r.style.cssText} }`);
+    }
+    const read = (text: string) => [...text.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]);
+    for (let names = read(out.join(' ')), depth = 0; names.length && depth < 4; depth++) {
+        const next: string[] = [];
+        for (const n of new Set(names)) {
+            if (vars.has(n)) continue;
+            vars.set(n, new Set());
+            for (const r of rules) {
+                const v = /^(:root|html|\[data-theme=)/.test(r.selectorText) && r.style.getPropertyValue(n).trim();
+                if (v) { vars.get(n)!.add(`${r.selectorText.slice(0, 40)} ${v}`); next.push(...read(v)); }
+            }
+        }
+        names = next;
+    }
+    return [...new Set(out), '', ...[...vars].filter(([, v]) => v.size).map(([k, v]) => `${k}: ${[...v].join(' | ')}`)].join('\n');
+}
+
 Object.assign(window, {
+    tbcMark(selector: string) { before = new Set(listOf(selector)?.children ?? []); },
+    tbcNew(selector: string): boolean { const list = listOf(selector); return !!list && !!fresh(list); },
+    /** 새로 생긴 카드의 HTML, CSS, 자리 */
+    tbcAnswer(selector: string, sheets: string[]) {
+        const list = listOf(selector), card = list && fresh(list)?.firstElementChild;
+        if (!list || !card) return null;
+        const r = card.getBoundingClientRect(), v = list.getBoundingClientRect();
+        return { html: card.outerHTML, css: rulesOf(card, sheets), spot: r.bottom > v.top && r.top < v.bottom ? { x: r.x, y: Math.max(r.y, v.y), width: r.width, height: Math.min(r.bottom, v.bottom) - Math.max(r.y, v.y) } : null };
+    },
     /** 지금 화면에 있는 줄 가운데 chats에 든 채팅의 짝을 잰다 */
     async tbcLook(selector: string, chats: ChzzkSocketChat[]): Promise<{ list: boolean; rows: number; keyed: number; pairs: Pair[] }> {
         const list = listOf(selector);

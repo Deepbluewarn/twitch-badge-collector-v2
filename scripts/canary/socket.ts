@@ -29,6 +29,8 @@ const ALERT_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'canary-socke
 const RARE_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'socket-rare.json');
 /** 장식마다 마지막 판정 (socket-check.ts mergeMirrorVerdicts) */
 const MIRROR_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'socket-mirror.json');
+/** 렌더러가 모르는 종류를 치지직 화면에 넣어 볼 데이터 (rare.ts, ops/watch/card-check.ts) */
+const PACKETS_FILE = join(process.env.CANARY_STATE_DIR || REPO_ROOT, 'rare-packets.json');
 /** 종류마다 남기는 모양 수 */
 const RARE_SAMPLES = 10;
 const CHANNELS = Math.max(1, parseInt(process.env.SOCKET_CANARY_CHANNELS ?? '8', 10));
@@ -131,6 +133,12 @@ async function main() {
     if (Object.keys(r.rare).length) console.log(`[socket-canary] 드문 메시지 ${JSON.stringify(Object.fromEntries(Object.entries(r.rare).map(([k, v]) => [k, v.count])))}`);
     try {
         saveRare(r.rare).forEach(k => console.log(`[socket-canary] RARE-NEW ${k}`));
+        const fresh = Object.entries(r.rarePackets);
+        if (fresh.length) {
+            const known = existsSync(PACKETS_FILE) ? JSON.parse(readFileSync(PACKETS_FILE, 'utf8')) : {};
+            for (const [k, packet] of fresh) known[k] ??= { at: Date.now(), ...packet };
+            writeFileSync(PACKETS_FILE, JSON.stringify(known, null, 2));
+        }
     } catch (err) {
         console.error(`[socket-canary] socket-rare.json 저장 실패: ${(err as Error).message}`);
     }

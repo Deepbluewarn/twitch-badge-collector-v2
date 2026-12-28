@@ -1,7 +1,7 @@
 /**
  * 고칠 사건을 GitHub 이슈로 연다. 상황실(dispatch.ts)이 매번 장부를 맞춘 뒤 부른다.
  *
- * - 대상: 깨짐 사건 전부, 선택자 카나리(라이브, 다시보기)의 위험 사건, 수집 창 장식 어긋남(mirror:). 확인 못 함 사건은 아니다
+ * - 대상: 깨짐 사건 전부, 새 채팅 카드(card:, 참고 등급), 선택자 카나리(라이브, 다시보기)의 위험 사건, 수집 창 장식 어긋남(mirror:). 확인 못 함 사건은 아니다
  * - 장부에 열린 대상 사건마다 이슈가 하나. 사건이 장부에서 사라지면(회복) 댓글을 달고 닫는다
  * - 본문 끝 표시(<!-- ops-alert key: ... -->)로 이슈를 찾는다. watch/issues.json이 사라져도 다시 잇는다
  * - 선택자 사건에 검증된 후보가 있으면 바꿀 JSON 줄(rev+1)을 본문에 넣는다. 처리는 로컬 스킬 .claude/skills/ops-alert
@@ -26,6 +26,8 @@ export interface IssueRef {
 export function isIssueWorthy(i: Incident): boolean {
     if (i.key.startsWith('blind:')) return false;
     if (i.level === 'broken') return true;
+    // 치지직이 그리는 새 카드. 구현할 재료가 들어 있다 (card-check.ts)
+    if (i.key.startsWith('card:')) return true;
     // 수집 창이 따라 그리는 치지직 장식이 어긋남 (docs/chzzk-mirror.md)
     if (i.level === 'risk' && i.key.startsWith('mirror:')) return true;
     return i.level === 'risk' && (i.check === 'selector' || i.check === 'vod');
@@ -70,7 +72,35 @@ export function selectorFix(i: Incident): { name: string; current: string; candi
     return candidates.length ? { name: m[1], current, candidates } : null;
 }
 
+/** 길면 자른다. 이슈 본문은 65,536자까지다 */
+const block = (lang: string, text: string, max: number) => ['```' + lang, text.length > max ? `${text.slice(0, max)}\n(잘림. 전체는 ovm watch/cards.json)` : text, '```'];
+
+/** 새 채팅 카드: 소켓 데이터와 치지직이 그린 정답 */
+function cardBody(i: Incident): { title: string; body: string; labels: string[] } {
+    const e = (i.evidence ?? {}) as { packet?: unknown; html?: string; css?: string };
+    const kind = i.key.slice('card:'.length);
+    return {
+        title: i.title,
+        body: [
+            '소켓에서 렌더러가 모르는 채팅이 나왔다. 치지직 화면에 넣어 뽑은 정답이다. 사람을 가리키는 값은 지웠다.',
+            '',
+            ...i.lines.map((l) => `- ${l}`),
+            `- 처음 정리한 시각: ${kst(i.firstSeen)} (한국)`,
+            '',
+            '## 소켓 데이터', '', ...block('json', JSON.stringify(e.packet, null, 2), 8000),
+            ...(e.html ? ['', '## 치지직이 그린 HTML', '', ...block('html', e.html, 12_000)] : []),
+            ...(e.css ? ['', '## 걸리는 CSS와 색 변수', '', ...block('css', e.css, 24_000)] : []),
+            '', '## 처리', '',
+            '- 확장 리포(twitch-badge-collector-v2) docs/chzzk-mirror.md의 "새 채팅 카드"',
+            `- 구현하고 \`scripts/canary/rare.ts\` HANDLED_RARE에 \`${kind}\`를 더해 푸시하면 다음 소켓 검사 뒤 이 이슈가 닫힌다`,
+            '', `<!-- ops-alert key: ${i.key} -->`,
+        ].join('\n'),
+        labels: [LABEL, `ops:${i.check}`],
+    };
+}
+
 export function issueBody(i: Incident, rev: number): { title: string; body: string; labels: string[] } {
+    if (i.key.startsWith('card:')) return cardBody(i);
     const parts = [
         'ovm 상황실이 연 이슈. 사건이 회복하면 댓글을 달고 닫는다.',
         '',

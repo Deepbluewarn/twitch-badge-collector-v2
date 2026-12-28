@@ -31,7 +31,7 @@ const FIELD: Record<string, string> = { name: '닉네임', text: '채팅 내용'
 /** 감시 작업의 이름. 확인(check)과 작업(job) 이름이 섞여 있다 */
 export const JOB_NAME: Record<string, string> = {
     deploy: '치지직 업데이트 감지', dispatch: '알림 발송', socket: '채팅 데이터 검사', badges: '새 배지 확인', canary: '라이브 화면 검사', selector: '라이브 화면 검사', vod: '다시보기 화면 검사',
-    live: '실제 방송 수집 시험', main: '치지직 라이브 수집 시험', features: '기능 시험', 'store-features': '스토어 버전 기능 시험', update: '업데이트 시험', look: '원본 비교', bundle: '치지직 코드 검사',
+    live: '실제 방송 수집 시험', main: '치지직 라이브 수집 시험', features: '기능 시험', 'store-features': '스토어 버전 기능 시험', update: '업데이트 시험', look: '원본 비교', card: '새 카드 정리', bundle: '치지직 코드 검사',
     info: '스토어 정보 수집', usage: '사용 통계 수집', pull: '감시 코드 갱신', ota: '원격 수정 전달 확인', spike: '스토어 방문 확인', traffic: '유입 보고서', stats: '하루 통계', contact: '익명 문의',
     channels: '구독 배지 페이지 갱신', publish: '스토어 배포 시작', 'publish-result': '스토어 배포 결과 확인', screens: '방송 화면 수집', mentions: '방송 언급 확인', mention: '방송 언급 확인',
     collect: '사용자 수집 비율 확인', jev: 'AI로 만들기 확인', issues: '감시 이슈', heartbeat: '감시 작업 확인',
@@ -175,6 +175,10 @@ export function noticeOf(a: Source): Notice | null | undefined {
             if (a.level === 'info') return null;
             if (rest === 'missing') return { where: '원본 비교', what: '일부 채팅 종류를 확인하지 못함', fact: a.title.split(': ')[1], todo: LOOKS };
             return { where: '치지직 수집 창', what: `${a.title.split('의 모양이')[0]}의 모양이 원본과 다름`, fact: a.title.split(': ')[1], todo: LOOKS };
+        case 'card':
+            if (/뽑지 못함/.test(a.title)) return { where: '치지직 채팅', what: '새 카드 발견, 모양은 확인하지 못함', fact: rest };
+            return { where: '치지직 채팅', what: '새 카드를 이슈로 정리함', fact: rest, todo: link('카드 그림', url(a.lines)) };
+        case 'card-hidden': return { where: '치지직 채팅', what: '새 데이터가 채팅창에는 표시되지 않음', fact: rest };
         case 'socket-rare':
             // mirror:는 이미 따라 그리는 장식을 처음 본 것이다
             return tail[0] === 'mirror' ? null : { where: '치지직 채팅', what: '처음 보는 종류의 채팅', fact: rest };

@@ -22,8 +22,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { stableKey, type Finding } from './incidents.ts';
-import { readJson, writeCheck, writeJson } from './state.ts';
+import { cardFindings, pendingCards, type CardState, type RarePackets } from './card-judge.ts';
+import { stableKey, type CheckReport, type Finding } from './incidents.ts';
+import { readJson, spawnJobs, writeCheck, writeJson } from './state.ts';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_DIR = process.env.CANARY_STATE_DIR || join(homedir(), '.local/state/badge-collector/canary');
@@ -142,6 +143,15 @@ async function main(): Promise<void> {
         const rarePath = join(OUT_DIR, 'socket-rare.json');
         const rare = existsSync(rarePath) ? Object.keys(JSON.parse(readFileSync(rarePath, 'utf8'))) : [];
         for (const k of rare) findings.push({ key: `socket-rare:${k}`, level: 'info', title: `소켓 카나리: 처음 잡힌 드문 메시지 ${k}`, lines: [`모양: ovm ${rarePath}`] });
+    }
+
+    // 렌더러가 모르는 채팅은 치지직이 어떻게 그리는지 뽑는다 (card-check.ts). 구현을 마쳐 닫을 사건이 있을 때도 띄운다
+    if (kind === 'socket') {
+        const file = join(OUT_DIR, 'rare-packets.json');
+        const packets: RarePackets = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+        const cards = readJson<CardState>('cards') ?? {};
+        const reported = readJson<CheckReport>('checks/card')?.findings.map((f) => f.key).join() ?? '';
+        if (pendingCards(packets, cards, Date.now()).length || reported !== cardFindings(cards).map((f) => f.key).join()) spawnJobs(['card']);
     }
 
     // 현황판 표시용 상태

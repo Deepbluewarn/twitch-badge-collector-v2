@@ -12,6 +12,7 @@
 import { normalizeChzzkMessage, parseChzzkBlindEvent } from '../../src/platform/chzzk-socket.ts';
 import { toChzzkChatView } from '../../src/render/chzzk-chat-view.ts';
 import { CHZZK_MIRROR } from '../../src/render/chzzk-mirror.ts';
+import { needsCard, rarePacket, type RarePacket } from './rare.ts';
 
 /** 번들(vendor)의 채팅 클라이언트가 처리하는 cmd + 우리가 보내는 요청의 응답. 2026-10 확인. */
 export const KNOWN_CMDS = new Set([0, 10000, 10100, 15101, 93006, 93101, 93102, 94002, 94005, 94006, 94008, 94009, 94010, 94011, 94015]);
@@ -124,6 +125,8 @@ export interface SocketCheckResult {
     };
     /** 드문 메시지 종류(rareKind)별 건수와 모양. 같은 모양은 한 번만. */
     rare: Record<string, { count: number; shapes: RareShape[] }>;
+    /** 렌더러가 모르는 종류마다 하나. 치지직 화면에 넣어 볼 데이터 (rare.ts) */
+    rarePackets: Record<string, RarePacket>;
     /**
      * 수집 창이 따라 그리는 장식(src/render/chzzk-mirror.ts)마다: 그 장식이 실린 패킷 수, 우리 뷰 모델이
      * 기대와 다르게 나온 수, 다른 이유(서로 다른 것 3개까지). 장식이 실린 패킷은 드문 메시지 mirror:<id>로도 모은다.
@@ -161,6 +164,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
     const unknownStatuses = new Set<string>();
     const unknownBlindTypes = new Set<string>();
     const rare: SocketCheckResult['rare'] = {};
+    const rarePackets: SocketCheckResult['rarePackets'] = {};
     const mirror: SocketCheckResult['mirror'] = {};
 
     let packets = 0, badJson = 0, connected = 0;
@@ -207,6 +211,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
                     const shape = rareShape(it, pr.value, ex.value);
                     const r = (rare[kind] ??= { count: 0, shapes: [] });
                     r.count++;
+                    if (needsCard(kind)) rarePackets[kind] ??= rarePacket(p.cmd, it);
                     if (!r.shapes.some(s => JSON.stringify(s) === JSON.stringify(shape))) r.shapes.push(shape);
                 }
 
@@ -295,6 +300,7 @@ export function checkSocketCapture(captures: ChannelCapture[]): SocketCheckResul
         warnings,
         stats: { channels: captures.length, connected, packets, chats, withBadges, badgeSources, byCmd, byMsgType },
         rare,
+        rarePackets,
         mirror,
         mirrorFailures,
     };

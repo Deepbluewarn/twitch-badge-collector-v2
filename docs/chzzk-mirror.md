@@ -55,6 +55,16 @@
 
 픽셀을 겹쳐 보지 않고 글자, 그림 파일, 배경색, 글꼴, 글자 색과 크기, 높이를 견준다. SVG 아이콘은 견주지 않는다. 결과는 현황판 `/looks`에서 두 그림을 나란히 보고 확인한다. 손으로 돌리기: `npx tsx ops/watch/look-check.ts`(결과는 `~/.local/state/badge-collector`).
 
+## 새 채팅 카드
+
+렌더러가 모르는 종류의 채팅이 소켓에 나오면 ovm이 치지직 화면에 넣어 정답을 뽑고 notes에 이슈를 연다(제목 "새 채팅 카드: <종류>", key `card:<종류>`). 이슈에 소켓 데이터, 치지직이 그린 HTML, 걸리는 CSS와 테마별 색 변수가 있다. 그림은 ovm `~/.local/state/badge-collector/looks/card-*.png`.
+
+1. `src/platform/chzzk-socket.ts`, `src/render/chzzk-chat-view.ts`, `chzzk-templates.ts`, `chzzk-chat.css`에 구현한다. 필터에서 어떤 종류로 다룰지는 사용자가 정한다.
+2. `ops/watch/look-samples.ts`에 이슈의 소켓 데이터로 예시를 더한다. 그 뒤로 매일 원본과 비교된다.
+3. `scripts/canary/rare.ts` HANDLED_RARE에 종류를 더한다(처음 보는 메시지 번호면 `socket-check.ts` KNOWN_MSG_TYPES에도). 푸시하면 다음 소켓 검사 뒤 이슈가 닫힌다.
+
+"정답을 뽑지 못함"이면 치지직이 그리다 오류로 멈춘 것이다. 번들에서 그 종류가 읽는 필드를 찾는다.
+
 ## 장식을 더할 때
 
 1. 치지직 번들에서 카드 컴포넌트가 읽는 필드와 CSS 규칙을 찾는다.
