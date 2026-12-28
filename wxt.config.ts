@@ -5,7 +5,9 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
   manifest: {
+    // 스토어 제목. 한국어는 검색되는 말을 붙여 길다. 좁은 자리에는 short_name이 나온다
     name: '__MSG_ExtensionName__',
+    short_name: 'Badge Collector',
     description: '__MSG_ExtensionDesc__',
     default_locale: 'en',
     // CI 배포 시 release tag(v2.18.3 → 2.18.3)에서 주입.
