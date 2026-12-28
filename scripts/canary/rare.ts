@@ -57,3 +57,33 @@ export function rarePacket(cmd: number, raw: Json): RarePacket {
     item.uid = live.uid === 'anonymous' ? 'anonymous' : 'e'.repeat(32);
     return { cmd: cmd === 93101 || cmd === 93102 ? cmd : [10, 11, 12].includes(Number(live.msgTypeCode)) ? 93102 : 93101, item };
 }
+
+/** 한 번에 그려 볼 변형 수 */
+const MAX_VARIANTS = 20;
+
+/** 카드 모양이 갈릴 만한 값을 하나씩 바꾼 데이터. 모양이 정말 달라졌는지는 치지직이 그린 것으로 가린다 (card-check.ts) */
+export function variantsOf(item: Json): { label: string; item: Json }[] {
+    const extras = parse(item.extras), profile = parse(item.profile);
+    const out: { label: string; item: Json }[] = [];
+    const add = (label: string, over: Json) => out.push({ label, item: { ...item, ...over } });
+    const withExtra = (k: string, v: unknown) => add(`${k} = ${JSON.stringify(v)}`, { extras: JSON.stringify({ ...extras, [k]: v }) });
+    if (typeof item.msg === 'string') add(item.msg.trim() ? '메시지 없음' : '메시지 있음', { msg: item.msg.trim() ? '' : '시험 글' });
+    if (profile) add('익명', { uid: 'anonymous', profile: null, extras: JSON.stringify({ ...extras, isAnonymous: true, ...(extras && 'nickname' in extras ? { nickname: null } : {}) }) });
+    for (const [k, v] of Object.entries(extras ?? {})) {
+        if (k === 'isAnonymous') continue;
+        if (typeof v === 'boolean') { withExtra(k, !v); continue; }
+        if (typeof v !== 'number' || /(id|seq)$/i.test(k)) continue;
+        // 후원 금액은 다섯 단계, 구독과 선물은 등급마다 색이 다르다
+        const tries = /amount/i.test(k) ? [1000, 10_000, 100_000, 500_000, 1_000_000] : /tier|level|grade|rank|step/i.test(k) ? [1, 2, 3] : [0, 10];
+        for (const n of tries) if (n !== v) withExtra(k, n);
+    }
+    return out.slice(0, MAX_VARIANTS);
+}
+
+function parse(v: unknown): Json | null {
+    if (typeof v !== 'string') return (v as Json) ?? null;
+    try { return JSON.parse(v) as Json; } catch { return null; }
+}
+
+/** 글자를 뺀 카드의 뼈대. 금액 숫자만 다른 카드는 같은 모양이다 */
+export const skeleton = (html: string) => html.replace(/>[^<]*</g, '><').replace(/ (alt|title|aria-label)="[^"]*"/g, '');

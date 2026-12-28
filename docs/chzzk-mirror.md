@@ -57,7 +57,7 @@
 
 ## 새 채팅 카드
 
-렌더러가 모르는 종류의 채팅이 소켓에 나오면 ovm이 치지직 화면에 넣어 정답을 뽑고 notes에 이슈를 연다(제목 "새 채팅 카드: <종류>", key `card:<종류>`). 이슈에 소켓 데이터, 치지직이 그린 HTML, 걸리는 CSS와 테마별 색 변수가 있다. 그림은 ovm `~/.local/state/badge-collector/looks/card-*.png`.
+렌더러가 모르는 종류의 채팅이 소켓에 나오면 ovm이 치지직 화면에 넣어 정답을 뽑고 notes에 이슈를 연다(제목 "새 채팅 카드: <종류>", key `card:<종류>`). 이슈에 소켓 데이터, 치지직이 그린 HTML, 걸리는 CSS와 테마별 색 변수가 있다. 금액, 등급, 익명, 메시지 유무 같은 값을 하나씩 바꿔 그려 모양이 달라진 것도 함께 있다(두 값이 함께 바뀌어야 나오는 모양은 없다). 그림은 ovm `~/.local/state/badge-collector/looks/card-*.png`.
 
 1. `src/platform/chzzk-socket.ts`, `src/render/chzzk-chat-view.ts`, `chzzk-templates.ts`, `chzzk-chat.css`에 구현한다. 필터에서 어떤 종류로 다룰지는 사용자가 정한다.
 2. `ops/watch/look-samples.ts`에 이슈의 소켓 데이터로 예시를 더한다. 그 뒤로 매일 원본과 비교된다.

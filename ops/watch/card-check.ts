@@ -12,6 +12,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { chromium } from 'playwright';
 import { cardFile, cardFindings, pendingCards, type CardAnswer, type CardState, type RarePackets } from './card-judge.ts';
+import { skeleton, variantsOf } from '../../scripts/canary/rare.ts';
 import { LIST, call, openInjectable, popularLives, wait, type Packet } from './look-browser.ts';
 import { LOOK_SAMPLES, samplePacket } from './look-samples.ts';
 import { LOOKS_DIR } from './looks-page.ts';
@@ -70,11 +71,13 @@ async function main(): Promise<void> {
             for (const kind of pending) {
                 at ??= await start();
                 const { page, base, send } = at, { cmd, item } = packets[kind];
-                const make = (c: number): Packet => {
+                const make = (c: number, it = item, b = base): Packet => {
                     const t = Date.now();
-                    return { ...base, cmd: c, bdy: [{ ...base.bdy[0], profile: null, extras: null, ...item, msgStatusType: 'NORMAL', msgTime: t, ctime: t, utime: t, msgTid: String(t) }] };
+                    return { ...b, cmd: c, bdy: [{ ...b.bdy[0], profile: null, extras: null, ...it, msgStatusType: 'NORMAL', msgTime: t, ctime: t, utime: t, msgTid: String(t) }] };
                 };
-                const drawn = await inject(page, send, make(cmd), sheets) ?? await inject(page, send, make(cmd === 93101 ? 93102 : 93101), sheets);
+                let used = cmd;
+                let drawn = await inject(page, send, make(cmd), sheets);
+                if (!drawn) drawn = await inject(page, send, make(used = cmd === 93101 ? 93102 : 93101), sheets);
                 // 치지직이 그리려다 오류가 나면 채팅창 전체가 멈춘다. 다음 종류는 새 페이지에서 한다
                 const crashed = !drawn && !await alive(at);
                 const answer: CardAnswer = { at: now, drawn: !!drawn, packet: { cmd, item }, ...(crashed ? { crashed } : {}), ...(drawn ? { html: drawn.html, css: drawn.css } : {}) };
@@ -86,6 +89,24 @@ async function main(): Promise<void> {
                 writeJson('cards', state);
                 console.log(`[card] ${kind} ${drawn ? `그림 ${answer.shot ?? '없음'}, HTML ${drawn.html.length}자, CSS ${drawn.css.length}자` : crashed ? '그리다 멈춤' : '그리지 않음'}`);
                 if (crashed) { await page.context().close(); at = undefined; }
+                if (!drawn) continue;
+                // 값을 하나씩 바꿔 모양이 달라지는 경우를 모은다. 발견한 채팅 하나로는 금액이나 단계에 따른 차이를 모른다
+                const looks = new Set([skeleton(drawn.html)]), rules = new Set(drawn.css.split('\n'));
+                answer.variants = [];
+                answer.tried = [];
+                for (const v of variantsOf(item)) {
+                    at ??= await start();
+                    const d = await inject(at.page, at.send, make(used, v.item, at.base), sheets);
+                    if (!d && !await alive(at)) { await at.page.context().close(); at = undefined; }
+                    answer.tried.push(d ? v.label : `${v.label} (${at ? '그리지 않음' : '오류로 멈춤'})`);
+                    if (!d || !at || looks.has(skeleton(d.html))) continue;
+                    looks.add(skeleton(d.html));
+                    const shot = d.spot ? cardFile(kind, answer.variants.length + 1) : undefined;
+                    if (shot) writeFileSync(join(LOOKS_DIR, shot), await at.page.screenshot({ clip: d.spot! }));
+                    answer.variants.push({ label: v.label, html: d.html, css: d.css.split('\n').filter((l) => l && !rules.has(l)).join('\n'), shot });
+                }
+                writeJson('cards', state);
+                console.log(`[card] ${kind} 변형 ${answer.tried.length}가지 중 모양이 다른 것 ${answer.variants.length}: ${answer.variants.map((v) => v.label).join(', ')}`);
             }
         } finally {
             await browser.close();

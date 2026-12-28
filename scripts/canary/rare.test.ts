@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsCard, rarePacket } from './rare.ts';
+import { needsCard, rarePacket, skeleton, variantsOf } from './rare.ts';
 
 const raw = {
     svcid: 'game', cid: 'N2nQQh', uid: '0123456789abcdef0123456789abcdef', msg: '비밀 메시지', msgTypeCode: 10, msgStatusType: 'NORMAL', msgTime: 1,
@@ -24,5 +24,18 @@ describe('못 보던 채팅에서 사람을 가리키는 값 지우기', () => {
     });
     it('이미 그리는 종류는 정리하지 않는다', () => {
         expect(['mirror:streak', 'donation:PARTY', 'donation:VIDEO', 'type:121', 'shop'].filter(needsCard)).toEqual(['type:121', 'shop']);
+    });
+});
+
+describe('모양이 갈릴 만한 값 바꿔 보기', () => {
+    it('금액 단계, 등급, 익명, 메시지, 참거짓을 하나씩 바꾼다. id는 두고 원래 값은 다시 그리지 않는다', () => {
+        const list = variantsOf({ msg: '글', profile: '{"nickname":"홍길동"}', extras: JSON.stringify({ payAmount: 1000, tierNo: 2, month: 7, success: false, giftId: 1, isAnonymous: false, nickname: '홍길동' }) });
+        expect(list.map((v) => v.label)).toEqual(['메시지 없음', '익명', 'payAmount = 10000', 'payAmount = 100000', 'payAmount = 500000', 'payAmount = 1000000', 'tierNo = 1', 'tierNo = 3', 'month = 0', 'month = 10', 'success = true']);
+        expect(JSON.parse(list[1].item.extras as string)).toMatchObject({ isAnonymous: true, nickname: null, payAmount: 1000 });
+        expect(variantsOf({ msg: '', profile: null, extras: null }).map((v) => v.label)).toEqual(['메시지 있음']);
+    });
+    it('글자만 다른 카드는 같은 모양이다', () => {
+        expect(skeleton('<b class="a">1,000</b>')).toBe(skeleton('<b class="a">9</b>'));
+        expect(skeleton('<b class="a">1</b>')).not.toBe(skeleton('<b class="b">1</b>'));
     });
 });

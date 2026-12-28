@@ -77,7 +77,9 @@ const block = (lang: string, text: string, max: number) => ['```' + lang, text.l
 
 /** 새 채팅 카드: 소켓 데이터와 치지직이 그린 정답 */
 function cardBody(i: Incident): { title: string; body: string; labels: string[] } {
-    const e = (i.evidence ?? {}) as { packet?: unknown; html?: string; css?: string };
+    const e = (i.evidence ?? {}) as { packet?: unknown; html?: string; css?: string; tried?: string[]; variants?: { label: string; html: string; css: string; shot: string }[] };
+    // 본문 전체가 한도를 넘지 않게 변형끼리 나눠 쓴다
+    const share = Math.floor(20_000 / Math.max(1, e.variants?.length ?? 0));
     const kind = i.key.slice('card:'.length);
     return {
         title: i.title,
@@ -89,7 +91,9 @@ function cardBody(i: Incident): { title: string; body: string; labels: string[] 
             '',
             '## 소켓 데이터', '', ...block('json', JSON.stringify(e.packet, null, 2), 8000),
             ...(e.html ? ['', '## 치지직이 그린 HTML', '', ...block('html', e.html, 12_000)] : []),
-            ...(e.css ? ['', '## 걸리는 CSS와 색 변수', '', ...block('css', e.css, 24_000)] : []),
+            ...(e.css ? ['', '## 걸리는 CSS와 색 변수', '', ...block('css', e.css, 16_000)] : []),
+            ...(e.variants?.length ? ['', '## 모양이 달라지는 경우', '', '값 하나만 바꿔 치지직이 다시 그린 것이다. CSS는 위에 없는 규칙만.', ...e.variants.flatMap((v) => ['', `### ${v.label}`, '', `- 그림: ${v.shot}`, '', ...block('html', v.html, Math.floor(share * 0.6)), ...(v.css ? ['', ...block('css', v.css, Math.floor(share * 0.3))] : [])])] : []),
+            ...(e.tried?.length ? ['', `바꿔 본 값: ${e.tried.join(', ')}`.slice(0, 1500)] : []),
             '', '## 처리', '',
             '- 확장 리포(twitch-badge-collector-v2) docs/chzzk-mirror.md의 "새 채팅 카드"',
             `- 구현하고 \`scripts/canary/rare.ts\` HANDLED_RARE에 \`${kind}\`를 더해 푸시하면 다음 소켓 검사 뒤 이 이슈가 닫힌다`,

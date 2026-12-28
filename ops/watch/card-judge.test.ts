@@ -35,10 +35,10 @@ describe('새 채팅 카드', () => {
         expect(pendingCards({ shop: { ...packet, at: 0 } }, state, 30 * DAY)).toEqual([]);
     });
     it('이슈에 데이터, HTML, CSS, 그림 주소, 표시가 있고 길면 자른다', () => {
-        const [f] = cardFindings({ 'type:77': answer({ html: 'h'.repeat(50_000), css: 'c'.repeat(90_000) }) });
+        const [f] = cardFindings({ 'type:77': answer({ html: 'h'.repeat(50_000), css: 'c'.repeat(90_000), tried: ['x'], variants: Array.from({ length: 20 }, (_, i) => ({ label: `payAmount = ${i}`, html: 'v'.repeat(9000), css: 'w'.repeat(9000), shot: `card-type-77-${i + 1}.png` })) }) });
         const { title, body } = issueBody({ ...f, check: 'card', lines: f.lines!, firstSeen: 0, lastSeen: 0, lastNotified: 0 }, 1);
         expect(title).toBe('새 채팅 카드: type:77');
-        for (const s of ['"msgTypeCode": 77', '/looks/card-type-77.png', 'HANDLED_RARE에 `type:77`', '<!-- ops-alert key: card:type:77 -->']) expect(body).toContain(s);
+        for (const s of ['### payAmount = 3', '/looks/card-type-77-4.png', '"msgTypeCode": 77', '/looks/card-type-77.png', 'HANDLED_RARE에 `type:77`', '<!-- ops-alert key: card:type:77 -->']) expect(body).toContain(s);
         expect(body.length).toBeLessThan(65_536);
         expect(cardFile('donation:NEW/../x')).toMatch(/^[\w-]+\.png$/);
     });
