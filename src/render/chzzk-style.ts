@@ -289,7 +289,7 @@ export function styleCss(input: TemplateStyle): string {
         `border-radius: ${st.window.radius}px`,
         (st.window.borderWidth as number) > 0 && `${st.window.borderSide === 'all' ? 'border' : `border-${st.window.borderSide}`}: ${st.window.borderWidth}px solid ${st.window.borderColor}`]);
     rule(SEL.window.text, textDecls('window'));
-    // 닉네임(500)과 구독 본문(400, 웹폰트가 이미 굵다)은 기본 모양에서 굵기를 따로 쓴다. 창 굵기를 바꾸면
+    // 닉네임(500)과 구독 본문(600)은 기본 모양에서 굵기를 따로 쓴다. 창 굵기를 바꾸면
     // 그 값을 따르게 한다. 부분에서 굵기를 정하면 아래 부분 규칙이 다시 덮는다.
     if (st.window.weight !== PART_SPEC.window.weight.def) rule('.tbc-chat-nick, .tbc-chat--subscription .tbc-chat-text', ['font-weight: inherit']);
 
@@ -319,8 +319,8 @@ export function styleCss(input: TemplateStyle): string {
     // 영상 후원은 배경 없이 테두리만 (chzzk-chat.css). 카드 배경이나 테두리를 정했으면 그 값을 따른다
     rule('.tbc-chat--video', [!st.card.bg && 'background: transparent', (!!st.card.bg || (st.card.borderWidth as number) > 0) && 'outline: none']);
     rule(SEL.card.text, textDecls('card'));
-    // 선물 문장은 기본 모양에서 글자색이 따로 있다. 카드 글자색을 고르면 그 색으로
-    if (st.card.color) rule('.tbc-chat-sentence', ['color: inherit']);
+    // 선물 문장과 미션 참여, 파티의 줄은 기본 모양에서 글자색이 따로 있다. 카드 글자색을 고르면 그 색으로
+    if (st.card.color) rule('.tbc-chat-sentence, .tbc-chat-row', ['color: inherit']);
     rule('.tbc-chat-amount', [!!st.card.amountColor && `color: ${st.card.amountColor}`, st.card.amountWeight !== 0 && `font-weight: ${st.card.amountWeight}`,
         st.card.amountSize !== 100 && `font-size: ${(st.card.amountSize as number) / 100}em`]);
 

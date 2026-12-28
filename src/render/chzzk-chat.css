@@ -158,14 +158,14 @@ span.tbc-chat-text + .tbc-chat-moved,
 .tbc-chat-verified + .tbc-chat-particle {
     margin-left: -4px;
 }
-/* host 카드는 머리글(후원은 닉네임만)과 구독 본문을 치지직 웹폰트로 쓴다. @font-face는 치지직 페이지에 있어
+/* host 카드는 머리글(후원은 닉네임만, 미션 참여와 파티는 "님이"까지)을 치지직 웹폰트로 쓴다. @font-face는 치지직 페이지에 있어
    모아보기에선 그대로 잡히고, 설정 페이지 미리보기에선 뒤의 대체 글꼴로 보인다.
    스타일 설정에서 창·카드 글꼴을 고르면 --tbc-card-font로 넘어온다. */
 .tbc-chat--donation .tbc-chat-nick,
+.tbc-chat--participation .tbc-chat-event-head,
 .tbc-chat--subscription .tbc-chat-event-head,
 .tbc-chat--gift .tbc-chat-event-head,
-.tbc-chat-sentence,
-.tbc-chat--subscription .tbc-chat-text {
+.tbc-chat-sentence {
     font-family: var(--tbc-card-font, "Sandoll Nemony2", "Apple SD Gothic NEO", "Helvetica Neue", Helvetica, 나눔고딕, NanumGothic, "Malgun Gothic", "맑은 고딕", 굴림, gulim, 새굴림, "noto sans", 돋움, Dotum, sans-serif);
 }
 /* 구독, 선물 카드의 둘째 줄 문장 (host 13px/19px, 구독만 16px). 강조어는 카드 강조색 */
@@ -227,18 +227,21 @@ span.tbc-chat-text + .tbc-chat-moved,
     background: rgba(0, 0, 0, 0.15);
     font-weight: 900;
 }
-/* 미션 참여: 단계 색 없는 기본 카드, 미션 이름은 강조색으로 한 줄, 금액은 치즈 아이콘과 굵게 */
+/* 미션 참여, 파티: 단계 색 없는 기본 카드, 미션과 파티 이름, 금액은 강조색 */
 .tbc-chat.tbc-chat--participation {
-    --tbc-card-bg: #f0f1f2;
+    --tbc-card-bg: var(--sem-color-surface-neutral-subtle, #e8e9eb);
     --tbc-card-color: #0e0f10;
+    --tbc-card-row: var(--sem-color-content-neutral-cool-stronger, #202224);
 }
 .theme_dark .tbc-chat.tbc-chat--participation {
-    --tbc-card-bg: #202224;
+    --tbc-card-bg: var(--sem-color-surface-neutral-subtle, #2a2c2f);
     --tbc-card-color: #fff;
+    --tbc-card-row: var(--sem-color-content-neutral-cool-stronger, #dfe2ea);
 }
 .tbc-chat-row {
     display: flex;
     align-items: center;
+    color: var(--tbc-card-row, inherit);
 }
 .tbc-chat-row + .tbc-chat-row {
     margin-top: 4px;
@@ -257,8 +260,8 @@ span.tbc-chat-text + .tbc-chat-moved,
     column-gap: 2px;
     margin-right: 4px;
     font-weight: 900;
+    color: var(--tbc-card-em);
 }
-.tbc-chat-money::before,
 .tbc-chat-cheese::before {
     content: "";
     flex: none;
@@ -266,9 +269,14 @@ span.tbc-chat-text + .tbc-chat-moved,
     height: 18px;
     background: url("https://ssl.pstatic.net/static/nng/glive/image/icon_cheese.png") center / cover no-repeat;
 }
+/* 후원 카드의 치즈 그림과 다른, 글자색을 따르는 아이콘 (host의 인라인 SVG) */
 .tbc-chat-money::before {
+    content: "";
+    flex: none;
     width: 16px;
     height: 16px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M16.5012 7.06681L12.8276 2.48816C12.7234 2.36015 12.5715 2.27977 12.4048 2.27084C12.1399 2.25893 11.8719 2.25 11.604 2.25C8.5734 2.25 5.73928 3.08952 3.31897 4.54825L16.4982 7.06383L16.5012 7.06681ZM10.0113 3.18181C10.7645 3.18181 11.3748 3.44676 11.3748 3.77423C11.3748 4.1017 10.7645 4.36666 10.0113 4.36666C9.25811 4.36666 8.64782 4.1017 8.64782 3.77423C8.64782 3.44676 9.25811 3.18181 10.0113 3.18181Z'/%3E%3Cpath d='M6.48629 6.69496C6.48331 6.7158 6.48034 6.73366 6.47438 6.7545C6.34637 7.28739 5.64082 7.66844 5.03649 7.54936C4.50062 7.44219 4.1404 7.06709 4.11063 6.62649C4.1017 6.49848 4.12552 6.37047 4.17911 6.25436L2.35122 5.90308C2.28572 6.95694 2.25 8.01973 2.25 9.09146C2.25 10.1632 2.28572 11.3064 2.35717 12.4019C2.38099 12.777 2.66083 13.0866 3.02998 13.1581L6.45652 13.813C6.4595 13.7743 6.46843 13.7356 6.48034 13.6969C6.62323 13.2295 7.29902 13.036 7.95694 13.2652C8.50768 13.4558 8.84706 13.8785 8.81432 14.2625L16.5426 15.7391C16.8999 15.8076 17.2303 15.5337 17.2303 15.1705V8.74612L6.48629 6.69496ZM14.7624 12.3007C14.5361 12.9229 13.7651 13.17 13.0357 12.8544C12.3034 12.5359 11.8925 11.7678 12.1218 11.1426C12.351 10.5145 13.134 10.2704 13.8633 10.5949C14.5897 10.9164 14.9886 11.6815 14.7624 12.3007Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* 구독: 오른쪽 위 메달, 개월 수는 강조색, 본문은 안쪽 상자 */
@@ -297,8 +305,7 @@ span.tbc-chat-text + .tbc-chat-moved,
     border-radius: 8px;
     background: var(--tbc-card-detail-bg);
     color: var(--tbc-card-detail-color);
-    /* 웹폰트 자체가 굵은 글꼴이다 — 굵기를 올리면 가짜 굵기가 얹힌다 */
-    font-weight: 400;
+    font-weight: 600;
     line-height: 20px;
 }
 

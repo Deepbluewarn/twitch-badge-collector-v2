@@ -60,9 +60,9 @@ describe('styleCss', () => {
         expect(rulesFor(css, '--gift {').join()).toContain('background: #00112233');
     });
 
-    it('카드 글자색을 고르면 구독, 선물 문장도 그 색을 따른다', () => {
+    it('카드 글자색을 고르면 구독, 선물 문장과 미션, 파티 줄도 그 색을 따른다', () => {
         expect(styleCss(DEFAULT_STYLE)).not.toContain('.tbc-chat-sentence');
-        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { color: '#ff0000' } }))).toContain('.tbc-chat-sentence { color: inherit; }');
+        expect(styleCss(withStyle(DEFAULT_STYLE, { card: { color: '#ff0000' } }))).toMatch(/\.tbc-chat-sentence, [^{]*\.tbc-chat-row \{ color: inherit; \}/);
     });
 
     it('닉네임 색을 골라도 스텔스(투명 닉네임)는 투명으로 남는다', () => {
