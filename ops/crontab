@@ -7,7 +7,7 @@ RUN=sh /home/bluewarn/tbc/ops/run.sh
 */10 * * * * $RUN pull
 # OTA 파일(선택자, 배지 목록)이 jsDelivr에 닿았는지. 리포와 다르면 purge (pull 1분 뒤)
 1-59/10 * * * * $RUN ota
-# 치지직 배포 감지. 감지하면 canary, socket, live, main, vod, features, store-features를 바로 띄운다
+# 치지직 배포 감지. 감지하면 canary, socket, live, main, vod, features, store-features, look을 바로 띄운다
 * * * * * $RUN deploy
 # 목록에 없는 새 배지 알림 (pull 5분 뒤라 방금 커밋한 배지는 이미 목록에 있다)
 5-59/10 * * * * $RUN badges
@@ -31,6 +31,8 @@ RUN=sh /home/bluewarn/tbc/ops/run.sh
 10 5-23/6 * * * $RUN store-features
 # 스토어 버전에서 지금 master로 실제 업데이트 시험 (브라우저 작업, 15분쯤)
 10 2 * * * $RUN update
+# 치지직 원본과 수집 창의 채팅 모양 비교 (브라우저 작업, 2분쯤)
+20 21 * * * $RUN look
 # 스토어, 배지, GA 수집
 45 */3 * * * $RUN info
 # 확장 익명 사용 통계 (현황판). 배포 직후 퍼지는 걸 보려고 5분마다

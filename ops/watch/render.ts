@@ -617,6 +617,7 @@ ${strip}
 <a href="#site" data-tab="site" role="tab">badgecollector.dev</a>
 <a href="#ops" data-tab="ops" role="tab">운영</a>
 <a href="/screens">방송 화면</a>
+<a href="/looks">원본 비교</a>
 </nav>
 <section class="tab" id="tab-health">
 ${desc('확장이 지금 트위치, 치지직 화면에서 제대로 도는지 보는 탭. 위 판정이 위험이나 깨짐이면 여기서 원인을 찾는다.')}

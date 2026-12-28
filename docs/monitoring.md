@@ -42,7 +42,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 
 | 작업 | 주기 | 하는 일 | 보고서 (사건 key) |
 |---|---|---|---|
-| `deploy` | 1분 | 치지직 첫 페이지 HTML이 불러오는 JS, CSS 파일 목록(해시 포함)을 본다. 처음 보는 목록이면 배포로 보고 `canary`, `socket`, `live`, `main`, `vod`, `features`, `store-features`를 바로 띄운다 | `deploy`: 가장 최근 배포 (참고, `deploy:<시각>`) |
+| `deploy` | 1분 | 치지직 첫 페이지 HTML이 불러오는 JS, CSS 파일 목록(해시 포함)을 본다. 처음 보는 목록이면 배포로 보고 `canary`, `socket`, `live`, `main`, `vod`, `features`, `store-features`, `look`을 바로 띄운다 | `deploy`: 가장 최근 배포 (참고, `deploy:<시각>`) |
 | `ota` | 10분 (1분부터, `pull` 1분 뒤) | 리포의 선택자 파일 두 개(`bundled-selectors.prod.json` rev, 옛 빌드용 `bundled-selectors.json` rev)와 배지 목록(`data/chzzk-badges.json` 내용)을 jsDelivr가 사용자에게 주는 같은 주소와 비교한다 (`ops/watch/ota.ts`, 판정 `ota-reach.ts`). 다르면 purge하고 30초 뒤 다시 본다(같은 리포 버전에 한 번만). 새 빌드용 선택자가 새 rev로 닿으면 `canary`, `main`, `vod`를 바로 띄운다 | `ota`: 처음 다르다고 본 뒤 30분 지나도 안 닿음 (새 빌드용 선택자는 위험, 나머지는 참고, `ota:stale:<파일>`). jsDelivr를 못 읽으면 그 파일은 확인 못 함 |
 | `badges` | 10분 (5분부터) | harvester 데이터와 업적 배지 API를 `data/chzzk-badges.json`과 비교해 목록에 없는 배지를 찾는다. 배지를 단 사람의 프로필 카드에서 공식 이름을 찾아(`ops/watch/badge-name.ts`, `watch/badge-names.json`) 넣을 그룹과 JSON 한 줄을 같이 남긴다. harvester의 마지막 채팅이 한 시간 넘게 지났으면 정상이 아니라 실패로 끝난다. 흐름은 `docs/chzzk-badges.md` | `badges`: 배지마다 (참고, `badge:<이미지>`) |
 | `socket` | 매시 30분 | 인기 라이브 8개 채팅 소켓에 2분 붙어 패킷이 `src/platform/chzzk-socket.ts`의 가정과 맞는지 본다 (`scripts/canary/socket.ts`). 템플릿이 없거나 실제로 본 적 없는 메시지(상점 구매, 파티, 미션 참여와 영상 후원, 보낸 사람이 실린 선물 알림)는 값 없이 모양만 `canary/socket-rare.json`에 모은다. 수집 창 장식이 실린 패킷은 우리가 치지직과 같게 그리는지 판정한다(`docs/chzzk-mirror.md`). 배지 출처 네 곳(`profile.badge`, 후원 순위, 구독, 시청자 배지)이 실린 횟수를 센다 | `socket`: 장식 어긋남 (위험, `mirror:contract:<id>`). 오류마다 (깨짐, `socket:<문구>`. 채팅 200건 이상에서 구독이나 시청자 배지 출처가 한 번도 안 나오면 오류), 처음 보는 값 (참고), 드문 메시지 종류마다 (참고, `socket-rare:<종류>`) |
@@ -53,6 +53,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `features` | 6시간 (4, 10, 16, 22시 10분), 치지직 배포 직후 | 기능 전수 시험(`docs/e2e.md`). master를 빌드해 기능 목록(`tests/e2e/features.ts`)의 `live: true`인 기능을 실제 치지직, 트위치 방송에서 하나씩 조작한다. 하루 한 번, 또는 커밋이 바뀐 뒤에는 가짜 페이지에서 모든 기능도 본다(`ops/watch/features.ts`, 판정 `features-judge.ts`) | `features`: 두 번 다 실패한 기능마다 위험(`features:live:<기능>`, `features:full:<기능>`). 방송을 못 찾은 기능은 확인 못 함 |
 | `store-features` | 6시간 (5, 11, 17, 23시 10분), 치지직 배포 직후 | 스토어에 나가 있는 버전의 기능 시험. 그 버전의 릴리스 zip을 그 버전의 시험 코드(태그에서 꺼냄, `~/.cache/badge-collector/src/<버전>`)로 실제 방송에서 조작한다(`ops/watch/store-features.ts`). 확장 코드가 master와 같으면 `features`가 본 것이라 건너뛴다. 스토어 버전은 `info`가 모은 Chrome 값 | `store-features`: 실패한 기능마다 (위험, `features:store:<기능>`) |
 | `update` | 매일 2시 10분 | 스토어 버전에서 지금 master로 실제 Chrome 업데이터를 거쳐 올라가는지 본다(`ops/watch/update-check.ts`, 시험은 `scripts/real-update-test.mjs`, 판정 `update-judge.ts`). 소켓 켬과 끔, 채팅 유지 켬과 끔 네 가지. 채팅이 남는지, 창이 하나인지, 수집이 이어지는지, 확장이 멈춘 동안 채팅이 남고 안내가 뜨는지. 이상하면 다른 방송에서 한 번 더 | `update`: 문제와 조건마다 (위험, `update:<문제>:<조건>`) |
+| `look` | 매일 21시 20분, 치지직 배포 직후 | 같은 채팅을 치지직이 그린 것과 우리가 소켓 데이터로 그린 것을 나란히 견준다(`docs/chzzk-mirror.md`의 "원본과 나란히 비교"). `ops/watch/look-check.ts`, 판정 `look-judge.ts`. 종류마다 마지막 결과와 그림은 현황판 `/looks` | `look`: 모양이 다른 종류마다 (위험, `look:<종류>`), 치지직이 그리지 않은 예시 (위험, `look:missing`). 2027-01-04 전에는 참고라 현황판에만 |
 | `info` | 3시간 | 스토어(크롬 공개 페이지, AMO), GitHub 이슈, 배지 목록 비교, GA 14일 | `info`: 읽지 못한 부분이 두 번 연달아면 위험 (`blind:info:<부분>`) |
 | `usage` | 5분 | 확장 익명 사용 통계(Analytics Engine `tbc_usage`): 28일 사용자, 기능별 비율, 지난주 설정과 언어. 4주 평균 5% 미만은 램프 (`ops/usage-report.ts`). 같이 실제 사용자 수집 비율을 판정한다(`ops/watch/collect.ts`): 치지직만 쓴 사용자 중 수집된 비율을 브라우저마다 지난 7일 중앙값과 견준다. 한국 시각 정오부터 어제, 그 전엔 그저께를 본다(기록이 늦게 온다). 사용자 500명 이상인 칸만, 지난 기록이 5일 이상일 때만. AI로 만들기 중계(`tbc_filter_jev`)의 최근 1시간 Jev 실패와 오늘(UTC) 한도 거절도 본다(`ops/watch/jev.ts`). AI로 만들기 이용 분석(결과, 결정, 하루 사용량 분포, 8일치)을 현황판 확장 사용 탭에 넘긴다(`ops/jev-usage.ts`, ADR 0003) | `collect`: 중앙값보다 8%p 이상 낮음 (위험), 20%p 이상 (깨짐), `collect:<브라우저>`. 그날 주로 쓰인 버전을 같이 적는다. 6번 연달아 확인 못 하면 위험. `jev`: 실패 3건 이상이고 30% 이상 (위험, 성공 없으면 깨짐, `jev:error`), 전체 한도 거절 (위험, `jev:global`), IP 한도 거절 (참고, `jev:ip`) |
 | `channels` | 매일 5시 20분 | harvester 데이터로 사이트의 스트리머별 구독 배지 페이지 데이터(`badgecollector-site`의 `src/data/channels.json`)를 다시 만들고, 바뀐 채널이 있으면 사이트 리포에 푸시한다(`ops/watch/site-channels.sh`). 2분쯤 | 없음 (heartbeat가 멈춤을 잡는다) |
@@ -66,7 +67,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `screens` | 1시간 (매시 20분) | 스트리머가 확장을 쓰는지 보려고 치지직 인기 라이브의 화면을 받는다. 시청자 많은 순으로 14개씩, 채널마다 하루 한 장(`ops/watch/screens.ts`, 규칙 `screens-judge.ts`). 사람이 현황판 [/screens](http://192.168.1.162:3400/screens)에서 보고 표시한다(`screens-page.ts`). 치지직 채팅창 배경색이 보이는 화면을 먼저 보여 주고, 나머지는 따로 둔다. 쓰는 것으로 표시한 채널은 다시 찍지 않고, 채팅창이 보였는데 쓰지 않던 채널은 7일 뒤에 찍는다. 1600px WebP(장당 90KB쯤, 한 달 1GB 안쪽)로 30일 두고, 확장을 쓰는 화면은 지우지 않는다. 화면을 외부로 보내지 않는다 | 없음 (heartbeat가 멈춤을 잡는다) |
 | `contact` | 매주 월요일 10시 5분 | badgecollector.dev/contact/ 익명 문의(Analytics Engine `tbc_contact`) 지난 7일치. Jev로 욕설, 스팸을 빼고 건수만 적는다 (`ops/contact-digest.ts`) | 보고서 없이 Discord로 바로 (보고). 문의가 없으면 보내지 않음 |
 
-같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`, `features`, `store-features`, `update`는 서로 끝나기를 기다린다(메모리 7GB).
+같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`, `features`, `store-features`, `update`, `look`은 서로 끝나기를 기다린다(메모리 7GB).
 
 ### 알림 규칙 (상황실)
 
@@ -237,3 +238,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-28 | 스토어 버전 기능 시험 `store-features`(6시간, 치지직 배포 직후)와 실제 업데이트 시험 `update`(매일 2시 10분). 브라우저 작업이 늘어 서로 기다리는 시간을 30분에서 1시간으로. crontab 다시 설치 |
 | 2026-12-28 | Discord 알림을 한 가지 모양으로(`ops/watch/notice.ts`): 색과 "어디: 무슨 일", 숫자 한 줄, 할 일이나 링크 한 줄. 치지직 배포, 채팅과 무관한 번들 변화, 드문 메시지처럼 할 일이 없는 참고는 현황판에만. 번들 변화는 채팅 종류, SOCKET 신호, 이벤트, 후원 종류, 채팅 문구가 바뀐 것만 보낸다. 새 사건에 문구를 안 쓰면 `notice.test.ts`가 실패한다 |
 | 2026-12-28 | `features`에 설정 조합과 사용 시나리오(`tests/e2e/combos.spec.ts`). 실제 방송에서는 조합을 두 가지씩 돌아가며 보고, 실패하면 통과할 때까지 같은 조합을 다시 본다. `update`가 ovm에서 확인 못 함으로 끝나던 것 수정: Ubuntu가 Chrome 샌드박스를 막아 `--no-sandbox`로 띄운다 |
+| 2026-12-28 | 원본과 모양 비교 `look`(매일 21시 20분, 치지직 배포 직후)과 현황판 `/looks`. 채팅 예시를 시험 브라우저의 치지직 화면에 넣어 치지직 코드가 그린 것을 정답으로 쓴다. 처음 보는 종류의 채팅은 다시 Discord로 알린다. crontab 다시 설치 |

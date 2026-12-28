@@ -36,7 +36,7 @@ run() {
             if ! git diff --quiet "$before" HEAD -- package-lock.json; then npm ci --no-audit --no-fund || return 1; fi
             # 상주 서비스는 pull로 바뀌지 않는다. 코드가 바뀌었으면 다시 띄운다
             if ! git diff --quiet "$before" HEAD -- ops/watch/mentions.ts ops/watch/mention-match.ts ops/watch/mention-context.ts ops/watch/state.ts scripts/capture/socket-client.ts; then systemctl --user try-restart badge-mentions; fi
-            if ! git diff --quiet "$before" HEAD -- ops/watch/serve.ts ops/watch/screens-page.ts ops/watch/screens-store.ts ops/watch/screens-judge.ts ops/usage-report.ts; then systemctl --user try-restart badge-dashboard; fi
+            if ! git diff --quiet "$before" HEAD -- ops/watch/serve.ts ops/watch/screens-page.ts ops/watch/screens-store.ts ops/watch/screens-judge.ts ops/watch/looks-page.ts ops/usage-report.ts; then systemctl --user try-restart badge-dashboard; fi
             ;;
         deploy) npx tsx ops/watch/deploy.ts ;;
         canary) npx tsx ops/watch/canary.ts selector ;;
@@ -47,6 +47,7 @@ run() {
         features) npx tsx ops/watch/features.ts ;;
         store-features) npx tsx ops/watch/store-features.ts ;;
         update) npx tsx ops/watch/update-check.ts ;;
+        look) npx tsx ops/watch/look-check.ts ;;
         ota) npx tsx ops/watch/ota.ts ;;
         info) npx tsx ops/watch/info.ts ;;
         badges) npx tsx ops/watch/new-badges.ts ;;
@@ -63,9 +64,9 @@ run() {
     esac
 }
 
-# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features, store-features, update)은 서로 기다린다(odroid 메모리 7GB)
+# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features, store-features, update, look)은 서로 기다린다(odroid 메모리 7GB)
 lock="/tmp/badge-collector-$job.lock"
-case "$job" in canary|vod|live|main|features|store-features|update) lock="/tmp/badge-collector-browser.lock"; wait=-w3600 ;; *) wait=-n ;; esac
+case "$job" in canary|vod|live|main|features|store-features|update|look) lock="/tmp/badge-collector-browser.lock"; wait=-w3600 ;; *) wait=-n ;; esac
 
 start=$(date +%s)
 exec 9>"$lock"
@@ -112,7 +113,7 @@ esac
 
 # 현황판. 1분마다 도는 deploy, 30분마다 도는 spike 뒤에는 그리지 않는다
 case "$job" in
-    canary|vod|socket|live|main|features|store-features|update|info|heartbeat|usage|badges|traffic)
+    canary|vod|socket|live|main|features|store-features|update|look|info|heartbeat|usage|badges|traffic)
         npx tsx ops/watch/render.ts 9>&- > "$LOGS/render.log" 2>&1 || echo "$(date '+%F %T') render 실패 (after $job)" >> "$STATE/ops.log"
         ;;
 esac

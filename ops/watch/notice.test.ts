@@ -32,7 +32,7 @@ describe('알림 문구', () => {
         expect(noticeLines({ ...a, state: 'resolved' }, 3_600_000)).toEqual(['**🟢 해결, 치지직 수집 창: 일부 채팅에 배지가 표시되지 않음**', '1시간 만']);
     });
     it('할 일이 없는 참고는 보내지 않고, 문구가 없는 사건도 잃지 않는다', () => {
-        for (const k of ['deploy:1', 'bundle-change:1', 'socket-rare:x', 'socket:warn:x']) expect(noticeLines(alert(k, { level: 'info' }), 0)).toEqual([]);
+        for (const k of ['deploy:1', 'bundle-change:1', 'socket-rare:mirror:x', 'look:x', 'socket:warn:x']) expect(noticeLines(alert(k, { level: 'info' }), 0)).toEqual([]);
         expect(noticeLines(alert('new:x', { title: '새 문제' }), 0)).toEqual(['**🟡 감시: 새 문제**']);
     });
     it('치지직 코드 변화는 채팅과 관련된 것만 보낸다', () => {
@@ -42,6 +42,10 @@ describe('알림 문구', () => {
         // 종류 이름이 바뀌면 조용히 안 보내게 된다
         const kinds = read('./bundle.ts');
         for (const k of ['메시지 타입', '소켓 cmd', '이벤트 타입', '후원 카드 갈래', '채팅 번역 키']) expect(kinds).toContain(`'${k}': [`);
+    });
+    it('원본과 다른 모양, 처음 보는 채팅', () => {
+        expect(noticeLines(alert('look:sample-donation-party', { title: '파티 후원의 모양이 원본과 다름: 배경색, 글자 색' }), 0)).toEqual(['**🟡 치지직 수집 창: 파티 후원의 모양이 원본과 다름**', '배경색, 글자 색', '→ [비교 화면](<http://192.168.1.162:3400/looks>)']);
+        expect(noticeLines(alert('socket-rare:type:121', { level: 'info' }), 0)).toEqual(['**🔵 치지직 채팅: 처음 보는 종류의 채팅**', 'type:121']);
     });
     it('설정 조합이 실패하면 어떤 조합인지 적는다', () => {
         const a = alert('features:live:combo', { title: '기능 시험 실패 (실제 방송): 설정 조합', lines: ['설정 조합 > 조합 5: 팝오버, 간소화, DOM @live (combos.spec.ts:1)', 'x'] });

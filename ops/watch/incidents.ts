@@ -80,7 +80,7 @@ const RANK: Record<Level, number> = { info: 0, risk: 1, broken: 2 };
 
 /** 몇 번 연달아 확인 못 하면 위험으로 올릴지. 주기가 길수록 적게 */
 // collect는 5분마다 보고서를 내므로 한 시간쯤 이어질 때만
-export const BLIND_AFTER: Record<string, number> = { selector: 2, live: 3, main: 2, bundle: 3, socket: 3, collect: 6, vod: 2, jev: 6, features: 3, info: 2, 'publish-result': 6, 'store-features': 3, update: 2 };
+export const BLIND_AFTER: Record<string, number> = { look: 2, selector: 2, live: 3, main: 2, bundle: 3, socket: 3, collect: 6, vod: 2, jev: 6, features: 3, info: 2, 'publish-result': 6, 'store-features': 3, update: 2 };
 const DEFAULT_BLIND_AFTER = 3;
 
 export const CHECK_LABEL: Record<string, string> = {
@@ -104,6 +104,7 @@ export const CHECK_LABEL: Record<string, string> = {
     info: '스토어, GA 수집',
     'store-features': '스토어 버전 기능 시험',
     update: '실제 업데이트 시험',
+    look: '원본과 모양 비교',
 };
 export const LEVEL_LABEL: Record<Level, string> = { broken: '깨짐', risk: '위험', info: '참고' };
 

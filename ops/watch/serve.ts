@@ -2,6 +2,7 @@
  * 현황판을 LAN에 연다. render.ts가 쓴 public/index.html을 내주고,
  * /contact는 익명 문의(Analytics Engine tbc_contact)를 열 때마다 읽어 거르지 않고 그대로 보여 준다.
  * /screens는 모아 둔 방송 화면을 보고 확장을 쓰는지 표시하는 곳(screens-page.ts).
+ * /looks는 치지직 원본과 우리가 그린 채팅을 나란히 보는 곳(looks-page.ts).
  * systemd 사용자 서비스(badge-dashboard.service)로 돈다. 포트는 env PORT, 기본 3400.
  * 코드가 바뀌면 pull 작업이 서비스를 다시 띄운다.
  */
@@ -10,6 +11,7 @@ import { createServer } from 'http';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { sql } from '../usage-report.ts';
+import { handleLooks } from './looks-page.ts';
 import { handleScreens } from './screens-page.ts';
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '../public/index.html');
@@ -52,6 +54,7 @@ createServer(async (req, res) => {
         res.end();
         return;
     }
+    if (req.method === 'GET' && handleLooks(req.url, res)) return;
     if (req.method === 'GET' && req.url === '/contact') {
         try {
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(await contactPage());

@@ -41,17 +41,28 @@
 | 베낀 CSS 규칙이 기준과 다름 | 같은 곳 | `mirror:host-rules` |
 | 실제 패킷에서 우리가 치지직과 다르게 그림, 추측한 형식이 틀림 | ovm `socket` 작업 (`scripts/canary/socket-check.ts`) | `mirror:contract:<id>` |
 | 새 후원 카드 갈래, 새 채팅 번역 키 | 번들 검사의 신호 | "치지직 번들 변화" 참고 알림 |
+| 우리가 그린 채팅의 글자, 그림, 색, 크기가 치지직이 그린 것과 다름 | ovm `look` 작업 (아래) | `look:<종류>` |
 | 우리 코드가 장식을 깨뜨림 | 푸시 전 hook의 단위 시험과 시각 회귀 시험 | 푸시가 멈춘다 |
 
 `mirror:` 사건은 모두 위험이고 notes 리포에 `ops-alert` 이슈로 열린다. 색은 치지직 변수를 그대로 써서 감시할 필요가 없다.
+
+## 원본과 나란히 비교
+
+치지직 화면을 그리는 코드는 모두 브라우저로 내려온다. 그 코드를 읽고 해석하는 대신 직접 그리게 해서 정답으로 쓴다(`ops/watch/look-check.ts`).
+
+1. **예시**: 방송 페이지의 채팅 소켓에 예시(`ops/watch/look-samples.ts`)를 끼워 넣는다. 치지직이 그린 카드와 우리 렌더러가 같은 자리, 같은 너비로 그린 카드를 잰다. 드문 카드도 기다리지 않는다. 시험 브라우저 안의 일이고 서버로는 아무것도 보내지 않는다.
+2. **실제 방송**: 인기 방송 3곳의 진짜 채팅을 같은 방법으로 견준다. 예시에 없는 종류와, 예시의 데이터 모양이 실제와 달라진 것을 찾는다.
+
+픽셀을 겹쳐 보지 않고 글자, 그림 파일, 배경색, 글꼴, 글자 색과 크기, 높이를 견준다. SVG 아이콘은 견주지 않는다. 결과는 현황판 `/looks`에서 두 그림을 나란히 보고 확인한다. 손으로 돌리기: `npx tsx ops/watch/look-check.ts`(결과는 `~/.local/state/badge-collector`).
 
 ## 장식을 더할 때
 
 1. 치지직 번들에서 카드 컴포넌트가 읽는 필드와 CSS 규칙을 찾는다.
 2. 뷰 모델, 렌더러 클래스, CSS를 고친다. 색은 치지직 변수를 `var(--이름, 기본값)`으로 쓴다.
 3. `src/render/template-samples.ts`에 샘플을, `src/render/chzzk-mirror.ts`에 한 줄을 넣는다.
-4. `npx tsx scripts/mirror-host.ts --write`(기준), `npx tsx scripts/mirror-doc.ts`(위 표).
-5. `npm test`, `npm run test:visual -- --update-snapshots`. 새 기준 그림을 눈으로 확인한 뒤 같이 커밋한다.
+4. `ops/watch/look-samples.ts`에 치지직에 넣을 예시를 더한다. 없으면 `npm test`가 실패한다.
+5. `npx tsx scripts/mirror-host.ts --write`(기준), `npx tsx scripts/mirror-doc.ts`(위 표).
+6. `npm test`, `npm run test:visual -- --update-snapshots`. 새 기준 그림을 눈으로 확인한 뒤 같이 커밋한다.
 
 ## 알림이 오면
 
@@ -80,6 +91,10 @@
 3. 판정이 틀렸으면 목록의 `expect`를 고친다.
 
 판정은 그 장식이 실린 패킷을 다시 볼 때만 바뀐다(ovm `canary/socket-mirror.json`). 드문 장식은 고친 뒤에도 닫히기까지 며칠 걸릴 수 있다.
+
+### `look:<종류>`: 원본과 모양이 다름
+
+현황판 `/looks`에서 두 그림과 다른 점을 본다. `src/render/chzzk-chat.css`나 `chzzk-templates.ts`를 원본에 맞추고 시각 회귀 기준을 갱신한다. 일부러 다르게 둔 것이면 `look-judge.ts`에 까닭과 함께 뺀다. `look:missing`이면 `look-samples.ts`의 데이터 모양을 ovm `canary/socket-rare.json`에서 본 실제 모양에 맞춘다.
 
 ### 참고 알림: 후원 카드 갈래, 채팅 번역 키
 
