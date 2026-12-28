@@ -502,6 +502,21 @@ async function disconnect(ext: Ext, host: Host) {
     await manage.evaluate(id => (globalThis as any).chrome.management.setEnabled(id, false), ext.id);
     await host.page.bringToFront();
 }
+test('원본 이동을 켜고 채팅에 마우스를 올려도 후원 카드의 색이 남는다', covers('jumpToOriginal'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], jumpToOriginal: 'on' });
+    const host = await open('chzzk');
+    // 원본이 없어 확장이 직접 그리는 카드
+    await host.chat({ type: 10, amount: 1000, text: '후원합니다', native: false });
+    const row = host.row('후원합니다');
+    const paint = () => row.evaluate(e => { const s = getComputedStyle(e); return { color: s.backgroundColor, image: s.backgroundImage }; });
+    await expect(row).toBeVisible();
+    await host.page.mouse.move(0, 0);
+    expect(await paint()).toEqual({ color: 'rgb(87, 79, 168)', image: 'none' });
+    await row.hover();
+    await expect.poll(async () => (await paint()).image).toContain('linear-gradient');
+    expect((await paint()).color).toBe('rgb(87, 79, 168)');
+});
+
 const SOCKET = [['소켓 켬', '1'], ['소켓 끔', '0']] as const;
 /** 끊긴 뒤 6초가 지나면 확장이 스스로 창을 걷는다. 그 안에 끝나게 조작을 나눈다 */
 const kept = async (host: Host, n: number, what: string) => { await host.page.waitForTimeout(150); await expect(host.rows, what).toHaveCount(n, { timeout: 500 }); };

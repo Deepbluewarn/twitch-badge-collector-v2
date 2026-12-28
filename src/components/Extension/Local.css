@@ -14,8 +14,14 @@
 .tbcv2-jumpable [data-tbc-chat-key] {
     cursor: pointer;
 }
-.tbcv2-jumpable [data-tbc-chat-key]:hover {
-    background-color: rgba(127, 127, 127, 0.16);
+/* 배경색을 바꾸지 않고 그 위에 덧칠한다. 배경색을 바꾸면 후원 카드나 스타일에서 정한 색이 사라진다.
+   스타일 설정이 background로 그림까지 지우므로 !important */
+.tbcv2-jumpable [data-tbc-chat-key]:not(.tbc-chat--cheering):hover {
+    background-image: linear-gradient(rgba(127, 127, 127, 0.16), rgba(127, 127, 127, 0.16)) !important;
+}
+/* 응원 배경은 배경 자체가 그라데이션이라 덧칠 대신 밝게 */
+.tbcv2-jumpable [data-tbc-chat-key].tbc-chat--cheering:hover {
+    filter: brightness(1.15);
 }
 
 /* 맨 아래로 — 위로 스크롤한 상태 + 컨테이너 hover일 때만 (색은 컨테이너 배경에 맞춰 inline) */

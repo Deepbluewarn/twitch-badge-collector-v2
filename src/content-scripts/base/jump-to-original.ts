@@ -183,7 +183,8 @@ function flash(el: HTMLElement) {
 
 /** 수집 창에서 채팅을 눌렀을 때. 누른 줄이 바로 밝아지고, 원본이 없으면 살짝 흔들린다 */
 export async function jumpFrom(type: string, row: HTMLElement): Promise<void> {
-    row.animate?.([{ backgroundColor: 'rgba(255, 193, 7, 0.35)' }, { backgroundColor: 'rgba(255, 193, 7, 0)' }], { duration: 500, easing: 'ease-out' });
+    // 끝 값을 적지 않으면 원래 배경색(후원 카드의 색)으로 돌아간다
+    row.animate?.([{ backgroundColor: 'rgba(255, 193, 7, 0.35)', offset: 0 }], { duration: 500, easing: 'ease-out' });
     if (await jumpToOriginal(type, row.getAttribute(CHAT_ATTR.KEY)!) !== 'missing') return;
     // 움직임 줄이기를 켠 사람에게는 흔드는 대신 잠깐 흐리게
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
