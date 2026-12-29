@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { LIVE, covers, everything, expect, test, word, type Ext, type Host, type Platform } from './harness';
 
 /**
@@ -257,6 +258,68 @@ for (const type of both) test.describe(NAME[type], () => {
         if (type === 'chzzk') await expect(host.page.locator('._pin_1')).toBeVisible();
         await bar.click();
         await expect(card).toBeVisible();
+    });
+
+    test('캡처: 이미지가 화면과 같고, 저장하는 동안 수집 창이 그대로다', covers('capture'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything(type)] });
+        const host = await open(type);
+        const smile = { smile: 'https://ssl.pstatic.net/emoji.png' };
+        await host.feed(3);
+        if (type === 'chzzk') {
+            await host.chat({ text: '웃음 {:smile:}{:smile:}', emojis: smile });
+            await host.chat({ text: '후원합니다', type: 10, amount: 1000 });
+        }
+        const n = type === 'chzzk' ? 5 : 3;
+        await expect(host.rows).toHaveCount(n);
+        const list = host.page.locator(`#tbc-clone__${type}ui`);
+        const popup = await ext.popup(host.page);
+        await popup.getByRole('button', { name: '채팅 캡처 시작' }).click();
+        await host.page.getByRole('button', { name: '전체 선택' }).click();
+        await list.evaluate(el => {
+            const w = window as any;
+            w.touched = [];
+            new MutationObserver(ms => ms.forEach(m => { if ((m.target as Element).closest('[data-tbc-chat-key]') || m.target === el) w.touched.push(m.attributeName); }))
+                .observe(el, { attributes: true, attributeFilter: ['style', 'src'], subtree: true });
+        });
+        await host.page.getByRole('button', { name: 'PNG 다운로드' }).click();
+        await host.chat({ text: '저장 중에 온 채팅' });
+        await expect(host.row('저장 중에 온 채팅')).toHaveCount(1);
+        const file = async () => ext.evaluate(async () => {
+            const [d] = await (globalThis as any).chrome.downloads.search({ limit: 1, orderBy: ['-startTime'] });
+            return d?.state === 'complete' ? d.filename as string : '';
+        });
+        await expect.poll(file, { timeout: 10000 }).not.toBe('');
+        const png = readFileSync(await file()).toString('base64');
+        expect(await host.page.evaluate(() => (window as any).touched)).not.toContain('src');
+        expect(await host.page.evaluate(() => (window as any).touched.length)).toBeLessThanOrEqual(1); // 선택 막대가 사라지며 목록 높이만 돌아온다
+        await expect(host.page.locator('.tbcv2-capture-mode')).toHaveCount(0);
+        await host.page.mouse.move(0, 0);
+        // 줄마다 화면을 찍어 이미지의 같은 자리와 견준다. 따로 합성되는 층에 두어 글자에 LCD 색 번짐이 없게 한다
+        await list.evaluate(el => { el.style.willChange = 'opacity'; });
+        const top = await host.rows.first().evaluate(e => e.getBoundingClientRect().top - (e.parentElement!.getBoundingClientRect().top));
+        for (let i = 0; i < n; i++) {
+            const row = host.rows.nth(i);
+            await row.scrollIntoViewIfNeeded();
+            const at = await row.evaluate((e, first) => { const f = document.querySelectorAll(first)[0].getBoundingClientRect(), r = e.getBoundingClientRect(); return { y: r.top - f.top, x: r.left - e.closest('[id^="tbc-clone__"]')!.getBoundingClientRect().left }; }, `#tbc-clone__${type}ui [data-tbc-chat-key]`);
+            const shot = (await row.screenshot()).toString('base64');
+            const diff = await host.page.evaluate(async ([a, b, y, x]) => {
+                const load = async (d: string) => { const im = new Image(); im.src = `data:image/png;base64,${d}`; await im.decode(); return im; };
+                const [real, png] = [await load(a as string), await load(b as string)];
+                const px = (im: HTMLImageElement, sx: number, sy: number) => { const c = document.createElement('canvas'); c.width = real.width; c.height = real.height; const g = c.getContext('2d')!; g.drawImage(im, -sx, -sy); return g.getImageData(0, 0, c.width, c.height).data; };
+                // 줄의 소수점 자리 때문에 1px까지는 밀릴 수 있다
+                const light = (d: Uint8ClampedArray, k: number) => (d[k] + d[k + 1] + d[k + 2]) / 3;
+                const p = px(real, 0, 0);
+                let best = 1;
+                for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+                    const q = px(png, (x as number) + dx, (y as number) + dy);
+                    let bad = 0;
+                    for (let k = 0; k < p.length; k += 4) if (Math.abs(light(p, k) - light(q, k)) > 40) bad++;
+                    best = Math.min(best, bad / (p.length / 4));
+                }
+                return best;
+            }, [shot, png, Math.round(at.y + top), Math.round(at.x)] as const);
+            expect(diff, `${i}번째 줄`).toBeLessThan(0.01);
+        }
     });
 
     test('캡처: 고른 채팅을 PNG로 받는다', covers('capture'), async ({ ext, open }) => {

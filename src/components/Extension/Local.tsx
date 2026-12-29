@@ -14,6 +14,9 @@ import { maxChatsOf } from "@/reducer/setting";
 import { PlatformAdapter } from "@/platform";
 import { Logger } from "@/utils/logger";
 import { captureChats } from "@/utils/captureChat";
+import chzzkCss from "@/entrypoints/chzzk.content/style.css?inline";
+import chatCss from "@/render/chzzk-chat.css?inline";
+import twitchCss from "@/entrypoints/twitch.content/style.css?inline";
 import { CHAT_ATTR, cloneListId } from "@/interfaces/chat-attributes";
 import { markUsage } from "@/telemetry/usage-mark";
 
@@ -111,15 +114,6 @@ export default function Local({
         if (changed) setSelectedKeys(next);
     }, [savedChats]);
 
-    // 캡쳐 중엔 새 채팅 추가를 pause. 이유: 새 채팅 → savedChats 변경 → React 재렌더 →
-    // inlineImages가 setattr한 img.src(data URL)이 새 DOM으로 교체되며 사라짐 →
-    // html-to-image가 clone 시점에 원본 URL을 보고 페이지 컨텍스트에서 fetch 시도 → CORS.
-    const capturingRef = useRef(false);
-    const guardedAddChat = useCallback((chat: Parameters<typeof addChat>[0]) => {
-        if (capturingRef.current) return;
-        addChat(chat);
-    }, [addChat]);
-
     // marker 설정은 ref로 — useChatStream이 [] deps라 closure 동결되는 문제 회피.
     const markerEnabledRef = useRef(globalSetting.collectedChatMarker !== 'off');
     useEffect(() => {
@@ -158,8 +152,8 @@ export default function Local({
         if (videoSelector) markUsage('vod');
         // 트위치는 채팅 시각을 넘기지 않는다(0) — 받은 시각으로 남긴다
         if (chat.archive) archiveRef.current?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive });
-        guardedAddChat(chat);
-    }, [guardedAddChat, type, videoSelector]);
+        addChat(chat);
+    }, [addChat, type, videoSelector]);
     const onChatUpdated = useCallback((update: Parameters<typeof updateChat>[0]) => {
         // 나중에 블라인드되면 본문이 빈다 — 보관해 둔 본문도 지운다
         if (!update.text) archiveRef.current?.hide(update.key);
@@ -300,7 +294,6 @@ export default function Local({
         if (!visibleContainer) return;
 
         setCapturing(true);
-        capturingRef.current = true;
         try {
             // host(chzzk)는 라이트/다크 테마 따라 배경색이 바뀜. 컨테이너 또는 조상
             // element의 첫 non-transparent bg를 캡쳐 배경으로 사용. 하드코딩된 dark
@@ -321,12 +314,12 @@ export default function Local({
                 keyAttr: CHAT_ATTR.KEY,
                 filename: `tbcv2-chats-${type}-${Date.now()}.png`,
                 backgroundColor: bg || undefined,
+                extraCss: type === 'chzzk' ? chzzkCss + chatCss : twitchCss,
             });
             setCaptureMode(false);
         } catch (err) {
             Logger('Local', `capture failed: ${err}`);
         } finally {
-            capturingRef.current = false;
             setCapturing(false);
         }
     }, [selectedKeys, capturing, type]);
