@@ -118,6 +118,7 @@ export const FEATURES = define({
 
     // 보관함, 내 채팅
     'archive': { name: '채팅 보관함', flags: ['archiveOn', 'archiveOpen'], live: OWN },
+    'archive:channel-move': { name: '채널을 옮겨도 채팅을 그 채널에 보관', live: CONTENT },
     'archive:days': { name: '보관 기간', flags: ['archiveDays'], live: OWN },
     'archive:search': { name: '보관함 검색', flags: ['archiveSearch'], live: OWN },
     'archive:export': { name: '보관함 내보내기', flags: ['archiveExport'], live: OWN },

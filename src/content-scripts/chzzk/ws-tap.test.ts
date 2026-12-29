@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createReplayLog, installChzzkSocketTap } from './ws-tap';
 import { TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 
@@ -25,6 +25,9 @@ const chatPacket = {
 };
 
 describe('installChzzkSocketTap', () => {
+    beforeEach(() => { vi.stubGlobal('location', { pathname: '/' }); });
+    afterEach(() => { vi.unstubAllGlobals(); });
+
     it('채팅 소켓 패킷을 정규화해서 post한다', () => {
         const { post, make } = setup();
         make('wss://kr-ss3.chat.naver.com/chat').receive(chatPacket);
@@ -40,6 +43,23 @@ describe('installChzzkSocketTap', () => {
         const { post, make } = setup();
         make('wss://kr-ss1.chat.naver.com/chat').receive({ cmd: 10100, cid: 'CID', bdy: {} });
         expect(post).toHaveBeenCalledWith({ action: TBC_SOCKET_CHAT_ACTION, kind: 'connected', cid: 'CID' });
+    });
+
+    it('소켓이 붙을 때 보던 채널을 함께 넘긴다. 채널을 옮긴 뒤 늦게 온 채팅도 앞 채널 것이다', () => {
+        const { post, make } = setup();
+        const [A, B] = ['a'.repeat(32), 'b'.repeat(32)];
+        const url = 'wss://kr-ss1.chat.naver.com/chat';
+        const path = vi.fn(() => `/live/${A}`);
+        vi.stubGlobal('location', { get pathname() { return path(); } });
+        const a = make(url);
+        a.receive({ cmd: 10100, cid: 'CA', bdy: {} });
+        path.mockReturnValue(`/live/${B}`);
+        const b = make(url);
+        a.receive(chatPacket);
+        b.receive({ cmd: 10100, cid: 'CB', bdy: {} });
+        b.receive(chatPacket);
+        a.receive(chatPacket);
+        expect(post.mock.calls.map(([m]) => [m.kind, m.channelId])).toEqual([['connected', A], ['chats', A], ['connected', B], ['chats', B], ['chats', A]]);
     });
 
     it('94008은 blind 이벤트로', () => {

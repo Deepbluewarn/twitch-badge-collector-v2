@@ -41,6 +41,9 @@ const DEFAULT_MARKER = '#FFC107';
 /** 로그인 상태를 기다리며 들고 있을 채팅 수 — 접속 직후 최근 채팅(50개)을 덮는다 */
 const PENDING_MINE_LIMIT = 200;
 
+/** 다시 붙은 뒤 최근 채팅 묶음을 기다리는 시간(채팅 시각 기준). 넘으면 오지 않는 것으로 본다 */
+const RECENT_WAIT_MS = 10_000;
+
 /** 보관할 본문 — 필터는 이모티콘을 뺀 글자로 보지만, 보관은 토큰째. 이모티콘만 보낸 채팅도 비지 않게 */
 function entryOf(chat: ChzzkSocketChat, nickname: string): ArchiveEntry {
     const normal = chat.status === 'NORMAL';
@@ -66,67 +69,77 @@ export function createChzzkArchiveFeed(
     const seen = new Set<string>();
     /** 로그인한 시청자. undefined = 아직 모름, null = 로그인하지 않음 */
     let myUid: string | null | undefined;
-    let pendingMine: ChzzkSocketChat[] = [];
+    let pendingMine: { chat: ChzzkSocketChat; channelId?: string }[] = [];
     /** 지금 소켓의 채팅 채널 — 다른 채널로 옮겨 붙은 건 끊김이 아니다 */
     let cid = '';
+    let channelOfCid: string | undefined;
     /** 지금 채널에서 받은 가장 늦은 채팅 시각 */
     let lastTime = 0;
     /** 다시 붙은 뒤 첫 묶음을 기다리는 중이면 끊기기 전 마지막 시각 */
     let gapFrom: number | null = null;
+    /** 최근 채팅 묶음보다 먼저 온 라이브 채팅의 첫 시각. 최근 채팅이 그 앞을 메울 수 있어 바로 끊김으로 적지 않는다 */
+    let gapUntil: number | null = null;
     /** 시청자가 차단한 사용자 — 치지직이 그리지 않는 채팅은 보관하지 않는다 */
     let blocked = new Set<string>();
 
-    function chats(list: ChzzkSocketChat[]) {
+    function closeGap(until: number | null, channelId?: string) {
+        if (gapFrom !== null && until !== null && until > gapFrom) recorder.gap(gapFrom, until, channelId);
+        gapFrom = gapUntil = null;
+    }
+
+    function chats(list: ChzzkSocketChat[], recent: boolean, socketChannel?: string) {
         if (list.length === 0) return;
         const times = list.map(c => c.time);
         if (gapFrom !== null) {
-            const earliest = Math.min(...times);
-            if (earliest > gapFrom) recorder.gap(gapFrom, earliest);
-            gapFrom = null;
+            gapUntil = Math.min(gapUntil ?? Infinity, ...times);
+            if (recent || Math.max(...times) - gapUntil > RECENT_WAIT_MS) closeGap(gapUntil, socketChannel);
         }
         lastTime = Math.max(lastTime, ...times);
 
         const filters = getFilters();
         const tabs = getTabs();
-        const channelId = getChannelId();
+        const channelId = socketChannel ?? getChannelId();
         for (const chat of list) {
             if (seen.has(chat.id)) continue;
             seen.add(chat.id);
             if (blocked.has(chat.uid)) continue;
             if (seen.size > SEEN_LIMIT) seen.delete(seen.values().next().value!);
-            recordMine(chat);
+            recordMine(chat, socketChannel);
             const info = toChatInfo(chat);
             const r = evaluateTabs(info, filters, tabs, channelId);
             if (!r.pass) continue;
-            recorder.record({ ...entryOf(chat, info.nickName), marker: r.markerColor ?? DEFAULT_MARKER });
+            recorder.record({ ...entryOf(chat, info.nickName), marker: r.markerColor ?? DEFAULT_MARKER }, socketChannel);
         }
     }
 
-    function recordMine(chat: ChzzkSocketChat) {
+    function recordMine(chat: ChzzkSocketChat, channelId?: string) {
         if (!mine || chat.anonymous) return;
         if (myUid === undefined) {
-            pendingMine.push(chat);
+            pendingMine.push({ chat, channelId });
             if (pendingMine.length > PENDING_MINE_LIMIT) pendingMine.shift();
         } else if (myUid && chat.uid === myUid) {
-            mine.record(entryOf(chat, chat.nickname));
+            mine.record(entryOf(chat, chat.nickname), channelId);
         }
     }
 
     return {
         handle(msg) {
             if (msg.kind === 'connected') {
+                // 최근 채팅을 받기 전에 또 끊겼으면 앞의 끊김부터 적는다
+                closeGap(gapUntil, channelOfCid);
                 if (msg.cid && msg.cid === cid && lastTime > 0) gapFrom = lastTime;
-                else { gapFrom = null; lastTime = 0; }
+                else lastTime = 0;
                 cid = msg.cid;
+                channelOfCid = msg.channelId;
             } else if (msg.kind === 'chats') {
-                chats(msg.chats);
+                chats(msg.chats, msg.recent, msg.channelId);
             } else if (msg.kind === 'block-list') {
                 blocked = new Set(msg.uids);
             } else if (msg.kind === 'user-status') {
                 myUid = msg.uid;
                 const q = pendingMine;
                 pendingMine = [];
-                q.forEach(recordMine);
+                q.forEach(p => recordMine(p.chat, p.channelId));
             } else if (msg.kind === 'blind') {
                 // 해제(CANCEL)는 무시한다 — 보관함은 한 번 가린 본문을 되살리지 않는다
                 if (msg.event.blindType !== 'CANCEL') {
@@ -136,6 +149,19 @@ export function createChzzkArchiveFeed(
             }
         },
     };
+}
+
+/**
+ * 이 버전 전부터 열려 있던 페이지의 소켓 탭은 채널을 적지 않는다(MAIN 스크립트는 새로고침 전까지 옛것이다).
+ * 그런 메시지는 지금 채널 것으로 저장되므로, 마지막 채팅 채널(cid)과 다른 것을 뺀다.
+ */
+export function lastChannelOnly(msgs: TbcSocketChatMessage[]): TbcSocketChatMessage[] {
+    const cidOf = (m: TbcSocketChatMessage) => m.kind === 'connected' ? m.cid : m.kind === 'chats' ? m.chats[0]?.chatChannelId : undefined;
+    const last = msgs.map(cidOf).filter(Boolean).pop();
+    return msgs.filter(m => {
+        const c = cidOf(m);
+        return !c || c === last || (m.kind === 'connected' || m.kind === 'chats') && !!m.channelId;
+    });
 }
 
 /**
@@ -154,7 +180,7 @@ export function startChzzkArchiveFeed(
     const release = () => {
         const q = waiting ?? [];
         waiting = null;
-        q.forEach(m => feed.handle(m));
+        lastChannelOnly(q).forEach(m => feed.handle(m));
     };
     const stopWatch = watchFilterState(state => {
         filters = state.filters.filter(f => f.platform === 'chzzk');

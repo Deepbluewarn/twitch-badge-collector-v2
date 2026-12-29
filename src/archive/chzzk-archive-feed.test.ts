@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createChzzkArchiveFeed } from './chzzk-archive-feed';
+import { createChzzkArchiveFeed, lastChannelOnly } from './chzzk-archive-feed';
 import type { CompositeFilterElement } from '@/interfaces/filter';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
 
@@ -111,7 +111,7 @@ describe('createChzzkArchiveFeed', () => {
             chats([chat(100), chat(200)]);
             connected();
             chats([chat(500), chat(600)], true);
-            expect(recorder.gap).toHaveBeenCalledWith(200, 500);
+            expect(recorder.gap).toHaveBeenCalledWith(200, 500, undefined);
         });
 
         it('필터에 안 걸린 채팅 시각도 센다 — 조용한 구간을 끊김으로 착각하지 않게', () => {
@@ -123,6 +123,40 @@ describe('createChzzkArchiveFeed', () => {
             expect(recorder.gap).not.toHaveBeenCalled();
         });
 
+        it('최근 채팅보다 라이브 채팅이 먼저 와도, 최근 채팅이 메우면 남기지 않는다', () => {
+            const { recorder, connected, chats } = setup();
+            connected();
+            chats([chat(200)]);
+            connected();
+            chats([chat(500)]);
+            chats([chat(150), chat(300), chat(400)], true);
+            expect(recorder.gap).not.toHaveBeenCalled();
+        });
+
+        it('최근 채팅이 끝내 안 오면 먼저 온 라이브 채팅까지를 남긴다', () => {
+            const { recorder, connected, chats } = setup();
+            connected();
+            chats([chat(200)]);
+            connected();
+            chats([chat(500)]);
+            chats([chat(5000)]);
+            expect(recorder.gap).not.toHaveBeenCalled();
+            chats([chat(10_600)]);
+            chats([chat(30_000)]);
+            expect(recorder.gap.mock.calls).toEqual([[200, 500, undefined]]);
+        });
+
+        it('최근 채팅을 받기 전에 또 끊기면 앞의 끊김도 남긴다', () => {
+            const { recorder, connected, chats } = setup();
+            connected();
+            chats([chat(200)]);
+            connected();
+            chats([chat(500)]);
+            connected();
+            chats([chat(900)], true);
+            expect(recorder.gap.mock.calls).toEqual([[200, 500, undefined], [500, 900, undefined]]);
+        });
+
         it('처음 붙을 때와 다른 채널로 옮겨 붙을 때는 끊김이 아니다', () => {
             const { recorder, connected, chats } = setup();
             connected('A');
@@ -131,6 +165,34 @@ describe('createChzzkArchiveFeed', () => {
             chats([chat(500)], true);
             expect(recorder.gap).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('createChzzkArchiveFeed — 채널', () => {
+    const live = (channelId: string | undefined, c: ChzzkSocketChat) => ({ action: 'tbc-socket-chat' as const, kind: 'chats' as const, recent: false, channelId, chats: [c] });
+
+    it('소켓이 붙은 채널로 필터를 보고 그 채널에 기록한다', () => {
+        const recorder = { record: vi.fn(), hide: vi.fn(), gap: vi.fn() }, mine = { record: vi.fn(), hide: vi.fn() };
+        const filters = [{ ...keyword('ㅋ'), filterChannelId: 'A' }] as CompositeFilterElement[];
+        const feed = createChzzkArchiveFeed(recorder, () => filters, () => 'B', mine);
+        const a = chat(1, { uid: 'me' });
+        feed.handle(live('A', a)); // 채널을 옮긴 뒤 늦게 왔거나, 업데이트로 다시 받은 앞 채널 채팅
+        feed.handle(live('B', chat(2)));
+        feed.handle({ action: 'tbc-socket-chat', kind: 'user-status', uid: 'me' });
+        expect(recorder.record.mock.calls.map(c => [c[0].time, c[1]])).toEqual([[1, 'A']]);
+        expect(mine.record.mock.calls.map(c => [c[0].time, c[1]])).toEqual([[1, 'A']]);
+    });
+
+    it('채널을 모르는 옛 소켓 탭의 기록은 마지막 채널 것만 쓴다', () => {
+        const connected = (cid: string) => ({ action: 'tbc-socket-chat' as const, kind: 'connected' as const, cid });
+        const a = live(undefined, chat(1, { chatChannelId: 'A' })), b = live(undefined, chat(2, { chatChannelId: 'B' }));
+        const blocks = { action: 'tbc-socket-chat' as const, kind: 'block-list' as const, uids: [] };
+        expect(lastChannelOnly([blocks, connected('A'), a, connected('B'), b])).toEqual([blocks, connected('B'), b]);
+        // 한도를 넘어 앞의 연결 신호가 지워진 경우
+        expect(lastChannelOnly([a, connected('B'), b])).toEqual([connected('B'), b]);
+        // 채널을 적는 새 소켓 탭의 기록은 그대로 둔다
+        const tagged = live('A', chat(3, { chatChannelId: 'A' }));
+        expect(lastChannelOnly([tagged, b])).toEqual([tagged, b]);
     });
 });
 

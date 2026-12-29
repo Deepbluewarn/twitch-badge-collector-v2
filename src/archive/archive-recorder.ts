@@ -20,9 +20,10 @@ function ok(res: unknown) {
 export type ArchiveEntry = Pick<ArchivedChat, 'time' | 'nickname' | 'text' | 'emojis' | 'badges' | 'kind' | 'amount' | 'marker' | 'hidden'> & { key: string };
 
 export interface ArchiveRecorder {
-    record(entry: ArchiveEntry): void;
+    /** channelId를 주면 지금 보는 채널 대신 그 채널에 넣는다 */
+    record(entry: ArchiveEntry, channelId?: string): void;
     /** 이 사이 채팅이 빠졌을 수 있다 (from·until은 채팅 시각) */
-    gap(from: number, until: number): void;
+    gap(from: number, until: number, channelId?: string): void;
     /** 이미 보관한 채팅이 나중에 블라인드됨 */
     hide(key: string): void;
     /** 남은 걸 바로 보낸다 (탭을 닫거나 숨길 때) */
@@ -78,11 +79,11 @@ export function createArchiveRecorder(
     window.addEventListener('pagehide', onHide);
 
     return {
-        record(entry) {
+        record(entry, channelId) {
             if (!enabled) return;
             const ch = getChannel();
             if (!ch) return;
-            const channel = channelOf(platform, ch.channelId, ch.mode);
+            const channel = channelOf(platform, channelId ?? ch.channelId, ch.mode);
             const id = `${channel}|${entry.key}`;
             idByKey.set(entry.key, id);
             if (idByKey.size > QUEUE_LIMIT) idByKey.delete(idByKey.keys().next().value!);
@@ -93,11 +94,11 @@ export function createArchiveRecorder(
                 ...(amount ? { amount } : {}), ...(marker ? { marker } : {}), ...(hidden ? { hidden } : {}),
             });
         },
-        gap(from, until) {
+        gap(from, until, channelId) {
             if (!enabled) return;
             const ch = getChannel();
             if (!ch) return;
-            const channel = channelOf(platform, ch.channelId, ch.mode);
+            const channel = channelOf(platform, channelId ?? ch.channelId, ch.mode);
             push({ id: `${channel}|gap_${from}`, channel, time: from, until, savedAt: Date.now(), nickname: '', text: '', badges: [], kind: 'gap' });
         },
         hide(key) {

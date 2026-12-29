@@ -55,14 +55,20 @@ export function installChzzkSocketReplay() {
     });
 }
 
+/** 지금 보는 라이브 채널. 라이브가 아니면 undefined */
+const channelNow = () => /^\/live\/([0-9a-f]{32})/.exec(location.pathname)?.[1];
+
 function attach(ws: WebSocket, post: Post) {
+    let channel: { channelId?: string } = {};
     ws.addEventListener('message', (e: MessageEvent) => {
         // 탭이 host 소켓 처리에 영향을 주면 안 된다 — 어떤 예외도 밖으로 내보내지 않는다.
         try {
             if (typeof e.data !== 'string') return;
             const packet = JSON.parse(e.data);
             if (packet?.cmd === CHZZK_CMD.CONNECTED) {
-                post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'connected', cid: String(packet.cid ?? '') });
+                const channelId = channelNow();
+                channel = channelId ? { channelId } : {};
+                post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'connected', cid: String(packet.cid ?? ''), ...channel });
                 return;
             }
             if (packet?.cmd === CHZZK_CMD.BLIND) {
@@ -76,6 +82,7 @@ function attach(ws: WebSocket, post: Post) {
                 action: TBC_SOCKET_CHAT_ACTION,
                 kind: 'chats',
                 recent: packet.cmd === CHZZK_CMD.RECENT_CHAT,
+                ...channel,
                 chats,
             });
         } catch { /* 깨진 패킷은 무시 */ }

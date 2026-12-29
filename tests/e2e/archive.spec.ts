@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
-import { covers, everything, expect, switchOf, test } from './harness';
+import { covers, everything, expect, LIVE_CHANNEL, switchOf, test } from './harness';
+import { OTHER_CHANNEL } from './hosts/chzzk';
 
 const BADGE = 'https://ssl.pstatic.net/static/nng/glive/icon/manager.png';
 const ME = 'e'.repeat(32);
@@ -21,6 +22,22 @@ test('보관함은 꺼져 있고, 켜면 수집한 채팅만 보관한다', cove
     await expect(page.getByText('사과 켜고')).toBeVisible();
     await expect(page.getByText('배', { exact: true })).toHaveCount(0);
     await ext.used('archiveOpen');
+});
+test('채널을 옮긴 뒤 앞 채널에서 늦게 온 채팅은 앞 채널에 보관한다', covers('archive:channel-move'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], chatArchive: { enabled: true, days: 30 } });
+    const host = await open();
+    await host.say('앞 채널');
+    await host.page.evaluate(id => (window as any).fake.go(`/live/${id}`), OTHER_CHANNEL);
+    await host.chat({ text: '늦게 온 앞 채널', old: true, native: false });
+    await host.say('새 채널');
+    const kept = () => ext.evaluate(() => new Promise<string[]>(done => {
+        const req = indexedDB.open('tbc-chat-archive');
+        req.onsuccess = () => {
+            const all = req.result.transaction('chats').objectStore('chats').getAll();
+            all.onsuccess = () => { req.result.close(); done(all.result.map((c: any) => `${c.channel.split(':')[1]} ${c.text}`).sort()); };
+        };
+    }));
+    await expect.poll(kept, { timeout: 10000 }).toEqual([`${LIVE_CHANNEL} 늦게 온 앞 채널`, `${LIVE_CHANNEL} 앞 채널`, `${OTHER_CHANNEL} 새 채널`].sort());
 });
 test('보관 기간을 바꾼다', covers('archive:days'), async ({ ext }) => {
     const page = await ext.settings('#/archive');

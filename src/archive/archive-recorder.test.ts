@@ -59,6 +59,17 @@ describe('createArchiveRecorder', () => {
         r.stop();
     });
 
+    it('채널을 주면 지금 보는 채널이 아니라 그 채널에 넣는다', async () => {
+        const send = vi.fn(async (_msg: unknown) => ({ ok: true }));
+        const r = createArchiveRecorder('chzzk', channel, send);
+        await tick(0); // 설정을 읽을 때까지
+        r.record(passed('k1'), 'before');
+        r.gap(100, 200, 'before');
+        await tick();
+        expect((send.mock.calls[0][0] as any).chats.map((c: any) => c.channel)).toEqual(['chzzk:before:live', 'chzzk:before:live']);
+        r.stop();
+    });
+
     it('끊김 구간을 채널에 남긴다', async () => {
         const send = vi.fn(async (_msg: unknown) => ({ ok: true }));
         const r = createArchiveRecorder('chzzk', channel, send);
