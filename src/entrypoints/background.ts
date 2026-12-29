@@ -10,7 +10,7 @@ import { migrateVerifiedMarkFilters } from "@/filter/verified-migration";
 import { fetchChzzkBadgeGroups } from "@/api/chzzk";
 import { fetchAndApplyOta, fetchIfStale } from "@/platform/ota-fetch";
 import { installChzzkApiOriginRule } from "@/api/chzzk-channel";
-import { CHANNEL_OFF_BADGE_MESSAGE } from "@/utils/channel-off";
+import { CHANNEL_INFO_MESSAGE, CHANNEL_OFF_BADGE_MESSAGE } from "@/utils/channel-off";
 import { clearAllChatHistory } from "@/utils/chat-history-store";
 import { flipRatioOnPositionChange } from "@/utils/position-ratio";
 import { migrateBadgeLook, migrateLargeLook, migrateLegacyTemplates } from "@/render/chzzk-style";
@@ -165,9 +165,11 @@ export default defineBackground(() => {
   // 업데이트 직후, 이미 열린 치지직·트위치 탭에 새 콘텐츠 스크립트를 넣는다 — 옛 스크립트는 확장과 끊겨
   // 수집이 멈춘다(content-scripts/base/lifecycle.ts가 정리하고 안내를 띄운다). Chrome은 열린 탭에 새 스크립트를
   // 넣어 주지 않는다. Firefox는 설치·업데이트 때 열린 탭에 선언된 콘텐츠 스크립트를 스스로 넣어서 건너뛴다.
-  // 페이지 쪽 스크립트(*-main.js, MAIN world)는 업데이트 뒤에도 페이지에 살아 있어 다시 넣지 않는다.
+  // 페이지 쪽 스크립트(*-main.js, MAIN world)는 업데이트 뒤에도 페이지에 살아 있어 다시 넣지 않는다. 새로 설치했을 때는
+  // 없으므로 함께 넣는다. 치지직이 채팅 소켓을 이미 연 뒤라 새로고침 전까지는 원본 채팅창의 줄을 읽어 수집한다.
   browser.runtime.onInstalled.addListener(details => {
-    if (details.reason === 'update' && import.meta.env.BROWSER !== 'firefox') reinjectContentScripts();
+    if (import.meta.env.BROWSER === 'firefox') return;
+    if (details.reason === 'update' || details.reason === 'install') injectContentScripts(details.reason === 'install');
   });
 
   browser.runtime.onInstalled.addListener(async function (details) {
@@ -383,13 +385,18 @@ async function setChannelOffBadge(tabId: number, off: boolean) {
   }
 }
 
-const REINJECT_TARGETS: { matches: string[]; excludes: string[]; js: string; css: string }[] = [
+const REINJECT_TARGETS: { matches: string[]; excludes: string[]; js: string; main: string; css: string }[] = [
   // entrypoints/*.content의 matches·excludeMatches와 같게 — 평소에 안 들어가는 프레임에 넣지 않으려고.
-  { matches: ['*://chzzk.naver.com/*'], excludes: [], js: 'content-scripts/chzzk.js', css: 'content-scripts/chzzk.css' },
-  { matches: ['*://*.twitch.tv/*'], excludes: ['*://passport.twitch.tv/*', '*://gql.twitch.tv/*'], js: 'content-scripts/twitch.js', css: 'content-scripts/twitch.css' },
+  { matches: ['*://chzzk.naver.com/*'], excludes: [], js: 'content-scripts/chzzk.js', main: 'content-scripts/chzzk-main.js', css: 'content-scripts/chzzk.css' },
+  { matches: ['*://*.twitch.tv/*'], excludes: ['*://passport.twitch.tv/*', '*://gql.twitch.tv/*'], js: 'content-scripts/twitch.js', main: 'content-scripts/twitch-main.js', css: 'content-scripts/twitch.css' },
 ];
 
-async function reinjectContentScripts() {
+/** 이 탭에 이미 콘텐츠 스크립트가 돌고 있나. 설치하는 순간 불러오던 탭에는 Chrome이 스스로 넣는다 */
+const hasContentScript = (tabId: number) =>
+  browser.tabs.sendMessage(tabId, { type: CHANNEL_INFO_MESSAGE }, { frameId: 0 }).then(r => !!r, () => false);
+
+/** 열린 치지직, 트위치 탭에 콘텐츠 스크립트를 넣는다. fresh: 새로 설치해 페이지 쪽 스크립트도 없다 */
+async function injectContentScripts(fresh: boolean) {
   if (!browser.scripting?.executeScript) return;
   for (const t of REINJECT_TARGETS) {
     const matches = t.matches.map(p => new MatchPattern(p));
@@ -398,6 +405,7 @@ async function reinjectContentScripts() {
     const tabs = await browser.tabs.query({ url: t.matches }).catch(() => []);
     for (const tab of tabs) {
       if (tab.id == null || tab.discarded) continue;
+      if (fresh && (tab.status !== 'complete' || await hasContentScript(tab.id))) continue;
       try {
         // allFrames는 excludeMatches를 모르고, 호스트 권한이 있는 다른 출처 iframe(pstatic 등)에도 들어간다.
         const frames = await browser.webNavigation.getAllFrames({ tabId: tab.id }) ?? [];
@@ -405,6 +413,7 @@ async function reinjectContentScripts() {
         if (frameIds.length === 0) continue;
         const target = { tabId: tab.id, frameIds };
         await browser.scripting.insertCSS({ target, files: [t.css] });
+        if (fresh) await browser.scripting.executeScript({ target, files: [t.main], world: 'MAIN' });
         await browser.scripting.executeScript({ target, files: [t.js] });
       } catch (e) {
         console.warn('[tbcv2 bg] reinject failed', tab.id, e);

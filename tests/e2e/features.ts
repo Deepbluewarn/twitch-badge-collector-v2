@@ -135,6 +135,7 @@ export const FEATURES = define({
     'settings:search': { name: '설정 검색', live: OWN },
     'settings:nav': { name: '설정 화면 이동', live: OWN },
     'install': { name: '설치 기본값', live: OWN },
+    'install:open-tab': { name: '설치 전부터 열려 있던 방송에서 새로고침 없이 수집', live: '설치 순간을 만드는 시험이라 가짜 페이지로 충분함' },
     'ota': { name: '선택자 원격 갱신', live: 'ovm의 main 작업이 본다' },
     'off-icon': { name: '꺼진 채널의 아이콘', live: OWN },
     'isolation': { name: '시험이 우리 서버에 요청하지 않음', live: true },

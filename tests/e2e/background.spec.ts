@@ -1,4 +1,8 @@
-import { LIVE_CHANNEL, covers, everything, expect, filter, test, word } from './harness';
+import { chromium } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { Host, LIVE_CHANNEL, covers, everything, expect, filter, test, word } from './harness';
 
 /** 화면이 없는 일: 설치, OTA, 배지 목록, 통계 */
 test('설치하면 기본 필터, 탭, 설정이 들어간다', covers('install'), async ({ ext }) => {
@@ -6,6 +10,41 @@ test('설치하면 기본 필터, 탭, 설정이 들어간다', covers('install'
     for (const p of ['chzzk', 'twitch']) expect(filters.filter(f => f.platform === p).length, p).toBeGreaterThan(0);
     expect((await ext.get<any[]>('collectTabs')).map(t => t.name)).toEqual(['', '후원']);
     expect(await ext.get('maximumNumberChats')).toBe(100);
+});
+test('설치 전부터 열려 있던 방송에서 새로고침 없이 수집한다', covers('install:open-tab'), async ({ net }) => {
+    const profile = mkdtempSync(join(tmpdir(), 'tbc-e2e-install-'));
+    const ctx = await chromium.launchPersistentContext(profile, {
+        channel: 'chromium', headless: true, locale: 'ko-KR', viewport: { width: 1280, height: 860 }, proxy: { server: net.proxyUrl },
+        ignoreDefaultArgs: ['--disable-extensions'], args: ['--enable-unsafe-extension-debugging', '--lang=ko', '--mute-audio', '--ignore-certificate-errors'],
+    });
+    try {
+        const hosts: Host[] = [];
+        for (const [type, url] of [['chzzk', `https://chzzk.naver.com/live/${LIVE_CHANNEL}`], ['twitch', 'https://www.twitch.tv/streamer']] as const) {
+            const page = await ctx.newPage();
+            await page.goto(url);
+            await page.waitForFunction(() => (window as any).fake?.ready !== false);
+            hosts.push(new Host(page, type));
+        }
+        const cdp = await ctx.browser()!.newBrowserCDPSession();
+        const started = ctx.waitForEvent('serviceworker');
+        await cdp.send('Extensions.loadUnpacked' as any, { path: process.env.E2E_EXT_DIR! } as any);
+        const sw = await started;
+        for (const h of hosts) await expect(h.pane, h.type).toHaveCount(1);
+        await sw.evaluate(f => (globalThis as any).chrome.storage.local.set({ filter: f }), [everything(), everything('twitch')]);
+        for (const h of hosts) {
+            await h.page.waitForTimeout(500);
+            await h.say('설치한 뒤');
+            await expect(h.row('설치한 뒤'), h.type).toHaveCount(1);
+        }
+        // 새로고침하면 보통 때처럼 하나만 뜬다
+        await hosts[0].page.reload();
+        await expect(hosts[0].pane).toHaveCount(1);
+        await hosts[0].say('새로고침 뒤');
+        await expect(hosts[0].row('새로고침 뒤')).toHaveCount(1);
+    } finally {
+        await ctx.close();
+        rmSync(profile, { recursive: true, force: true });
+    }
 });
 test('기본 필터로 스트리머 채팅과 후원이 수집된다', covers('install'), async ({ ext, open, net }) => {
     void net;
