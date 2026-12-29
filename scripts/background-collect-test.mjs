@@ -32,6 +32,12 @@ const MARKS = opt('minutes', '10,20,30').split(',').map(Number);
 /** 수집 창에 들어오기까지 기다려 주는 시간. 보관함은 2초마다 묶어 쓰고, 숨긴 탭의 타이머는 1분까지 늦어질 수 있다 */
 const SETTLE_MS = 75_000;
 const SAMPLE_MS = 15_000;
+/** 보관함에 아직 없는 채팅이 있으면 이만큼까지 더 기다린다. 늦게 저장되는 것과 사라진 것을 가른다 */
+const ARCHIVE_WAIT_MS = 5 * 60_000;
+/** 매니저 등에게만 보이는 운영 알림. 확장이 일부러 수집하지 않는다(src/platform/chzzk-socket.ts CHZZK_MSG_TYPE.SYSTEM) */
+const SYSTEM_TYPE = 30;
+/** 경로마다 찾아볼 방송 수. 새벽에는 채팅이 적은 방송이 많다 */
+const MAX_TRIES = 12;
 /** 이보다 많이 빠지면 실패 */
 const MAX_LOSS = 0.001;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -87,15 +93,26 @@ const evaluate = async (s, fn, ...a) => {
 
 async function lives() {
     const res = await fetch('https://api.chzzk.naver.com/service/v1/lives?size=50&sortType=POPULAR', { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    return (await res.json()).content.data.filter(l => !l.adult).slice(8).map(l => ({ id: l.channel.channelId, name: l.channel.channelName }));
+    const all = (await res.json()).content.data.filter(l => !l.adult).map(l => ({ id: l.channel.channelId, name: l.channel.channelName, viewers: l.concurrentUserCount }));
+    // 아주 큰 방송은 뒤로 미루되, 이른 아침처럼 나머지가 작으면(1000명 미만) 큰 방송부터 쓴다
+    const rest = all.slice(8);
+    return (rest[3]?.viewers ?? 0) >= 1000 ? [...rest, ...all.slice(0, 8)] : all;
 }
 
+/** 2초 타이머가 실제로 몇 초 만에 도는지 잰다. Chrome은 소리 없이 5분 넘게 숨긴 탭의 타이머를 1분에 한 번으로 늦춘다 */
+const watchTimer = () => {
+    let last = Date.now();
+    window.__tbcTimerGaps = [];
+    setInterval(() => { const now = Date.now(); window.__tbcTimerGaps.push([now, now - last]); last = now; }, 2000);
+};
+/** 그 시각까지 가장 길었던 간격과, 10초 넘게 늦어지기 시작한 때 */
+const timerGaps = () => ({ max: Math.max(0, ...window.__tbcTimerGaps.map(g => g[1])), slowAt: window.__tbcTimerGaps.find(g => g[1] > 10_000)?.[0] });
 /** 수집 창에 있는 채팅의 작성자_시각 */
 const paneKeys = () => [...document.querySelectorAll('#chzzk-container [data-tbc-chat-key]')].map(e => e.getAttribute('data-tbc-chat-key').split('_').slice(0, 2).join('_'));
 const frames = () => new Promise(r => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => r(n), 1500); });
 
 async function openTab(name, socket, pool) {
-    for (const live of pool.splice(0, 5)) {
+    for (let n = 0, live; n < MAX_TRIES && (live = pool.shift()); n++) {
         const { targetId } = await cdp.send('Target.createTarget', { url: 'https://chzzk.naver.com/robots.txt' });
         const s = await session(targetId);
         const tab = { name, live, targetId, s, sent: new Map(), pane: new Set(), closed: 0, lastFrame: Date.now(), silence: 0 };
@@ -107,17 +124,19 @@ async function openTab(name, socket, pool) {
             tab.silence = Math.max(tab.silence, Date.now() - tab.lastFrame);
             tab.lastFrame = Date.now();
             if ((p.cmd !== 93101 && p.cmd !== 93102) || !Array.isArray(p.bdy)) return;
-            for (const c of p.bdy) if (c.msgStatusType === 'NORMAL' && c.uid && c.msgTime) tab.sent.set(`${c.uid}_${c.msgTime}`, { at: Date.now(), type: c.msgTypeCode });
+            for (const c of p.bdy) if (c.msgStatusType === 'NORMAL' && c.msgTypeCode !== SYSTEM_TYPE && c.uid && c.msgTime) tab.sent.set(`${c.uid}_${c.msgTime}`, { at: Date.now(), type: c.msgTypeCode });
         });
         await cdp.send('Network.enable', {}, s);
         await wait(1500);
         await evaluate(s, v => localStorage.setItem('tbc:socket-render', v), socket ? '1' : '0');
         await cdp.send('Page.navigate', { url: `https://chzzk.naver.com/live/${live.id}` }, s);
+        let shown = 0;
         for (let i = 0; i < 15; i++) {
             await wait(2000);
-            if ((await evaluate(s, paneKeys).catch(() => [])).length >= 10 && tab.sent.size >= 5) return tab;
+            shown = (await evaluate(s, paneKeys).catch(() => [])).length;
+            if (shown >= 10 && tab.sent.size >= 5) return tab;
         }
-        log(`${name}: ${live.name}은 채팅이 적어 다음 방송으로`);
+        log(`${name}: ${live.name}은 다음 방송으로 (30초에 받은 채팅 ${tab.sent.size}, 수집 창 ${shown})`);
         await cdp.send('Target.closeTarget', { targetId });
     }
     throw new Error('채팅이 충분한 방송을 찾지 못함');
@@ -159,6 +178,7 @@ async function main() {
         const shown = VISIBLE && t === tabs[1];
         if (shown ? n <= 1 : n > 1) throw new Error(`${t.name} 탭이 ${shown ? '앞에 있지 않음' : '숨겨지지 않음'} (1.5초에 화면 갱신 ${n}번)`);
         t.from = Date.now();
+        await evaluate(t.s, watchTimer);
         t.silence = 0;
         log(`${t.name}: ${t.live.name}, ${shown ? '앞에 둠' : '숨김 확인'}`);
     }
@@ -171,16 +191,34 @@ async function main() {
         const until = Date.now();
         // 이 시각까지 온 채팅이 다 들어가기를 기다렸다가 센다
         for (const end = until + SETTLE_MS; Date.now() < end;) { await wait(SAMPLE_MS); await sample(); }
-        for (const t of tabs) {
-            const db = new Set(await archived(t.live.id));
+        const checks = tabs.map(t => {
             const sent = [...t.sent].filter(([, c]) => c.at >= t.from && c.at <= until);
-            const lost = sent.filter(([k]) => !t.pane.has(k)), lostDb = sent.filter(([k]) => !db.has(k));
+            return { t, sent, lost: sent.filter(([k]) => !t.pane.has(k)) };
+        });
+        // 보관함은 다 들어올 때까지 더 본다. 처음에 없던 수와 다 들어온 때도 남긴다
+        for (const deadline = Date.now() + ARCHIVE_WAIT_MS; ;) {
+            for (const c of checks) {
+                if (c.lostDb && !c.lostDb.length) continue;
+                const db = new Set(await archived(c.t.live.id));
+                c.lostDb = c.sent.filter(([k]) => !db.has(k));
+                c.firstLostDb ??= c.lostDb.length;
+                c.archiveSec = Math.round((Date.now() - until) / 1000);
+            }
+            if (checks.every(c => !c.lostDb.length) || Date.now() >= deadline) break;
+            await wait(SAMPLE_MS);
+            await sample();
+        }
+        for (const { t, sent, lost, lostDb, firstLostDb, archiveSec } of checks) {
             const kinds = list => Object.entries(Object.groupBy(list, ([, c]) => c.type)).map(([k, v]) => `종류 ${k}: ${v.length}`).join(', ');
+            const gaps = await evaluate(t.s, timerGaps);
+            const audible = await evaluate(fs, async id => (await chrome.tabs.query({})).some(x => x.audible && x.url?.includes(id)), t.live.id);
             const r = { minutes: min, tab: t.name, channel: t.live.name, sent: sent.length, lostPane: lost.length, lostArchive: lostDb.length, lostPaneKinds: kinds(lost), lostArchiveKinds: kinds(lostDb),
+                archiveFirstMissing: firstLostDb, archiveCheckedSec: archiveSec,
+                longestTimerSec: Math.round(gaps.max / 1000), timerSlowAtSec: gaps.slowAt ? Math.round((gaps.slowAt - t.from) / 1000) : null, audible,
                 socketClosed: t.closed, longestSilenceSec: Math.round(t.silence / 1000), hidden: await evaluate(t.s, frames) <= 1,
                 lostAtSec: lost.slice(0, 20).map(([, c]) => Math.round((c.at - t.from) / 1000)) };
             results.push(r);
-            log(`${min}분 ${t.name}: 받은 채팅 ${r.sent}, 수집 창에 없음 ${r.lostPane}${r.lostPaneKinds && ` (${r.lostPaneKinds})`}, 보관함에 없음 ${r.lostArchive}${r.lostArchiveKinds && ` (${r.lostArchiveKinds})`}, 소켓 끊김 ${r.socketClosed}, 가장 긴 침묵 ${r.longestSilenceSec}초, 숨김 ${r.hidden ? '유지' : '풀림'}${r.lostAtSec.length ? `, 빠진 때(초) ${r.lostAtSec.join(' ')}` : ''}`);
+            log(`${min}분 ${t.name}: 받은 채팅 ${r.sent}, 수집 창에 없음 ${r.lostPane}${r.lostPaneKinds && ` (${r.lostPaneKinds})`}, 보관함에 없음 ${r.lostArchive}${r.lostArchiveKinds && ` (${r.lostArchiveKinds})`} (처음 ${r.archiveFirstMissing}, ${r.archiveCheckedSec}초 뒤까지 확인), 소켓 끊김 ${r.socketClosed}, 가장 긴 침묵 ${r.longestSilenceSec}초, 2초 타이머의 가장 긴 간격 ${r.longestTimerSec}초${r.timerSlowAtSec === null ? '' : ` (${r.timerSlowAtSec}초부터 늦어짐)`}, 소리 ${r.audible ? '남' : '안 남'}, 숨김 ${r.hidden ? '유지' : '풀림'}${r.lostAtSec.length ? `, 빠진 때(초) ${r.lostAtSec.join(' ')}` : ''}`);
         }
     }
     // 다시 앞으로 가져왔을 때 창이 그대로이고 수집이 이어지는지
