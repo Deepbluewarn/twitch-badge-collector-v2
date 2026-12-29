@@ -31,6 +31,8 @@ RUN=sh /home/bluewarn/tbc/ops/run.sh
 10 5-23/6 * * * $RUN store-features
 # 스토어 버전에서 지금 master로 실제 업데이트 시험 (브라우저 작업, 15분쯤)
 10 2 * * * $RUN update
+# 방송 탭을 30분 숨겨 두고 채팅이 빠짐없이 수집되는지 (브라우저 작업, 35분쯤이라 다른 작업이 없는 시간에)
+10 8,14,20 * * * $RUN background
 # 치지직 원본과 수집 창의 채팅 모양 비교 (브라우저 작업, 2분쯤)
 20 21 * * * $RUN look
 # 스토어, 배지, GA 수집

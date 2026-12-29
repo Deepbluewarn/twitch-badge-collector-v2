@@ -47,6 +47,7 @@ run() {
         features) npx tsx ops/watch/features.ts ;;
         store-features) npx tsx ops/watch/store-features.ts ;;
         update) npx tsx ops/watch/update-check.ts ;;
+        background) npx tsx ops/watch/background-check.ts ;;
         look) npx tsx ops/watch/look-check.ts ;;
         card) npx tsx ops/watch/card-check.ts ;;
         ota) npx tsx ops/watch/ota.ts ;;
@@ -65,9 +66,9 @@ run() {
     esac
 }
 
-# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features, store-features, update, look, card)은 서로 기다린다(odroid 메모리 7GB)
+# 같은 작업이 겹치면 건너뛴다. 브라우저를 띄우는 작업(canary, vod, live, main, features, store-features, update, background, look, card)은 서로 기다린다(odroid 메모리 7GB)
 lock="/tmp/badge-collector-$job.lock"
-case "$job" in canary|vod|live|main|features|store-features|update|look|card) lock="/tmp/badge-collector-browser.lock"; wait=-w3600 ;; *) wait=-n ;; esac
+case "$job" in canary|vod|live|main|features|store-features|update|background|look|card) lock="/tmp/badge-collector-browser.lock"; wait=-w3600 ;; *) wait=-n ;; esac
 
 start=$(date +%s)
 exec 9>"$lock"
@@ -114,7 +115,7 @@ esac
 
 # 현황판. 1분마다 도는 deploy, 30분마다 도는 spike 뒤에는 그리지 않는다
 case "$job" in
-    canary|vod|socket|live|main|features|store-features|update|look|card|info|heartbeat|usage|badges|traffic)
+    canary|vod|socket|live|main|features|store-features|update|background|look|card|info|heartbeat|usage|badges|traffic)
         npx tsx ops/watch/render.ts 9>&- > "$LOGS/render.log" 2>&1 || echo "$(date '+%F %T') render 실패 (after $job)" >> "$STATE/ops.log"
         ;;
 esac

@@ -31,7 +31,7 @@ const FIELD: Record<string, string> = { name: '닉네임', text: '채팅 내용'
 /** 감시 작업의 이름. 확인(check)과 작업(job) 이름이 섞여 있다 */
 export const JOB_NAME: Record<string, string> = {
     deploy: '치지직 업데이트 감지', dispatch: '알림 발송', socket: '채팅 데이터 검사', badges: '새 배지 확인', canary: '라이브 화면 검사', selector: '라이브 화면 검사', vod: '다시보기 화면 검사',
-    live: '실제 방송 수집 시험', main: '치지직 라이브 수집 시험', features: '기능 시험', 'store-features': '스토어 버전 기능 시험', update: '업데이트 시험', look: '원본 비교', card: '새 카드 정리', bundle: '치지직 코드 검사',
+    live: '실제 방송 수집 시험', main: '치지직 라이브 수집 시험', features: '기능 시험', 'store-features': '스토어 버전 기능 시험', update: '업데이트 시험', background: '숨긴 탭 수집 시험', look: '원본 비교', card: '새 카드 정리', bundle: '치지직 코드 검사',
     info: '스토어 정보 수집', usage: '사용 통계 수집', pull: '감시 코드 갱신', ota: '원격 수정 전달 확인', spike: '스토어 방문 확인', traffic: '유입 보고서', stats: '하루 통계', contact: '익명 문의',
     channels: '구독 배지 페이지 갱신', publish: '스토어 배포 시작', 'publish-result': '스토어 배포 결과 확인', screens: '방송 화면 수집', mentions: '방송 언급 확인', mention: '방송 언급 확인',
     collect: '사용자 수집 비율 확인', jev: 'AI로 만들기 확인', issues: '감시 이슈', heartbeat: '감시 작업 확인',
@@ -101,6 +101,7 @@ function selector(vod: boolean, rest: string, a: Source): Notice | null {
 
 const LIVE: Record<string, string> = { 'no-pane': '수집 창이 표시되지 않음', 'empty-pane': '채팅이 수집되지 않음', low: '채팅이 일부만 수집됨', 'no-name': '수집한 채팅에 닉네임이 없음', 'no-badge': '수집한 채팅에 배지가 없음' };
 const UPDATE: Record<string, string> = { version: '새 버전으로 업데이트되지 않음', pane: '업데이트 뒤 수집 창이 사라지거나 둘이 됨', lost: '업데이트하면 수집한 채팅이 사라짐', notice: '업데이트가 끝났는데 새로고침 안내가 표시됨', stopped: '업데이트 뒤 채팅이 수집되지 않음', gap: '업데이트하는 동안 수집한 채팅이 사라짐', 'gap-notice': '업데이트 뒤 새로고침 안내가 표시되지 않음' };
+const BACKGROUND: Record<string, string> = { pane: '탭을 숨긴 동안 일부 채팅이 수집되지 않음', archive: '탭을 숨긴 동안 일부 채팅이 보관함에 저장되지 않음', stopped: '숨겼던 탭으로 돌아온 뒤 채팅이 수집되지 않음' };
 const TOKEN = '새 토큰을 발급해 ovm의 ops.env에 입력';
 
 /** 사건 하나의 문구. null이면 Discord로 보내지 않는다. 모르는 사건이면 undefined */
@@ -123,6 +124,8 @@ export function noticeOf(a: Source): Notice | null | undefined {
         case 'bundle': return { where: '치지직', what: '확장이 사용하던 항목이 치지직에서 사라짐', fact: rest.replace(/^gone:/, '') };
         case 'features': return { where: { live: '기능 시험 (실제 방송)', full: '기능 시험', store: '기능 시험 (스토어 버전)' }[tail[0]] ?? '기능 시험', what: `${a.title.split(': ').slice(1).join(': ')} 실패`, fact: /(?:조합 \d+|시나리오): [^@(]+/.exec(a.lines.join('\n'))?.[0].trim() };
         case 'update': return { where: '업데이트 시험', what: UPDATE[tail[0]] ?? '문제가 있음', fact: tail[1]?.replace('소켓', 'SOCKET') };
+        // 화면 경로의 유실은 며칠 모아 보는 중이라 현황판에만 (background-judge.ts)
+        case 'background': return a.level === 'info' ? null : { where: '숨긴 탭 수집 시험', what: BACKGROUND[tail[0]] ?? '문제가 있음', fact: a.lines[0] };
         case 'collect': {
             const [now, base] = [...a.title.matchAll(/([\d.]+)%/g)].map((m) => m[1]);
             return { where: `${{ chrome: 'Chrome', edge: 'Edge' }[rest] ?? rest} 사용자`, what: '채팅이 수집된 사용자 비율이 떨어짐', fact: base && `${base}% → ${now}%` };

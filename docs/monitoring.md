@@ -53,6 +53,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `features` | 6시간 (4, 10, 16, 22시 10분), 치지직 배포 직후 | 기능 전수 시험(`docs/e2e.md`). master를 빌드해 기능 목록(`tests/e2e/features.ts`)의 `live: true`인 기능을 실제 치지직, 트위치 방송에서 하나씩 조작한다. 하루 한 번, 또는 커밋이 바뀐 뒤에는 가짜 페이지에서 모든 기능도 본다(`ops/watch/features.ts`, 판정 `features-judge.ts`) | `features`: 두 번 다 실패한 기능마다 위험(`features:live:<기능>`, `features:full:<기능>`). 방송을 못 찾은 기능은 확인 못 함 |
 | `store-features` | 6시간 (5, 11, 17, 23시 10분), 치지직 배포 직후 | 스토어에 나가 있는 버전의 기능 시험. 그 버전의 릴리스 zip을 그 버전의 시험 코드(태그에서 꺼냄, `~/.cache/badge-collector/src/<버전>`)로 실제 방송에서 조작한다(`ops/watch/store-features.ts`). 확장 코드가 master와 같으면 `features`가 본 것이라 건너뛴다. 스토어 버전은 `info`가 모은 Chrome 값 | `store-features`: 실패한 기능마다 (위험, `features:store:<기능>`) |
 | `update` | 매일 2시 10분 | 스토어 버전에서 지금 master로 실제 Chrome 업데이터를 거쳐 올라가는지 본다(`ops/watch/update-check.ts`, 시험은 `scripts/real-update-test.mjs`, 판정 `update-judge.ts`). 소켓 켬과 끔, 채팅 유지 켬과 끔 네 가지. 채팅이 남는지, 창이 하나인지, 수집이 이어지는지, 확장이 멈춘 동안 채팅이 남고 안내가 뜨는지. 이상하면 다른 방송에서 한 번 더 | `update`: 문제와 조건마다 (위험, `update:<문제>:<조건>`) |
+| `background` | 하루 세 번 (8, 14, 20시 10분) | 방송 탭 둘(소켓 경로, 화면 경로)을 뒤로 숨겨 30분 두고, 10분, 20분, 30분째에 치지직 소켓이 보낸 채팅이 수집 창과 보관함에 모두 있는지 센다. 지금 master로 본다(`ops/watch/background-check.ts`, 시험은 `scripts/background-collect-test.mjs`, 판정 `background-judge.ts`). 35분쯤 걸리고 그동안 다른 브라우저 작업은 기다린다. 최근 90번의 결과는 `watch/background.json`. 메모리 절약으로 탭이 내려가는 경우, 절전, 트위치는 보지 못한다 | `background`: 0.1% 넘게 빠지거나 돌아온 뒤 수집이 멈춤 (소켓 경로는 위험, 화면 경로는 참고로 현황판에만, `background:<문제>:<경로>`) |
 | `look` | 매일 21시 20분, 치지직 배포 직후 | 같은 채팅을 치지직이 그린 것과 우리가 소켓 데이터로 그린 것을 나란히 견준다(`docs/chzzk-mirror.md`의 "원본과 나란히 비교"). `ops/watch/look-check.ts`, 판정 `look-judge.ts`. 종류마다 마지막 결과와 그림은 현황판 `/looks` | `look`: 모양이 다른 종류마다 (위험, `look:<종류>`), 치지직이 그리지 않은 예시 (위험, `look:missing`). 2027-01-04 전에는 참고라 현황판에만 |
 | `card` | `socket`이 렌더러가 모르는 채팅을 찾았을 때 | 그 데이터를 시험 브라우저의 치지직 화면에 넣어, 치지직이 그린 카드의 그림(`looks/card-*.png`), HTML, CSS를 `watch/cards.json`에 남긴다. `ops/watch/card-check.ts`, 값 지우기 `scripts/canary/rare.ts`. 처리: `docs/chzzk-mirror.md`의 "새 채팅 카드" | `card`: 그리는 종류마다 (참고, `card:<종류>`, notes 이슈로 열림), 채팅 목록에 그리지 않는 종류 (참고, `card-hidden:<종류>`, 일주일마다 다시 확인) |
 | `info` | 3시간 | 스토어(크롬 공개 페이지, AMO), GitHub 이슈, 배지 목록 비교, GA 14일 | `info`: 읽지 못한 부분이 두 번 연달아면 위험 (`blind:info:<부분>`) |
@@ -68,7 +69,7 @@ ovm (odroid, 192.168.1.162, ssh ovm)
 | `screens` | 1시간 (매시 20분) | 스트리머가 확장을 쓰는지 보려고 치지직 인기 라이브의 화면을 받는다. 시청자 많은 순으로 14개씩, 채널마다 하루 한 장(`ops/watch/screens.ts`, 규칙 `screens-judge.ts`). 사람이 현황판 [/screens](http://192.168.1.162:3400/screens)에서 보고 표시한다(`screens-page.ts`). 치지직 채팅창 배경색이 보이는 화면을 먼저 보여 주고, 나머지는 따로 둔다. 쓰는 것으로 표시한 채널은 다시 찍지 않고, 채팅창이 보였는데 쓰지 않던 채널은 7일 뒤에 찍는다. 1600px WebP(장당 90KB쯤, 한 달 1GB 안쪽)로 30일 두고, 확장을 쓰는 화면은 지우지 않는다. 화면을 외부로 보내지 않는다 | 없음 (heartbeat가 멈춤을 잡는다) |
 | `contact` | 매주 월요일 10시 5분 | badgecollector.dev/contact/ 익명 문의(Analytics Engine `tbc_contact`) 지난 7일치. Jev로 욕설, 스팸을 빼고 건수만 적는다 (`ops/contact-digest.ts`) | 보고서 없이 Discord로 바로 (보고). 문의가 없으면 보내지 않음 |
 
-같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`, `features`, `store-features`, `update`, `look`, `card`는 서로 끝나기를 기다린다(메모리 7GB).
+같은 작업은 겹쳐 돌지 않는다. 브라우저를 쓰는 `canary`, `vod`, `live`, `main`, `features`, `store-features`, `update`, `background`, `look`, `card`는 서로 끝나기를 기다린다(메모리 7GB).
 
 ### 알림 규칙 (상황실)
 
@@ -244,3 +245,4 @@ journalctl --user -u badge-harvester -f     # 연결 수, 분당 채팅, 배지 
 | 2026-12-28 | `features`가 도는 중에 푸시가 들어오면 옛 빌드를 새 시험으로 보고 실패로 알리던 오탐 수정. 확장이나 시험이 바뀌었으면 새로 빌드해 다시 본다 |
 | 2026-12-28 | 설정 조합 시험(`features`, 실제 방송)이 표시 방식을 바꾸자마자 되돌리면 수집 창의 채팅이 모두 사라지는 버그를 찾음. 수정하고 가짜 페이지 시험을 추가. 조합 시험의 실패 문구에 채팅 수를 적음 |
 | 2026-12-29 | `features`의 "팝오버 표시" 실패는 실제 버그였음. 막 그려진 창을 바로 걷으면 걷히는 창이 넘길 채팅을 가져가 새 창이 비었다. 확장 수정(`salvageWhile`) |
+| 2026-12-29 | 숨긴 탭 수집 시험 `background`(8, 14, 20시 10분). 60초 넘게 숨긴 탭은 본 적이 없었다. crontab 다시 설치 |
