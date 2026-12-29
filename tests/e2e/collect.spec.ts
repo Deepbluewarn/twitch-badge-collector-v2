@@ -90,6 +90,21 @@ test('치지직: 다른 채널로 이동하면 앞 채널의 채팅을 비우고
     await host.say('새 채널');
     await host.expectOnly(['새 채널'], ['앞 채널']);
 });
+test('치지직: 페이지 이동 없이 채팅방이 다시 그려져도 수집한다', covers('collect:room-redraw'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    // 소켓을 막아 원본 줄로만 수집한다. 페이지 쪽 관찰자도 새 채팅방에 다시 붙어야 한다
+    const host = await open('chzzk', undefined, { init: `localStorage.setItem('tbc:socket-render', '0')` });
+    await host.say('다시 그리기 전');
+    await expect(host.row('다시 그리기 전')).toHaveCount(1);
+    // 방송이 끝나 채팅방이 없어졌다가 다시 생긴다
+    await host.page.evaluate(() => { document.getElementById('root')!.innerHTML = ''; });
+    await host.page.waitForTimeout(2500);
+    await host.page.evaluate(() => (window as any).fake.mount());
+    await expect(host.pane).toHaveCount(1);
+    await host.page.waitForTimeout(1500);
+    await host.say('다시 그린 뒤');
+    await expect(host.row('다시 그린 뒤')).toHaveCount(1);
+});
 test('치지직 다시보기 수집, 되감으면 비운다', covers('collect:vod'), async ({ ext, open }) => {
     await ext.set({ filter: [word('사과')] });
     const host = await open('chzzk', '/video/12345');

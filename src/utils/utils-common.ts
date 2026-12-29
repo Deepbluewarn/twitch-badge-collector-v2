@@ -69,17 +69,15 @@ export const getRandomBooleanWithProbability = (probability: number) => {
 // selector 매칭 실패 시 OTA 강제 갱신 트리거를 세션당 1회만 발화 — 중복 fetch 방지.
 let forceFetchTriggered = false;
 
-/** 반환값을 부르면 찾기를 멈춘다 (이미 찾았으면 no-op). */
+/** 처음 40초는 0.1초마다, 그 뒤로는 1초마다 찾는다 */
+const FAST_TRIES = 400;
+const SLOW_FIND_MS = 1000;
+
+/** 찾을 때까지 계속 찾는다. 반환값을 부르면 찾기를 멈춘다 (이미 찾았으면 no-op). */
 export function findElement(selector: string, cb: (elem: Element | null) => void): () => void {
   let tryCount = 0;
-  const loop = setInterval(() => {
+  const look = () => {
     const targetNode = selectElement(selector);
-
-    if (tryCount > 400) {
-      Logger('observe', `Cannot found elements for selector: ${selector}, exit.`)
-      clearInterval(loop);
-      return;
-    }
 
     // 100 tries(=10초) 지나도 못 찾으면 chzzk가 selector 바꿨다고 추정 → background에
     // 강제 OTA fetch 요청. 새 manifest 수신되면 다음 페이지 로드 시 적용됨.
@@ -93,14 +91,19 @@ export function findElement(selector: string, cb: (elem: Element | null) => void
 
     if (!targetNode) {
       tryCount++;
+      // 방송이 꺼진 채널, 19세 확인 화면에는 채팅방이 없다가 나중에 생긴다. 그만두지 않고 느리게 계속 찾는다
+      if (tryCount === FAST_TRIES) {
+        clearInterval(loop);
+        loop = setInterval(look, SLOW_FIND_MS);
+      }
       return;
     }
     Logger('observe', `Elements found! selector: ${selector}`)
 
-    cb(targetNode)
-
     clearInterval(loop);
-  }, 100);
+    cb(targetNode)
+  };
+  let loop = setInterval(look, 100);
   return () => clearInterval(loop);
 }
 

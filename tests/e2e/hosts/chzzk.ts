@@ -24,8 +24,11 @@ function client() {
     const vod = location.pathname.startsWith('/video/');
     const PROPS = '__reactProps$e2e';
     let seq = 0, lastTime = Date.now() - 60000;
-    const ws = vod ? null : new WebSocket('wss://kr-ss1.chat.naver.com/chat');
-    const packet = (p: unknown) => ws?.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(p) }));
+    const openSocket = () => vod ? null : new WebSocket('wss://kr-ss1.chat.naver.com/chat');
+    /** 채널을 옮기면 실제처럼 소켓을 새로 연다. 앞 채널의 소켓(old)은 닫히기 전까지 채팅이 더 온다 */
+    let ws = openSocket(), old: WebSocket | null = null;
+    const cid = () => `CID${location.pathname}`;
+    const packet = (p: unknown, to = ws) => to?.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(p) }));
     const esc = (s: string) => s.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
     const list = () => document.querySelector('[class*="_list_bottom_"]')!.parentElement!;
 
@@ -58,7 +61,7 @@ function client() {
     };
     const draw = (c: any) => vod ? list().append(row(c)) : list().querySelector('[class*="_list_bottom_"]')!.after(row(c));
     const body = (c: any) => ({
-        uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: 'NORMAL', cid: 'TESTCID',
+        uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: 'NORMAL', cid: cid(),
         profile: JSON.stringify({ userIdHash: c.uid, nickname: c.nick, userRoleCode: 'common_user', ...subOf(c), viewerBadges: c.badges.map((imageUrl: string, i: number) => ({ order: i, badge: { scope: 'COMMON', imageUrl } })) }),
         extras: JSON.stringify({ emojis: c.emojis, ...(c.type === 10 ? { payAmount: c.amount, donationType: 'CHAT', isAnonymous: false } : {}) }),
     });
@@ -67,17 +70,17 @@ function client() {
         /** native: 목록에 그린다. socket: 소켓으로 보낸다 */
         chat(o: any = {}) {
             const c = chatOf(o);
-            if (o.socket !== false && !vod) packet({ cmd: c.type === 1 ? 93101 : 93102, bdy: [body(c)] });
+            if (o.socket !== false && !vod) packet({ cmd: c.type === 1 ? 93101 : 93102, bdy: [body(c)] }, o.old ? old : ws);
             if (o.native !== false) setTimeout(() => draw(c), 30);
             return c.key;
         },
         blind(uid: string, messageTime: number) { packet({ cmd: 94008, bdy: { userId: uid, messageTime, blindType: 'HIDDEN', message: null } }); },
-        connect() { packet({ cmd: 10100, cid: 'TESTCID' }); w.fake.ready = true; },
+        connect() { packet({ cmd: 10100, cid: cid() }); w.fake.ready = true; },
         /** 로그인한 사람과 차단 목록. 치지직이 스스로 부르는 REST 응답을 확장이 엿본다 */
         me: () => fetch('https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus').then(r => r.json()),
         blocks: () => fetch('https://comm-api.game.naver.com/nng_main/v1/privateUserBlocks/allUserIdHash').then(r => r.json()),
         /** 방송 페이지 안에서 다른 채널로 이동(SPA) */
-        go(path: string) { history.pushState({}, '', path); w.fake.mount(); },
+        go(path: string) { history.pushState({}, '', path); w.fake.mount(); old = ws; ws = openSocket(); w.fake.connect(); },
         mount() { document.getElementById('root')!.innerHTML = w.__shell; },
         power() {
             const b = document.createElement('button');

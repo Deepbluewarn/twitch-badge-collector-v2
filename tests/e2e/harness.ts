@@ -23,6 +23,8 @@ export interface ChatInput {
     uid?: string; login?: string; nick?: string; text?: string; badges?: unknown; badgeIds?: string[]; emojis?: Record<string, string>;
     /** 치지직: 1 일반, 10 후원, 11 구독, 12 구독 선물 */
     type?: number; amount?: number; bits?: number; emoteOnly?: boolean; time?: number; playerTime?: number; native?: boolean; socket?: boolean;
+    /** 채널을 옮기기 전의 소켓으로 보낸다 */
+    old?: boolean;
 }
 
 let fed = 0;

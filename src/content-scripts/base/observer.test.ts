@@ -16,6 +16,50 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
+describe('Observer 찾기', () => {
+    const add = () => { const el = document.createElement('div'); el.className = 'room'; document.body.appendChild(el); return el; };
+
+    it('채팅방이 몇 분 뒤에 생겨도 찾는다', () => {
+        vi.useFakeTimers();
+        const cb = vi.fn(), obs = new Observer('.room', false);
+        obs.observe(cb);
+        vi.advanceTimersByTime(10 * 60_000);
+        expect(cb).not.toHaveBeenCalled();
+        const el = add();
+        vi.advanceTimersByTime(1000);
+        expect(cb.mock.calls).toEqual([[el, undefined]]);
+        obs.disconnect();
+    });
+
+    it('채팅방이 새로 그려지면 새 채팅방에 다시 붙고, 끊은 뒤에는 붙지 않는다', async () => {
+        vi.useFakeTimers();
+        const cb = vi.fn(), obs = new Observer('.room', false);
+        obs.observe(cb);
+        const first = add();
+        vi.advanceTimersByTime(3000);
+        expect(cb).toHaveBeenCalledTimes(1);
+        first.remove();
+        const second = add();
+        vi.advanceTimersByTime(3000);
+        expect(cb.mock.calls.map(c => c[0])).toEqual([first, second]);
+        obs.disconnect();
+        second.remove();
+        add();
+        vi.advanceTimersByTime(3000);
+        expect(cb).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('여러 번 불러도 찾기는 하나만 돈다', () => {
+        vi.useFakeTimers();
+        const obs = new Observer('.room', false);
+        obs.observe(() => {});
+        obs.observe(() => {});
+        expect(vi.getTimerCount()).toBe(1);
+        obs.disconnect();
+    });
+});
+
 describe('Observer.disconnect', () => {
     it('붙어 있던 요소의 이후 mutation 을 더 이상 넘기지 않는다', async () => {
         vi.useFakeTimers();

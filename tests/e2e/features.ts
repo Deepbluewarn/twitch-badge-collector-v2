@@ -46,6 +46,7 @@ export const FEATURES = define({
     'collect:blind': { name: '가려진 채팅을 따라 가림', live: CONTENT },
     'collect:block-list': { name: '차단한 사람 제외', live: LOGIN },
     'collect:channel-move': { name: '채널 이동', live: CONTENT },
+    'collect:room-redraw': { name: '이동 없이 다시 그려진 채팅방 수집', live: CONTENT },
     'collect:vod': { name: '다시보기 수집', flags: ['vod'], live: 'ovm의 live 작업이 본다' },
     'marker': { name: '원본 채팅의 수집 표시', settings: ['collectedChatMarker'], flags: ['markerOff'], toggle: { key: 'collectedChatMarker', label: '원본 채팅창에 수집 표시', def: true }, live: true },
     'marker:color': { name: '수집 표시 색', live: CONTENT },

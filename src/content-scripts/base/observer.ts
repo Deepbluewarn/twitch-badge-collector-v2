@@ -1,10 +1,14 @@
 import { findElement, selectElement } from "@/utils/utils-common";
 
+/** 붙어 있던 요소가 페이지에서 빠졌는지 보는 간격 */
+const RECHECK_MS = 1000;
+
 export class Observer {
     private observer: MutationObserver | null;
     private selector: string;
     private temporal: boolean;
     private stopFinding: (() => void) | null = null;
+    private watch: ReturnType<typeof setInterval> | undefined;
 
     constructor(selector: string, temporal: boolean = true) {
         this.observer = null;
@@ -22,6 +26,9 @@ export class Observer {
             });
         }
 
+        // 다시 부르면 앞서 돌던 찾기를 멈춘다. 찾기는 끝이 없어 그대로 두면 쌓인다
+        this.stopFinding?.();
+        clearInterval(this.watch);
         this.stopFinding = findElement(this.selector, (elem) => {
             if (!elem) return;
             if (!this.observer) return;
@@ -36,6 +43,11 @@ export class Observer {
                 childList: true,
                 subtree: true,
             });
+            if (this.temporal) return;
+            // 방송이 끝났다 다시 시작할 때처럼 페이지 이동 없이 채팅방이 새로 그려지면 새 채팅방을 다시 찾는다
+            this.watch = setInterval(() => {
+                if (!elem.isConnected) this.observe(callback);
+            }, RECHECK_MS);
         })
     }
 
@@ -43,6 +55,7 @@ export class Observer {
     disconnect() {
         this.stopFinding?.();
         this.stopFinding = null;
+        clearInterval(this.watch);
         this.observer?.disconnect();
         this.observer = null;
     }
