@@ -10,6 +10,7 @@ test('설치하면 기본 필터, 탭, 설정이 들어간다', covers('install'
     for (const p of ['chzzk', 'twitch']) expect(filters.filter(f => f.platform === p).length, p).toBeGreaterThan(0);
     expect((await ext.get<any[]>('collectTabs')).map(t => t.name)).toEqual(['', '후원']);
     expect(await ext.get('maximumNumberChats')).toBe(100);
+    expect(await ext.get('captureChatsPerImage')).toBe(200);
 });
 test('설치 전부터 열려 있던 방송에서 새로고침 없이 수집한다', covers('install:open-tab'), async ({ net }) => {
     const profile = mkdtempSync(join(tmpdir(), 'tbc-e2e-install-'));

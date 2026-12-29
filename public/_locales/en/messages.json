@@ -251,6 +251,9 @@
   "jumpToOriginal": {
     "message": "Click a chat to jump to the original"
   },
+  "captureChatsPerImage": {
+    "message": "Chats per captured image"
+  },
   "collectTabPicker": {
     "message": "Switch tabs in the collection window"
   },

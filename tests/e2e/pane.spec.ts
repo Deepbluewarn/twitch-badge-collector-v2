@@ -322,6 +322,25 @@ for (const type of both) test.describe(NAME[type], () => {
         }
     });
 
+    test('캡처: 정한 채팅 수마다 이미지를 나눈다', covers('captureSize'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything(type)] });
+        const host = await open(type);
+        await host.feed(5);
+        await expect(host.rows).toHaveCount(5);
+        const save = async () => {
+            const before = await files();
+            await (await ext.popup(host.page)).getByRole('button', { name: '채팅 캡처 시작' }).click();
+            await host.page.getByRole('button', { name: '전체 선택' }).click();
+            await host.page.getByRole('button', { name: 'PNG 다운로드' }).click();
+            await expect(host.page.locator('.tbcv2-capture-mode')).toHaveCount(0);
+            return (await files()) - before;
+        };
+        const files = () => ext.evaluate(async () => (await (globalThis as any).chrome.downloads.search({})).length as number);
+        expect(await save()).toBe(1);
+        await ext.set({ captureChatsPerImage: 2 });
+        expect(await save()).toBe(3);
+    });
+
     test('캡처: 고른 채팅을 PNG로 받는다', covers('capture'), async ({ ext, open }) => {
         const host = await open(type);
         await host.feed(4);

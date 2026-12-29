@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "Перехід до вихідного повідомлення за натисканням"
   },
+  "captureChatsPerImage": {
+    "message": "Повідомлень на одному знімку"
+  },
   "collectTabPicker": {
     "message": "Перемикання вкладок у вікні збору"
   },

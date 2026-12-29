@@ -122,6 +122,7 @@ export const FEATURES = define({
     'archive:days': { name: '보관 기간', flags: ['archiveDays'], live: OWN },
     'archive:search': { name: '보관함 검색', flags: ['archiveSearch'], live: OWN },
     'archive:export': { name: '보관함 내보내기', flags: ['archiveExport'], live: OWN },
+    'captureSize': { name: '캡처 이미지 한 장의 채팅 수', settings: ['captureChatsPerImage'], rows: ['captureChatsPerImage'], live: OWN },
     'archive:capture': { name: '보관함 이미지 저장', live: OWN },
     'archive:blind': { name: '가려진 채팅의 보관 글 삭제', live: CONTENT },
     'archive:delete': { name: '보관함 지우기', live: OWN },

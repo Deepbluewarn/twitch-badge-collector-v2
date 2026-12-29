@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "Переход к исходному сообщению по нажатию"
   },
+  "captureChatsPerImage": {
+    "message": "Сообщений на одном снимке"
+  },
   "collectTabPicker": {
     "message": "Переключение вкладок в окне сбора"
   },

@@ -1,3 +1,4 @@
+import { captureChatsOf } from '@/reducer/setting';
 import { markUsage } from '@/telemetry/usage-mark';
 import { renderSnapshot } from './render-snapshot';
 
@@ -44,8 +45,26 @@ async function downloadPng(dataUrl: string, filename: string): Promise<void> {
     if (res?.error) throw new Error(res.error);
 }
 
-/** 한 PNG 파일에 담는 최대 채팅 수. 넘으면 여러 파일로 나눈다 */
-const CHUNK_SIZE = 30;
+/**
+ * 한 PNG의 최대 높이(기기 픽셀). PNG 규격(약 21억)이 아니라 그리는 canvas가 한계다. Chrome은 65,535를 넘으면 실패한다.
+ */
+const MAX_IMAGE_HEIGHT = 60_000;
+
+/** 채팅을 이미지마다 나눈다. 개수와 높이 가운데 먼저 닿는 쪽에서 끊는다. 돌려주는 값은 이미지마다의 채팅 수 */
+export function splitForImages(heights: number[], perImage: number, maxHeight: number): number[] {
+    const out: number[] = [];
+    let count = 0, height = 0;
+    for (const h of heights) {
+        if (count > 0 && (count >= perImage || height + h > maxHeight)) {
+            out.push(count);
+            count = height = 0;
+        }
+        count++;
+        height += h;
+    }
+    if (count > 0) out.push(count);
+    return out;
+}
 
 interface CaptureOptions {
     container: HTMLElement;
@@ -64,12 +83,20 @@ export async function captureChats(opts: CaptureOptions): Promise<void> {
     if (selectedKeys.size === 0) return;
     markUsage('capture');
 
-    const keys = Array.from(container.querySelectorAll(`[${keyAttr}]`), el => el.getAttribute(keyAttr)!).filter(k => selectedKeys.has(k));
-    if (keys.length === 0) return;
+    const { captureChatsPerImage } = await browser.storage.local.get('captureChatsPerImage');
+    const rows = Array.from(container.querySelectorAll(`[${keyAttr}]`)).filter(el => selectedKeys.has(el.getAttribute(keyAttr)!));
+    if (rows.length === 0) return;
+    // 채팅 사이 여백까지 넉넉히 센다
+    const heights = rows.map(el => el.getBoundingClientRect().height + 12);
+    const counts = splitForImages(heights, captureChatsOf(captureChatsPerImage), MAX_IMAGE_HEIGHT / (window.devicePixelRatio || 1));
 
     // 그리는 사이 채팅이 밀려 나가도 고른 채팅이 빠지지 않게 복사본을 먼저 모두 만든다
     const stages: HTMLElement[] = [];
-    for (let i = 0; i < keys.length; i += CHUNK_SIZE) stages.push(copySelected(container, new Set(keys.slice(i, i + CHUNK_SIZE)), keyAttr));
+    let from = 0;
+    for (const n of counts) {
+        stages.push(copySelected(container, new Set(rows.slice(from, from + n).map(el => el.getAttribute(keyAttr)!)), keyAttr));
+        from += n;
+    }
 
     // 같은 그림(배지, 이모티콘)은 한 번만 받는다
     const cache = new Map<string, Promise<string | null>>();

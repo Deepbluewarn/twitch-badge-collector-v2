@@ -29,6 +29,18 @@ export function maxChatsOf(v: unknown): number {
     return Number.isFinite(n) && n >= 1 ? n : DEFAULT_MAX_CHATS;
 }
 
+/**
+ * 캡처 이미지 한 장에 담는 채팅 수. 수집 창의 최대 개수(100)와 같으면, 고르는 동안 채팅이 몇 개만 더 와도
+ * 전체 선택이 100개와 한두 개로 나뉘므로 넉넉히 둔다.
+ */
+export const DEFAULT_CAPTURE_CHATS = 200;
+export const CAPTURE_CHATS_LIMIT = 1000;
+/** 저장값을 쓸 수 있는 개수로 */
+export function captureChatsOf(v: unknown): number {
+    const n = Math.floor(Number(v ?? DEFAULT_CAPTURE_CHATS));
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, CAPTURE_CHATS_LIMIT) : DEFAULT_CAPTURE_CHATS;
+}
+
 // 초기 상태 정의
 export const initialState: SettingInterface = {
     position: "up",
@@ -52,6 +64,7 @@ export const initialState: SettingInterface = {
     anonymousStats: 'on',
     collectTabPicker: 'off',
     jumpToOriginal: 'off',
+    captureChatsPerImage: DEFAULT_CAPTURE_CHATS,
 }
 
 // 액션 타입 정의
@@ -77,6 +90,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS",
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER",
     SET_JUMP_TO_ORIGINAL: "SET_JUMP_TO_ORIGINAL",
+    SET_CAPTURE_CHATS_PER_IMAGE: "SET_CAPTURE_CHATS_PER_IMAGE",
     SET_MULTIPLE: "SET_MULTIPLE"
 };
 
@@ -130,6 +144,8 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
         case actionTypes.SET_COLLECT_TAB_PICKER:
             // 'on'만 명시적으로 받는다. 켠 사람만 수집 창에 버튼을 둔다.
             return { ...state, collectTabPicker: action.payload === 'on' ? 'on' : 'off' };
+        case actionTypes.SET_CAPTURE_CHATS_PER_IMAGE:
+            return { ...state, captureChatsPerImage: captureChatsOf(action.payload) };
         case actionTypes.SET_JUMP_TO_ORIGINAL:
             // 'on'만 명시적으로 받는다. 켠 사람만 채팅을 눌러 옮긴다.
             return { ...state, jumpToOriginal: action.payload === 'on' ? 'on' : 'off' };
@@ -160,6 +176,7 @@ const setChzzkScramble = (v: SettingInterface['chzzkScramble']) => ({ type: acti
 const setSlimChat = (v: SettingInterface['slimChat']) => ({ type: actionTypes.SET_SLIM_CHAT, payload: v });
 const setChzzkCustomTemplate = (v: SettingInterface['chzzkCustomTemplate']) => ({ type: actionTypes.SET_CHZZK_CUSTOM_TEMPLATE, payload: v });
 const setAnonymousStats = (v: SettingInterface['anonymousStats']) => ({ type: actionTypes.SET_ANONYMOUS_STATS, payload: v });
+const setCaptureChatsPerImage = (n: number) => ({ type: actionTypes.SET_CAPTURE_CHATS_PER_IMAGE, payload: n });
 const setJumpToOriginal = (v: SettingInterface['jumpToOriginal']) => ({ type: actionTypes.SET_JUMP_TO_ORIGINAL, payload: v });
 const setCollectTabPicker = (v: SettingInterface['collectTabPicker']) => ({ type: actionTypes.SET_COLLECT_TAB_PICKER, payload: v });
 const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes.SET_MULTIPLE, payload: settings });
@@ -168,6 +185,7 @@ export {
     settingsReducer,
     setCollectTabPicker,
     setJumpToOriginal,
+    setCaptureChatsPerImage,
     setChzzkClearFixedOverlay,
     setChzzkScramble,
     setSlimChat,

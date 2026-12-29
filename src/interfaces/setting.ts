@@ -38,6 +38,8 @@ export interface SettingInterface {
     collectTabPicker: 'on' | 'off';
     /** 수집 창의 채팅을 누르면 원본 채팅창을 그 채팅으로 옮긴다. default 'off'. */
     jumpToOriginal: 'on' | 'off';
+    /** 캡처 이미지 한 장에 담는 최대 채팅 수. 넘으면 여러 장으로 나눈다. default 200. */
+    captureChatsPerImage: number;
 }
 
 export interface SettingReducerActionTypes {
@@ -62,6 +64,7 @@ export interface SettingReducerActionTypes {
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS";
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER";
     SET_JUMP_TO_ORIGINAL: "SET_JUMP_TO_ORIGINAL";
+    SET_CAPTURE_CHATS_PER_IMAGE: "SET_CAPTURE_CHATS_PER_IMAGE";
     SET_MULTIPLE: "SET_MULTIPLE";
 }
 

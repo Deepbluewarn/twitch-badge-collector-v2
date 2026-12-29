@@ -29,6 +29,7 @@ export const ALONE: Record<string, string> = {
     advancedFilter: '설정 화면의 모양. 고급 필터의 수집은 시나리오가 본다',
     pointBoxAuto: '로그인해야 하고 수집 창과 관계없음',
     maximumNumberChats: '값이 여럿이라 따로 시험한다',
+    captureChatsPerImage: '값이 여럿이라 따로 시험한다',
     floatingBgColor: '팝오버의 색만 바꾼다',
     chzzkProfileCopyId: '원본의 프로필 창에 버튼만 더한다',
     anonymousStats: '화면에 나타나지 않는다',

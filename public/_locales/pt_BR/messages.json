@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "Clicar em um chat leva ao original"
   },
+  "captureChatsPerImage": {
+    "message": "Chats por imagem capturada"
+  },
   "collectTabPicker": {
     "message": "Alternar abas na janela de coleta"
   },

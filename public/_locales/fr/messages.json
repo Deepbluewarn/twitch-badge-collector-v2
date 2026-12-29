@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "Cliquer sur un chat pour aller à l’original"
   },
+  "captureChatsPerImage": {
+    "message": "Messages par image capturée"
+  },
   "collectTabPicker": {
     "message": "Changer d'onglet dans la fenêtre de collecte"
   },

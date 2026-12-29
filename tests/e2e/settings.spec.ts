@@ -51,6 +51,19 @@ test('채팅 최대 개수', covers('maxChats', ), async ({ ext }) => {
     await page.close({ runBeforeUnload: true });
     await expect.poll(async () => Number(await ext.get('maximumNumberChats'))).toBe(300);
 });
+test('캡처 이미지 한 장의 채팅 수', covers('captureSize'), async ({ ext }) => {
+    const page = await ext.settings();
+    const box = page.getByRole('spinbutton', { name: '캡처 이미지 한 장의 채팅 수' });
+    await expect(box).toHaveValue('200');
+    await box.fill('50');
+    await box.blur();
+    await expect.poll(() => ext.get('captureChatsPerImage')).toBe(50);
+    // 넣을 수 없는 값은 되돌린다
+    await box.fill('5000');
+    await box.blur();
+    await expect(box).toHaveValue('50');
+    expect(await ext.get('captureChatsPerImage')).toBe(50);
+});
 test('팝오버 배경색은 팝오버일 때만 나오고 저장된다', covers('floating:color'), async ({ ext }) => {
     const page = await ext.settings();
     await expect(page.getByText('팝오버 배경색')).toHaveCount(0);

@@ -5,7 +5,7 @@ import { FILTER_KEY, updateStoredFilters } from "@/filter/store";
 import { splitBadgeName } from "@/filter/badge-name";
 import defaultFilter, { installDefaults } from "@/defaultFilters";
 import { COLLECT_TABS_KEY } from "@/filter/tabs";
-import { DEFAULT_MAX_CHATS, missingMaxChats } from "@/reducer/setting";
+import { DEFAULT_CAPTURE_CHATS, DEFAULT_MAX_CHATS, missingMaxChats } from "@/reducer/setting";
 import { migrateVerifiedMarkFilters } from "@/filter/verified-migration";
 import { fetchChzzkBadgeGroups } from "@/api/chzzk";
 import { fetchAndApplyOta, fetchIfStale } from "@/platform/ota-fetch";
@@ -81,6 +81,7 @@ export default defineBackground(() => {
       anonymousStats: "on",
       collectTabPicker: "off",
       jumpToOriginal: "off",
+      captureChatsPerImage: DEFAULT_CAPTURE_CHATS,
     };
 
     const keys = Object.keys(DEFAULTS);

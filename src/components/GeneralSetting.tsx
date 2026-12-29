@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
-import { setAnonymousStats, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
+import { CAPTURE_CHATS_LIMIT, setAnonymousStats, setCaptureChatsPerImage, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
 import { SettingInterface } from '@/interfaces/setting';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, IconButton, LinkButton, Segmented, Stack, Switch, Tag, TextInput } from '@/ui';
@@ -19,21 +19,21 @@ import { SectionTitle, SettingRow, SettingsCard } from './settings/SettingsUI';
 const metaButtonStyle: React.CSSProperties = { height: 24, fontSize: 12, fontWeight: 700 };
 
 /**
- * 채팅 최대 개수 칸. 바로 저장값에 묶으면 숫자를 지우는 순간 빈 값이 기본값으로 바뀌어 칸이 되돌아가므로,
- * 입력 중엔 따로 들고 있다가 1 이상의 정수일 때만 저장한다. 칸을 떠날 때 저장할 수 없는 값은 저장값으로 되돌린다.
+ * 개수 칸(채팅 최대 개수, 캡처 이미지 한 장의 채팅 수). 바로 저장값에 묶으면 숫자를 지우는 순간 빈 값이 기본값으로 바뀌어 칸이 되돌아가므로,
+ * 입력 중엔 따로 들고 있다가 1 이상(max가 있으면 그 이하)의 정수일 때만 저장한다. 칸을 떠날 때 저장할 수 없는 값은 저장값으로 되돌린다.
  *
  * 글자마다 저장하지 않는다. 1000을 치는 동안 1, 10, 100이 저장되면 열려 있는 수집 창이 그때마다 그 개수로 잘라
  * 채팅이 사라진다. Enter, 칸을 떠날 때, 입력이 멈춘 뒤, 창을 닫을 때 저장한다.
  */
-const MAX_CHATS_COMMIT_MS = 1000;
-function MaxChatsInput({ value, onCommit }: { value: number; onCommit: (n: number) => void }) {
+const COUNT_COMMIT_MS = 1000;
+function CountInput({ label, value, max, onCommit }: { label: string; value: number; max?: number; onCommit: (n: number) => void }) {
   const [draft, setDraft] = React.useState(String(value));
   React.useEffect(() => { setDraft(String(value)); }, [value]);
   const timer = React.useRef<number | undefined>(undefined);
   const commit = () => {
     window.clearTimeout(timer.current);
     const n = Number(draft);
-    const valid = draft.trim() !== '' && Number.isInteger(n) && n >= 1;
+    const valid = draft.trim() !== '' && Number.isInteger(n) && n >= 1 && (max === undefined || n <= max);
     if (valid && n !== value) onCommit(n);
     return valid;
   };
@@ -46,11 +46,11 @@ function MaxChatsInput({ value, onCommit }: { value: number; onCommit: (n: numbe
     return () => { window.removeEventListener('pagehide', onHide); window.clearTimeout(timer.current); };
   }, []);
   return (
-    <TextInput type='number' size='sm' min={1} aria-label={msg('maximumNumberChats')} value={draft}
+    <TextInput type='number' size='sm' min={1} max={max} aria-label={label} value={draft}
       onChange={e => {
         setDraft(e.target.value);
         window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => commitRef.current(), MAX_CHATS_COMMIT_MS);
+        timer.current = window.setTimeout(() => commitRef.current(), COUNT_COMMIT_MS);
       }}
       onKeyDown={e => { if (e.key === 'Enter') commit(); }}
       onBlur={() => { if (!commit()) setDraft(String(value)); }} style={{ width: 96 }} />
@@ -296,12 +296,18 @@ export function generalGroups(): GeneralGroup[] {
         {
           key: 'maximumNumberChats', label: msg('maximumNumberChats'),
           render: (s, dispatch) => (
-            <MaxChatsInput value={s.maximumNumberChats} onCommit={n => dispatch(setMaximumNumberChats(n))} />
+            <CountInput label={msg('maximumNumberChats')} value={s.maximumNumberChats} onCommit={n => dispatch(setMaximumNumberChats(n))} />
           ),
         },
         { key: 'chatTime', label: msg('chatTime'), platform: 'chzzk', render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
         { key: 'jumpToBottomButton', label: msg('jumpToBottomButton'), render: sw(s => onOff(s.jumpToBottomButton), on => setJumpToBottomButton(on ? 'on' : 'off')) },
         { key: 'jumpToOriginal', label: msg('jumpToOriginal'), render: sw(s => s.jumpToOriginal === 'on', on => setJumpToOriginal(on ? 'on' : 'off')) },
+        {
+          key: 'captureChatsPerImage', label: msg('captureChatsPerImage'),
+          render: (s, dispatch) => (
+            <CountInput label={msg('captureChatsPerImage')} max={CAPTURE_CHATS_LIMIT} value={s.captureChatsPerImage} onCommit={n => dispatch(setCaptureChatsPerImage(n))} />
+          ),
+        },
         { key: 'collectTabPicker', label: msg('collectTabPicker'), render: sw(s => s.collectTabPicker === 'on', on => setCollectTabPicker(on ? 'on' : 'off')) },
         { key: 'chatPersistence', label: msg('chatPersistence'), render: sw(s => onOff(s.chatPersistence), on => setChatPersistence(on ? 'on' : 'off')) },
       ],

@@ -25,6 +25,7 @@ const SETTING_KEYS = [
     "anonymousStats",
     "collectTabPicker",
     "jumpToOriginal",
+    "captureChatsPerImage",
 ] as const;
 
 /**

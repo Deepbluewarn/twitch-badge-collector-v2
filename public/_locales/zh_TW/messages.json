@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "點擊聊天跳至原聊天"
   },
+  "captureChatsPerImage": {
+    "message": "每張擷取圖片的訊息數"
+  },
   "collectTabPicker": {
     "message": "在收集視窗中切換分頁"
   },

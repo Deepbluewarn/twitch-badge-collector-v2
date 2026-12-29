@@ -242,6 +242,9 @@
   "jumpToOriginal": {
     "message": "Klick auf einen Chat springt zum Original"
   },
+  "captureChatsPerImage": {
+    "message": "Chats pro Aufnahmebild"
+  },
   "collectTabPicker": {
     "message": "Tabs im Sammelfenster wechseln"
   },
