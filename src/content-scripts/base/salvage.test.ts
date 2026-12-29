@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { leftoverChatsShown, snapshotLeftoverChats, takeLeftoverChats } from './salvage';
+import { leftoverChatsShown, salvageWhile, snapshotLeftoverChats, takeLeftoverChats } from './salvage';
 
 const chat = (key: string, time: number, channel = 'ch1') =>
     `<div class="_item" data-tbc-chat-key="${key}" data-tbc-chat-time="${time}" title="채널: ${channel}"><span data-tbc-chat-key="inner">${key}</span></div>`;
@@ -23,6 +23,20 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
             document.body.innerHTML = pane('tbc-floating-chzzk', chat('c', 3));
             snapshotLeftoverChats('chzzk');
             expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['c', 'b', 'a']);
+            leftoverChatsShown();
+        }
+    });
+
+    it('걷히는 창이 밀린 effect로 채팅을 가져가도 새 창이 받는다', () => {
+        for (const shown of [false, true]) {
+            document.body.innerHTML = pane('chzzk-container', chat('b', 2), chat('a', 1));
+            salvageWhile('chzzk', () => {
+                takeLeftoverChats('ch1');
+                if (shown) leftoverChatsShown();
+                document.body.innerHTML = '';
+            });
+            expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['b', 'a']);
+            expect(takeLeftoverChats('ch1')).toEqual([]);
             leftoverChatsShown();
         }
     });

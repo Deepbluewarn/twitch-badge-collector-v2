@@ -62,6 +62,18 @@ export function snapshotLeftoverChats(type: Platform) {
     leftovers.push(...waiting.filter(c => !seen.has(c.key)));
 }
 
+/**
+ * 옛 창의 채팅을 떠 두고 창을 걷는다. React는 unmount하기 전에 밀린 effect를 먼저 돌린다(flushPendingEffects).
+ * 막 그려진 창을 걷으면 걷히는 창이 떠 둔 채팅을 가져가 새 창이 빈 채로 시작하므로, 걷는 동안 가져간 것은 되찾는다.
+ */
+export function salvageWhile(type: Platform, remove: () => void) {
+    snapshotLeftoverChats(type);
+    const saved = leftovers;
+    remove();
+    leftovers = saved;
+    unshown = [];
+}
+
 /** 떠 둔 채팅 중 이 채널 것을 한 번만 내준다. 채널이 아직 정해지지 않았으면 남겨 둔다. */
 export function takeLeftoverChats(channelId: string | null | undefined): Omit<LeftoverChat, 'title'>[] {
     if (!channelId || leftovers.length === 0) return [];

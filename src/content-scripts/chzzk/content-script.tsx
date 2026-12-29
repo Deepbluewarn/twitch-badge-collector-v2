@@ -13,7 +13,7 @@ import { applyChatSide, trackSidebarSwap } from "./chat-side";
 import { ensureRolloutBucket } from "./socket-mode";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
 import { beginHandoff, endHandoff } from "../base/handoff";
-import { snapshotLeftoverChats } from "../base/salvage";
+import { salvageWhile } from "../base/salvage";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { onTeardown, startInstance } from "../base/lifecycle";
@@ -135,10 +135,11 @@ async function bootstrap() {
                 if (lastDisplayMode !== displayMode) return;
                 if (channelOff.isOff() || adapter.getPageMode() !== 'live') { endHandoff(); return; }
                 // 보이던 채팅은 새 창이 이어받는다. 채팅 유지를 끈 사용자는 저장소에 남은 것이 없다
-                snapshotLeftoverChats('chzzk');
-                liveContainer.destroy();
-                liveContainer.restoreHost();
-                floatingLive.destroy();
+                salvageWhile('chzzk', () => {
+                    liveContainer.destroy();
+                    liveContainer.restoreHost();
+                    floatingLive.destroy();
+                });
             }
             lastDisplayMode = displayMode;
             if (displayMode === 'floating') floatingLive.create();
