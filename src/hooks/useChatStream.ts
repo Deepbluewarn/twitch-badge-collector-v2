@@ -1,5 +1,5 @@
 import { carryState, isHandingOff, takeQueued, takeState } from '@/content-scripts/base/handoff';
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { CappedMap, CappedSet } from "@/utils/capped";
 import { ChatInfo } from "@/interfaces/chat";
 import { PlatformAdapter } from "@/platform";
@@ -117,12 +117,15 @@ export default function useChatStream(
      * 그린다. 매 채팅 다시 읽으므로 설정·템플릿 변경이 다음 채팅부터 반영된다.
      */
     getTemplateMode: () => { custom: boolean; templates: Partial<ChzzkTemplates> } = () => ({ custom: false, templates: {} }),
-    /** 필터와 설정을 다 읽었나. 표시 방식을 바꾸는 동안 모아 둔 채팅(handoff.ts)은 이때 처리한다 */
+    /** 필터와 설정을 다 읽었나. 그 전에 온 채팅과 표시 방식을 바꾸는 동안 모아 둔 채팅(handoff.ts)은 이때 처리한다 */
     ready = true,
 ) {
     const drainRef = useRef<() => void>(() => {});
     const redrawRef = useRef<(key: string) => HTMLElement | null>(() => null);
-    useEffect(() => {
+    // useEffect면 창이 페이지에 붙은 뒤 듣기 시작할 때까지 틈이 있어 그사이 온 채팅이 빠진다
+    useLayoutEffect(() => {
+        // 필터와 설정을 다 읽기 전에 온 메시지. 바로 판정하면 필터가 비어 탈락하거나 설정이 기본값으로 적용된다
+        let waiting: MessageEvent[] | null = ready ? null : [];
         // 같은 key는 한 번만 처리 (extract/predicate/addChat).
         const seenKeys = new CappedSet<string>(SEEN_LIMIT);
         let recent: StreamState['recent'] = [];
@@ -495,6 +498,13 @@ export default function useChatStream(
             if (e.source !== window) return;
             // 전환 중에는 handoff가 모은다. 필터를 읽기 전에 판정하면 모두 탈락한다
             if (isHandingOff()) return;
+            if (waiting) {
+                const action = e.data?.action;
+                if (action !== TBC_SOCKET_CHAT_ACTION && action !== TBC_CHAT_PASSED_ACTION) return;
+                waiting.push(e);
+                if (waiting.length > SEEN_LIMIT) waiting.shift();
+                return;
+            }
             if (socketMode && e.data?.action === TBC_SOCKET_CHAT_ACTION) {
                 processSocketMessage(e.data as TbcSocketChatMessage);
                 return;
@@ -559,7 +569,11 @@ export default function useChatStream(
             const chat = passedSocketChats.get(key) ?? vodChats.get(key);
             return chat ? renderBuilt(chat) : null;
         };
-        drainRef.current = () => { if (isHandingOff()) takeQueued().forEach(handleMessage); };
+        drainRef.current = () => {
+            const queued = [...(isHandingOff() ? takeQueued() : []), ...(waiting ?? [])];
+            waiting = null;
+            queued.forEach(handleMessage);
+        };
 
         window.addEventListener('message', handleMessage);
         const onRewound = () => {

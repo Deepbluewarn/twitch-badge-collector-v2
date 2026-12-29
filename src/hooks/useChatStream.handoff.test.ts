@@ -49,6 +49,17 @@ describe('표시 방식을 바꿀 때 채팅 이어받기', () => {
         expect(b.keys()).toEqual(['u1_1', 'u2_2', 'u3_3', 'u4_4', 'u5_5']);
         b.unmount();
     });
+    it('처음 뜰 때도 필터와 설정을 읽기 전의 채팅은 읽은 뒤에 판정한다', () => {
+        const a = pane(false);
+        say(1);
+        vi.advanceTimersByTime(1300);
+        expect(a.keys()).toEqual([]);
+        a.load();
+        say(2);
+        vi.advanceTimersByTime(1300);
+        expect(a.keys()).toEqual(['u1_1', 'u2_2']);
+        a.unmount();
+    });
     it('옛 창이 넘긴 채팅이 전환 뒤에 블라인드되면 새 창에서도 가린다', () => {
         const a = pane(true);
         say(1);
