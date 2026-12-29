@@ -8,7 +8,7 @@ vi.mock('@/content-scripts/chzzk/socket-shadow', async (importOriginal) => ({
     isSocketShadowEnabled: () => false,
 }));
 
-import useChatStream from './useChatStream';
+import useChatStream, { SEEN_LIMIT } from './useChatStream';
 import type { PlatformAdapter } from '@/platform';
 import type { ChatInfo } from '@/interfaces/chat';
 import { TBC_CHAT_PASSED_ACTION, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from '@/interfaces/chat-attributes';
@@ -89,6 +89,22 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         sock({ kind: 'chats', recent: false, chats: [chat()] });
         noOriginal();
         expect(passed).toHaveBeenCalledTimes(1);
+    });
+
+    it('처리한 채팅은 최근 SEEN_LIMIT개만 기억한다 (오래 켜 두어도 메모리가 계속 늘지 않게)', () => {
+        const { passed } = setup();
+        const others = Array.from({ length: SEEN_LIMIT }, (_, i) => chat({ id: `x_${i}`, uid: 'x', badges: [] }));
+        const first = chat(), last = chat({ id: 'u2_2000', uid: 'u2', time: 2000 });
+        sock({ kind: 'chats', recent: false, chats: [first, ...others, last] });
+        noOriginal();
+        expect(passed).toHaveBeenCalledTimes(2);
+        // 최근 채팅은 다시 와도 거르고, 상한 밖으로 밀려난 채팅은 기억에 없다
+        sock({ kind: 'chats', recent: true, chats: [last] });
+        noOriginal();
+        expect(passed).toHaveBeenCalledTimes(2);
+        sock({ kind: 'chats', recent: true, chats: [first] });
+        noOriginal();
+        expect(passed).toHaveBeenCalledTimes(3);
     });
 
     it('나중에 블라인드되면 같은 key로 교체 — 원문이 사라지고 미리보기 텍스트도 비운다', () => {

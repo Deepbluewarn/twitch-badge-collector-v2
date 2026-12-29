@@ -1,5 +1,6 @@
 import { carryState, isHandingOff, takeQueued, takeState } from '@/content-scripts/base/handoff';
 import { useCallback, useEffect, useRef } from "react";
+import { CappedMap, CappedSet } from "@/utils/capped";
 import { ChatInfo } from "@/interfaces/chat";
 import { PlatformAdapter } from "@/platform";
 import {
@@ -66,6 +67,9 @@ export interface ChatPredicateResult {
     tabIds?: string[];
 }
 
+/** 처리한 채팅을 기억해 둘 개수. 중복은 최근 채팅에서만 나온다. 상한이 없으면 방송을 켜 둔 동안 계속 쌓인다 */
+export const SEEN_LIMIT = 5000;
+
 /** 넘긴 채팅이 화면에 그려지기까지 넉넉한 시간 */
 const RECENT_MS = 3000;
 
@@ -120,7 +124,7 @@ export default function useChatStream(
     const redrawRef = useRef<(key: string) => HTMLElement | null>(() => null);
     useEffect(() => {
         // 같은 key는 한 번만 처리 (extract/predicate/addChat).
-        const seenKeys = new Set<string>();
+        const seenKeys = new CappedSet<string>(SEEN_LIMIT);
         let recent: StreamState['recent'] = [];
         function onChatPassed(chat: PassedChat) {
             const now = Date.now();
@@ -134,9 +138,9 @@ export default function useChatStream(
         // 처리 시점에 결정된 marker 색을 key별 캐시.
         // chzzk가 virtual scroll로 chat element를 destroy/recreate하면 우리 class가
         // 사라지므로 재출현 시 캐시된 색으로 다시 부여 — 추출/필터는 재실행 X.
-        const processedColors = new Map<string, string | undefined>();
+        const processedColors = new CappedMap<string, string | undefined>(SEEN_LIMIT);
         // 판정 때 걸린 탭. 소켓 채팅은 판정과 넘기기 사이에 원본을 기다려서 id로 기억해 둔다.
-        const processedTabs = new Map<string, string[] | undefined>();
+        const processedTabs = new CappedMap<string, string[] | undefined>(SEEN_LIMIT);
 
         function applyHighlight(key: string, color: string | undefined) {
             if (!color) return;
