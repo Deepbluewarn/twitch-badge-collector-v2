@@ -80,6 +80,8 @@ async function bootstrap() {
     addHistoryStateListener('www.twitch.tv', init);
     addHistoryStateListener('www.twitch.tv', () => {
         window.postMessage({ action: 'tbc-historyUpdated' });
+        // 수집 창이 바로 채널을 다시 읽게 한다. 없으면 1초마다 보는 것에 기대, 그사이 온 새 채널의 채팅까지 비운다
+        window.dispatchEvent(new CustomEvent('tbc-channel-changed'));
     });
 
     // 포인트 상자 자동 클릭

@@ -9,6 +9,19 @@ const TWITCH_DENSITY_TO_PATH = { '1x': '1', '2x': '2', '4x': '3' } as const;
 /** Dynamic getter — OTA로 갱신된 값을 매 호출마다 읽음. */
 const cfg = () => getPlatformConfig('twitch');
 
+/**
+ * 채널 이름이 주소의 첫 칸에 있지 않은 페이지. 해당하지 않으면 null.
+ *  - 채팅만 띄운 창과 매니저 화면: `/popout/채널/chat`, `/embed/채널/chat`, `/moderator/채널`, `/popout/moderator/채널/chat`
+ *  - 다시보기 `/videos/번호`: 주소에 채널이 없어 영상마다 다른 값(`videos/번호`)을 준다. 다른 영상으로 옮기면 수집 창을 비운다
+ */
+export function twitchChannelOf(pathname: string): string | null {
+    const video = /^\/videos\/(\d+)/.exec(pathname);
+    if (video) return `videos/${video[1]}`;
+    return /^\/(?:(?:popout|embed)\/)?moderator\/([^/]+)/.exec(pathname)?.[1]
+        ?? /^\/(?:popout|embed)\/([^/]+)/.exec(pathname)?.[1]
+        ?? null;
+}
+
 export class TwitchAdapter implements PlatformAdapter {
     readonly type = 'twitch' as const;
 
@@ -85,7 +98,7 @@ export class TwitchAdapter implements PlatformAdapter {
     }
 
     getCurrentChannelId(): string | null {
-        return extractChannelId(window.location.pathname, cfg());
+        return twitchChannelOf(window.location.pathname) ?? extractChannelId(window.location.pathname, cfg());
     }
 
     getPageMode(): 'live' | 'video' | 'unknown' {

@@ -86,6 +86,21 @@ describe('TwitchAdapter — URL-derived methods', () => {
         expect(adapter.getCurrentChannelId()).toBe('cohh');
     });
 
+    it.each([
+        ['/popout/cohh/chat', 'cohh'],
+        ['/embed/cohh/chat', 'cohh'],
+        ['/moderator/cohh', 'cohh'],
+        ['/popout/moderator/cohh/chat', 'cohh'],
+        ['/videos/12345', 'videos/12345'],
+        // 이름이 특수 주소로 시작하는 채널
+        ['/popoutking', 'popoutking'],
+        ['/moderator_kim', 'moderator_kim'],
+        ['/cohh/clip/abc', 'cohh'],
+    ])('getCurrentChannelId: %s → %s', (path, id) => {
+        setPath(path);
+        expect(adapter.getCurrentChannelId()).toBe(id);
+    });
+
     it('getPageMode returns "video" for /videos/...', () => {
         setPath('/videos/12345');
         expect(adapter.getPageMode()).toBe('video');

@@ -172,4 +172,33 @@ test.describe('트위치', () => {
         await host.say('apple yes', 'banana');
         await host.expectOnly(['apple yes'], ['banana']);
     });
+    test('다른 다시보기로 옮기면 앞 영상의 채팅을 비운다', covers('collect:vod', 'collect:channel-move'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything('twitch')] });
+        const host = await open('twitch', '/videos/111');
+        await host.say('첫 영상');
+        await expect(host.row('첫 영상')).toHaveCount(1);
+        await host.page.evaluate(() => history.pushState({}, '', '/videos/222'));
+        await expect(host.row('첫 영상')).toHaveCount(0);
+        // 주소가 바뀌면 채팅 목록을 다시 찾는 데 0.1초쯤 걸리고, 그사이 올라온 줄은 아직 놓친다(notes #104)
+        await host.page.waitForTimeout(500);
+        await host.say('둘째 영상');
+        await host.expectOnly(['둘째 영상'], ['첫 영상']);
+    });
+    test('채팅만 띄운 창에서도 그 채널로 판정하고 보관한다', covers('collect:filters', 'archive'), async ({ ext, open }) => {
+        await ext.set({
+            filter: [word('apple', { ...tw, filterChannelId: 'streamer' }), word('banana', { ...tw, filterChannelId: 'other' })],
+            chatArchive: { enabled: true, days: 30 },
+        });
+        const host = await open('twitch', '/popout/streamer/chat');
+        await host.say('banana', 'apple yes');
+        await host.expectOnly(['apple yes'], ['banana']);
+        const kept = () => ext.evaluate(() => new Promise<string[]>(done => {
+            const req = indexedDB.open('tbc-chat-archive');
+            req.onsuccess = () => {
+                const all = req.result.transaction('chats').objectStore('chats').getAll();
+                all.onsuccess = () => { req.result.close(); done(all.result.map((c: any) => `${c.channel} ${c.text}`)); };
+            };
+        }));
+        await expect.poll(kept, { timeout: 10000 }).toEqual(['twitch:streamer:live apple yes']);
+    });
 });
