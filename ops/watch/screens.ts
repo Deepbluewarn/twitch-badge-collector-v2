@@ -1,7 +1,7 @@
 /**
  * 방송 화면 모으기: 스트리머가 확장을 쓰는지 보려고 치지직 인기 라이브의 화면을 한 장씩 받는다.
  * 매시 시청자 많은 순으로 PER_RUN개, 채널마다 하루 한 장. 사람이 현황판 /screens(screens-page.ts)에서 보고 표시한다.
- * AI로 판정하지 않고, 알림도 보내지 않는다. 고르는 규칙과 채팅창 구분은 screens-judge.ts.
+ * 채팅창이 있는 화면인지는 Jev에 물어 먼저 볼 것을 고른다(screens-jev.ts). 못 물으면 다음 시각에 다시 묻는다. 알림은 보내지 않는다. 고르는 규칙과 채팅창 구분은 screens-judge.ts.
  *
  * ffmpeg가 있어야 한다(apt). 그림은 1600px WebP(한 장 90KB쯤)로 줄이고 30일 뒤 지운다(확장을 쓰는 화면은 남긴다).
  *
@@ -14,11 +14,14 @@ import { execFileSync } from 'child_process';
 import { mkdirSync, readdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { hasPanel, keepFrame, PANEL_H, PANEL_W, pickTargets, type Frame } from './screens-judge.ts';
+import { chatWindow, screensClient } from './screens-jev.ts';
 import { readFrames, readLabels, SCREENS_DIR, writeFrames } from './screens-store.ts';
 import { fetchJson, fetchText } from './state.ts';
 
 const PER_RUN = 14;
 const PAGES = 6;
+/** 한 번에 Jev에 물을 수. 밀린 화면이 있어도 다음 시각까지 끝나게 */
+const JEV_PER_RUN = 200;
 const API = 'https://api.chzzk.naver.com/service';
 
 interface Live { channelId: string; channelName: string; viewers: number; title: string }
@@ -79,6 +82,23 @@ for (const t of targets) {
         console.error(`${t.channelName} 실패: ${String((e as Error).message).slice(-200)}`);
     }
 }
+// 답하지 않은 화면 가운데 묻지 못한 것. 최근 것부터
+const ask = frames.filter((f) => f.jev === undefined && !labels[f.id]).sort((a, b) => b.at - a.at).slice(0, JEV_PER_RUN);
+if (ask.length && process.env.TYPESAFE_API_KEY) {
+    const client = screensClient();
+    let next = 0, missed = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+        while (next < ask.length) {
+            const f = ask[next++];
+            try {
+                f.jev = await chatWindow(client, join(SCREENS_DIR, `${f.id}.webp`));
+            } catch (e) {
+                if (!missed++) console.error(`Jev 실패 ${f.channelName}: ${String((e as Error).message).slice(-200)}`);
+            }
+        }
+    }));
+    console.log(`[screens] Jev ${ask.length - missed}/${ask.length}장`);
+} else if (ask.length) console.warn('[screens] TYPESAFE_API_KEY 없음. 배경색 규칙만 쓴다');
 writeFrames(frames);
 // 목록에 없는 그림은 버린다(30일이 지났거나 도중에 멈춘 것)
 const known = new Set(frames.map((f) => `${f.id}.webp`));

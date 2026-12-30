@@ -36,6 +36,16 @@ it('확인할 화면: 답한 것과 이미 쓰는 채널은 빼고 최근 것부
     expect(pending([d], labels, false)).toEqual([d]);
 });
 
+it('Jev 확률이 있으면 배경색 규칙 대신 쓰고, 높은 것부터 보인다', () => {
+    const f = (id: string, panel: boolean, jev?: number) => ({ ...frame(id, D, panel), jev });
+    const all = [f('unasked', true), f('low', true, 0.19), f('edge', false, 0.2), f('high', false, 0.9), f('hidden', false)];
+    expect(pending(all, {}, true).map((x) => x.channelId)).toEqual(['high', 'edge', 'unasked']);
+    expect(pending(all, {}, false).map((x) => x.channelId)).toEqual(['low', 'hidden']);
+    // 채팅창이 보였는데 쓰지 않던 채널은 7일 뒤에
+    const a = { ...frame('a', 3 * D, false), jev: 0.9 };
+    expect(pick([a], label(a, 'no'))).toEqual(['b', 'c']);
+});
+
 it('쓰는 채널은 하나로 묶고 처음 본 때를 적는다', () => {
     const f1 = frame('a', 3 * D), f2 = frame('a', D), b = frame('b', 2 * D);
     expect(users({ ...label(f2, 'yes'), ...label(f1, 'yes'), ...label(b, 'yes') }).map((u) => [u.channelId, u.first])).toEqual([['b', b.at], ['a', f1.at]]);

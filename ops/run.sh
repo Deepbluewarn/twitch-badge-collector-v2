@@ -60,7 +60,8 @@ run() {
         spike) npx tsx ops/spike-alert.ts ;;
         traffic) npx tsx ops/watch/traffic.ts ;;
         contact) npx tsx ops/contact-digest.ts ;;
-        screens) npx tsx ops/watch/screens.ts ;;
+        # 채팅창이 있는 화면인지 Jev에 묻는다
+        screens) export TYPESAFE_API_KEY; npx tsx ops/watch/screens.ts ;;
         publish) npx tsx ops/watch/publish.ts ;;
         *) echo "unknown job: $job" >&2; return 2 ;;
     esac

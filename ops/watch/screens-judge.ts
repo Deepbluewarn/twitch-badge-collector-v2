@@ -11,11 +11,21 @@ export interface Frame {
     title: string;
     /** 치지직 채팅창처럼 보이는 세로 띠가 있는지 */
     panel: boolean;
+    /** 치지직이나 트위치의 채팅창이 있을 확률(screens-jev.ts). 아직 묻지 못했으면 없음 */
+    jev?: number;
 }
 export type Answer = 'yes' | 'no';
 /** 사람이 표시한 답. 채널 이름과 시각을 같이 적어 화면이 지워진 뒤에도 남는다 */
 export interface Label { answer: Answer; at: number; frameAt: number; channelId: string; channelName: string }
 export type Labels = Record<string, Label>;
+
+/**
+ * 이 이상이면 채팅창이 보이는 화면. 합성한 화면에서 팝오버만 띄운 48장 중 45장, 채팅창이 통째로 보이는 것은 모두 넘었다(2026-12-30).
+ * 놓치는 것보다 잘못 남기는 편이 낫다. 실제 화면은 셋 중 하나가 넘는다
+ */
+export const CHAT_AT = 0.2;
+/** Jev에 묻지 못한 화면은 배경색 규칙(hasPanel)을 따른다 */
+export const showsChat = (f: Frame) => (f.jev === undefined ? f.panel : f.jev >= CHAT_AT);
 
 const DAY = 86_400_000;
 export const KEEP = 30 * DAY;
@@ -29,7 +39,7 @@ export function pickTargets<T extends { channelId: string }>(lives: T[], frames:
     const using = new Set(Object.values(labels).filter((l) => l.answer === 'yes').map((l) => l.channelId));
     const until = new Map<string, number>();
     for (const f of frames) {
-        const wait = labels[f.id]?.answer === 'no' && f.panel ? AGAIN_NO : AGAIN;
+        const wait = labels[f.id]?.answer === 'no' && showsChat(f) ? AGAIN_NO : AGAIN;
         until.set(f.channelId, Math.max(until.get(f.channelId) ?? 0, f.at + wait));
     }
     return lives.filter((l) => !using.has(l.channelId) && (until.get(l.channelId) ?? 0) <= now).slice(0, n);
@@ -38,10 +48,10 @@ export function pickTargets<T extends { channelId: string }>(lives: T[], frames:
 /** 오래된 화면을 버린다. 확장을 쓰는 화면은 남긴다 */
 export const keepFrame = (f: Frame, labels: Labels, now: number) => labels[f.id]?.answer === 'yes' || now - f.at < KEEP;
 
-/** 확인할 화면. 같은 채널을 이미 쓰는 것으로 표시했으면 뺀다. 최근 것부터 */
-export function pending(frames: Frame[], labels: Labels, panel: boolean): Frame[] {
+/** 확인할 화면. 같은 채널을 이미 쓰는 것으로 표시했으면 뺀다. 채팅창일 확률이 높은 것부터(묻지 못한 것은 맨 뒤), 같으면 최근 것부터 */
+export function pending(frames: Frame[], labels: Labels, chat: boolean): Frame[] {
     const using = new Set(Object.values(labels).filter((l) => l.answer === 'yes').map((l) => l.channelId));
-    return frames.filter((f) => f.panel === panel && !labels[f.id] && !using.has(f.channelId)).sort((a, b) => b.at - a.at);
+    return frames.filter((f) => showsChat(f) === chat && !labels[f.id] && !using.has(f.channelId)).sort((a, b) => (b.jev ?? -1) - (a.jev ?? -1) || b.at - a.at);
 }
 
 export interface User { channelId: string; channelName: string; first: number; id: string }

@@ -47,7 +47,7 @@ export function screensPage(view: string): string {
     const main = pending(frames, labels, true), rest = pending(frames, labels, false), using = users(labels);
     const tab = (v: string, name: string, n: number) => `<a href="/screens${v && `?view=${v}`}"${v === view ? ' aria-current="page"' : ''}>${name} ${n}</a>`;
     const shot = (f: Frame) => `<article>${image(f.id, `${f.channelName} 방송 화면`)}<div class="row"><div class="grow"><div class="name">${channel(f.channelId, f.channelName)}</div>
-<div class="meta">${kst(f.at)}, 시청자 ${f.viewers.toLocaleString('ko-KR')}명, ${esc(f.title)}</div></div><button data-yes="${esc(f.id)}" aria-pressed="false">확장 사용</button></div></article>`;
+<div class="meta">${kst(f.at)}, 시청자 ${f.viewers.toLocaleString('ko-KR')}명, 채팅창 ${f.jev === undefined ? '판정 전' : `확률 ${f.jev.toFixed(2)}`}, ${esc(f.title)}</div></div><button data-yes="${esc(f.id)}" aria-pressed="false">확장 사용</button></div></article>`;
     const list = view === 'rest' ? rest : main;
     const body = view === 'users'
         ? using.map((u) => `<article>${image(u.id, `${u.channelName} 방송 화면`)}<div class="row"><div class="grow"><div class="name">${channel(u.channelId, u.channelName)}</div><div class="meta">처음 본 때 ${kst(u.first)}</div></div>
