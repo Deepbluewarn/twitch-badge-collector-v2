@@ -104,6 +104,23 @@ test.describe('보관된 채팅', () => {
         await expect(page.getByText('나쁜 말')).toHaveCount(0);
         await expect(page.getByText('가려진 채팅')).toBeVisible();
     });
+    test('새로고침 전에 보관한 채팅도 나중에 가려지면 글을 지운다', covers('archive:blind'), async ({ ext, open }) => {
+        const host = await open();
+        const time = Date.now();
+        await host.chat({ uid: ME, time, text: '나쁜 말' });
+        await host.chat({ text: '좋은 말' });
+        await host.page.waitForTimeout(2300);
+        await host.page.reload();
+        await host.page.waitForFunction(() => (window as any).fake?.ready);
+        await expect(host.pane).toHaveCount(1);
+        await host.page.evaluate(([u, t]) => (window as any).fake.blind(u, t), [ME, time] as const);
+        await host.page.waitForTimeout(2300);
+        const page = await ext.settings('#/archive');
+        await page.getByText('시험방송').click();
+        await expect(page.getByText('좋은 말')).toBeVisible();
+        await expect(page.getByText('나쁜 말')).toHaveCount(0);
+        await expect(page.getByText('가려진 채팅')).toBeVisible();
+    });
     test('채널을 지운다, 보관함을 비운다', covers('archive:delete'), async ({ ext, open }) => {
         const { page } = await filled({ ext, open });
         await page.getByRole('button', { name: '이 채널 삭제' }).click();

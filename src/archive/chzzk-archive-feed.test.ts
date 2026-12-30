@@ -92,7 +92,7 @@ describe('createChzzkArchiveFeed', () => {
         const { recorder, feed } = setup();
         feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id: 'u1_1', blindType: 'BLIND' } });
         feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id: 'u1_1', blindType: 'CANCEL' } });
-        expect(recorder.hide.mock.calls).toEqual([['u1_1']]);
+        expect(recorder.hide.mock.calls).toEqual([['u1_1', undefined]]);
     });
 
     describe('끊김 구간', () => {
@@ -240,10 +240,26 @@ describe('createChzzkArchiveFeed — 내 채팅', () => {
         expect(mine.record).not.toHaveBeenCalled();
     });
 
+    it('로그인 상태를 기다리는 사이 가려진 내 채팅은 글 없이 기록한다', () => {
+        const { mine, feed, chats, status } = setupMine();
+        const id = 'me_1';
+        chats([chat(1, { uid: 'me', id })]);
+        feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id, blindType: 'BLIND' } });
+        status('me');
+        expect(mine.record.mock.calls[0][0]).toMatchObject({ key: id, text: '', hidden: true });
+    });
+
+    it('다른 사람의 채팅이 가려져도 내 채팅 저장소는 찾지 않는다', () => {
+        const { mine, feed, status } = setupMine();
+        status('me');
+        feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id: 'you_1', blindType: 'BLIND' } });
+        expect(mine.hide).not.toHaveBeenCalled();
+    });
+
     it('블라인드되면 내 채팅에서도 가린다', () => {
         const { mine, feed, status } = setupMine();
         status('me');
         feed.handle({ action: 'tbc-socket-chat', kind: 'blind', event: { id: 'me_1', blindType: 'BLIND' } });
-        expect(mine.hide).toHaveBeenCalledWith('me_1');
+        expect(mine.hide).toHaveBeenCalledWith('me_1', undefined);
     });
 });

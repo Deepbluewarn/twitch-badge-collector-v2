@@ -13,7 +13,7 @@ import { onTeardown } from './lifecycle';
 // 그 사이 dispatch된 tbc-filtered-chat 유실 (bar preview 첫 신규 채팅까지 null).
 // Module load 시점에 window listener 부착 + latest snapshot 보관 → mount 시 useState
 // 초기값으로 소비. Phase 2 이후는 여기 latest도 갱신되고 React 구독자에게도 전달.
-interface FilteredChatDetail { nickname: string; text: string; badges?: string[]; time?: number }
+interface FilteredChatDetail { nickname: string; text: string; badges?: string[]; time?: number; covered?: boolean }
 /** 다른 탭에는 채팅이 있고 보이는 탭만 비었다. 막대는 빈 채로 남는다. null이면 채팅이 하나도 없어 막대를 숨긴다 */
 const TAB_EMPTY = 'tab-empty';
 type BarPreview = FilteredChatDetail | typeof TAB_EMPTY | null;
@@ -24,7 +24,10 @@ if (typeof window !== 'undefined') {
         const d = (e as CustomEvent).detail as FilteredChatDetail | undefined;
         if (!d) return;
         // 표시 방식을 바꾸며 옛 창에서 떠 온 채팅(salvage.ts)은 닉네임이 비어 있다. 이미 아는 그 채팅이면 그대로 둔다
-        if (!d.nickname && latestFilteredChat && latestFilteredChat !== TAB_EMPTY && latestFilteredChat.time === d.time) return;
+        if (!d.nickname && latestFilteredChat && latestFilteredChat !== TAB_EMPTY && latestFilteredChat.time === d.time) {
+            if (!d.covered) return;
+            d.nickname = latestFilteredChat.nickname;
+        }
         latestFilteredChat = d;
         latestListeners.forEach(fn => fn(d));
     });

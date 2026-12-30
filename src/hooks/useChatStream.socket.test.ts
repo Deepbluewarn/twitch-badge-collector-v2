@@ -139,13 +139,21 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         expect(u.clone.querySelector('.tbc-chat-text').textContent).toBe('돌아온 원문');
     });
 
-    it('넘기지 않은 채팅의 블라인드는 무시', () => {
+    it('소켓 원본이 없는 채팅의 블라인드는 신호 그대로 창에 넘긴다', () => {
         const { updated } = setup();
         sock({ kind: 'chats', recent: false, chats: [chat({ badges: [] })] });
         noOriginal();
         sock({ kind: 'blind', event: { id: 'u1_1000', blindType: 'HIDDEN' } });
-        sock({ kind: 'blind', event: { id: 'nope_1', blindType: 'HIDDEN' } });
+        expect(updated.mock.calls).toEqual([[{ key: 'u1_1000', blind: { id: 'u1_1000', blindType: 'HIDDEN' } }]]);
+    });
+
+    it('최근 채팅이 가려진 상태로 오면 이미 수집한 채팅에도 알린다. 클린봇과 라이브 채팅은 아니다', () => {
+        const { updated } = setup();
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'HIDDEN' })] });
+        sock({ kind: 'chats', recent: true, chats: [chat({ id: 'u2_1', status: 'CBOTBLIND' })] });
         expect(updated).not.toHaveBeenCalled();
+        sock({ kind: 'chats', recent: true, chats: [chat({ id: 'u3_1', status: 'HIDDEN' })] });
+        expect(updated.mock.calls).toEqual([[{ key: 'u3_1', blind: { id: 'u3_1', blindType: 'HIDDEN' } }]]);
     });
 
     it('소켓이 동작하면 라이브 HTML 채팅은 수집하지 않는다', () => {

@@ -4,7 +4,7 @@ import {
 import type { CompositeFilterElement } from '@/interfaces/filter';
 import { CollectTab, DEFAULT_TABS, evaluateTabs } from '@/filter/tabs';
 import { watchFilterState } from '@/filter/store';
-import { toChatInfo, type ChzzkSocketChat } from '@/platform/chzzk-socket';
+import { applyBlindEvent, toChatInfo, type ChzzkSocketChat } from '@/platform/chzzk-socket';
 import { kindOf } from '@/render/chzzk-chat-view';
 import type { ArchiveEntry, ArchiveRecorder } from './archive-recorder';
 import { usedEmojis } from './chat-archive';
@@ -100,6 +100,8 @@ export function createChzzkArchiveFeed(
         const tabs = getTabs();
         const channelId = socketChannel ?? getChannelId();
         for (const chat of list) {
+            // 새로고침하거나 끊긴 사이에 가려진 채팅은 신호 없이 가려진 상태로 온다
+            if (recent && chat.status !== 'NORMAL') hide(chat.id, socketChannel);
             if (seen.has(chat.id)) continue;
             seen.add(chat.id);
             if (blocked.has(chat.uid)) continue;
@@ -110,6 +112,11 @@ export function createChzzkArchiveFeed(
             if (!r.pass) continue;
             recorder.record({ ...entryOf(chat, info.nickName), marker: r.markerColor ?? DEFAULT_MARKER }, socketChannel);
         }
+    }
+
+    function hide(id: string, channelId?: string) {
+        recorder.hide(id, channelId);
+        if (myUid && id.startsWith(`${myUid}_`)) mine?.hide(id, channelId);
     }
 
     function recordMine(chat: ChzzkSocketChat, channelId?: string) {
@@ -143,8 +150,9 @@ export function createChzzkArchiveFeed(
             } else if (msg.kind === 'blind') {
                 // 해제(CANCEL)는 무시한다 — 보관함은 한 번 가린 본문을 되살리지 않는다
                 if (msg.event.blindType !== 'CANCEL') {
-                    recorder.hide(msg.event.id);
-                    mine?.hide(msg.event.id);
+                    hide(msg.event.id, msg.channelId);
+                    // 로그인 상태를 기다리는 채팅도 가린다
+                    pendingMine = pendingMine.map(p => p.chat.id === msg.event.id ? { ...p, chat: applyBlindEvent(p.chat, msg.event) } : p);
                 }
             }
         },

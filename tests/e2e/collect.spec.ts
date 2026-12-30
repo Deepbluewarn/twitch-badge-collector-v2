@@ -66,6 +66,68 @@ test('치지직: 운영자가 가린 채팅은 수집 창에서도 가린다', c
     await expect(host.row('나쁜 말')).toHaveCount(0);
     await expect(host.rows).toHaveCount(1);
 });
+test('치지직: 새로고침 전에 수집한 채팅도 나중에 가려지면 가린다', covers('collect:blind'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    const first = 'e'.repeat(32), second = 'f'.repeat(32), time = Date.now();
+    await host.chat({ uid: first, time, nick: '원본줄', text: '나쁜 말 하나' });
+    await host.chat({ uid: second, time: time + 1, nick: '직접그림', text: '나쁜 말 둘', native: false });
+    await host.say('괜찮은 말');
+    await expect(host.rows).toHaveCount(3);
+    await host.page.waitForTimeout(2500); // 저장 간격(2초)
+    await host.page.reload();
+    await expect(host.row('나쁜 말')).toHaveCount(2);
+    await host.page.waitForFunction(() => (window as any).fake?.ready);
+    await host.page.evaluate(([a, b, t]) => { (window as any).fake.blind(a, t); (window as any).fake.blind(b, Number(t) + 1); }, [first, second, time] as const);
+    await expect(host.row('나쁜 말')).toHaveCount(0);
+    await expect(host.row('블라인드 처리된 메시지입니다')).toHaveCount(2);
+    await expect(host.row('원본줄')).toHaveCount(1);
+    await expect(host.row('괜찮은 말')).toHaveCount(1);
+    // 저장본도 가려져, 다시 새로고침해도 원문이 돌아오지 않는다
+    await host.page.waitForTimeout(2500);
+    await host.page.reload();
+    await expect(host.row('블라인드 처리된 메시지입니다')).toHaveCount(2);
+    await expect(host.row('나쁜 말')).toHaveCount(0);
+});
+test('치지직: 이미 수집한 채팅의 작성자를 차단하면 접고, 차단을 풀면 되돌린다', covers('collect:block-list'), async ({ ext, open, net }) => {
+    const uid = 'e'.repeat(32);
+    let blocked: string[] = [];
+    net.on(h => h.path.includes('/privateUserBlocks/allUserIdHash') ? { json: { code: 200, content: blocked } } : undefined);
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.chat({ uid, nick: '영희', text: '차단 전 원본' });
+    await host.chat({ uid, nick: '영희', text: '차단 전 직접', native: false });
+    await host.say('다른 사람');
+    await expect(host.rows).toHaveCount(3);
+    const text = host.pane.getByText('차단 전 원본'), notice = host.pane.getByText('차단한 사용자의 채팅입니다');
+    await expect(text).toBeVisible();
+    blocked = [uid];
+    await host.page.evaluate(() => (window as any).fake.blocks());
+    await expect(notice).toHaveCount(2);
+    await expect(text).toBeHidden();
+    await expect(host.pane.getByText('차단 전 직접')).toBeHidden();
+    await expect(host.row('영희')).toHaveCount(2);
+    await expect(host.pane.getByText('다른 사람')).toBeVisible();
+    await host.pane.locator('details', { hasText: '차단 전 원본' }).locator('summary').click();
+    await expect(text).toBeVisible();
+    blocked = [];
+    await host.page.evaluate(() => (window as any).fake.blocks());
+    await expect(notice).toHaveCount(0);
+    await expect(text).toBeVisible();
+    await expect(host.pane.getByText('차단 전 직접')).toBeVisible();
+});
+test('치지직: 원본을 기다리는 사이 차단 목록이 오면 넣지 않는다', covers('collect:block-list'), async ({ ext, open, net }) => {
+    const uid = 'e'.repeat(32);
+    net.on(h => h.path.includes('/privateUserBlocks/allUserIdHash') ? { json: { code: 200, content: [uid] } } : undefined);
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.chat({ uid, nick: '영희', text: '목록보다 먼저', native: false });
+    await host.page.evaluate(() => (window as any).fake.blocks());
+    await host.say('다른 사람');
+    await expect(host.row('다른 사람')).toHaveCount(1);
+    await host.page.waitForTimeout(1800);
+    await expect(host.row('영희')).toHaveCount(0);
+});
 test('치지직: 차단한 사람의 채팅은 수집하지 않는다', covers('collect:block-list'), async ({ ext, open, net }) => {
     const blocked = 'e'.repeat(32);
     net.on(h => h.path.includes('/privateUserBlocks/allUserIdHash') ? { json: { code: 200, content: [blocked] } } : undefined);

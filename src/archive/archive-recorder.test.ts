@@ -34,6 +34,17 @@ describe('createArchiveRecorder', () => {
         r.stop();
     });
 
+    it('이 페이지에서 기록하지 않은 채팅도 가린다. 채널을 주면 그 채널에서 찾는다', async () => {
+        const send = vi.fn(async (_msg: unknown) => ({ ok: true }));
+        const r = createArchiveRecorder('chzzk', channel, send);
+        await tick(0);
+        r.hide('old1');
+        r.hide('old2', 'other');
+        await tick();
+        expect(send.mock.calls).toEqual([[{ type: 'tbc-archive-hide', ids: ['chzzk:abc:live|old1', 'chzzk:other:live|old2'] }]]);
+        r.stop();
+    });
+
     it('백그라운드가 저장하지 못하면 다음에 다시 보낸다', async () => {
         const send = vi.fn().mockRejectedValueOnce(new Error('asleep')).mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
         const r = createArchiveRecorder('chzzk', channel, send);

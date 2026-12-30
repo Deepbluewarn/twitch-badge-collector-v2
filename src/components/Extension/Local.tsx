@@ -156,7 +156,7 @@ export default function Local({
     }, [addChat, type, videoSelector]);
     const onChatUpdated = useCallback((update: Parameters<typeof updateChat>[0]) => {
         // 나중에 블라인드되면 본문이 빈다 — 보관해 둔 본문도 지운다
-        if (!update.text) archiveRef.current?.hide(update.key);
+        if (!('text' in update && update.text)) archiveRef.current?.hide(update.key);
         updateChat(update);
     }, [updateChat]);
     // useChatStream은 처음 받은 판정 함수를 계속 쓴다 — 채널은 ref로 읽어야 SPA로 채널을 옮겨도 채널 지정 필터가 맞는다.

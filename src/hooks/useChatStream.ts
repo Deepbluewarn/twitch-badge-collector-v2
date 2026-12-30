@@ -13,7 +13,7 @@ import {
 import { isSocketShadowEnabled, socketIdFromHostKey, startChzzkSocketShadow } from "@/content-scripts/chzzk/socket-shadow";
 import { isSocketRenderEnabled } from "@/content-scripts/chzzk/socket-mode";
 import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from "@/interfaces/chat-attributes";
-import { applyBlindEvent, toChatInfo, type ChzzkSocketChat } from "@/platform/chzzk-socket";
+import { applyBlindEvent, toChatInfo, type ChzzkBlindEvent, type ChzzkSocketChat } from "@/platform/chzzk-socket";
 import { VERIFIED_MARK_URL } from "@/platform/chzzk-verified";
 import { renderChzzkChat, type ChzzkTemplates } from "@/render/chzzk-render";
 import { getPlatformConfig } from "@/platform/host-selectors";
@@ -25,6 +25,12 @@ import type { ArchiveKind } from "@/archive/chat-archive";
  * 사용자가 창을 비운 경우엔 보내지 않는다 — 원본 채팅창을 위로 스크롤할 때 옛 채팅이 다시 들어오면 안 된다.
  */
 export const TBC_VOD_REWOUND_EVENT = 'tbc-vod-rewound';
+
+/**
+ * 이미 넘긴 채팅의 내용이 바뀜. 소켓 원본이 있으면 다시 그려서, 없으면(새로고침 전에 수집한 채팅) 가림 신호 그대로
+ * 넘긴다. 그런 채팅이 창에 있는지는 창만 안다.
+ */
+export type ChatUpdate = { key: string; clone: HTMLElement; text: string } | { key: string; blind: ChzzkBlindEvent };
 
 export interface PassedChat {
     /** 후처리 완료된 복제 노드 (DOM 삽입 직전 상태) */
@@ -111,7 +117,7 @@ export default function useChatStream(
     predicate: (chat: ChatInfo) => ChatPredicateResult,
     passToPane: (chat: PassedChat) => void,
     /** 소켓 모드 전용 — 이미 넘긴 채팅의 내용이 바뀜 (나중에 블라인드/해제). */
-    onChatUpdated?: (update: { key: string; clone: HTMLElement; text: string }) => void,
+    onChatUpdated?: (update: ChatUpdate) => void,
     /**
      * 소켓 모드 전용 — 사용자 템플릿 설정. 켜져 있으면 원본을 기다리지 않고 바로 그 템플릿으로
      * 그린다. 매 채팅 다시 읽으므로 설정·템플릿 변경이 다음 채팅부터 반영된다.
@@ -453,40 +459,53 @@ export default function useChatStream(
             applyHighlight(msg.key, result.markerColor);
         }
 
-        function processSocketMessage(msg: TbcSocketChatMessage) {
-            if (msg.kind === 'vod-chats') { rememberVodChats(msg.chats); return; }
-            if (msg.kind === 'block-list') { blockedUids = new Set(msg.uids); return; }
-            if (msg.kind === 'user-status') return;
-            socketActive = true;
-            if (msg.kind === 'blind') {
-                const prev = passedSocketChats.get(msg.event.id);
-                if (!prev) return;
-                // 필터 판정은 원문 기준으로 정했으므로 다시 하지 않는다 — 표시만 바꾼다.
-                const next = applyBlindEvent(prev, msg.event);
-                passedSocketChats.set(next.id, next);
-                builtAwaitingNative.delete(next.id);
-                const pending = pendingNative.get(next.id);
-                if (pending?.blocked) {
-                    // 차단 사용자는 host가 그릴지(권한) 아직 모른다 — 계속 기다리되 상태만 갱신.
-                    pending.chat = next;
-                    return;
-                }
-                if (pending) {
-                    // 아직 원본을 기다리는 중 — 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다.
-                    clearTimeout(pending.timer);
-                    pendingNative.delete(next.id);
-                    if (isOtherChannel(pending.channelId)) { seenKeys.delete(next.id); return; }
-                    emitBuilt(next);
-                    return;
-                }
-                // native로 넣었던 채팅도 블라인드되면 직접 그린 모양으로 바뀐다 (원본 복제본은 스냅샷이라).
-                onChatUpdated?.({ key: next.id, clone: renderBuilt(next), text: previewText(next) });
+        function applyBlind(event: ChzzkBlindEvent) {
+            const prev = passedSocketChats.get(event.id);
+            if (!prev) { onChatUpdated?.({ key: event.id, blind: event }); return; }
+            // 필터 판정은 원문 기준으로 정했으므로 다시 하지 않는다 — 표시만 바꾼다.
+            const next = applyBlindEvent(prev, event);
+            passedSocketChats.set(next.id, next);
+            builtAwaitingNative.delete(next.id);
+            const pending = pendingNative.get(next.id);
+            if (pending?.blocked) {
+                // 차단 사용자는 host가 그릴지(권한) 아직 모른다 — 계속 기다리되 상태만 갱신.
+                pending.chat = next;
                 return;
             }
+            if (pending) {
+                // 아직 원본을 기다리는 중 — 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다.
+                clearTimeout(pending.timer);
+                pendingNative.delete(next.id);
+                if (isOtherChannel(pending.channelId)) { seenKeys.delete(next.id); return; }
+                emitBuilt(next);
+                return;
+            }
+            // native로 넣었던 채팅도 블라인드되면 직접 그린 모양으로 바뀐다 (원본 복제본은 스냅샷이라).
+            onChatUpdated?.({ key: next.id, clone: renderBuilt(next), text: previewText(next) });
+        }
+
+        function processSocketMessage(msg: TbcSocketChatMessage) {
+            if (msg.kind === 'vod-chats') { rememberVodChats(msg.chats); return; }
+            if (msg.kind === 'block-list') {
+                blockedUids = new Set(msg.uids);
+                // 목록보다 먼저 와서 원본을 기다리던 채팅. 차단한 사용자면 직접 그리지 않고 원본이 올 때만 넣는다
+                for (const p of [...pendingNative.values()]) {
+                    if (p.blocked || !blockedUids.has(p.chat.uid)) continue;
+                    clearTimeout(p.timer);
+                    waitForNative(p.chat, true, p.channelId);
+                }
+                return;
+            }
+            if (msg.kind === 'user-status') return;
+            socketActive = true;
+            if (msg.kind === 'blind') { applyBlind(msg.event); return; }
             if (msg.kind !== 'chats' || isOtherChannel(msg.channelId)) return;
             // 확장 업데이트 전부터 열려 있던 페이지는 채널을 적지 않는다. 받은 때 보던 채널로 본다
             const channelId = msg.channelId ?? adapter.getCurrentChannelId();
             for (const chat of msg.chats) {
+                // 새로고침하거나 끊긴 사이에 가려진 채팅은 신호 없이 가려진 상태로 온다. 클린봇은 처음부터 그 상태로 온다
+                if (msg.recent && chat.status !== 'NORMAL' && chat.status !== 'CBOTBLIND'
+                    && passedSocketChats.get(chat.id)?.status !== chat.status) applyBlind({ id: chat.id, blindType: chat.status });
                 if (seenKeys.has(chat.id)) continue;
                 seenKeys.add(chat.id);
                 const info = toChatInfo(chat);
@@ -598,7 +617,7 @@ export default function useChatStream(
         };
         window.addEventListener(TBC_VOD_REWOUND_EVENT, onRewound);
         // 차단 목록은 페이지를 열 때 한 번만 오고 우리는 대개 그 뒤에 뜬다 — 기억해 둔 목록을 달라고 한다
-        if (socketMode) window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
+        if (adapter.type === 'chzzk') window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
 
         // 소켓 경로 검증용 — 화면에는 영향 없이 같은 채팅을 소켓으로도 처리해 비교 로그만 남긴다.
         const stopShadow = adapter.type === 'chzzk' && isSocketShadowEnabled()

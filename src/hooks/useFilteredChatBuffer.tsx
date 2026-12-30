@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { PlatformAdapter } from "@/platform";
 import { convertToJSX } from "@/utils/converter";
-import { PassedChat } from "./useChatStream";
+import type { ChatUpdate, PassedChat } from "./useChatStream";
+import { CappedMap } from "@/utils/capped";
+import { applyBlindToHtml, coverBlocked, isCovered } from "@/render/chat-cover";
+import type { ChzzkBlindEvent } from "@/platform/chzzk-socket";
 import { CHANNEL_MAX_BYTES, ChatHistoryTooLarge, hasChatHistoryStore, loadChatHistory, removeChatHistory, saveChatHistory } from "@/utils/chat-history-store";
 import { leftoverChatsShown, takeLeftoverChats } from "@/content-scripts/base/salvage";
 import { contextAlive, uiMessage } from "@/utils/extension-api";
-import { CHAT_ATTR } from "@/interfaces/chat-attributes";
+import { CHAT_ATTR, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
 
 interface ChatWrapperProps {
@@ -69,6 +72,18 @@ function sameAuthor(a: string, b: string): boolean {
     return !x || !y || x === y;
 }
 
+/** 새로고침 전 채팅은 key 끝부분이 다를 수 있어 작성자와 시각까지만 본다 */
+const idOf = (key: string) => socketIdFromHostKey(key) ?? key;
+
+function blindChat(c: SavedChat, ev: ChzzkBlindEvent): SavedChat {
+    const html = applyBlindToHtml(c.html, c.nickname, ev);
+    if (html === c.html) return c;
+    return { ...c, html, text: ev.blindType === 'CANCEL' ? ev.message?.content.replace(/\{:[^:{}]+:\}/g, ' ').trim() ?? '' : '' };
+}
+
+/** 기억해 둘 가림 신호 수. 저장된 채팅을 불러오기 전에 온 신호를 불러온 뒤 적용한다 */
+const BLIND_LIMIT = 500;
+
 const tabsOf = (c: SavedChat, first: string) => c.tabs ?? [first];
 
 /**
@@ -99,8 +114,9 @@ export function trimChats(list: SavedChat[], cap: number, order: PlatformAdapter
  * Bar preview 소스 = savedChats 배열의 최신 원소. Event는 순수 전달 채널.
  * Buffer가 savedChats 변경 시 자동으로 latest 도출 → 발행. addChat/loadPersisted 등
  * 개별 지점에서 emit 신경 쓸 필요 없음. 배열이 진실, event는 파생.
+ * covered는 본문이 가려진 채팅. 같은 채팅을 다시 보내 앞서 보낸 본문을 지운다.
  */
-function emitPreview(detail: { nickname: string; text: string; badges: string[]; time: number }) {
+function emitPreview(detail: { nickname: string; text: string; badges: string[]; time: number; covered?: boolean }) {
     window.dispatchEvent(new CustomEvent('tbc-filtered-chat', { detail }));
 }
 function emitPreviewCleared() {
@@ -186,6 +202,23 @@ export default function useFilteredChatBuffer(
     const [savedChats, setSavedChats] = useState<SavedChat[]>([]);
     const persistTimerRef = useRef<number | null>(null);
     const isHydratedRef = useRef(false);
+    const blindsRef = useRef(new CappedMap<string, ChzzkBlindEvent>(BLIND_LIMIT));
+    /** 로그인한 시청자가 차단한 사용자. null = 아직 모름(접지도 펴지도 않는다). 저장된 채팅은 그대로 두고 그릴 때만 접는다 */
+    const [blockedUids, setBlockedUids] = useState<Set<string> | null>(null);
+    // useChatStream이 목록을 달라고 하기 전에 듣고 있어야 한다
+    useLayoutEffect(() => {
+        const onMessage = (e: MessageEvent) => {
+            const msg = e.data as TbcSocketChatMessage | undefined;
+            if (e.source !== window || msg?.action !== TBC_SOCKET_CHAT_ACTION || msg.kind !== 'block-list' || !contextAlive()) return;
+            setBlockedUids(prev => prev && prev.size === msg.uids.length && msg.uids.every(u => prev.has(u)) ? prev : new Set(msg.uids));
+        };
+        window.addEventListener('message', onMessage);
+        return () => window.removeEventListener('message', onMessage);
+    }, []);
+    const isBlocked = (key: string) => {
+        const id = blockedUids?.size ? socketIdFromHostKey(key) : null;
+        return !!id && blockedUids!.has(id.slice(0, id.lastIndexOf('_')));
+    };
     // capture 상태는 ref로 — addChat의 useCallback이 dep 안 잡고 최신 값 읽음
     const captureRef = useRef(capture);
     useEffect(() => { captureRef.current = capture; }, [capture]);
@@ -234,9 +267,13 @@ export default function useFilteredChatBuffer(
     // 확장 업데이트 직후라면 옛 창에 보이던 채팅(salvage.ts)부터 채운다 — 채팅 유지 설정과 상관없이,
     // 저장소보다 최신이다(저장은 2초 간격). 저장소에 그보다 오래된 채팅이 있으면 아래 병합이 붙인다.
     useEffect(() => {
+        const withBlind = (c: SavedChat) => {
+            const ev = blindsRef.current.get(idOf(c.key));
+            return ev ? blindChat(c, ev) : c;
+        };
         const leftover = takeLeftoverChats(channelIdRef.current).map(c => ({
             ...c, restored: true, nickname: '', text: '', channel: persistenceKey,
-        }));
+        })).map(withBlind);
         if (leftover.length > 0) {
             const kept = trimChats(leftover, maxChats, adapter.chatOrder, firstTabRef.current);
             setSavedChats(prev => prev.length === 0 ? kept : prev);
@@ -251,7 +288,7 @@ export default function useFilteredChatBuffer(
         loadPersisted(persistenceKey).then(loaded => {
             if (cancelled) return;
             setSavedChats(prev => {
-                const trimmed = trimChats(loaded, maxChats, adapter.chatOrder, firstTabRef.current);
+                const trimmed = trimChats(loaded.map(withBlind), maxChats, adapter.chatOrder, firstTabRef.current);
                 if (prev.length === 0) return trimmed;
                 const loadedKeys = new Set(trimmed.map(c => c.key));
                 // 시각과 작성자로도 맞춘다(addChat과 같다) — 소켓 모드에선 옛 창에서 떠 온 채팅의 key가 화면 key라
@@ -297,10 +334,13 @@ export default function useFilteredChatBuffer(
             prevLatestKeyRef.current = null;
             return;
         }
-        if (prevLatestKeyRef.current === latest.key) return;
-        prevLatestKeyRef.current = latest.key;
-        emitPreview({ nickname: latest.nickname, text: latest.text, badges: latest.badges ?? [], time: latest.time });
-    }, [viewChats, hasChats, adapter.chatOrder]);
+        // 나중에 가려진 채팅은 막대에서도 본문을 지운다
+        const covered = isBlocked(latest.key) || isCovered(latest.html);
+        const shown = `${latest.key}|${covered}|${latest.text}`;
+        if (prevLatestKeyRef.current === shown) return;
+        prevLatestKeyRef.current = shown;
+        emitPreview({ nickname: latest.nickname, text: covered ? '' : latest.text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}) });
+    }, [viewChats, hasChats, adapter.chatOrder, blockedUids]);
 
     // savedChats 변경 시: persistenceKey 있으면 저장 — 많아야 PERSIST_INTERVAL_MS마다 한 번.
     // 예전엔 바뀔 때마다 타이머를 다시 걸어(debounce), 채팅이 쉬지 않고 들어오는 방송에선 저장이 계속 밀려
@@ -389,13 +429,18 @@ export default function useFilteredChatBuffer(
      * 나중에 블라인드되거나 해제될 때 쓴다. 없는 key면 아무것도 안 한다 — trim으로 이미
      * 빠졌거나 필터를 통과하지 않은 채팅이다. 저장(persistence)은 savedChats 변경으로 따라간다.
      */
-    const updateChat = useCallback(({ key, clone, text }: { key: string; clone: HTMLElement; text: string }) => {
+    const updateChat = useCallback((update: ChatUpdate) => {
         if (!contextAlive()) return;
+        const { key } = update;
+        if ('blind' in update) blindsRef.current.set(key, update.blind);
         setSavedChats(prev => {
-            const idx = prev.findIndex(c => c.key === key);
+            const idx = prev.findIndex(c => c.key === key || idOf(c.key) === key);
             if (idx === -1) return prev;
+            const old = prev[idx];
+            const chat = 'blind' in update ? blindChat(old, update.blind) : { ...old, html: update.clone.outerHTML, text: update.text };
+            if (chat === old) return prev;
             const next = [...prev];
-            next[idx] = { ...prev[idx], html: clone.outerHTML, text };
+            next[idx] = chat;
             return next;
         });
     }, []);
@@ -431,20 +476,23 @@ export default function useFilteredChatBuffer(
     // DOM Element로 환원 → 캡쳐 클래스 부여 → convertToJSX.
     // 채팅 하나가 들어올 때마다 전부 다시 만들면 1000개 창에서 초당 수만 번 파싱한다 — 같은 SavedChat
     // (updateChat은 새 객체로 바꾼다)과 같은 캡쳐 상태면 지난번 결과를 그대로 쓴다.
-    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; el: React.ReactElement }>());
+    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; el: React.ReactElement }>());
     const chats = useMemo(() => {
         const prevCache = renderCacheRef.current;
-        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; el: React.ReactElement }>();
+        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; el: React.ReactElement }>();
         const mode = !!capture?.captureMode;
+        const known = blockedUids !== null;
         const out = savedChats.map(c => {
             const hidden = activeTab !== undefined && !tabsOf(c, firstTab).includes(activeTab);
             const selected = !hidden && !!capture?.selectedKeys.has(c.key);
+            // 차단 목록을 아직 모르면 저장된 모양 그대로
+            const blocked = isBlocked(c.key);
             const hit = prevCache.get(c.key);
-            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected && hit.hidden === hidden) {
+            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected && hit.hidden === hidden && hit.blocked === blocked && hit.known === known) {
                 nextCache.set(c.key, hit);
                 return hit.el;
             }
-            const sanitized = DOMPurify.sanitize(c.html);
+            const sanitized = DOMPurify.sanitize(known ? coverBlocked(c.html, c.nickname, blocked) : c.html);
             const wrapper = document.createElement('div');
             wrapper.innerHTML = sanitized;
             const node = wrapper.firstElementChild as HTMLElement | null;
@@ -471,12 +519,12 @@ export default function useFilteredChatBuffer(
                 { key: c.key, time: c.time, restored: c.restored },
                 content,
             );
-            nextCache.set(c.key, { chat: c, mode, selected, hidden, el });
+            nextCache.set(c.key, { chat: c, mode, selected, hidden, blocked, known, el });
             return el;
         });
         renderCacheRef.current = nextCache;
         return out;
-    }, [savedChats, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
+    }, [savedChats, blockedUids, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
 
     // 밖(캡처 선택 등)에는 보이는 채팅만 — 다른 탭 채팅이 '전체 선택'에 끼지 않게
     return { chats, addChat, updateChat, redraw, clear, savedChats: viewChats };

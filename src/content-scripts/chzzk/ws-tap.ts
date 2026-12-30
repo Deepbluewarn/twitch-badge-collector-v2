@@ -73,7 +73,7 @@ function attach(ws: WebSocket, post: Post) {
             }
             if (packet?.cmd === CHZZK_CMD.BLIND) {
                 const event = parseChzzkBlindEvent(packet);
-                if (event) post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'blind', event });
+                if (event) post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'blind', event, ...channel });
                 return;
             }
             const chats = parseChzzkPacket(packet);

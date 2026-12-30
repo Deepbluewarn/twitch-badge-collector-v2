@@ -69,3 +69,39 @@ describe('같은 밀리초의 채팅', () => {
         expect(result.current.savedChats.filter(c => c.time === 50).map(c => c.key).sort()).toEqual(['u0_50', 'u9_50_r1']);
     });
 });
+
+describe('저장된 채팅 가리기', () => {
+    const adapter = { chatOrder: 'newest-top', supportsChatPersistence: true, getCurrentChannelId: () => 'ch' } as unknown as PlatformAdapter;
+    const htmlOf = (chats: { key: string; html: string }[], id: string) => chats.find(c => c.key.startsWith(id))!.html;
+
+    it('불러오기 전에 온 가림 신호도 불러온 채팅과 옛 창에서 떠 온 채팅에 적용한다', async () => {
+        const { result } = renderHook(() => useFilteredChatBuffer(adapter, 100, 'ch', 'chatHistory:chzzk:ch:live'));
+        act(() => {
+            result.current.updateChat({ key: 'u0_50', blind: { id: 'u0_50', blindType: 'HIDDEN' } });
+            result.current.updateChat({ key: 'u2_200', blind: { id: 'u2_200', blindType: 'HIDDEN' } });
+        });
+        await waitFor(() => expect(result.current.savedChats.map(c => c.time)).toContain(50));
+        expect(htmlOf(result.current.savedChats, 'u0_50')).toContain('tbc-chat-blinded');
+        expect(htmlOf(result.current.savedChats, 'u2_200')).toContain('tbc-chat-blinded');
+        expect(htmlOf(result.current.savedChats, 'u1_100')).toBe('<div>a</div>');
+    });
+
+    it('차단 목록은 저장된 채팅을 바꾸지 않고, 막대 미리보기에서는 본문을 지운다', async () => {
+        const previews: { text: string }[] = [];
+        const onPreview = (e: Event) => previews.push((e as CustomEvent).detail);
+        window.addEventListener('tbc-filtered-chat', onPreview);
+        const { result } = renderHook(() => useFilteredChatBuffer(adapter, 100, 'ch'));
+        act(() => result.current.addChat({ clone: document.createElement('div'), key: 'u9_900', time: 900, prevKey: null, nickname: '영희', text: '글', badges: [] }));
+        const before = result.current.savedChats;
+        expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '글' });
+        const list = (uids: string[]) => act(async () => {
+            window.dispatchEvent(new MessageEvent('message', { source: window, data: { action: 'tbc-socket-chat', kind: 'block-list', uids } } as MessageEventInit));
+        });
+        await list(['u9']);
+        expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '' });
+        expect(result.current.savedChats).toBe(before);
+        await list([]);
+        expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '글' });
+        window.removeEventListener('tbc-filtered-chat', onPreview);
+    });
+});

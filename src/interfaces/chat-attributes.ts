@@ -79,7 +79,7 @@ export interface TbcChatPassedMessage {
  *    ISOLATED는 이게 안 오면 HTML 파싱 경로로 fallback한다.
  *  - `chats`: 채팅 묶음. `recent`면 접속 직후 받은 과거 채팅(15101).
  *    `channelId`는 그 소켓이 붙을 때 보던 채널. 받는 때의 주소로 정하면 채널을 옮긴 뒤 앞 채널 채팅이 새 채널 것이 된다.
- *  - `blind`: 이미 올라온 채팅의 블라인드/해제(94008).
+ *  - `blind`: 이미 올라온 채팅의 블라인드/해제(94008). `channelId`는 `chats`와 같다.
  *  - `vod-chats`: 다시보기 채팅 REST 응답(미리 받은 ~45초 분량). 표시는 host가 재생에 맞춰 그릴 때.
  *  - `block-list`: 로그인 시청자의 차단 목록(userIdHash). host는 이 사용자들의 채팅을 그리지 않는다.
  *  - `user-status`: 로그인 시청자 자신의 userIdHash(로그인하지 않았으면 null). 내 채팅 기록에 쓴다.
@@ -102,7 +102,7 @@ export const TBC_BLOCK_LIST_REQUEST = 'tbc-block-list-request';
 export type TbcSocketChatMessage =
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'connected'; cid: string; channelId?: string }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'chats'; recent: boolean; channelId?: string; chats: import('@/platform/chzzk-socket').ChzzkSocketChat[] }
-    | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'blind'; event: import('@/platform/chzzk-socket').ChzzkBlindEvent }
+    | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'blind'; channelId?: string; event: import('@/platform/chzzk-socket').ChzzkBlindEvent }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'vod-chats'; chats: import('@/platform/chzzk-socket').ChzzkSocketChat[] }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'block-list'; uids: string[] }
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'user-status'; uid: string | null };

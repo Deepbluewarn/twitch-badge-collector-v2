@@ -24,8 +24,8 @@ export interface ArchiveRecorder {
     record(entry: ArchiveEntry, channelId?: string): void;
     /** 이 사이 채팅이 빠졌을 수 있다 (from·until은 채팅 시각) */
     gap(from: number, until: number, channelId?: string): void;
-    /** 이미 보관한 채팅이 나중에 블라인드됨 */
-    hide(key: string): void;
+    /** 이미 보관한 채팅이 나중에 블라인드됨. 새로고침 전에 보관한 것도 가린다. 보관하지 않은 채팅이면 아무 일도 없다 */
+    hide(key: string, channelId?: string): void;
     /** 남은 걸 바로 보낸다 (탭을 닫거나 숨길 때) */
     flush(): Promise<void>;
     stop(): void;
@@ -101,9 +101,14 @@ export function createArchiveRecorder(
             const channel = channelOf(platform, channelId ?? ch.channelId, ch.mode);
             push({ id: `${channel}|gap_${from}`, channel, time: from, until, savedAt: Date.now(), nickname: '', text: '', badges: [], kind: 'gap' });
         },
-        hide(key) {
-            const id = idByKey.get(key);
-            if (!id) return;
+        hide(key, channelId) {
+            let id = idByKey.get(key);
+            if (!id) {
+                // 이 페이지에서 기록하지 않았다. 새로고침 전에 보관했을 수 있어 같은 규칙으로 id를 만든다
+                const ch = getChannel();
+                if (!ch) return;
+                id = `${channelOf(platform, channelId ?? ch.channelId, ch.mode)}|${key}`;
+            }
             // 아직 보내지 않았으면 큐에서 바로 가린다
             for (const c of puts) if (c.id === id) { c.text = ''; delete c.emojis; c.hidden = true; }
             hides.push(id);
