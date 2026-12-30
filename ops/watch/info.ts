@@ -104,19 +104,20 @@ async function analytics() {
     const from = kstDate(Date.now() - (GA_DAYS + 1) * 86_400_000);
     const [events, site] = await Promise.all([
         report(STORE, [from, 'today'], ['dateHour', 'eventName'], ['eventCount']),
-        report(SITE, [from, 'today'], ['date'], ['activeUsers', 'screenPageViews']),
+        report(SITE, [from, 'today'], ['date'], ['engagedSessions', 'sessions', 'screenPageViews']),
     ]);
-    const days = new Map<string, { visits: number; installs: number; siteUsers: number; siteViews: number }>();
-    const day = (d: string) => days.get(d) ?? (days.set(d, { visits: 0, installs: 0, siteUsers: 0, siteViews: 0 }), days.get(d)!);
+    const days = new Map<string, { visits: number; installs: number; siteStayed: number; siteVisits: number; siteViews: number }>();
+    const day = (d: string) => days.get(d) ?? (days.set(d, { visits: 0, installs: 0, siteStayed: 0, siteVisits: 0, siteViews: 0 }), days.get(d)!);
     for (const { dims: [dateHour, event], mets: [n] } of events) {
         if (event !== 'session_start' && event !== 'install') continue;
         const d = day(dateHourToKstTime(dateHour, STORE.tz).day);
         if (event === 'install') d.installs += n;
         else d.visits += n;
     }
-    for (const { dims: [date], mets: [users, views] } of site) {
+    for (const { dims: [date], mets: [stayed, all, views] } of site) {
         const d = day(`${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`);
-        d.siteUsers += users;
+        d.siteStayed += stayed;
+        d.siteVisits += all;
         d.siteViews += views;
     }
     return [...days]

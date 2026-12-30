@@ -20,6 +20,7 @@ import type { Ratio, UsageSummary } from '../usage-report.ts';
 import { hintLabel, STEPS, type JevUsage } from '../jev-usage.ts';
 import type { TrafficReport } from './traffic.ts';
 import type { BadgeName } from './badge-name.ts';
+import { visitsText } from '../common.ts';
 import { REPO, readJson } from './state.ts';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/index.html');
@@ -45,7 +46,7 @@ type Info = {
         recent: BadgeView[];
         subscriptionRecent: number;
     };
-    ga: Err | { date: string; visits: number; installs: number; siteUsers: number; siteViews: number }[];
+    ga: Err | { date: string; visits: number; installs: number; siteStayed: number; siteVisits: number; siteViews: number }[];
 };
 type BadgeView = { badgeId: string; scope: string; imageUrl: string; firstSeen: number; lastSeen: number; sightings: number; channels: number };
 
@@ -144,7 +145,7 @@ function day(s: string | null | undefined): string {
     return Number.isNaN(t) ? s : time(t).slice(0, 5);
 }
 
-function mainChart(ga: { date: string; visits: number; installs: number; siteUsers: number }[]): string {
+function mainChart(ga: { date: string; visits: number; installs: number; siteStayed: number; siteVisits: number }[]): string {
     const W = 720, H = 240, L = 44, R = 8, T = 12, B = 32;
     const max = Math.max(1, ...ga.map((d) => d.installs));
     const top = Math.ceil(max / 20) * 20;
@@ -156,7 +157,7 @@ function mainChart(ga: { date: string; visits: number; installs: number; siteUse
         const x = L + i * step + (step - bw) / 2;
         const h = Math.max(d.installs > 0 ? 2 : 0, y(0) - y(d.installs));
         const today = i === ga.length - 1;
-        return `<g class="bar${today ? ' today' : ''}"><rect class="hit" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}"/><rect x="${x}" y="${y(0) - h}" width="${bw}" height="${h}" rx="3"/><title>${d.date} 설치 ${d.installs}, 스토어 페이지 방문 ${d.visits}, badgecollector.dev 방문자 ${d.siteUsers}${today ? ' (오늘, 진행 중)' : ''}</title></g>`;
+        return `<g class="bar${today ? ' today' : ''}"><rect class="hit" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}"/><rect x="${x}" y="${y(0) - h}" width="${bw}" height="${h}" rx="3"/><title>${d.date} 설치 ${d.installs}, 스토어 페이지 방문 ${d.visits}, badgecollector.dev 머문 방문(전체) ${visitsText(d.siteStayed, d.siteVisits)}${today ? ' (오늘, 진행 중)' : ''}</title></g>`;
     }).join('');
     const labels = ga.map((d, i) => (i % 2 === (ga.length - 1) % 2 ? `<text class="axis" x="${L + i * step + step / 2}" y="${H - 8}" text-anchor="middle">${d.date.slice(5)}</text>` : '')).join('');
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 스토어 설치">${grid}${bars}${labels}</svg>`;
@@ -350,12 +351,12 @@ function trafficSite(t: TrafficReport | undefined): string {
     const s = t.site;
     if (isErr(s)) return `<section class="panel"><div class="panel-head"><h2>오늘 사이트</h2></div><p class="err">${esc(s.error)}</p></section>`;
     const until = s.until ? `${s.until.slice(11)}시` : '-';
-    const two = (rows: { name: string; today: number; yesterday: number }[]) => `<table><thead><tr><th></th><th class="n">오늘</th><th class="n">어제</th></tr></thead><tbody>
+    const two = (rows: { name: string; today: number | string; yesterday: number | string }[]) => `<table><thead><tr><th></th><th class="n">오늘</th><th class="n">어제</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td class="mono">${esc(r.name)}</td><td class="n">${r.today}</td><td class="n">${r.yesterday}</td></tr>`).join('')}</tbody></table>`;
     const list = (rows: { name: string; n: number; sub?: string }[]) => rows.length ? `<table><tbody>${rows.map((r) => `<tr><td style="overflow-wrap:anywhere">${r.sub ? `${esc(r.sub)}<div class="meta mono">${esc(r.name)}</div>` : `<span class="mono">${esc(r.name)}</span>`}</td><td class="n">${r.n}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">없음</p>';
     return `<div class="grid two" style="margin-bottom:16px">
 <section class="panel"><div class="panel-head"><h2>오늘 사이트 유입</h2><span class="meta">GA ${until}까지, 어제도 같은 시각까지</span></div>
-${desc('세션. extension은 확장 팝업과 설정의 링크. /chat/ 시험 방문과 스캐너는 뺐다.')}${two(s.sources.map((r) => ({ name: r.source, today: r.today, yesterday: r.yesterday })))}</section>
+${desc('머문 방문이고 괄호는 전체 방문. extension은 확장 팝업과 설정의 링크. /chat/ 시험 방문, 스캐너, 확인된 봇은 뺐다.')}${two(s.sources.map((r) => ({ name: r.source, today: visitsText(...r.today), yesterday: visitsText(...r.yesterday) })))}</section>
 <section class="panel"><div class="panel-head"><h2>많이 본 페이지</h2><span class="meta">조회수</span></div>${two(s.pages.map((r) => ({ name: r.path, today: r.today, yesterday: r.yesterday })))}</section>
 <section class="panel"><div class="panel-head"><h2>치지직 채널로 넘어간 클릭</h2><span class="meta">최근 7일</span></div>
 ${desc('채널 페이지의 치지직 링크 클릭을 그 채널 페이지에 오기 전 페이지별로 나눴다. 홈에는 최근 바뀐 구독 배지 8개가 있다.')}
@@ -390,9 +391,9 @@ ${stat('지난 7일 평균 설치', avg7 != null ? avg7.toFixed(1) : '-', '오�
 </section>`;
 
     // 주인공 차트와 감시 작업
-    const chart = ga.length ? `<section class="panel chart wide"><div class="panel-head"><h2>스토어 설치</h2><span class="meta">최근 ${ga.length}일, 오늘은 진행 중</span></div>${desc('Chrome 웹 스토어 상세 페이지의 GA로 센 날짜별 설치. 막대에 마우스를 올리면 그날 스토어 페이지 방문과 사이트 방문자도 보인다.')}${mainChart(ga)}
-<details><summary>날짜별 표</summary><table><thead><tr><th>날짜</th><th class="n">설치</th><th class="n">스토어 페이지 방문</th><th class="n">badgecollector.dev 방문자</th><th class="n">페이지뷰</th></tr></thead><tbody>
-${[...ga].reverse().map((d) => `<tr><td class="mono">${d.date.slice(5)}</td><td class="n">${d.installs}</td><td class="n">${d.visits}</td><td class="n">${d.siteUsers}</td><td class="n">${d.siteViews}</td></tr>`).join('')}
+    const chart = ga.length ? `<section class="panel chart wide"><div class="panel-head"><h2>스토어 설치</h2><span class="meta">최근 ${ga.length}일, 오늘은 진행 중</span></div>${desc('Chrome 웹 스토어 상세 페이지의 GA로 센 날짜별 설치. 막대에 마우스를 올리면 그날 스토어 페이지 방문과 사이트 방문도 보인다.')}${mainChart(ga)}
+<details><summary>날짜별 표</summary><table><thead><tr><th>날짜</th><th class="n">설치</th><th class="n">스토어 페이지 방문</th><th class="n">badgecollector.dev 머문 방문(전체)</th><th class="n">페이지뷰</th></tr></thead><tbody>
+${[...ga].reverse().map((d) => `<tr><td class="mono">${d.date.slice(5)}</td><td class="n">${d.installs}</td><td class="n">${d.visits}</td><td class="n">${visitsText(d.siteStayed, d.siteVisits)}</td><td class="n">${d.siteViews}</td></tr>`).join('')}
 </tbody></table></details></section>` : `<section class="panel chart"><h2>스토어 설치</h2><p class="meta">GA 결과 없음</p></section>`;
 
     const hb = extra.heartbeat;
@@ -488,9 +489,9 @@ ${row('Chrome', stores.chrome)}${row('Firefox', stores.firefox)}
 
     // 사이트 방문
     const siteSec = ga.length ? `<section class="panel chart"><div class="panel-head"><h2>사이트 방문</h2><span class="meta">최근 ${ga.length}일</span></div>
-${desc('badgecollector.dev의 날짜별 방문자(GA). 오늘은 진행 중.')}
-${barChart(ga.map((d) => ({ date: d.date, value: d.siteUsers, title: `${d.date} 방문자 ${d.siteUsers}, 페이지뷰 ${d.siteViews}` })), '날짜별 사이트 방문자')}
-<p class="figure-line"><span class="label">오늘 방문자</span><span class="mono">${today?.siteUsers ?? '-'} <span class="meta">(어제 ${yesterday?.siteUsers ?? '-'})</span></span></p>
+${desc('badgecollector.dev의 날짜별 머문 방문(GA). 10초 넘게 보거나 2쪽 이상 본 방문이고, 괄호는 전체 방문. 확인된 봇은 뺐다. 둘의 차이가 갑자기 커지면 새 봇이 온 것일 수 있다. 오늘은 진행 중.')}
+${barChart(ga.map((d) => ({ date: d.date, value: d.siteStayed, title: `${d.date} 머문 방문(전체) ${visitsText(d.siteStayed, d.siteVisits)}, 페이지뷰 ${d.siteViews}` })), '날짜별 사이트 머문 방문')}
+<p class="figure-line"><span class="label">오늘 머문 방문(전체)</span><span class="mono">${today ? visitsText(today.siteStayed, today.siteVisits) : '-'} <span class="meta">어제 ${yesterday ? visitsText(yesterday.siteStayed, yesterday.siteVisits) : '-'}</span></span></p>
 <p class="figure-line"><span class="label">오늘 페이지뷰</span><span class="mono">${today?.siteViews ?? '-'} <span class="meta">(어제 ${yesterday?.siteViews ?? '-'})</span></span></p></section>` : '';
 
     return `<!doctype html>

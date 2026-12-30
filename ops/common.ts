@@ -22,9 +22,19 @@ for (const name of ['community-watch.env', 'stats-report.env', 'cloudflare.env']
 export const DRY_RUN = process.argv.includes('--dry-run');
 
 // Chrome 웹 스토어 상세 페이지(LA 시간대), badgecollector.dev(서울 시간대)
-export const STORE = { id: '360527264', tz: 'America/Los_Angeles' };
-export const SITE = { id: '559448205', tz: 'Asia/Seoul' };
-export type Property = typeof STORE;
+export type Property = {
+    id: string;
+    tz: string;
+    /** 확인된 봇의 화면 크기. runReport는 이 화면의 방문을 언제나 뺀다 */
+    botScreens?: string[];
+};
+export const STORE: Property = { id: '360527264', tz: 'America/Los_Angeles' };
+// 1600x1600은 12-25부터 구독 배지 페이지를 훑는 베이징 봇이다. 90일 동안 이 화면으로 온 다른 방문은 없었다(12-30 확인).
+// 나라로는 빼지 않는다. 해외에서 오는 사람도 있다. 아직 모르는 봇은 머문 방문과 전체 방문의 차이로 드러난다
+export const SITE: Property = { id: '559448205', tz: 'Asia/Seoul', botScreens: ['1600x1600'] };
+
+/** 사이트 방문 표시: 머문 방문(GA engagedSessions, 10초 넘게 보거나 2쪽 이상 보거나 주요 이벤트) 뒤 괄호에 전체 방문 */
+export const visitsText = (stayed: number, all: number) => `${stayed} (${all})`;
 
 const STATE_FILE = join(homedir(), '.local/state/badge-collector/stats-state.json');
 
@@ -82,18 +92,25 @@ async function ga(prop: Property, method: 'runReport' | 'runRealtimeReport', bod
     }));
 }
 
-export function report(
-    prop: Property,
-    [startDate, endDate]: [string, string],
-    dimensions: string[],
-    metrics: string[],
-): Promise<Row[]> {
-    return ga(prop, 'runReport', {
+export function reportBody(prop: Property, [startDate, endDate]: [string, string], dimensions: string[], metrics: string[]): object {
+    return {
         dateRanges: [{ startDate, endDate }],
         dimensions: dimensions.map((name) => ({ name })),
         metrics: metrics.map((name) => ({ name })),
+        ...(prop.botScreens && {
+            dimensionFilter: { notExpression: { filter: { fieldName: 'screenResolution', inListFilter: { values: prop.botScreens } } } },
+        }),
         limit: 100000,
-    });
+    };
+}
+
+export function report(
+    prop: Property,
+    range: [string, string],
+    dimensions: string[],
+    metrics: string[],
+): Promise<Row[]> {
+    return ga(prop, 'runReport', reportBody(prop, range, dimensions, metrics));
 }
 
 export function realtime(prop: Property, dimensions: string[], metrics: string[]): Promise<Row[]> {

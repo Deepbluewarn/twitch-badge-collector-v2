@@ -11,7 +11,7 @@
  *  --dry-run          Discord로 보내지 않고 콘솔에 출력
  *  --date=YYYY-MM-DD  어제 대신 이 날(한국 날짜)
  */
-import { SITE, STORE, dateHourToKst, kstDate, report, sendDiscord } from './common.ts';
+import { SITE, STORE, dateHourToKst, kstDate, report, sendDiscord, visitsText } from './common.ts';
 import { fetchUsage, usageLine } from './usage-report.ts';
 import { fetchJevUsage, jevLine } from './jev-usage.ts';
 
@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     const jumped = [...sources].filter(([s, n]) => n >= SOURCE_MIN && n > (prevMax.get(s) ?? 0) * SOURCE_SURGE);
 
     // 사이트는 한국 시간대 속성이라 날짜로 바로 묻는다
-    const [siteTotal] = await report(SITE, [yesterday, yesterday], [], ['activeUsers', 'screenPageViews']);
+    const [siteTotal] = await report(SITE, [yesterday, yesterday], [], ['engagedSessions', 'sessions', 'screenPageViews']);
     const pages = await report(SITE, [yesterday, yesterday], ['pagePath'], ['screenPageViews']);
 
     const weekday = new Date(`${yesterday}T12:00:00+09:00`).toLocaleDateString('ko-KR', { weekday: 'short', timeZone: 'Asia/Seoul' });
@@ -76,8 +76,8 @@ async function main(): Promise<void> {
     lines.push(`스토어 페이지 방문 ${visits}, 지난 ${AVG_DAYS}일 평균 ${Math.round(avg)}${ratio}`);
     if (sources.size) lines.push(`유입: ${top(sources, 5).map(([s, n]) => `${s} ${n}`).join(', ')}`);
 
-    const [users = 0, views = 0] = siteTotal?.mets ?? [];
-    lines.push(`badgecollector.dev 방문자 ${users}, 페이지뷰 ${views}`);
+    const [stayed = 0, all = 0, views = 0] = siteTotal?.mets ?? [];
+    lines.push(`badgecollector.dev 머문 방문(전체) ${visitsText(stayed, all)}, 페이지뷰 ${views}`);
     // /.env, /config/mail.php 같은 취약점 스캐너 요청은 뺀다
     const pageViews = new Map(pages.filter(({ dims: [path] }) => !SCANNER.test(path)).map(({ dims: [path], mets: [n] }) => [path, n]));
     if (pageViews.size) lines.push(`많이 본 페이지: ${top(pageViews, 5).map(([p, n]) => `${p} ${n}`).join(', ')}`);

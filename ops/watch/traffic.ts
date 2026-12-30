@@ -76,7 +76,8 @@ export interface TrafficReport {
     };
     site: {
         until: HourKey | null;
-        sources: { source: string; today: number; yesterday: number }[];
+        /** [머문 방문, 전체 방문] */
+        sources: { source: string; today: [number, number]; yesterday: [number, number] }[];
         pages: { path: string; today: number; yesterday: number }[];
         searches: { term: string; n: number }[];
         clicks: { url: string; n: number; title?: string }[];
@@ -136,7 +137,7 @@ function referrerLabel(referrer: string): string {
 async function site(today: string): Promise<TrafficReport['site']> {
     const yesterday = shiftDay(today, -1);
     const [hourly, pages, searches, clicks, chzzk] = await Promise.all([
-        report(SITE, [yesterday, 'today'], ['dateHour', 'sessionSource', 'landingPage'], ['sessions']),
+        report(SITE, [yesterday, 'today'], ['dateHour', 'sessionSource', 'landingPage'], ['engagedSessions', 'sessions']),
         report(SITE, [yesterday, 'today'], ['date', 'pagePath'], ['screenPageViews']),
         report(SITE, ['2daysAgo', 'today'], ['searchTerm'], ['eventCount']),
         report(SITE, ['2daysAgo', 'today'], ['eventName', 'linkUrl'], ['eventCount']),
@@ -153,19 +154,23 @@ async function site(today: string): Promise<TrafficReport['site']> {
         toChzzk.set(from, g);
     }
     let until: HourKey | null = null;
-    const byHour = new Map<HourKey, Map<string, number>>();
-    for (const { dims: [dh, source, landing], mets: [n] } of hourly) {
+    const byHour = new Map<HourKey, Map<string, [number, number]>>();
+    const add = (m: Map<string, [number, number]>, source: string, [stayed, all]: number[]) => {
+        const [a, b] = m.get(source) ?? [0, 0];
+        m.set(source, [a + stayed, b + all]);
+    };
+    for (const { dims: [dh, source, landing], mets } of hourly) {
         if (SITE_NOISE.test(landing)) continue;
         const key = `${dh.slice(0, 4)}-${dh.slice(4, 6)}-${dh.slice(6, 8)} ${dh.slice(8, 10)}`;
-        const m = byHour.get(key) ?? new Map<string, number>();
-        m.set(source, (m.get(source) ?? 0) + n);
+        const m = byHour.get(key) ?? new Map<string, [number, number]>();
+        add(m, source, mets);
         byHour.set(key, m);
-        if (key.startsWith(today) && n > 0 && (!until || key > until)) until = key;
+        if (key.startsWith(today) && mets[1] > 0 && (!until || key > until)) until = key;
     }
     const lastHour = until ? Number(until.slice(11)) : 23;
     const total = (keys: HourKey[]) => {
-        const out = new Map<string, number>();
-        for (const k of keys) for (const [s, n] of byHour.get(k) ?? []) out.set(s, (out.get(s) ?? 0) + n);
+        const out = new Map<string, [number, number]>();
+        for (const k of keys) for (const [s, n] of byHour.get(k) ?? []) add(out, s, n);
         return out;
     };
     const t = total(dayUntil(today, lastHour));
@@ -181,8 +186,8 @@ async function site(today: string): Promise<TrafficReport['site']> {
     }
     return {
         until,
-        sources: [...new Set([...t.keys(), ...y.keys()])].map((source) => ({ source, today: t.get(source) ?? 0, yesterday: y.get(source) ?? 0 }))
-            .sort((a, b) => b.today - a.today || b.yesterday - a.yesterday).slice(0, 10),
+        sources: [...new Set([...t.keys(), ...y.keys()])].map((source) => ({ source, today: t.get(source) ?? [0, 0] as [number, number], yesterday: y.get(source) ?? [0, 0] as [number, number] }))
+            .sort((a, b) => b.today[0] - a.today[0] || b.today[1] - a.today[1] || b.yesterday[1] - a.yesterday[1]).slice(0, 10),
         pages: [...pageMap].map(([path, v]) => ({ path, ...v })).sort((a, b) => b.today - a.today || b.yesterday - a.yesterday).slice(0, 10),
         searches: searches.filter(({ dims: [term] }) => term && term !== '(not set)').map(({ dims: [term], mets: [n] }) => ({ term, n })).sort((a, b) => b.n - a.n).slice(0, 10),
         toChzzk: [...toChzzk].map(([from, g]) => ({ from, clicks: g.clicks, channels: g.channels.size })).sort((a, b) => b.clicks - a.clicks),
