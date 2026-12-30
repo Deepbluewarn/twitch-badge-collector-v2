@@ -51,7 +51,9 @@ MAIN(inject, React props 접근용)은 `browser` 자체가 없다. **MAIN이 man
    하지만 옛 사용자에겐 즉시 전파됨 (구 빌드 OTA target이라). 신중히.
 3. 검증되면 같은 변경을 `src/platform/bundled-selectors.prod.json`에 적용.
 4. **`rev` 값 +1** (필수, strict monotonic).
-5. master에 커밋 + 푸시.
+5. master에 커밋 + 푸시. pre-push가 선택자 문법과 주소 규칙(`livePathRegex`, `vodPathRegex`, `channelIdPathIndex`)을 시험한다.
+   사이트의 주소 형식이 실제로 바뀌어 규칙을 고쳤으면 `src/platform/host-selectors.test.ts`의 주소 예시도 함께 바꾼다.
+   확장은 규칙의 형식만 검사한다(2.37.1 다음 버전부터). 형식이 깨진 manifest는 통째로 버리고 원래 것을 사용한다.
 6. jsDelivr 캐시: ovm `ota` 작업이 10분 안에 리포와 비교해 purge한다. 새 rev가 닿으면 선택자 카나리와 주 경로 시험을 바로 돌리고,
    30분 넘게 안 닿으면 위험 알림이 온다([docs/monitoring.md](monitoring.md)). ovm이 멈췄을 때만 손으로 purge:
    ```

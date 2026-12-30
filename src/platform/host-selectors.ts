@@ -132,6 +132,11 @@ export function getPlatformConfig(platform: 'twitch' | 'chzzk'): PlatformHostCon
 /** Backwards-compat: 기존 코드 호환용. snapshot이라 OTA 갱신 반영 안 됨 — 가능한 getPlatformConfig 사용 권장. */
 export const HOST_SELECTORS = CURRENT.platforms;
 
+const isRegex = (v: unknown) => {
+    if (typeof v !== 'string' || !v) return false;
+    try { new RegExp(v); return true; } catch { return false; }
+};
+
 function isValidManifest(v: unknown): v is SelectorsManifest {
     if (!v || typeof v !== 'object') return false;
     const m = v as Partial<SelectorsManifest>;
@@ -147,6 +152,10 @@ function isValidManifest(v: unknown): v is SelectorsManifest {
         if (typeof cfg.selectors.displayName !== 'string') return false;
         if (typeof cfg.selectors.messageText !== 'string') return false;
         if (typeof cfg.selectors.badge !== 'string') return false;
+        // 형식만 본다. 실제 주소에 맞는지까지 보면 사이트가 주소를 바꿨을 때 고치는 OTA도 막힌다.
+        // 뜻이 맞는지는 푸시할 때 시험한다(host-selectors.test.ts)
+        if (!isRegex(cfg.livePathRegex) || !isRegex(cfg.vodPathRegex)) return false;
+        if (!Number.isInteger(cfg.channelIdPathIndex) || cfg.channelIdPathIndex < 1) return false;
     }
     return true;
 }
