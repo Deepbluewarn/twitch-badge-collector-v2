@@ -94,7 +94,7 @@ interface StreamState {
     blockedUids: Set<string>;
     socketActive: boolean;
     /** 원본을 기다리던 채팅 */
-    pending: { chat: ReceivedChat; blocked: boolean }[];
+    pending: PendingChat[];
     /** 방금 창에 넘긴 채팅. 창이 바쁘면 아직 화면에 없어 salvage.ts가 떠 가지 못한다 */
     recent: { at: number; chat: PassedChat }[];
 }
@@ -116,6 +116,9 @@ const previewBadgesOf = (badges: string[]) => badges.filter(url => !VERIFIED_MAR
 
 /** 받은 채널을 적은 소켓 채팅 */
 type ReceivedChat = ChzzkSocketChat & { channel?: string | null };
+
+/** 원본을 기다리는 채팅. info는 받은 때의 원문이다. 기다리는 사이 가려지면 chat에는 본문이 없다 */
+interface PendingChat { chat: ReceivedChat; blocked: boolean; info: ChatInfo }
 
 export default function useChatStream(
     adapter: PlatformAdapter,
@@ -281,7 +284,7 @@ export default function useChatStream(
         // 직접 그린 뒤 원본이 오면 교체해 주는 기한. 이보다 늦은 원본은 무시한다 — 한참 지난
         // 채팅의 모양이 갑자기 바뀌는 건 교체 이득보다 어색함이 크다.
         const LATE_NATIVE_SWAP_MS = 10000;
-        const pendingNative = new Map<string, { chat: ReceivedChat; blocked: boolean; timer: ReturnType<typeof setTimeout> }>();
+        const pendingNative = new Map<string, PendingChat & { timer: ReturnType<typeof setTimeout> }>();
         // 로그인 시청자의 차단 목록(REST 탭). host는 권한 없는 시청자에게 차단한 사용자의 채팅을
         // 그리지 않는다. 우리가 "원본이 안 오니 직접 그리기"를 하면 차단한 사람의 채팅이 모아보기에
         // 나타나므로, 차단한 사용자는 원본이 올 때만 넣는다. 매니저·스트리머처럼 host가 그래도
@@ -375,15 +378,36 @@ export default function useChatStream(
         function resolvePending(id: string, html: string | null) {
             const p = pendingNative.get(id);
             if (!p) return;
-            clearTimeout(p.timer);
-            pendingNative.delete(id);
-            settle(p.chat, p.blocked, html);
+            // 표시 방식 전환 직후라 필터를 아직 읽지 못했다. 지금 판정하면 모두 탈락하므로 더 기다린다
+            if (waiting) { clearTimeout(p.timer); waitForNative(p); return; }
+            if (takePending(p)) settle(p.chat, p.blocked, html);
         }
 
-        function waitForNative(chat: ReceivedChat, blocked: boolean) {
+        /** 기다리던 채팅을 꺼내 판정한다 */
+        function takePending(p: PendingChat & { timer: ReturnType<typeof setTimeout> }): boolean {
+            clearTimeout(p.timer);
+            pendingNative.delete(p.chat.id);
+            return judge(p);
+        }
+
+        /** 필터 판정. 원본을 기다리는 사이 필터가 바뀔 수 있어, 받은 때가 아니라 창에 넣기 직전에 한 번만 한다 */
+        function judge({ chat, info }: PendingChat): boolean {
+            const result = predicate(info);
+            if (!result.pass) return false;
+            processedColors.set(chat.id, result.markerColor);
+            processedTabs.set(chat.id, result.tabIds);
+            passedSocketChats.set(chat.id, chat);
+            if (passedSocketChats.size > PASSED_SOCKET_CHAT_LIMIT) {
+                passedSocketChats.delete(passedSocketChats.keys().next().value!);
+            }
+            return true;
+        }
+
+        function waitForNative({ chat, blocked, info }: PendingChat) {
             pendingNative.set(chat.id, {
                 chat,
                 blocked,
+                info,
                 timer: setTimeout(() => resolvePending(chat.id, null), blocked ? LATE_NATIVE_SWAP_MS : NATIVE_WAIT_MS),
             });
         }
@@ -455,25 +479,20 @@ export default function useChatStream(
         }
 
         function applyBlind(event: ChzzkBlindEvent) {
+            const pending = pendingNative.get(event.id);
+            if (pending) {
+                // 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다. 차단 사용자는 host가 그릴지(권한)
+                // 아직 모르고, 필터를 읽기 전에는 판정할 수 없다. 둘 다 상태만 바꾸고 계속 기다린다.
+                pending.chat = { ...pending.chat, ...applyBlindEvent(pending.chat, event) };
+                if (!pending.blocked && !waiting && takePending(pending)) emitBuilt(pending.chat);
+                return;
+            }
             const prev = passedSocketChats.get(event.id);
             if (!prev) { onChatUpdated?.({ key: event.id, blind: event }); return; }
             // 필터 판정은 원문 기준으로 정했으므로 다시 하지 않는다 — 표시만 바꾼다.
             const next = applyBlindEvent(prev, event);
             passedSocketChats.set(next.id, next);
             builtAwaitingNative.delete(next.id);
-            const pending = pendingNative.get(next.id);
-            if (pending?.blocked) {
-                // 차단 사용자는 host가 그릴지(권한) 아직 모른다 — 계속 기다리되 상태만 갱신.
-                pending.chat = next;
-                return;
-            }
-            if (pending) {
-                // 아직 원본을 기다리는 중 — 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다.
-                clearTimeout(pending.timer);
-                pendingNative.delete(next.id);
-                emitBuilt(next);
-                return;
-            }
             // native로 넣었던 채팅도 블라인드되면 직접 그린 모양으로 바뀐다 (원본 복제본은 스냅샷이라).
             onChatUpdated?.({ key: next.id, clone: renderBuilt(next), text: previewText(next) });
         }
@@ -486,7 +505,7 @@ export default function useChatStream(
                 for (const p of [...pendingNative.values()]) {
                     if (p.blocked || !blockedUids.has(p.chat.uid)) continue;
                     clearTimeout(p.timer);
-                    waitForNative(p.chat, true);
+                    waitForNative({ ...p, blocked: true });
                 }
                 return;
             }
@@ -503,23 +522,15 @@ export default function useChatStream(
                     && passedSocketChats.get(chat.id)?.status !== chat.status) applyBlind({ id: chat.id, blindType: chat.status });
                 if (seenKeys.has(chat.id)) continue;
                 seenKeys.add(chat.id);
-                const info = toChatInfo(chat);
-                const result = predicate(info);
-                if (!result.pass) continue;
-                processedColors.set(chat.id, result.markerColor);
-                processedTabs.set(chat.id, result.tabIds);
-                passedSocketChats.set(chat.id, chat);
-                if (passedSocketChats.size > PASSED_SOCKET_CHAT_LIMIT) {
-                    passedSocketChats.delete(passedSocketChats.keys().next().value!);
-                }
                 const blocked = blockedUids.has(chat.uid);
+                const p: PendingChat = { chat, blocked, info: toChatInfo(chat) };
                 // 사용자 템플릿이 켜져 있으면 원본을 기다리지 않는다 (차단 사용자만 예외).
-                if (getTemplateMode().custom && !blocked) { emitBuilt(chat); continue; }
+                if (getTemplateMode().custom && !blocked) { if (judge(p)) emitBuilt(chat); continue; }
                 const id = chat.id;
                 const early = recentHostHtml.get(id);
-                if (early !== undefined) { settle(chat, blocked, early); continue; }
+                if (early !== undefined) { if (judge(p)) settle(chat, blocked, early); continue; }
                 // 차단 사용자는 직접 그리기로 넘어가지 않는다 — 기한까지 원본이 안 오면 조용히 버린다.
-                waitForNative(chat, blocked);
+                waitForNative(p);
             }
         }
 
@@ -592,7 +603,7 @@ export default function useChatStream(
             socketActive = from.socketActive;
             // 이미 떠 온 채팅이면 버퍼가 key로 거른다
             from.recent.forEach(r => onChatPassed(r.chat));
-            from.pending.forEach(({ chat, blocked }) => waitForNative(chat, blocked));
+            from.pending.forEach(waitForNative);
         }
         redrawRef.current = key => {
             const chat = passedSocketChats.get(key) ?? vodChats.get(key);

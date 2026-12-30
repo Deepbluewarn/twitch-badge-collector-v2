@@ -49,6 +49,19 @@ describe('표시 방식을 바꿀 때 채팅 이어받기', () => {
         expect(b.keys()).toEqual(['u1_1', 'u2_2', 'u3_3', 'u4_4', 'u5_5']);
         b.unmount();
     });
+    it('새 창이 필터를 늦게 읽어도 원본을 기다리던 채팅이 빠지지 않는다', () => {
+        const a = pane(true);
+        say(1);
+        beginHandoff();
+        a.unmount();
+        const b = pane(false);
+        vi.advanceTimersByTime(1300);
+        expect(b.keys()).toEqual([]);
+        b.load();
+        vi.advanceTimersByTime(1300);
+        expect(b.keys()).toEqual(['u1_1']);
+        b.unmount();
+    });
     it('처음 뜰 때도 필터와 설정을 읽기 전의 채팅은 읽은 뒤에 판정한다', () => {
         const a = pane(false);
         say(1);

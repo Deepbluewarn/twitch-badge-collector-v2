@@ -577,3 +577,71 @@ describe('useChatStream: 다시 그리기', () => {
         expect(updated).not.toHaveBeenCalled();
     });
 });
+
+describe('useChatStream: 원본을 기다리는 사이 필터가 바뀌면 넣기 직전의 필터를 따른다', () => {
+    beforeEach(() => {
+        localStorage.setItem('tbc:socket-render', '1');
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        unmounts.splice(0).forEach(u => u());
+        vi.useRealTimers();
+        localStorage.clear();
+    });
+    type Verdict = { pass: boolean; tabIds?: string[]; markerColor?: string };
+    const PASS: Verdict = { pass: true, tabIds: ['t1'], markerColor: '#111111' };
+    function start() {
+        let judge = (_: ChatInfo): Verdict => PASS;
+        const r = setup(c => judge(c));
+        return { ...r, change: (next: typeof judge) => { judge = next; } };
+    }
+    const host = (id: string) => send({
+        action: TBC_CHAT_PASSED_ACTION, key: `${id}_x`, time: 1000, prevKey: null, html: '<div class="native">원본</div>',
+    });
+
+    it('더는 맞지 않으면 직접 그리지 않는다', () => {
+        const { passed, change } = start();
+        sock({ kind: 'chats', chats: [chat()], recent: false });
+        change(() => ({ pass: false }));
+        noOriginal();
+        expect(passed).not.toHaveBeenCalled();
+    });
+
+    it('더는 맞지 않으면 원본이 와도 넣지 않는다', () => {
+        const { passed, change } = start();
+        sock({ kind: 'chats', chats: [chat()], recent: false });
+        change(() => ({ pass: false }));
+        host('u1_1000');
+        noOriginal();
+        expect(passed).not.toHaveBeenCalled();
+    });
+
+    it('받은 때는 맞지 않았어도 그사이 바꾼 필터에 맞으면 넣는다', () => {
+        const { passed, change } = start();
+        change(() => ({ pass: false }));
+        sock({ kind: 'chats', chats: [chat()], recent: false });
+        change(() => PASS);
+        noOriginal();
+        expect(passed.mock.calls.map(c => c[0].key)).toEqual(['u1_1000']);
+    });
+
+    it('걸린 탭이 바뀌었으면 새 탭에 넣는다', () => {
+        const { passed, change } = start();
+        sock({ kind: 'chats', chats: [chat()], recent: false });
+        change(() => ({ ...PASS, tabIds: ['t2'] }));
+        noOriginal();
+        expect(passed.mock.calls.map(c => c[0].tabs)).toEqual([['t2']]);
+    });
+
+    it('기다리는 사이 가려진 채팅도 원문으로 다시 판정한다', () => {
+        const { passed, change } = start();
+        change(c => ({ pass: c.textContents.join('').includes('원문') }));
+        sock({ kind: 'chats', chats: [chat(), chat({ id: 'u2_1000', uid: 'u2' })], recent: false });
+        sock({ kind: 'blind', event: { id: 'u1_1000', blindType: 'HIDDEN' } });
+        expect(passed.mock.calls.map(c => c[0].key)).toEqual(['u1_1000']);
+        change(() => ({ pass: false }));
+        sock({ kind: 'blind', event: { id: 'u2_1000', blindType: 'HIDDEN' } });
+        noOriginal();
+        expect(passed).toHaveBeenCalledTimes(1);
+    });
+});
