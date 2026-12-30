@@ -7,10 +7,11 @@
  * 처음엔 상위 40개만 봤는데 2026-11-25 15시 몰림(전국에서 3분 안에 구글 검색 유입)을 못 잡아 넓혔다.
  * 채팅 본문은 언급으로 판정된 것만, 닉네임과 사용자 ID 없이 남긴다. 판정 규칙은 mention-match.ts.
  * 약한 언급은 AFTER만큼 기다렸다가 앞뒤 채팅을 Jev에 넣어 채팅 수집 확장 얘기인지 확률을 같이 남긴다(mention-context.ts).
- * 그래서 약한 언급은 1분 늦게 기록된다. 앞뒤 채팅은 메모리에만 두고 남기지 않는다.
+ * 그래서 약한 언급은 1분 늦게 기록된다. 관련 있는 언급은 앞뒤 5분 채팅도 닉네임 없이 7일 동안 남긴다(mention-clips.ts).
  *
  * 남기는 것 (~/.local/state/badge-collector/)
  *  - mentions.jsonl            언급마다 한 줄 (추가만)
+ *  - mention-clips/           관련 있는 언급의 앞뒤 채팅
  *  - watch/checks/mention.json 최근 KEEP 안의 언급 묶음 (참고 사건 mention:<채널>:<한국 시각 시>)
  *  - runs/mentions.json        CYCLE마다 성공 기록. heartbeat가 멈춤을 잡는다
  */
@@ -19,7 +20,8 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { collectChat, discoverLives, type LiveTarget } from '../../scripts/capture/socket-client.ts';
 import { AFTER, BEFORE, jevClient, judgeMention, type ContextChat } from './mention-context.ts';
-import { matchMention, mentionFindings, type Mention } from './mention-match.ts';
+import { CLIP_BEFORE, ClipRecorder } from './mention-clips.ts';
+import { matchMention, mentionFindings, relevant, type Mention } from './mention-match.ts';
 import { writeCheck } from './state.ts';
 
 const MIN_VIEWERS = 100;
@@ -38,7 +40,8 @@ let chats = 0;
 
 /** 채널마다 최근 채팅 (앞뒤 문맥용) */
 const buffers = new Map<string, ContextChat[]>();
-const KEEP_CHATS = BEFORE + AFTER + 30_000;
+const KEEP_CHATS = Math.max(BEFORE, CLIP_BEFORE) + AFTER + 30_000;
+const clips = new ClipRecorder();
 /** 같은 방송에서 잇따른 약한 언급은 문맥이 거의 같아 한 번 본 확률을 이만큼 다시 쓴다(2026-11-25 토아 방송은 30초에 26건) */
 const REUSE = 2 * 60_000;
 const judged = new Map<string, { at: number; p: Promise<number | undefined> }>();
@@ -76,6 +79,12 @@ function judge(m: Mention): Promise<number | undefined> {
 function record(m: Mention): void {
     appendFileSync(LOG, JSON.stringify(m) + '\n');
     recent.push(m);
+    // 앞뒤 채팅을 못 써도 언급 기록과 알림은 이어 간다
+    if (relevant(m)) try {
+        clips.mention(m, buffers.get(m.channelId) ?? []);
+    } catch (e) {
+        console.error(`[mentions] 앞뒤 채팅을 못 씀 ${m.channelName}`, e);
+    }
     console.log(`[mention] ${m.strength}${m.jev === undefined ? '' : ` jev ${m.jev.toFixed(2)}`} ${m.channelName}: ${m.text}`);
     if (m.strength === 'strong') report();
 }
@@ -111,7 +120,9 @@ function onRaw(live: LiveTarget, raw: string): void {
         chats++;
         if (typeof r.msg !== 'string') continue;
         const at = typeof r.msgTime === 'number' ? r.msgTime : Date.now();
-        remember(live.channelId, { at, role: role((r as { profile?: unknown }).profile), text: r.msg.replace(/\s+/g, ' ').slice(0, 200) });
+        const chat: ContextChat = { at, role: role((r as { profile?: unknown }).profile), text: r.msg.replace(/\s+/g, ' ').slice(0, 200) };
+        remember(live.channelId, chat);
+        clips.chat(live.channelId, chat);
         const strength = matchMention(r.msg);
         if (!strength) continue;
         const m: Mention = {
@@ -153,6 +164,13 @@ async function cycle(): Promise<void> {
 async function main(): Promise<void> {
     mkdirSync(join(STATE, 'runs'), { recursive: true });
     report();
+    setInterval(() => {
+        try {
+            clips.tick(Date.now());
+        } catch (e) {
+            console.error('[mentions] 앞뒤 채팅 정리 실패', e);
+        }
+    }, 30_000);
     for (;;) {
         try {
             await cycle();

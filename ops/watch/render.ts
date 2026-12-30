@@ -339,7 +339,7 @@ ${desc('몰린 시간마다 그 앞 1시간의 방송 채팅 언급(약한 언�
 ${s.surges.length ? `<ul class="rows tall">${s.surges.map(surgeItem).join('')}</ul>` : '<p class="meta">몰림 없음</p>'}</section>`;
 
     const { mentions } = t.community;
-    const broadcast = `<section class="panel wide"><div class="panel-head"><h2>방송 언급</h2><span class="meta">최근 24시간</span></div>
+    const broadcast = `<section class="panel wide"><div class="panel-head"><h2>방송 언급</h2><span class="meta">최근 24시간, <a href="/mentions">앞뒤 채팅</a></span></div>
 ${desc('확장 이름이 나온 치지직 방송 채팅.')}
 ${mentions.length ? `<ul class="cands">${mentions.map((m) => `<li>${link(m.link, m.channel)} <span class="meta">이름 ${m.strong}, 확프 ${m.weak}, 마지막 ${time(m.last)}</span><div class="meta">${esc(m.text)}</div></li>`).join('')}</ul>` : '<p class="meta">없음</p>'}</section>`;
     return `<div class="grid two" style="margin-bottom:16px">${today}${sources}${hours}${surges}${broadcast}</div>`;
