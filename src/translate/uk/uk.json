@@ -4,6 +4,7 @@
         "filter_already_exist": "Такий фільтр уже існує.",
         "filter_added": "Фільтр додано.",
         "network_error": "Помилка запиту.",
+        "filter_save_failed": "Не вдалося зберегти зміни, їх скасовано.",
         "filter_validation": {
             "missing_filter": "Відсутній об'єкт фільтра.",
             "missing_id": "Відсутній id фільтра.",

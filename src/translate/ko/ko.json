@@ -4,6 +4,7 @@
         "filter_already_exist": "이미 존재하는 필터입니다.",
         "filter_added": "필터가 추가되었습니다.",
         "network_error": "요청 실패",
+        "filter_save_failed": "변경 사항을 저장하지 못해 이전 상태로 되돌렸습니다.",
         "filter_validation": {
             "missing_filter": "필터가 없습니다.",
             "missing_id": "필터 id가 없습니다.",

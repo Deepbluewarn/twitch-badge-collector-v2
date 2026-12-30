@@ -4,6 +4,7 @@
         "filter_already_exist": "Filter already exist.",
         "filter_added": "Filter has been added.",
         "network_error": "Request failed.",
+        "filter_save_failed": "Couldn't save your changes, so they were reverted.",
         "filter_validation": {
             "missing_filter": "Filter object is missing.",
             "missing_id": "Filter id is missing.",

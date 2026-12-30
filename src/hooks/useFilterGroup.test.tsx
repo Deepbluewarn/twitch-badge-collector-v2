@@ -18,12 +18,12 @@ const stored = async () => (await fakeBrowser.storage.local.get('filter')).filte
 
 async function setup(filters: CompositeFilterElement[]) {
     await fakeBrowser.storage.local.set({ filter: filters });
-    const addAlert = vi.fn();
+    const addAlert = vi.fn(), setAlerts = vi.fn();
     const wrapper = ({ children }: { children: React.ReactNode }) =>
-        <AlertContext.Provider value={{ alerts: [], setAlerts: vi.fn(), addAlert }}>{children}</AlertContext.Provider>;
+        <AlertContext.Provider value={{ alerts: [], setAlerts, addAlert }}>{children}</AlertContext.Provider>;
     const hook = renderHook(() => useFilterGroup('chzzk'), { wrapper });
     await waitFor(() => expect(hook.result.current.filterGroup).toHaveLength(filters.length));
-    return { hook, addAlert };
+    return { hook, addAlert, setAlerts };
 }
 
 describe('useFilterGroup', () => {
@@ -80,5 +80,28 @@ describe('useFilterGroup', () => {
         const chat = (text: string) => ({ badges: [], textContents: [text], loginName: 'x', nickName: 'x' });
         expect(hook.result.current.checkFilter(chat('안녕')).pass).toBe(false);
         expect(hook.result.current.checkFilter(chat('반가워')).pass).toBe(true);
+    });
+
+    describe('저장 실패', () => {
+        const failOnce = () => vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValueOnce(new Error('disk'));
+
+        it('저장하지 못하면 알리고, 화면을 저장된 필터로 되돌린다', async () => {
+            const { hook, setAlerts } = await setup([f('a')]);
+            failOnce();
+            act(() => { hook.result.current.run({ type: 'add', filters: [f('b')] }); });
+            await waitFor(() => expect(setAlerts).toHaveBeenCalledTimes(1));
+            expect(setAlerts.mock.calls[0][0]).toMatchObject([{ serverity: 'error' }]);
+            await waitFor(() => expect(hook.result.current.filterGroup.map(x => x.id)).toEqual(['a']));
+        });
+
+        it('실패한 뒤 이어서 바꾼 것은 저장되고, 화면과 저장소가 같다', async () => {
+            const { hook } = await setup([f('a')]);
+            failOnce();
+            act(() => { hook.result.current.run({ type: 'add', filters: [f('b')] }); });
+            act(() => { hook.result.current.run({ type: 'add', filters: [f('c')] }); });
+            await new Promise(r => setTimeout(r, 30));
+            expect(hook.result.current.filterGroup).toEqual(await stored());
+            expect(hook.result.current.filterGroup.map(x => x.id)).toContain('c');
+        });
     });
 });

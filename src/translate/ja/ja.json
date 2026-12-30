@@ -4,6 +4,7 @@
         "filter_already_exist": "このフィルターはすでに存在します。",
         "filter_added": "フィルターを追加しました。",
         "network_error": "リクエストに失敗しました。",
+        "filter_save_failed": "変更を保存できなかったため、元の状態に戻しました。",
         "filter_validation": {
             "missing_filter": "フィルターオブジェクトがありません。",
             "missing_id": "フィルターの id がありません。",

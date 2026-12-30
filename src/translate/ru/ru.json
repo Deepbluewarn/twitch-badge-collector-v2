@@ -4,6 +4,7 @@
         "filter_already_exist": "Такой фильтр уже существует.",
         "filter_added": "Фильтр добавлен.",
         "network_error": "Ошибка запроса.",
+        "filter_save_failed": "Не удалось сохранить изменения, они отменены.",
         "filter_validation": {
             "missing_filter": "Отсутствует объект фильтра.",
             "missing_id": "Отсутствует id фильтра.",

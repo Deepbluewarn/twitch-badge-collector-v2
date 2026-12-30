@@ -4,6 +4,7 @@
         "filter_already_exist": "Ce filtre existe déjà.",
         "filter_added": "Filtre ajouté.",
         "network_error": "La requête a échoué.",
+        "filter_save_failed": "Impossible d'enregistrer les modifications. Elles ont été annulées.",
         "filter_validation": {
             "missing_filter": "L'objet filtre est manquant.",
             "missing_id": "L'identifiant du filtre est manquant.",

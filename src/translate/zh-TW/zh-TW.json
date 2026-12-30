@@ -4,6 +4,7 @@
         "filter_already_exist": "篩選器已存在。",
         "filter_added": "已新增篩選器。",
         "network_error": "請求失敗。",
+        "filter_save_failed": "無法儲存變更，已還原至先前的狀態。",
         "filter_validation": {
             "missing_filter": "缺少篩選器物件。",
             "missing_id": "缺少篩選器 ID。",

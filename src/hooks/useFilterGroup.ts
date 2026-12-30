@@ -5,7 +5,7 @@ import { ChatInfo } from "../interfaces/chat";
 import { CompositeFilterElement } from "../interfaces/filter";
 import { SettingInterface } from "@/interfaces/setting";
 import { DEFAULT_TABS, evaluateTabs } from "@/filter/tabs";
-import { FilterState, watchFilterState, writeFilterState } from "@/filter/store";
+import { FilterState, readFilterState, watchFilterState, writeFilterState } from "@/filter/store";
 import { FilterCommand, FilterCommandResult, FilterRejection, runFilterCommand } from "@/filter/commands";
 import { markUsage } from "@/telemetry/usage-mark";
 
@@ -33,7 +33,7 @@ export default function useFilterGroup(platform: SettingInterface['platform']) {
     /** 쓴 뒤 아직 돌아오지 않은 값(JSON). 돌아온 변경이 이 중 하나면 내가 쓴 것 */
     const pending = useRef<string[]>([]);
     const filterGroupRef = useRef<CompositeFilterElement[]>([]);
-    const { addAlert } = useAlertContext();
+    const { addAlert, setAlerts } = useAlertContext();
     const { t } = useTranslation();
 
     const platformRef = useRef(platform);
@@ -59,6 +59,18 @@ export default function useFilterGroup(platform: SettingInterface['platform']) {
         filterGroupRef.current = stateRef.current.filters.filter(af => af.platform === platform);
     }, [platform]);
 
+    /** 저장하지 못했다. 저장된 상태로 화면을 되돌리고 알린다. 먼저 띄운 "추가되었습니다", "되돌리기"는 틀린 말이 되어 지운다 */
+    const onWriteFailed = useCallback(async () => {
+        setAlerts([{ message: t('alert.filter_save_failed'), serverity: 'error', ttl: 8000 }]);
+        try {
+            let seen: FilterState, stored: FilterState;
+            // 읽는 사이 다른 명령을 돌렸으면 그 결과까지 다시 읽는다
+            do { seen = stateRef.current; stored = await readFilterState(); } while (stateRef.current !== seen);
+            pending.current = [];
+            apply(stored);
+        } catch { /* 읽지도 못하면 화면은 그대로 둔다. 알림은 이미 떠 있다 */ }
+    }, [apply, setAlerts, t]);
+
     const commit = useCallback((next: FilterState) => {
         const prev = stateRef.current;
         apply(next);
@@ -69,8 +81,8 @@ export default function useFilterGroup(platform: SettingInterface['platform']) {
         if (!Object.keys(changed).length) return;
         if (changed.filters && JSON.stringify(next.filters) !== JSON.stringify(prev.filters)) markUsage('filterEdit');
         pending.current.push(JSON.stringify(next));
-        void writeFilterState(changed);
-    }, [apply]);
+        writeFilterState(changed).catch(onWriteFailed);
+    }, [apply, onWriteFailed]);
 
     const reject = useCallback((cmd: FilterCommand, reason: FilterRejection) => {
         if (reason === 'not_found' || reason === 'last_tab') return;

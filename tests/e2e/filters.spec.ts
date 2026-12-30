@@ -43,6 +43,19 @@ test.describe('추가', () => {
         await host.say('배', '사과');
         await host.expectOnly(['사과'], ['배']);
     });
+    test('저장하지 못하면 알리고 목록을 저장된 상태로 되돌린다', covers('filter:add'), async ({ ext }) => {
+        const { page, dialog } = await openAdd(ext);
+        await pick(dialog, '키워드');
+        await dialog.getByPlaceholder('부분 일치').fill('사과');
+        await page.evaluate(() => { (globalThis as any).chrome.storage.local.set = () => Promise.reject(new Error('disk')); });
+        await submit(page, dialog);
+        await expect(page.getByText('변경 사항을 저장하지 못해 이전 상태로 되돌렸습니다.')).toBeVisible();
+        await expect(page.getByText('필터가 추가되었습니다.')).toHaveCount(0);
+        await expect(row(page, '기존')).toHaveCount(1);
+        await expect(row(page, '사과')).toHaveCount(0);
+        if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+        expect((await chzzk(ext)).map(f => f.id)).toEqual(['old']);
+    });
     test('닉네임 필터: 검색해서 사람으로 고른다', covers('filter:add'), async ({ ext }) => {
         const { page, dialog } = await openAdd(ext);
         await dialog.getByRole('combobox', { name: /닉네임 검색/ }).or(dialog.getByPlaceholder('닉네임 검색 또는 ID 입력')).first().fill('사과');
