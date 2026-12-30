@@ -137,7 +137,7 @@ function Popup() {
         <a href={siteUrl('/', 'popup')} target='_blank' rel='noreferrer' className='tbc-brand-link'
           style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flex: 1, fontSize: 14, fontWeight: 800, color: 'inherit', textDecoration: 'none' }}>
           <img src={browser.runtime.getURL('/assets/icon.png')} alt="" style={{ width: '1rem', height: '1rem' }} />
-          {/* ExtensionName은 스토어 검색용으로 긴 언어가 있어 쓰지 않는다 */}
+          {/* ExtensionName은 스토어 검색용이라 길어 쓰지 않는다 */}
           <span>Badge Collector</span>
         </a>
         {/* 후원(Fairy) 하트. 후원 페이지가 한국어뿐이라 한국어 브라우저만. 열 때 한 번 흔들고 올리면 속이 찬다 */}

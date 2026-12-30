@@ -1,6 +1,6 @@
 {
   "ExtensionName": {
-    "message": "Badge Collector"
+    "message": "Badge Collector - Twitch & CHZZK Chat Filter"
   },
   "ExtensionDesc": {
     "message": "Collect only chat from the streamer, moderators, and the badges you choose on CHZZK and Twitch streams."
