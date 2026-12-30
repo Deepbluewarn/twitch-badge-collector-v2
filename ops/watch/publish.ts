@@ -1,7 +1,7 @@
 /**
  * 매일 새벽 4시: GitHub의 배포 작업(.github/workflows/scheduled-publish.yml)을 실행한다.
  * GitHub 예약은 몇 시간씩 늦게 돌아(2026-12, 6시 47분에서 10시 7분) ovm이 정각에 실행하고, 예약은 예비로 둔다.
- * 낼 것이 없는 날에도 실행한다. 무엇을 낼지는 배포 작업이 정한다(대기 중인 Chrome 게시, 배포 비율 올리기, Firefox 제출).
+ * 낼 것이 없는 날에도 실행한다. 무엇을 낼지는 배포 작업이 정한다(대기 중인 Chrome 게시, Firefox 제출).
  *
  * 토큰: ~/.config/badge-collector/ops.env GITHUB_ACTIONS_TOKEN (fine-grained, 이 리포만, Actions 읽기와 쓰기)
  * 만료 7일 전부터 위험 사건(publish:token-expiring)으로 알린다.
@@ -38,7 +38,7 @@ async function dispatch(): Promise<number | null> {
         try {
             return await call(`${WORKFLOW}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'master' }) });
         } catch (e) {
-            // GitHub 서버 오류(5xx)일 때만 다시 한다. 응답을 못 받았으면 이미 시작됐을 수 있고, 두 번 돌면 배포 비율이 두 번 오른다
+            // GitHub 서버 오류(5xx)일 때만 다시 한다. 응답을 못 받았으면 이미 시작됐을 수 있고, 두 번 돌면 같은 버전을 두 번 낸다
             const status = (e as { status?: number }).status;
             if (i >= TRIES || !status || status < 500) throw e;
             await new Promise((r) => setTimeout(r, 20_000));
