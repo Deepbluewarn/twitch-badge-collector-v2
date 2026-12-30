@@ -14,6 +14,7 @@ vi.mock('@/content-scripts/base/salvage', () => ({
         { key: 'u1_100_r1', time: 100, html: '<div>a</div>', channel: 'ch' },
     ],
 }));
+const save = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
 vi.mock('@/utils/chat-history-store', () => ({
     hasChatHistoryStore: () => true,
     loadChatHistory: async () => ({ version: 1, chats: [
@@ -21,7 +22,7 @@ vi.mock('@/utils/chat-history-store', () => ({
         { key: 'u1_100', time: 100, html: '<div>a</div>' },
         { key: 'u2_200', time: 200, html: '<div>b</div>' },
     ] }),
-    saveChatHistory: async () => {},
+    saveChatHistory: (...a: unknown[]) => save(...a),
     removeChatHistory: async () => {},
 }));
 
@@ -103,5 +104,36 @@ describe('저장된 채팅 가리기', () => {
         await list([]);
         expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '글' });
         window.removeEventListener('tbc-filtered-chat', onPreview);
+    });
+});
+
+describe('떠날 때 저장', () => {
+    const adapter = { chatOrder: 'newest-top', supportsChatPersistence: true, getCurrentChannelId: () => 'ch' } as unknown as PlatformAdapter;
+    const start = async () => {
+        const hook = renderHook(({ ch, on }: { ch: string | null; on: boolean }) =>
+            useFilteredChatBuffer(adapter, 100, ch, ch && on ? `chatHistory:chzzk:${ch}:live` : undefined), { initialProps: { ch: 'ch' as string | null, on: true } });
+        await waitFor(() => expect(hook.result.current.savedChats.map(c => c.time)).toContain(50));
+        act(() => hook.result.current.addChat({ clone: document.createElement('div'), key: 'u9_900', time: 900, prevKey: null, nickname: '', text: '', badges: [], channel: 'ch' }));
+        save.mockClear();
+        return hook;
+    };
+    const saved = () => save.mock.calls.map(([key, p]) => [key, (p as { chats: { key: string }[] }).chats.some(c => c.key === 'u9_900')]);
+
+    it.each([['다른 채널로', 'other'], ['채널이 없는 페이지로', null]])('%s 옮기면 앞 채널 자리에 바로 한 번 저장한다', async (_, ch) => {
+        const { rerender } = await start();
+        rerender({ ch, on: true });
+        expect(saved()).toEqual([['chatHistory:chzzk:ch:live', true]]);
+    });
+    it('창이 내려갈 때도 저장한다', async () => {
+        const { unmount } = await start();
+        unmount();
+        expect(saved()).toEqual([['chatHistory:chzzk:ch:live', true]]);
+    });
+    it('채팅 유지를 끌 때는 저장하지 않는다. 지운 채팅이 되살아나지 않게, 그 뒤에 옮겨도 같다', async () => {
+        const { rerender, unmount } = await start();
+        rerender({ ch: 'ch', on: false });
+        rerender({ ch: 'other', on: false });
+        unmount();
+        expect(save).not.toHaveBeenCalled();
     });
 });

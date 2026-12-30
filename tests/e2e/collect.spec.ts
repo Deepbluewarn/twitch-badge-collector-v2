@@ -171,6 +171,27 @@ test('치지직: 다른 채널로 이동한 뒤 앞 채널의 채팅이 새 채�
     await expect(host.row('늦게 온 앞 채널')).toHaveCount(0);
     await expect(host.row('새 채널')).toHaveCount(1);
 });
+test('치지직: 떠나기 직전에 수집한 채팅과 가림도 돌아왔을 때 남아 있다', covers('collect:channel-move', 'persistence', 'collect:blind'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    const uid = 'e'.repeat(32), time = Date.now();
+    await host.chat({ uid, time, text: '나쁜 말' });
+    await expect(host.row('나쁜 말')).toHaveCount(1);
+    await host.page.waitForTimeout(2500); // 저장 간격(2초)
+    await host.page.evaluate(([u, t]) => (window as any).fake.blind(u, t), [uid, time] as const);
+    await host.say('떠나기 직전');
+    await expect(host.row('떠나기 직전')).toHaveCount(1);
+    await expect(host.row('블라인드 처리된 메시지입니다')).toHaveCount(1);
+    const go = (id: string) => host.page.evaluate(i => (window as any).fake.go(`/live/${i}`), id);
+    await go(OTHER_CHANNEL);
+    await expect(host.rows).toHaveCount(0);
+    await host.say('다른 채널');
+    await expect(host.row('다른 채널')).toHaveCount(1);
+    await go(LIVE_CHANNEL);
+    await expect(host.row('떠나기 직전')).toHaveCount(1);
+    await expect(host.row('블라인드 처리된 메시지입니다')).toHaveCount(1);
+    await expect(host.rows).toHaveCount(2);
+});
 test('치지직 HTML 경로: 주소가 바뀐 뒤 그려진 앞 채널의 줄은 들어가지 않고, 다른 채널이 적힌 정상 채팅은 들어간다', covers('collect:channel-move'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open('chzzk', undefined, { init: `try { localStorage.setItem('tbc:socket-render','0') } catch {}` });

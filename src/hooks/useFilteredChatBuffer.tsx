@@ -356,24 +356,28 @@ export default function useFilteredChatBuffer(
     // savedChats 변경 시: persistenceKey 있으면 저장 — 많아야 PERSIST_INTERVAL_MS마다 한 번.
     // 예전엔 바뀔 때마다 타이머를 다시 걸어(debounce), 채팅이 쉬지 않고 들어오는 방송에선 저장이 계속 밀려
     // 새로고침·업데이트 때 최근 채팅이 빠졌다. 이미 예약돼 있으면 두고, 터질 때 최신 상태를 저장한다.
-    const latestChatsRef = useRef(savedChats);
-    latestChatsRef.current = savedChats;
+    /** 아직 저장하지 않은 변경을 저장한다. 바뀔 때의 key와 목록을 담고 있어 언제 불러도 그 채널 자리에 들어간다 */
+    const unsavedRef = useRef<(() => void) | null>(null);
     useEffect(() => {
-        if (!persistenceKey || !isHydratedRef.current) return;
+        if (!persistenceKey || !isHydratedRef.current) { unsavedRef.current = null; return; }
+        unsavedRef.current = () => {
+            unsavedRef.current = null;
+            if (!contextAlive()) return;
+            const payload: PersistedPayload = {
+                version: 1,
+                chats: savedChats.map(({ key, time, html, nickname, text, badges, tabs }) => ({ key, time, html, nickname, text, badges, tabs })),
+            };
+            void saveWithEviction(persistenceKey, payload, adapter.chatOrder);
+        };
         if (persistTimerRef.current !== null) return;
         persistTimerRef.current = window.setTimeout(() => {
             persistTimerRef.current = null;
-            // fire 시점 URL 재확인 — 기다리는 사이 채널 이동했으면 옛 key로 저장 X (corruption 방지).
-            // persistenceKey = `chatHistory:${type}:${channelId}:live` — 3번째 세그먼트가 channelId.
-            if (adapter.getCurrentChannelId() !== persistenceKey.split(':')[2]) return;
-            const payload: PersistedPayload = {
-                version: 1,
-                chats: latestChatsRef.current.map(({ key, time, html, nickname, text, badges, tabs }) => ({ key, time, html, nickname, text, badges, tabs })),
-            };
-            void saveWithEviction(persistenceKey, payload, adapter.chatOrder);
+            unsavedRef.current?.();
         }, PERSIST_INTERVAL_MS);
     }, [savedChats, persistenceKey]);
-    // key가 바뀌거나(채널 이동) 언마운트되면 예약된 저장을 취소.
+    // 채널을 떠나거나 창이 내려갈 때는 기다리지 않고 저장한다. persistenceKey로 하면 안 된다. 채팅 유지를 끌 때도
+    // 바뀌는데, 그때는 background가 저장된 채팅을 모두 지우므로 저장하면 지운 채팅이 되살아난다.
+    useEffect(() => () => unsavedRef.current?.(), [channelId]);
     useEffect(() => () => {
         if (persistTimerRef.current !== null) {
             window.clearTimeout(persistTimerRef.current);
