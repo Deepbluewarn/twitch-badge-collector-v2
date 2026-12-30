@@ -208,6 +208,16 @@ export function parseChzzkPacket(packet: unknown): ChzzkSocketChat[] {
 /** 다시보기 채팅 REST 주소 — `/service/v1/videos/{videoNo}/chats?playerMessageTime=…`. */
 export const VOD_CHATS_URL = /\/service\/v1\/videos\/(\d+)\/chats(?:\?|$)/;
 
+/** 다시보기 영상 정보 `/service/v3.1/videos/{videoNo}` (2026-12-30). 버전 숫자는 바뀔 수 있어 정하지 않는다 */
+export const VOD_INFO_URL = /\/service\/v[\d.]+\/videos\/\d+(?:\?|$)/;
+
+/** 영상 번호와 그 영상의 채널. 모양이 다르면 null */
+export function parseVodInfoResponse(body: unknown): { videoNo: string; channelId: string } | null {
+    const content = (body as Json | null)?.content;
+    const channelId = content?.channel?.channelId;
+    return content?.videoNo && typeof channelId === 'string' && channelId ? { videoNo: String(content.videoNo), channelId } : null;
+}
+
 /**
  * 다시보기 채팅 REST 응답(`{content: {previousVideoChats, videoChats, nextPlayerMessageTime}}`)의 채팅들.
  * 치지직은 재생 위치 기준 약 45초 분량을 미리 받아 두고 재생에 맞춰 하나씩 그린다.

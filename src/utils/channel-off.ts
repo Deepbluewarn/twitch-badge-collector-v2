@@ -17,7 +17,8 @@ export type Platform = 'twitch' | 'chzzk';
 /** key: `${platform}:${channelId}`. name·image는 꺼진 채널 목록(팝업 일반 설정)에 쓴다. */
 export type OffChannels = Record<string, { name?: string; image?: string; at: number }>;
 /** off는 채널이나 플랫폼이 꺼져 있으면 true. platformOff면 채널 스위치는 의미가 없다. */
-export interface ChannelInfo { platform: Platform; channelId: string | null; off: boolean; platformOff: boolean }
+/** channelId는 라이브에서만. filterChannelId는 채널을 지정한 필터와 비교할 채널로 다시보기에도 있다(filter-channel.ts) */
+export interface ChannelInfo { platform: Platform; channelId: string | null; filterChannelId?: string | null; off: boolean; platformOff: boolean }
 
 export const channelKey = (platform: Platform, id: string) => `${platform}:${id}`;
 export function parseChannelKey(key: string): { platform: Platform; id: string } {

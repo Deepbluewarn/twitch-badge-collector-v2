@@ -179,3 +179,24 @@ describe('installChzzkRestTap — 로그인 상태', () => {
         expect(open({ code: 500, content: null })).not.toHaveBeenCalled();
     });
 });
+
+describe('installChzzkRestTap: 다시보기 영상 정보', () => {
+    const get = (url: string, content: unknown) => {
+        const { target, post } = setup();
+        const xhr = new target.XMLHttpRequest() as unknown as FakeXHR;
+        xhr.open('GET', url);
+        xhr.finish(200, JSON.stringify({ code: 200, content }));
+        return post;
+    };
+    const INFO = { videoNo: 123, channel: { channelId: 'owner' } };
+
+    it('영상 번호와 채널을 post한다. 주소의 버전이 바뀌어도 읽는다', () => {
+        for (const v of ['v3.1', 'v2', 'v4'])
+            expect(get(`https://api.chzzk.naver.com/service/${v}/videos/123?dt=1`, INFO))
+                .toHaveBeenCalledWith({ action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', videoNo: '123', channelId: 'owner' });
+    });
+    it('채널이 없거나 다른 주소면 보내지 않는다', () => {
+        expect(get('https://api.chzzk.naver.com/service/v3.1/videos/123', { videoNo: 123 })).not.toHaveBeenCalled();
+        expect(get('https://api.chzzk.naver.com/service/v1/channels/owner/videos?page=0', INFO)).not.toHaveBeenCalled();
+    });
+});

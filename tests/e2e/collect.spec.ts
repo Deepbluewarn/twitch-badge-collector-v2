@@ -337,3 +337,30 @@ test.describe('트위치', () => {
         await expect.poll(kept, { timeout: 10000 }).toEqual(['twitch:streamer:live apple yes']);
     });
 });
+test('치지직 다시보기: 채널용 필터와 그 필터만 있는 탭을 그 채널의 영상에 적용하고, 다른 채널의 영상으로 옮기면 적용하지 않는다', covers('collect:vod-channel'), async ({ ext, open, net }) => {
+    const mine = 'c'.repeat(32), other = 'd'.repeat(32);
+    net.on(h => {
+        const no = /\/service\/v3\.1\/videos\/(\d+)$/.exec(h.path.split('?')[0])?.[1];
+        return no ? { json: { code: 200, content: { videoNo: Number(no), channel: { channelId: no === '222' ? other : mine } } } } : undefined;
+    });
+    await ext.set({
+        collectTabs: [{ id: 'default', name: '' }, { id: 't2', name: '채널 탭' }],
+        filter: [word('공통'), word('사과', { filterChannelId: mine, filterChannelName: '시험방송' }), word('포도', { filterChannelId: mine, tabId: 't2' })],
+    });
+    const host = await open('chzzk', '/video/111');
+    await host.say('공통 하나', '사과 하나', '배 하나');
+    await host.expectOnly(['공통 하나', '사과 하나'], ['배 하나']);
+    const popup = await ext.popup(host.page);
+    await popup.getByRole('button', { name: /수집 창 탭/ }).click();
+    await expect(popup.getByRole('option', { name: '채널 탭' })).toBeVisible();
+    await popup.close();
+    await host.page.evaluate(() => (window as any).fake.go('/video/222'));
+    await host.page.waitForTimeout(1500);
+    await host.say('공통 둘', '사과 둘');
+    await host.expectOnly(['공통 둘'], ['사과 둘']);
+    // 이미 받은 영상 정보는 치지직이 다시 부르지 않을 수 있다. 돌아와도 적용한다
+    await host.page.evaluate(() => (window as any).fake.go('/video/111'));
+    await host.page.waitForTimeout(1500);
+    await host.say('사과 셋');
+    await host.expectOnly(['사과 셋'], []);
+});

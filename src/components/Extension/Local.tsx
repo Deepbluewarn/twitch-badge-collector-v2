@@ -1,5 +1,5 @@
 import { whileConnected } from '@/utils/extension-api';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
 import useChatStream, { TBC_VOD_REWOUND_EVENT } from "@/hooks/useChatStream";
@@ -27,6 +27,7 @@ import { PartBoundary } from "./PartBoundary";
 import { CaptureBar, JumpToBottomButton } from "./PaneButtons";
 
 import { jumpFrom, jumpRowOf } from "@/content-scripts/base/jump-to-original";
+import { filterChannelOf, onVodChannel } from "@/content-scripts/base/filter-channel";
 
 import "./Local.css";
 
@@ -68,6 +69,9 @@ export default function Local({
         };
     }, [adapter]);
 
+    // 채널을 지정한 필터와 비교할 채널. 다시보기는 영상 정보가 와야 안다
+    const filterChannel = useSyncExternalStore(onVodChannel, () => filterChannelOf(adapter));
+
     // 채팅 유지: Adapter가 지원하고 라이브 모드 + 사용자 설정 on일 때만. 채널 단위 scope.
     // 설정을 읽기 전엔 정하지 않는다. 기본값(on)으로 불러오면 꺼 둔 사용자에게도 저장된 채팅이 복원된다
     const persistenceKey = (
@@ -92,7 +96,7 @@ export default function Local({
     const captureView = useMemo(() => ({ captureMode, selectedKeys }), [captureMode, selectedKeys]);
 
     // 수집 창 탭: 팝업에서 고른 탭의 채팅만 보인다. 이 채널에 쓰이지 않는 탭은 고를 수 없어 첫 탭으로.
-    const shownTabs = useMemo(() => visibleTabs(tabs, filterGroup, type, channelId), [tabs, filterGroup, type, channelId]);
+    const shownTabs = useMemo(() => visibleTabs(tabs, filterGroup, type, filterChannel), [tabs, filterGroup, type, filterChannel]);
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
@@ -160,8 +164,8 @@ export default function Local({
         updateChat(update);
     }, [updateChat]);
     // useChatStream은 처음 받은 판정 함수를 계속 쓴다 — 채널은 ref로 읽어야 SPA로 채널을 옮겨도 채널 지정 필터가 맞는다.
-    const filterChannelRef = useRef(channelId);
-    filterChannelRef.current = channelId;
+    const filterChannelRef = useRef(filterChannel);
+    filterChannelRef.current = filterChannel;
     const drawAgain = useChatStream(adapter, chat => {
         const r = checkFilter(chat, filterChannelRef.current);
         return {

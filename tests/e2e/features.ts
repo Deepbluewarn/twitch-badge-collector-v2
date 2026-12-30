@@ -45,6 +45,7 @@ export const FEATURES = define({
     'collect:html-fallback': { name: '소켓 없이 원본 줄로 수집', live: CONTENT },
     'collect:blind': { name: '가려진 채팅을 따라 가림', live: CONTENT },
     'collect:block-list': { name: '차단한 사람 제외', live: LOGIN },
+    'collect:vod-channel': { name: '채널용 필터를 그 채널의 다시보기에 적용', live: '영상 정보 응답이 필요해 가짜 페이지로만 본다' },
     'collect:channel-move': { name: '채널 이동', live: CONTENT },
     'collect:room-redraw': { name: '이동 없이 다시 그려진 채팅방 수집', live: CONTENT },
     'collect:vod': { name: '다시보기 수집', flags: ['vod'], live: 'ovm의 live 작업이 본다' },

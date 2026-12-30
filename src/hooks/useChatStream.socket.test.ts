@@ -96,8 +96,12 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         const { passed } = setup();
         const others = Array.from({ length: SEEN_LIMIT }, (_, i) => chat({ id: `x_${i}`, uid: 'x', badges: [] }));
         const first = chat(), last = chat({ id: 'u2_2000', uid: 'u2', time: 2000 });
-        sock({ kind: 'chats', recent: false, chats: [first, ...others, last] });
-        noOriginal();
+        // 나눠 넣는다. 한꺼번에 기다리는 채팅이 많으면 가짜 타이머가 몇 초씩 걸린다(실제 타이머는 그렇지 않다)
+        const all = [first, ...others, last];
+        for (let i = 0; i < all.length; i += 250) {
+            sock({ kind: 'chats', recent: false, chats: all.slice(i, i + 250) });
+            noOriginal();
+        }
         expect(passed).toHaveBeenCalledTimes(2);
         // 최근 채팅은 다시 와도 거르고, 상한 밖으로 밀려난 채팅은 기억에 없다
         sock({ kind: 'chats', recent: true, chats: [last] });

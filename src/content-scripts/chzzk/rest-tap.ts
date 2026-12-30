@@ -1,4 +1,4 @@
-import { BLOCK_LIST_URL, USER_STATUS_URL, VOD_CHATS_URL, parseBlockListResponse, parseUserStatusResponse, parseVodChatResponse } from "@/platform/chzzk-socket";
+import { BLOCK_LIST_URL, USER_STATUS_URL, VOD_CHATS_URL, VOD_INFO_URL, parseBlockListResponse, parseUserStatusResponse, parseVodChatResponse, parseVodInfoResponse } from "@/platform/chzzk-socket";
 import { isChannelOffNow } from '../base/channel-off-flag';
 import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 
@@ -8,27 +8,31 @@ import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } 
  * 바뀔 수 있어 둘 다 본다.
  *
  *  - 다시보기 채팅 `/service/v1/videos/{no}/chats` — ~45초 분량씩 미리 온다.
+ *  - 다시보기 영상 정보 `/service/v3.1/videos/{no}` — 채널을 지정한 필터가 그 채널의 다시보기에도 맞게.
  *  - 차단 목록 `privateUserBlocks/allUserIdHash` — 차단한 사용자의 채팅을 직접 그리지 않으려고.
  *  - 로그인 상태 `user/getUserStatus` — 내 채팅 기록에서 내 채팅을 알아보려고.
  */
 
 type Post = (msg: TbcSocketChatMessage) => void;
-/** 마지막으로 받은 차단 목록·로그인 상태 — 늦게 뜬 콘텐츠 스크립트가 달라고 하면 다시 보낸다 */
+/** 마지막으로 받은 차단 목록, 로그인 상태, 영상 정보 — 늦게 뜬 콘텐츠 스크립트가 달라고 하면 다시 보낸다 */
 let lastBlockList: TbcSocketChatMessage | null = null;
 let lastUserStatus: TbcSocketChatMessage | null = null;
+let lastVodInfo: TbcSocketChatMessage | null = null;
 // 꺼진 채널에서는 아무것도 넘기지 않는다
 const defaultPost: Post = (msg) => {
     if (msg.kind === 'block-list') lastBlockList = msg;
     if (msg.kind === 'user-status') lastUserStatus = msg;
+    if (msg.kind === 'vod-info') lastVodInfo = msg;
     if (!isChannelOffNow()) window.postMessage(msg, '*');
 };
 
-/** 모아보기나 보관함이 차단 목록을 달라고 하면(TBC_BLOCK_LIST_REQUEST) 마지막 목록과 로그인 상태를 다시 보낸다. */
+/** 모아보기나 보관함이 차단 목록을 달라고 하면(TBC_BLOCK_LIST_REQUEST) 마지막 목록과 로그인 상태, 영상 정보를 다시 보낸다. */
 export function installChzzkBlockListReplay() {
     window.addEventListener('message', e => {
         if (e.source !== window || e.data?.action !== TBC_BLOCK_LIST_REQUEST || isChannelOffNow()) return;
         if (lastBlockList) window.postMessage(lastBlockList, '*');
         if (lastUserStatus) window.postMessage(lastUserStatus, '*');
+        if (lastVodInfo) window.postMessage(lastVodInfo, '*');
     });
 }
 const TAPPED = Symbol.for('tbc.chzzkRestTap');
@@ -40,6 +44,13 @@ const ROUTES: { url: RegExp; toMessage: (body: unknown) => TbcSocketChatMessage 
         toMessage: body => {
             const chats = parseVodChatResponse(body);
             return chats.length ? { action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-chats', chats } : null;
+        },
+    },
+    {
+        url: VOD_INFO_URL,
+        toMessage: body => {
+            const info = parseVodInfoResponse(body);
+            return info && { action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', ...info };
         },
     },
     {

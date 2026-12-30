@@ -509,7 +509,7 @@ export default function useChatStream(
                 }
                 return;
             }
-            if (msg.kind === 'user-status') return;
+            if (msg.kind === 'user-status' || msg.kind === 'vod-info') return;
             socketActive = true;
             if (msg.kind === 'blind') { applyBlind(msg.event); return; }
             if (msg.kind !== 'chats') return;

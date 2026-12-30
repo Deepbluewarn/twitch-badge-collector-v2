@@ -11,6 +11,7 @@ import { onTeardown } from './lifecycle';
 import { CHANNEL_INFO_MESSAGE, CHANNEL_OFF_BADGE_MESSAGE, CHANNEL_OFF_KEY, PLATFORM_OFF_KEY, channelKey, getOffChannels, getOffPlatforms, type ChannelInfo } from '@/utils/channel-off';
 import { CHAT_ATTR, PROCESSED_CHAT_CLASS } from '@/interfaces/chat-attributes';
 import { CHANNEL_OFF_CLASS } from './channel-off-flag';
+import { filterChannelOf } from './filter-channel';
 
 export { CHANNEL_OFF_CLASS };
 
@@ -49,7 +50,7 @@ export function setupChannelOff(adapter: PlatformAdapter, onChange: (off: boolea
     addStorageUpdateListener(key => { if (key === CHANNEL_OFF_KEY || key === PLATFORM_OFF_KEY) evaluate(); });
     browser.runtime.onMessage.addListener((msg: { type?: string }, _sender, sendResponse) => {
         if (!isTop || msg?.type !== CHANNEL_INFO_MESSAGE) return;
-        sendResponse({ platform: adapter.type, channelId: currentChannel(), off, platformOff } satisfies ChannelInfo);
+        sendResponse({ platform: adapter.type, channelId: currentChannel(), filterChannelId: filterChannelOf(adapter), off, platformOff } satisfies ChannelInfo);
     });
     return { evaluate, isOff: () => off };
 }

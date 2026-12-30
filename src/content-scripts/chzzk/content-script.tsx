@@ -25,6 +25,7 @@ import { keepCollectClearOfFixedOverlay } from "./fixed-overlay";
 import { setupScramble } from "./scramble";
 import { setupSlimChat } from "../base/slim-chat";
 import { chzzkSlimChat } from "./slim-chat";
+import { watchVodChannel } from "../base/filter-channel";
 
 async function bootstrap() {
     // 업데이트 전 버전의 스크립트를 물러나게 하고 남은 창을 치운 뒤, 연결이 끊기는지 지켜본다.
@@ -61,6 +62,7 @@ async function bootstrap() {
     });
 
     const adapter = new ChzzkAdapter();
+    onTeardown(watchVodChannel());
     // 보관함(라이브)과 내 채팅 — 모아보기 창과 따로, 소켓 채팅을 바로 받아 기록한다. 꺼진 채널은 소켓 탭이 넘기지 않는다.
     // 채팅 소켓은 맨 위 창에만 있다.
     const liveChannel = () => {

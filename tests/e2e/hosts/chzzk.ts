@@ -82,7 +82,7 @@ function client() {
         me: () => fetch('https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus').then(r => r.json()),
         blocks: () => fetch('https://comm-api.game.naver.com/nng_main/v1/privateUserBlocks/allUserIdHash').then(r => r.json()),
         /** 방송 페이지 안에서 다른 채널로 이동(SPA) */
-        go(path: string) { history.pushState({}, '', path); room = location.pathname.split('/')[2]; w.fake.mount(); old = ws; ws = openSocket(); w.fake.connect(); },
+        go(path: string) { history.pushState({}, '', path); room = location.pathname.split('/')[2]; w.fake.mount(); old = ws; ws = openSocket(); w.fake.connect(); info(); },
         mount() { document.getElementById('root')!.innerHTML = w.__shell; },
         power() {
             const b = document.createElement('button');
@@ -91,6 +91,9 @@ function client() {
             document.querySelector('._tools_19u4u_125')!.append(b);
         },
     };
+    /** 다시보기를 열거나 옮기면 치지직이 스스로 부르는 영상 정보. 영상의 채널이 들어 있다 */
+    const info = () => { if (vod) fetch(`https://api.chzzk.naver.com/service/v3.1/videos/${room}?dt=1`).catch(() => {}); };
+    info();
     setTimeout(() => w.fake.connect(), 50);
 }
 
