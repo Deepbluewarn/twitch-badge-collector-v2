@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { PlatformAdapter } from "@/platform";
+import { sameChannel } from "@/platform/chat-channel";
 import { convertToJSX } from "@/utils/converter";
 import type { ChatUpdate, PassedChat } from "./useChatStream";
 import { CappedMap } from "@/utils/capped";
@@ -44,15 +45,15 @@ export interface SavedChat {
     text: string;
     /** bar preview 배지 그림 주소. 이 필드가 생기기 전에 저장된 채팅엔 없다. */
     badges?: string[];
-    /** 디버그용 — 이 chat이 어느 채널(persistenceKey)에서 수집됐는지. hover tooltip. */
-    channel?: string;
+    /** 어느 채널의 채팅인지. 창에는 지금 보는 채널의 것만 보인다(onlyChannel) */
+    channel: string | null;
     /** 걸린 수집 창 탭 id. 없으면(탭이 생기기 전 채팅, 업데이트 때 옛 창에서 떠 온 채팅) 첫 탭 */
     tabs?: string[];
 }
 
 interface PersistedPayload {
     version: 1;
-    chats: Pick<SavedChat, 'key' | 'time' | 'html' | 'nickname' | 'text' | 'badges' | 'channel' | 'tabs'>[];
+    chats: Pick<SavedChat, 'key' | 'time' | 'html' | 'nickname' | 'text' | 'badges' | 'tabs'>[];
 }
 
 /** 수집 창 탭 보기. 없으면 탭 구분 없이 모두 보인다 */
@@ -83,6 +84,15 @@ function blindChat(c: SavedChat, ev: ChzzkBlindEvent): SavedChat {
 
 /** 기억해 둘 가림 신호 수. 저장된 채팅을 불러오기 전에 온 신호를 불러온 뒤 적용한다 */
 const BLIND_LIMIT = 500;
+
+/**
+ * 수집 창에 다른 채널의 채팅이 보이지 않게 하는 한 곳. 채팅이 어느 길로 언제 들어왔든 그리기, 막대 미리보기, 저장,
+ * 캡처는 모두 이것을 거친 목록만 본다. 채널이 없는 페이지에서는 거르지 않는다(같은 채널로 돌아오면 그대로 있게)
+ */
+function onlyChannel(list: SavedChat[], channelId: string | null | undefined): SavedChat[] {
+    if (!channelId || list.every(c => sameChannel(c.channel, channelId))) return list;
+    return list.filter(c => sameChannel(c.channel, channelId));
+}
 
 const tabsOf = (c: SavedChat, first: string) => c.tabs ?? [first];
 
@@ -169,7 +179,7 @@ async function loadPersisted(key: string): Promise<SavedChat[]> {
         restored: true,
         nickname: c.nickname ?? '',
         text: c.text ?? '',
-        channel: c.channel ?? key,
+        channel: key.split(':')[2],
     }));
 }
 
@@ -199,7 +209,8 @@ export default function useFilteredChatBuffer(
     capture?: CaptureViewState,
     tabView?: TabView,
 ) {
-    const [savedChats, setSavedChats] = useState<SavedChat[]>([]);
+    const [allChats, setSavedChats] = useState<SavedChat[]>([]);
+    const savedChats = useMemo(() => onlyChannel(allChats, channelId), [allChats, channelId]);
     const persistTimerRef = useRef<number | null>(null);
     const isHydratedRef = useRef(false);
     const blindsRef = useRef(new CappedMap<string, ChzzkBlindEvent>(BLIND_LIMIT));
@@ -254,8 +265,8 @@ export default function useFilteredChatBuffer(
         const prev = prevChannelIdRef.current;
         prevChannelIdRef.current = channelId;
         if (prev === undefined || prev === channelId) return;
-        // 옛 채널 chat 즉시 비움. persistence 켜져 있으면 아래 load가 새 채널 것으로 채움.
-        setSavedChats([]);
+        // 옛 채널 chat은 이미 보이지 않는다(onlyChannel). 여기서는 메모리에서 치운다. 새 채널 것은 이미 왔을 수 있어 남긴다.
+        setSavedChats(prev => onlyChannel(prev, channelId));
         isHydratedRef.current = false;
         emitPreviewCleared();
     }, [channelId]);
@@ -272,7 +283,7 @@ export default function useFilteredChatBuffer(
             return ev ? blindChat(c, ev) : c;
         };
         const leftover = takeLeftoverChats(channelIdRef.current).map(c => ({
-            ...c, restored: true, nickname: '', text: '', channel: persistenceKey,
+            ...c, restored: true, nickname: '', text: '',
         })).map(withBlind);
         if (leftover.length > 0) {
             const kept = trimChats(leftover, maxChats, adapter.chatOrder, firstTabRef.current);
@@ -357,7 +368,7 @@ export default function useFilteredChatBuffer(
             if (adapter.getCurrentChannelId() !== persistenceKey.split(':')[2]) return;
             const payload: PersistedPayload = {
                 version: 1,
-                chats: latestChatsRef.current.map(({ key, time, html, nickname, text, badges, channel, tabs }) => ({ key, time, html, nickname, text, badges, channel, tabs })),
+                chats: latestChatsRef.current.map(({ key, time, html, nickname, text, badges, tabs }) => ({ key, time, html, nickname, text, badges, tabs })),
             };
             void saveWithEviction(persistenceKey, payload, adapter.chatOrder);
         }, PERSIST_INTERVAL_MS);
@@ -370,10 +381,11 @@ export default function useFilteredChatBuffer(
         }
     }, [persistenceKey]);
 
-    const addChat = useCallback(({ clone, key, time, prevKey, nickname, text, badges, tabs }: PassedChat) => {
+    const addChat = useCallback(({ clone, key, time, prevKey, nickname, text, badges, tabs, channel = null }: PassedChat) => {
         // 확장과 끊긴 뒤(업데이트로 새 스크립트가 오는 중)엔 창을 건드리지 않는다. 다시 그리다 확장 API가
         // 던지면 React가 창을 통째로 내리고, 새 스크립트가 넘겨받을 채팅(salvage.ts)이 사라진다.
         if (!contextAlive()) return;
+        const from = channel ?? adapter.getCurrentChannelId();
         setSavedChats(prev => {
             // dedupe: 같은 세션은 key로(안정적인 React key 또는 동일 채팅 재발화 방지).
             // cross-session backfill은 time과 작성자로(서버 timestamp — 같은 채팅엔 같은 값).
@@ -392,7 +404,7 @@ export default function useFilteredChatBuffer(
             // time/sort 안 씀. chzzk의 time이 도착 순서와 어긋나는 경우 있어 신뢰 불가.
             // host DOM 순서는 항상 진실이므로 그걸 미러링.
             // 기존 buffer 요소의 순서는 절대 변경 안 함 — 새 chat의 자리만 찾아 splice.
-            const newEntry: SavedChat = { key, time, html: clone.outerHTML, restored: false, nickname, text, badges, channel: persistenceKey, ...(tabs ? { tabs } : {}) };
+            const newEntry: SavedChat = { key, time, html: clone.outerHTML, restored: false, nickname, text, badges, channel: from, ...(tabs ? { tabs } : {}) };
             let next: SavedChat[];
             if (prevKey === null) {
                 // newest-bottom(twitch)에서 null은 "앞에 key 달린 형제가 없음"이다 — 처음 들어온
@@ -505,13 +517,10 @@ export default function useFilteredChatBuffer(
                 if (hidden) node.setAttribute(CHAT_ATTR.TAB_HIDDEN, '');
                 if (mode) node.classList.add(CAPTURE_MODE_CLASS);
                 if (selected) node.classList.add(CAPTURE_SELECTED_CLASS);
-                // 디버그: hover 시 이 chat이 수집된 채널 표시. channel = persistenceKey
-                // (`chatHistory:{type}:{channelId}:live`) — id만 뽑아 tooltip에.
-                if (c.channel) {
-                    const parts = c.channel.split(':');
-                    const channelId = parts[2] ?? c.channel;
-                    node.setAttribute('title', uiMessage(c.restored ? 'chatSourceRestored' : 'chatSource', [channelId]));
-                }
+                // 창을 바꿀 때 새 창이 읽는다(salvage.ts)
+                if (c.channel) node.setAttribute(CHAT_ATTR.FROM, c.channel);
+                // 저장해 둔 채팅은 hover 때 채널을 보인다(디버그용)
+                if (c.restored && c.channel) node.setAttribute('title', uiMessage('chatSourceRestored', [c.channel]));
             }
             const content = node ? convertToJSX(node) : null;
             const el = React.createElement(

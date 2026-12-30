@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Host, LIVE_CHANNEL, covers, everything, expect, filter, test, word } from './harness';
+import { OTHER_CHANNEL } from './hosts/chzzk';
 
 /** 화면이 없는 일: 설치, OTA, 배지 목록, 통계 */
 test('설치하면 기본 필터, 탭, 설정이 들어간다', covers('install'), async ({ ext }) => {
@@ -42,6 +43,53 @@ test('설치 전부터 열려 있던 방송에서 새로고침 없이 수집한�
         await expect(hosts[0].pane).toHaveCount(1);
         await hosts[0].say('새로고침 뒤');
         await expect(hosts[0].row('새로고침 뒤')).toHaveCount(1);
+    } finally {
+        await ctx.close();
+        rmSync(profile, { recursive: true, force: true });
+    }
+});
+test('확장이 업데이트되어 창이 바뀌는 순간 채널을 옮겨도 섞이지 않는다', covers('collect:channel-move', 'install:open-tab'), async ({ net }) => {
+    const profile = mkdtempSync(join(tmpdir(), 'tbc-e2e-update-'));
+    const ctx = await chromium.launchPersistentContext(profile, {
+        channel: 'chromium', headless: true, locale: 'ko-KR', viewport: { width: 1280, height: 860 }, proxy: { server: net.proxyUrl },
+        ignoreDefaultArgs: ['--disable-extensions'], args: ['--enable-unsafe-extension-debugging', '--lang=ko', '--mute-audio', '--ignore-certificate-errors'],
+    });
+    try {
+        const cdp = await ctx.browser()!.newBrowserCDPSession();
+        const load = () => cdp.send('Extensions.loadUnpacked' as any, { path: process.env.E2E_EXT_DIR! } as any);
+        const started = ctx.waitForEvent('serviceworker');
+        await load();
+        const sw = await started;
+        await new Promise(r => setTimeout(r, 2000)); // 설치 때 넣는 기본 필터가 시험 필터를 덮지 않게
+        await sw.evaluate(f => (globalThis as any).chrome.storage.local.set({ filter: f }), [everything(), everything('twitch')]);
+        const hosts: Host[] = [];
+        for (const [type, url, to] of [['chzzk', `https://chzzk.naver.com/live/${LIVE_CHANNEL}`, `/live/${OTHER_CHANNEL}`], ['twitch', 'https://www.twitch.tv/streamer', '/other']] as const) {
+            const page = await ctx.newPage();
+            await page.goto(url);
+            const h = new Host(page, type);
+            await expect(h.pane, type).toHaveCount(1);
+            await h.say('앞 하나', '앞 둘');
+            await expect(h.rows, type).toHaveCount(2);
+            // 옛 창이 걷히는 순간 옮긴다
+            await page.evaluate(path => {
+                const w = window as any, pane = document.querySelector('[id^="tbc-clone__"]')!;
+                new MutationObserver((_, o) => {
+                    if (pane.isConnected) return;
+                    o.disconnect();
+                    if (w.fake.go) w.fake.go(path); else history.pushState({}, '', path);
+                    w.moved = true;
+                }).observe(document, { childList: true, subtree: true });
+            }, to);
+            hosts.push(h);
+        }
+        await load();
+        for (const h of hosts) {
+            await h.page.waitForFunction(() => (window as any).moved);
+            await expect(h.pane, h.type).toHaveCount(1);
+            await h.page.waitForTimeout(1500);
+            await h.chat({ text: '새 채널', from: h.type === 'chzzk' ? OTHER_CHANNEL : 'other' });
+            await h.expectOnly(['새 채널'], ['앞 하나', '앞 둘']);
+        }
     } finally {
         await ctx.close();
         rmSync(profile, { recursive: true, force: true });

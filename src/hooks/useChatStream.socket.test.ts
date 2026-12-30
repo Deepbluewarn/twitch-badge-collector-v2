@@ -189,41 +189,32 @@ describe('useChatStream: 채널을 옮긴 뒤 앞 채널의 채팅', () => {
         sock({ kind: 'chats', recent: false, channelId, chats: [chat(over)] });
     const move = (id: string) => vi.mocked(adapter.getCurrentChannelId).mockReturnValue(id);
 
-    it.each([['채널이 적힌', 'a'], ['채널이 적히지 않은', undefined]])('원본을 기다리던 채팅을 새 창에 넣지 않는다 (%s 메시지)', (_, id) => {
+    // 다른 채널의 것을 보이지 않게 하는 일은 버퍼(onlyChannel)가 한다. 여기서는 받은 채널이 끝까지 적혀 가는지 본다
+    const channels = (passed: ReturnType<typeof setup>['passed']) => passed.mock.calls.map(c => [c[0].key, c[0].channel]);
+
+    it.each([['채널이 적힌', 'a'], ['채널이 적히지 않은', undefined]])('원본을 기다리는 사이 옮겨도 받은 채널로 적는다 (%s 메시지)', (_, id) => {
         const { passed } = setup();
         from(id);
         move('b');
         noOriginal();
-        expect(passed).not.toHaveBeenCalled();
+        expect(channels(passed)).toEqual([['u1_1000', 'a']]);
     });
 
-    it('기다리는 중 블라인드돼도 넣지 않는다', () => {
+    it('기다리는 중 블라인드돼도 받은 채널로 적는다', () => {
         const { passed } = setup();
         from('a');
         move('b');
         sock({ kind: 'blind', event: { id: 'u1_1000', blindType: 'HIDDEN' } });
-        noOriginal();
-        expect(passed).not.toHaveBeenCalled();
+        expect(channels(passed)).toEqual([['u1_1000', 'a']]);
     });
 
-    it('늦게 온 앞 채널의 채팅은 넣지 않고, 새 채널의 채팅은 넣는다', () => {
+    it('옮긴 뒤 늦게 온 앞 채널의 채팅은 앞 채널로 적는다', () => {
         const { passed } = setup();
         move('b');
         from('a');
         from('b', { id: 'u2_2000', uid: 'u2', time: 2000 });
         noOriginal();
-        expect(passed.mock.calls.map(c => c[0].key)).toEqual(['u2_2000']);
-    });
-
-    it('앞 채널로 돌아가면 넣지 않았던 채팅이 최근 채팅으로 다시 들어온다', () => {
-        const { passed } = setup();
-        from('a');
-        move('b');
-        noOriginal();
-        move('a');
-        from('a');
-        noOriginal();
-        expect(passed).toHaveBeenCalledTimes(1);
+        expect(channels(passed)).toEqual([['u1_1000', 'a'], ['u2_2000', 'b']]);
     });
 });
 

@@ -27,6 +27,8 @@ function client() {
     const openSocket = () => vod ? null : new WebSocket('wss://kr-ss1.chat.naver.com/chat');
     /** 채널을 옮기면 실제처럼 소켓을 새로 연다. 앞 채널의 소켓(old)은 닫히기 전까지 채팅이 더 온다 */
     let ws = openSocket(), old: WebSocket | null = null;
+    /** 채팅창이 속한 채널. 주소가 먼저 바뀌고 채팅창은 뒤에 바뀐다. 줄마다 적혀 있다(2026-12-30 실제 페이지) */
+    let room = location.pathname.split('/')[2];
     const cid = () => `CID${location.pathname}`;
     const packet = (p: unknown, to = ws) => to?.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(p) }));
     const esc = (s: string) => s.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
@@ -49,7 +51,7 @@ function client() {
             ? `<div class="_container_dn_1"><div class="_header_dn_2"><button type="button" class="_profile_button_dn_3" aria-haspopup="true">${name}</button></div><p class="_text_dn_4">${text}</p><strong class="_money_dn_5">${c.amount}</strong></div>`
             : `<div class="_container_jbnq0_1"><div class="_chatting_message_jbnq0_21"><button type="button" class="_nickname_jbnq0_33" aria-haspopup="true" aria-expanded="false">${name}</button><span class="_text_jbnq0_1">${text}</span></div></div>`;
         (el as any)[PROPS] = { children: { props: { isReplayChat: vod, chatMessage: {
-            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, originalContent: c.text, extras: { emojis: c.emojis, ...(c.type === 10 ? { payAmount: c.amount } : {}) }, profile: { nickname: c.nick, ...subOf(c) },
+            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, originalContent: c.text, extras: { emojis: c.emojis, ...(vod ? {} : { streamingChannelId: c.from ?? room }), ...(c.type === 10 ? { payAmount: c.amount } : {}) }, profile: { nickname: c.nick, ...subOf(c) },
             displayBadgeList: c.badges.map((imageSource: string) => ({ imageSource })),
         } } } };
         // 닉네임을 누르면 그 채팅 안에 프로필 창이 열린다
@@ -80,7 +82,7 @@ function client() {
         me: () => fetch('https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus').then(r => r.json()),
         blocks: () => fetch('https://comm-api.game.naver.com/nng_main/v1/privateUserBlocks/allUserIdHash').then(r => r.json()),
         /** 방송 페이지 안에서 다른 채널로 이동(SPA) */
-        go(path: string) { history.pushState({}, '', path); w.fake.mount(); old = ws; ws = openSocket(); w.fake.connect(); },
+        go(path: string) { history.pushState({}, '', path); room = location.pathname.split('/')[2]; w.fake.mount(); old = ws; ws = openSocket(); w.fake.connect(); },
         mount() { document.getElementById('root')!.innerHTML = w.__shell; },
         power() {
             const b = document.createElement('button');

@@ -21,9 +21,10 @@ const passed = (over: Partial<PassedChat> = {}): PassedChat => ({
     ...over,
 });
 
-// adapter는 chatOrder 속성만 buffer가 사용. 그 외 메서드/필드는 mock.
+// adapter는 chatOrder와 지금 보는 채널만 buffer가 사용. 그 외 메서드/필드는 mock.
+let page: string | null = 'aaa';
 function makeAdapter(chatOrder: 'newest-top' | 'newest-bottom'): PlatformAdapter {
-    return { chatOrder } as unknown as PlatformAdapter;
+    return { chatOrder, getCurrentChannelId: () => page } as unknown as PlatformAdapter;
 }
 
 describe('useFilteredChatBuffer', () => {
@@ -160,6 +161,7 @@ describe('useFilteredChatBuffer', () => {
     // undefined라 (a) 설정 off면 영영 안 비워지고 (b) live→non-live→live 경유 시
     // 직전 채널 기억이 날아가 감지 자체를 놓쳤다.
     describe('channel switch', () => {
+        afterEach(() => { page = 'aaa'; });
         const renderWithChannel = (initial: string | null) => renderHook(
             ({ ch }: { ch: string | null }) => useFilteredChatBuffer(makeAdapter('newest-top'), 100, ch),
             { initialProps: { ch: initial } },
@@ -186,6 +188,35 @@ describe('useFilteredChatBuffer', () => {
 
             rerender({ ch: 'bbb' });
             expect(result.current.chats).toEqual([]);
+        });
+
+        it('어느 길로 언제 들어왔든 다른 채널의 채팅은 보이지 않고, 그 채널로 돌아가면 보인다', () => {
+            const { result, rerender } = renderWithChannel('aaa');
+            const keys = () => result.current.savedChats.map(c => c.key);
+            const add = (key: string, channel?: string) => act(() => result.current.addChat(passed({ key, time: 1, channel })));
+            add('a1', 'aaa');
+            // 주소는 바뀌었지만 창은 아직 모르는 사이에 온 새 채널의 채팅
+            page = 'bbb';
+            add('b1', 'bbb');
+            expect(keys()).toEqual(['a1']);
+            rerender({ ch: 'bbb' });
+            expect(keys()).toEqual(['b1']);
+            expect(result.current.chats).toHaveLength(1);
+            // 옮긴 뒤 늦게 온 앞 채널의 채팅
+            add('a2', 'aaa');
+            expect(keys()).toEqual(['b1']);
+            // 채널이 적히지 않았으면 지금 보는 채널로 본다
+            add('b2');
+            expect(keys().sort()).toEqual(['b1', 'b2']);
+            page = 'aaa';
+            rerender({ ch: 'aaa' });
+            expect(keys()).toEqual(['a2']);
+        });
+
+        it('트위치 주소의 대소문자는 같은 채널로 본다', () => {
+            const { result } = renderWithChannel('StreamerName');
+            act(() => result.current.addChat(passed({ channel: 'streamername' })));
+            expect(result.current.chats).toHaveLength(1);
         });
 
         it('keeps chats when the same channel id re-renders', () => {
@@ -236,7 +267,7 @@ describe('useFilteredChatBuffer 캡처 선택', () => {
 });
 
 describe('trimChats — 수집 창 탭마다 센다', () => {
-    const c = (key: string, tabs?: string[]): SavedChat => ({ key, time: 0, html: '', restored: false, nickname: '', text: '', ...(tabs ? { tabs } : {}) });
+    const c = (key: string, tabs?: string[]): SavedChat => ({ key, time: 0, html: '', restored: false, nickname: '', text: '', channel: null, ...(tabs ? { tabs } : {}) });
     it('탭이 하나면 전체에서 오래된 쪽부터', () => {
         const list = [c('1'), c('2'), c('3')];
         expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['2', '3']);

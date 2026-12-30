@@ -28,7 +28,7 @@ import { chzzkSlimChat } from "./slim-chat";
 
 async function bootstrap() {
     // 업데이트 전 버전의 스크립트를 물러나게 하고 남은 창을 치운 뒤, 연결이 끊기는지 지켜본다.
-    startInstance('chzzk');
+    startInstance('chzzk', new ChzzkAdapter().getCurrentChannelId());
     // 소켓 모드 비율 배포 판정(isSocketRenderEnabled)은 동기라, 설치별 숫자를 먼저 읽어 둔다.
     await Promise.all([manifestReady, ensureRolloutBucket()]);
 
@@ -135,7 +135,7 @@ async function bootstrap() {
                 if (lastDisplayMode !== displayMode) return;
                 if (channelOff.isOff() || adapter.getPageMode() !== 'live') { endHandoff(); return; }
                 // 보이던 채팅은 새 창이 이어받는다. 채팅 유지를 끈 사용자는 저장소에 남은 것이 없다
-                salvageWhile('chzzk', () => {
+                salvageWhile('chzzk', adapter.getCurrentChannelId(), () => {
                     liveContainer.destroy();
                     liveContainer.restoreHost();
                     floatingLive.destroy();

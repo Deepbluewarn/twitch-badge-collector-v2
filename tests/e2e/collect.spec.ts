@@ -171,6 +171,44 @@ test('치지직: 다른 채널로 이동한 뒤 앞 채널의 채팅이 새 채�
     await expect(host.row('늦게 온 앞 채널')).toHaveCount(0);
     await expect(host.row('새 채널')).toHaveCount(1);
 });
+test('치지직 HTML 경로: 주소가 바뀐 뒤 그려진 앞 채널의 줄은 들어가지 않고, 다른 채널이 적힌 정상 채팅은 들어간다', covers('collect:channel-move'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open('chzzk', undefined, { init: `try { localStorage.setItem('tbc:socket-render','0') } catch {}` });
+    await host.say('앞 채널');
+    await expect(host.row('앞 채널')).toHaveCount(1);
+    await host.page.evaluate(id => history.pushState({}, '', `/live/${id}`), OTHER_CHANNEL);
+    await expect(host.rows).toHaveCount(0);
+    await host.page.waitForTimeout(400);
+    await host.say('늦은 앞 채널');
+    await host.chat({ text: '새 채널', from: OTHER_CHANNEL });
+    await host.chat({ text: '적힌 채널이 다른 채팅', from: 'e'.repeat(32) });
+    await host.expectOnly(['새 채널', '적힌 채널이 다른 채팅'], ['늦은 앞 채널']);
+});
+for (const persist of ['on', 'off']) for (const mode of ['floating', 'inline']) {
+    test(`치지직: 표시 방식을 ${mode}로 바꾸는 순간 채널을 옮겨도 섞이지 않는다 (채팅 유지 ${persist})`, covers('collect:channel-move', 'setting:displayMode'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything()], chatPersistence: persist, displayMode: mode === 'floating' ? 'inline' : 'floating' });
+        const host = await open();
+        await host.say('앞 하나', '앞 둘');
+        await expect(host.rows).toHaveCount(2);
+        // 옛 창이 걷히는 순간 옮긴다
+        await host.page.evaluate(id => {
+            const pane = document.querySelector('#tbc-clone__chzzkui')!;
+            new MutationObserver((_, o) => {
+                if (pane.isConnected) return;
+                o.disconnect();
+                (window as any).fake.go(`/live/${id}`);
+                (window as any).moved = true;
+            }).observe(document, { childList: true, subtree: true });
+        }, OTHER_CHANNEL);
+        await ext.set({ displayMode: mode });
+        await host.page.waitForFunction(() => (window as any).moved);
+        await expect(host.pane).toBeAttached();
+        await host.page.waitForTimeout(1000);
+        await host.say('새 채널');
+        await host.page.waitForTimeout(1300);
+        await host.expectOnly(['새 채널'], ['앞 하나', '앞 둘']);
+    });
+}
 test('치지직: 페이지 이동 없이 채팅방이 다시 그려져도 수집한다', covers('collect:room-redraw'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     // 소켓을 막아 원본 줄로만 수집한다. 페이지 쪽 관찰자도 새 채팅방에 다시 붙어야 한다
@@ -228,6 +266,20 @@ test.describe('트위치', () => {
             await ext.used('twitch');
         });
     }
+    test('주소가 바뀐 뒤 그려진 앞 채널의 줄은 들어가지 않고, 합동 방송의 다른 채널 채팅은 들어간다', covers('collect:channel-move'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything('twitch')] });
+        const host = await open('twitch', '/Streamer');
+        await host.chat({ text: '앞 채널', from: 'streamer' });
+        await expect(host.row('앞 채널')).toHaveCount(1);
+        await host.page.evaluate(() => history.pushState({}, '', '/other'));
+        await expect(host.rows).toHaveCount(0);
+        await host.page.waitForTimeout(500);
+        await host.chat({ text: '늦은 앞 채널', from: 'streamer' });
+        await host.chat({ text: '새 채널', from: 'other' });
+        await host.chat({ text: '합동 방송', from: 'guest' });
+        await host.expectOnly(['새 채널', '합동 방송'], ['늦은 앞 채널']);
+    });
+
     test('다시보기', covers('collect:vod'), async ({ ext, open }) => {
         await ext.set({ filter: [word('apple', tw)] });
         const host = await open('twitch', '/videos/123');

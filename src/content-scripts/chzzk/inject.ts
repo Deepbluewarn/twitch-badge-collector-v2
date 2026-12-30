@@ -2,9 +2,10 @@ import { getReactProps } from "@/utils/react";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { Observer } from "../base/observer";
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TbcChatPassedMessage } from "@/interfaces/chat-attributes";
-import { getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
+import { extractChannelId, getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
 import { chzzkKindInfo, subscriberFromProps } from "@/platform/chzzk-socket";
 import { setKindAttrs } from "@/platform/kind-detail";
+import { createChatChannel } from "@/platform/chat-channel";
 
 // 종류를 읽는 props 경로. OTA manifest에 없으면(옛 manifest) 이 값을 쓴다
 const KIND_PATHS = {
@@ -14,6 +15,9 @@ const KIND_PATHS = {
     messagePayAmount: "children.props.chatMessage.extras.payAmount",
     messageProfile: "children.props.chatMessage.profile",
 };
+
+const STREAMING_CHANNEL_PATH = "children.props.chatMessage.extras.streamingChannelId";
+const channelOf = createChatChannel(() => extractChannelId(location.pathname, getPlatformConfig('chzzk')));
 
 const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
     // 꺼진 채널 — 원본 채팅에 아무것도 붙이지 않고 넘기지도 않는다
@@ -42,6 +46,9 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
             const key = messageKey ?? '';
             el.setAttribute(CHAT_ATTR.KEY, key);
             el.setAttribute(CHAT_ATTR.TIME, String(time ?? ''));
+            const said = getAtPath<unknown>(_props, STREAMING_CHANNEL_PATH);
+            const channel = channelOf(typeof said === 'string' ? said : null);
+            if (channel) el.setAttribute(CHAT_ATTR.FROM, channel);
             el.setAttribute(CHAT_ATTR.BADGES, JSON.stringify(badges?.map((e) => e.imageSource) ?? []));
             if (isReplayChat) el.setAttribute(CHAT_ATTR.REPLAY_CHAT, String(isReplayChat));
             // 채팅 종류: 소켓과 같은 원본(type, originalContent, extras.emojis). type은 모든 채팅에 있어
@@ -76,6 +83,7 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
                 key,
                 time: typeof time === 'number' ? time : parseInt(String(time ?? '0'), 10) || 0,
                 prevKey,
+                channel,
                 html: (el as HTMLElement).outerHTML,
             };
             window.postMessage(msg, '*');
@@ -86,6 +94,7 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
 let observers: Observer[] = [];
 
 function init() {
+    channelOf();
     // 이전 감시를 끊고 붙는다 — 안 끊으면 SPA 이동/manifest 갱신마다 감시가 쌓여 채팅이 중복 전달된다.
     observers.forEach(o => o.disconnect());
     const sel = getPlatformConfig('chzzk').selectors;

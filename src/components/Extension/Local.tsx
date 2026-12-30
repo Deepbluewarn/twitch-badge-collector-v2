@@ -151,7 +151,7 @@ export default function Local({
         markUsage(type);
         if (videoSelector) markUsage('vod');
         // 트위치는 채팅 시각을 넘기지 않는다(0) — 받은 시각으로 남긴다
-        if (chat.archive) archiveRef.current?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive });
+        if (chat.archive) archiveRef.current?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive }, chat.channel ?? undefined);
         addChat(chat);
     }, [addChat, type, videoSelector]);
     const onChatUpdated = useCallback((update: Parameters<typeof updateChat>[0]) => {

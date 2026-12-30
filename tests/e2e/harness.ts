@@ -25,6 +25,8 @@ export interface ChatInput {
     type?: number; amount?: number; bits?: number; emoteOnly?: boolean; time?: number; playerTime?: number; native?: boolean; socket?: boolean;
     /** 채널을 옮기기 전의 소켓으로 보낸다 */
     old?: boolean;
+    /** 줄에 적힌 채널. 없으면 채팅창의 채널 */
+    from?: string;
 }
 
 let fed = 0;

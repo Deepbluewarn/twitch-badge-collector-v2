@@ -20,6 +20,8 @@ export const CHAT_ATTR = {
     CHANNEL: 'data-tbc-chat-channel',
     /** Twitch 전용: 채널 id (구독 배지 채널 스코프용 — VOD 케이스) */
     CHANNEL_ID: 'data-tbc-chat-channel-id',
+    /** 이 채팅을 받은 채널(getCurrentChannelId와 같은 값, chat-channel.ts). 수집 창은 지금 보는 채널의 것만 보인다 */
+    FROM: 'data-tbc-chat-from',
     /** Chzzk 전용: 다시보기 채팅 여부 (truthy 문자열) */
     REPLAY_CHAT: 'data-tbc-chat-replay-chat',
     /** JSON.stringified 채팅 종류 배열(ChatKind). 없으면 종류를 못 읽은 것 */
@@ -67,6 +69,8 @@ export interface TbcChatPassedMessage {
     time: number;
     /** host DOM 직전 chat sibling의 key. 같은 inject.ts 동기 컨텍스트에서 추출되어 race 없음. */
     prevKey: string | null;
+    /** CHAT_ATTR.FROM 값 */
+    channel: string | null;
     /** chat element의 outerHTML. ISOLATED가 host DOM lookup 없이 직접 파싱.
      *  chzzk가 virtual window로 element를 unmount할 수 있어 key-by-querySelector 신뢰 불가. */
     html: string;

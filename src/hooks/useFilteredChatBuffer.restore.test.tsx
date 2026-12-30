@@ -10,8 +10,8 @@ vi.stubGlobal('browser', { runtime: { id: 'test' } });
 vi.mock('@/content-scripts/base/salvage', () => ({
     leftoverChatsShown: () => {},
     takeLeftoverChats: () => [
-        { key: 'u2_200_r2', time: 200, html: '<div>b</div>' },
-        { key: 'u1_100_r1', time: 100, html: '<div>a</div>' },
+        { key: 'u2_200_r2', time: 200, html: '<div>b</div>', channel: 'ch' },
+        { key: 'u1_100_r1', time: 100, html: '<div>a</div>', channel: 'ch' },
     ],
 }));
 vi.mock('@/utils/chat-history-store', () => ({

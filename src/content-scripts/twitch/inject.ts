@@ -2,12 +2,16 @@ import { isChannelOffNow } from "../base/channel-off-flag";
 import { getReactProps } from "@/utils/react";
 import { Observer } from "../base/observer";
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TbcChatPassedMessage } from "@/interfaces/chat-attributes";
-import { getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
+import { extractChannelId, getPlatformConfig, getAtPath, manifestReady, onManifestChange } from "@/platform/host-selectors";
 import { twitchKindInfo, twitchVodKindInfo } from "@/platform/twitch-kinds";
 import { setKindAttrs } from "@/platform/kind-detail";
+import { createChatChannel } from "@/platform/chat-channel";
+import { twitchChannelOf } from "@/platform/twitch";
 
 // 채팅 종류를 읽는 props 경로(라이브만). OTA manifest에 없으면 이 값을 쓴다. 다시보기는 배지로 구독자인지만 읽는다(twitchVodKindInfo)
 const MESSAGE_PATH = "children.props.message";
+
+const channelOf = createChatChannel(() => twitchChannelOf(location.pathname) ?? extractChannelId(location.pathname, getPlatformConfig('twitch')));
 
 let path = window.location.pathname.split('/')[1];
 
@@ -50,6 +54,8 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
             if (message_id) el.setAttribute(CHAT_ATTR.KEY, message_id);
             if (message_channel) el.setAttribute(CHAT_ATTR.CHANNEL, message_channel);
             if (message_channel_id) el.setAttribute(CHAT_ATTR.CHANNEL_ID, message_channel_id);
+            const channel = channelOf(message_channel);
+            if (channel) el.setAttribute(CHAT_ATTR.FROM, channel);
             if (isLive()) {
                 // type은 모든 채팅에 있다. 못 읽으면 속성을 달지 않아 extract가 kind를 모름으로 둔다
                 const message = getAtPath<Record<string, unknown>>(_props, propPaths.message ?? MESSAGE_PATH);
@@ -74,6 +80,7 @@ const callback = (_elem: Element | null, mr?: MutationRecord[]) => {
                 key: message_id,
                 time: 0, // twitch는 inject 단에서 time 안 박음 (persistence 미지원)
                 prevKey,
+                channel,
                 html: (el as HTMLElement).outerHTML,
             };
             window.postMessage(msg, '*');
@@ -85,6 +92,7 @@ let liveObserver: Observer | null = null;
 let vodObserver: Observer | null = null;
 
 function init() {
+    channelOf();
     path = window.location.pathname.split('/')[1];
     const sel = getPlatformConfig('twitch').selectors;
 

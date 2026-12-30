@@ -66,12 +66,12 @@ export function removeLeftovers(type: Platform) {
  * 새 스크립트 시작 — 옛 스크립트를 물러나게 하고, 남은 창을 치우고, 끊기는지 지켜본다.
  * 순서가 중요하다: 옛 스크립트가 감시를 끊은 뒤에 치워야 옛 감시가 창을 다시 붙이지 않는다.
  */
-export function startInstance(type: Platform) {
+export function startInstance(type: Platform, channel: string | null) {
     // 끊긴 뒤엔 읽을 수 없으니 문구는 미리 받아 둔다.
     const message = uiMessage('extensionDisconnected');
 
     // 옛 창에 보이던 채팅을 떠 둔다 — 옛 스크립트가 신호를 받고 창을 걷기 전에(salvage.ts).
-    snapshotLeftoverChats(type);
+    snapshotLeftoverChats(type, channel);
     window.dispatchEvent(new CustomEvent(INSTANCE_EVENT, { detail: INSTANCE }));
     removeLeftovers(type);
 
