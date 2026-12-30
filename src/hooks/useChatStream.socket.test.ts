@@ -20,6 +20,7 @@ const adapter = {
     type: 'chzzk',
     extract: vi.fn(() => undefined),
     prepareChatClone: vi.fn((el: HTMLElement) => el.setAttribute('data-prepared', '1')),
+    getCurrentChannelId: vi.fn(() => 'a'),
 } as unknown as PlatformAdapter;
 
 function chat(over: Partial<ChzzkSocketChat> = {}): ChzzkSocketChat {
@@ -162,6 +163,59 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         sock({ kind: 'chats', recent: false, chats: [chat()] });
         noOriginal();
         expect(passed).not.toHaveBeenCalled();
+    });
+});
+
+describe('useChatStream: 채널을 옮긴 뒤 앞 채널의 채팅', () => {
+    beforeEach(() => {
+        localStorage.setItem('tbc:socket-render', '1');
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        unmounts.splice(0).forEach(u => u());
+        vi.mocked(adapter.getCurrentChannelId).mockReturnValue('a');
+        vi.useRealTimers();
+        localStorage.clear();
+    });
+    const from = (channelId: string | undefined, over: Partial<ChzzkSocketChat> = {}) =>
+        sock({ kind: 'chats', recent: false, channelId, chats: [chat(over)] });
+    const move = (id: string) => vi.mocked(adapter.getCurrentChannelId).mockReturnValue(id);
+
+    it.each([['채널이 적힌', 'a'], ['채널이 적히지 않은', undefined]])('원본을 기다리던 채팅을 새 창에 넣지 않는다 (%s 메시지)', (_, id) => {
+        const { passed } = setup();
+        from(id);
+        move('b');
+        noOriginal();
+        expect(passed).not.toHaveBeenCalled();
+    });
+
+    it('기다리는 중 블라인드돼도 넣지 않는다', () => {
+        const { passed } = setup();
+        from('a');
+        move('b');
+        sock({ kind: 'blind', event: { id: 'u1_1000', blindType: 'HIDDEN' } });
+        noOriginal();
+        expect(passed).not.toHaveBeenCalled();
+    });
+
+    it('늦게 온 앞 채널의 채팅은 넣지 않고, 새 채널의 채팅은 넣는다', () => {
+        const { passed } = setup();
+        move('b');
+        from('a');
+        from('b', { id: 'u2_2000', uid: 'u2', time: 2000 });
+        noOriginal();
+        expect(passed.mock.calls.map(c => c[0].key)).toEqual(['u2_2000']);
+    });
+
+    it('앞 채널로 돌아가면 넣지 않았던 채팅이 최근 채팅으로 다시 들어온다', () => {
+        const { passed } = setup();
+        from('a');
+        move('b');
+        noOriginal();
+        move('a');
+        from('a');
+        noOriginal();
+        expect(passed).toHaveBeenCalledTimes(1);
     });
 });
 

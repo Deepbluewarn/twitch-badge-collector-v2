@@ -13,7 +13,7 @@ import type { PlatformAdapter } from '@/platform';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
 import { TBC_SOCKET_CHAT_ACTION } from '@/interfaces/chat-attributes';
 
-const adapter = { type: 'chzzk', extract: () => undefined, prepareChatClone: () => {} } as unknown as PlatformAdapter;
+const adapter = { type: 'chzzk', extract: () => undefined, prepareChatClone: () => {}, getCurrentChannelId: () => 'a' } as unknown as PlatformAdapter;
 const chat = (n: number): ChzzkSocketChat => ({
     id: `u${n}_${n}`, uid: `u${n}`, time: n, type: 1, status: 'NORMAL', nickname: `n${n}`, anonymous: false, message: `m${n}`,
     emojis: {}, badges: [], verified: false, userRoleCode: 'common_user', extras: {},

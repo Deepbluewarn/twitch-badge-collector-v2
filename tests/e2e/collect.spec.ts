@@ -90,6 +90,25 @@ test('치지직: 다른 채널로 이동하면 앞 채널의 채팅을 비우고
     await host.say('새 채널');
     await host.expectOnly(['새 채널'], ['앞 채널']);
 });
+test('치지직: 다른 채널로 이동한 뒤 앞 채널의 채팅이 새 채널의 수집 창에 들어가지 않는다', covers('collect:channel-move'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open();
+    await host.say('앞 채널');
+    await expect(host.row('앞 채널')).toHaveCount(1);
+    // 원본이 그려지기를 기다리는 동안 채널을 옮긴다
+    await host.chat({ text: '옮기기 직전', native: false });
+    await host.page.evaluate(id => (window as any).fake.go(`/live/${id}`), OTHER_CHANNEL);
+    await expect(host.row('앞 채널')).toHaveCount(0);
+    // 앞 채널의 소켓은 닫히기 전까지 채팅이 더 온다
+    await host.chat({ text: '늦게 온 앞 채널', old: true, native: false });
+    await host.say('새 채널');
+    await expect(host.row('새 채널')).toHaveCount(1);
+    // 원본을 기다리는 시간(1.2초)이 지나도 들어오지 않아야 한다
+    await host.page.waitForTimeout(2000);
+    await expect(host.row('옮기기 직전')).toHaveCount(0);
+    await expect(host.row('늦게 온 앞 채널')).toHaveCount(0);
+    await expect(host.row('새 채널')).toHaveCount(1);
+});
 test('치지직: 페이지 이동 없이 채팅방이 다시 그려져도 수집한다', covers('collect:room-redraw'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     // 소켓을 막아 원본 줄로만 수집한다. 페이지 쪽 관찰자도 새 채팅방에 다시 붙어야 한다

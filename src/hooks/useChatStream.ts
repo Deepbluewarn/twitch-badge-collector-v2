@@ -86,7 +86,7 @@ interface StreamState {
     blockedUids: Set<string>;
     socketActive: boolean;
     /** 원본을 기다리던 채팅 */
-    pending: { chat: ChzzkSocketChat; blocked: boolean }[];
+    pending: { chat: ChzzkSocketChat; blocked: boolean; channelId?: string | null }[];
     /** 방금 창에 넘긴 채팅. 창이 바쁘면 아직 화면에 없어 salvage.ts가 떠 가지 못한다 */
     recent: { at: number; chat: PassedChat }[];
 }
@@ -270,7 +270,7 @@ export default function useChatStream(
         // 직접 그린 뒤 원본이 오면 교체해 주는 기한. 이보다 늦은 원본은 무시한다 — 한참 지난
         // 채팅의 모양이 갑자기 바뀌는 건 교체 이득보다 어색함이 크다.
         const LATE_NATIVE_SWAP_MS = 10000;
-        const pendingNative = new Map<string, { chat: ChzzkSocketChat; blocked: boolean; timer: ReturnType<typeof setTimeout> }>();
+        const pendingNative = new Map<string, { chat: ChzzkSocketChat; blocked: boolean; channelId?: string | null; timer: ReturnType<typeof setTimeout> }>();
         // 로그인 시청자의 차단 목록(REST 탭). host는 권한 없는 시청자에게 차단한 사용자의 채팅을
         // 그리지 않는다. 우리가 "원본이 안 오니 직접 그리기"를 하면 차단한 사람의 채팅이 모아보기에
         // 나타나므로, 차단한 사용자는 원본이 올 때만 넣는다. 매니저·스트리머처럼 host가 그래도
@@ -327,6 +327,15 @@ export default function useChatStream(
             return el;
         }
 
+        /**
+         * 다른 채널의 채팅인지. 채널을 옮긴 뒤에도 앞 채널의 소켓이 닫히기 전까지 채팅이 더 오고, 원본을 기다리던
+         * 채팅도 남아 있다. 창은 이미 새 채널 것이라 넣지 않는다. 어느 채널인지 모르면 넣는다.
+         */
+        function isOtherChannel(channelId: string | null | undefined): boolean {
+            const now = adapter.getCurrentChannelId();
+            return !!channelId && !!now && channelId !== now;
+        }
+
         function emitBuilt(chat: ChzzkSocketChat) {
             onChatPassed(passedChatOf(chat, renderBuilt(chat)));
         }
@@ -365,13 +374,16 @@ export default function useChatStream(
             if (!p) return;
             clearTimeout(p.timer);
             pendingNative.delete(id);
+            // 앞 채널로 돌아가면 최근 채팅으로 다시 오므로 처리 기록도 지운다
+            if (isOtherChannel(p.channelId)) { seenKeys.delete(id); return; }
             settle(p.chat, p.blocked, html);
         }
 
-        function waitForNative(chat: ChzzkSocketChat, blocked: boolean) {
+        function waitForNative(chat: ChzzkSocketChat, blocked: boolean, channelId: string | null | undefined) {
             pendingNative.set(chat.id, {
                 chat,
                 blocked,
+                channelId,
                 timer: setTimeout(() => resolvePending(chat.id, null), blocked ? LATE_NATIVE_SWAP_MS : NATIVE_WAIT_MS),
             });
         }
@@ -463,6 +475,7 @@ export default function useChatStream(
                     // 아직 원본을 기다리는 중 — 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다.
                     clearTimeout(pending.timer);
                     pendingNative.delete(next.id);
+                    if (isOtherChannel(pending.channelId)) { seenKeys.delete(next.id); return; }
                     emitBuilt(next);
                     return;
                 }
@@ -470,7 +483,9 @@ export default function useChatStream(
                 onChatUpdated?.({ key: next.id, clone: renderBuilt(next), text: previewText(next) });
                 return;
             }
-            if (msg.kind !== 'chats') return;
+            if (msg.kind !== 'chats' || isOtherChannel(msg.channelId)) return;
+            // 확장 업데이트 전부터 열려 있던 페이지는 채널을 적지 않는다. 받은 때 보던 채널로 본다
+            const channelId = msg.channelId ?? adapter.getCurrentChannelId();
             for (const chat of msg.chats) {
                 if (seenKeys.has(chat.id)) continue;
                 seenKeys.add(chat.id);
@@ -490,7 +505,7 @@ export default function useChatStream(
                 const early = recentHostHtml.get(id);
                 if (early !== undefined) { settle(chat, blocked, early); continue; }
                 // 차단 사용자는 직접 그리기로 넘어가지 않는다 — 기한까지 원본이 안 오면 조용히 버린다.
-                waitForNative(chat, blocked);
+                waitForNative(chat, blocked, channelId);
             }
         }
 
@@ -563,7 +578,7 @@ export default function useChatStream(
             socketActive = from.socketActive;
             // 이미 떠 온 채팅이면 버퍼가 key로 거른다
             from.recent.forEach(r => onChatPassed(r.chat));
-            from.pending.forEach(({ chat, blocked }) => waitForNative(chat, blocked));
+            from.pending.forEach(({ chat, blocked, channelId }) => waitForNative(chat, blocked, channelId));
         }
         redrawRef.current = key => {
             const chat = passedSocketChats.get(key) ?? vodChats.get(key);
