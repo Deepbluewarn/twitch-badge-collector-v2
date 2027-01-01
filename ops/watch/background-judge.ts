@@ -12,7 +12,7 @@ export interface BackgroundResult {
     socketClosed: number;
     hidden: boolean;
 }
-export interface BackgroundRun { at: number; version: string; results: BackgroundResult[]; resumed: Record<string, boolean> }
+export interface BackgroundRun { at: number; version: string; results: BackgroundResult[]; resumed: Record<string, boolean | null> }
 
 /** 이보다 많이 빠지면 유실로 본다. 스크립트의 MAX_LOSS와 같은 값 */
 export const MAX_LOSS = 0.001;
@@ -32,7 +32,8 @@ export function judgeBackground(run: BackgroundRun): CheckReport {
             unknownParts.push({ part: tab, note: shown ? '탭이 숨겨지지 않음' : `방송 채팅이 적음 (${last.minutes}분에 ${last.sent}개)` });
             continue;
         }
-        // 화면 경로는 소켓을 못 쓸 때의 예비 방식이고, 유실이 평소에도 있는지 아직 모른다. 며칠 모아 보고 정한다(2026-12-29)
+        // 화면 경로는 숨긴 탭에서 채팅이 빠지는 것이 당연하다. 치지직이 숨긴 탭의 화면을 다 그리지 않는다. 그래서 소켓이 주
+        // 경로이고, 화면 경로는 소켓을 못 쓸 때의 예비다. 고칠 대상이 아니라 참고로만 남긴다(2027-01-01)
         const level = tab === '소켓 경로' ? 'risk' : 'info';
         const add = (problem: keyof typeof LABEL, lines: string[]) => findings.push({
             key: `background:${problem}:${tab}`, part: tab, level,

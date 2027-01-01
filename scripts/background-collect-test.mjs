@@ -5,6 +5,7 @@
  *   node scripts/background-collect-test.mjs <확장 폴더> [옵션]
  *     --minutes 10,20,30   숨긴 지 몇 분에 확인할지. 기본 10,20,30 (마지막이 전체 시간)
  *     --out <파일>          결과를 JSON으로도 남긴다
+ *     --min-rate 10        소켓 경로는 1분에 채팅이 이만큼은 오는 방송을 고른다. 채팅이 많은 방송에서 볼 때 올린다
  *     --no-sandbox         ovm처럼 Chrome 샌드박스를 못 쓰는 곳에서
  *     --headed             창을 띄운다
  *     --visible            화면 경로 탭을 숨기지 않는다. 숨긴 탓에 빠졌는지 견줄 때
@@ -24,10 +25,11 @@ import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
-const extArg = args.find((a, i) => !a.startsWith('--') && !['--minutes', '--out'].includes(args[i - 1]));
+const extArg = args.find((a, i) => !a.startsWith('--') && !['--minutes', '--out', '--min-rate'].includes(args[i - 1]));
 if (!extArg) { console.error('usage: node scripts/background-collect-test.mjs <확장 폴더> [--minutes 10,20,30] [--out 파일] [--no-sandbox] [--headed]'); process.exit(2); }
 const EXT = resolve(extArg);
 const VISIBLE = args.includes('--visible');
+const MIN_RATE = Number(opt('min-rate', '10'));
 const MARKS = opt('minutes', '10,20,30').split(',').map(Number);
 /** 수집 창에 들어오기까지 기다려 주는 시간. 보관함은 2초마다 묶어 쓰고, 숨긴 탭의 타이머는 1분까지 늦어질 수 있다 */
 const SETTLE_MS = 75_000;
@@ -38,6 +40,11 @@ const ARCHIVE_WAIT_MS = 5 * 60_000;
 const SYSTEM_TYPE = 30;
 /** 경로마다 찾아볼 방송 수. 새벽에는 채팅이 적은 방송이 많다 */
 const MAX_TRIES = 12;
+/**
+ * 수집 창의 최대 개수. 숨긴 탭은 타이머가 몇 분씩 늦어져(최대 293초) 그동안의 채팅이 한꺼번에 들어온다. 그 수가 이 값을
+ * 넘으면 오래된 것이 바로 잘려, 15초마다 보는 이 시험은 빠진 것으로 센다. 1000개로는 초당 8개 방송에서 넘쳤다(2027-01-01)
+ */
+const PANE_MAX = 10_000;
 /** 이보다 많이 빠지면 실패 */
 const MAX_LOSS = 0.001;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -134,7 +141,7 @@ async function openTab(name, socket, pool) {
         for (let i = 0; i < 15; i++) {
             await wait(2000);
             shown = (await evaluate(s, paneKeys).catch(() => [])).length;
-            if (shown >= 10 && tab.sent.size >= 5) return tab;
+            if (shown >= 10 && tab.sent.size >= (socket ? MIN_RATE : 10) / 2) return tab; // 30초 안에 절반
         }
         log(`${name}: ${live.name}은 다음 방송으로 (30초에 받은 채팅 ${tab.sent.size}, 수집 창 ${shown})`);
         await cdp.send('Target.closeTarget', { targetId });
@@ -155,10 +162,10 @@ async function main() {
     const front = (await cdp.send('Target.createTarget', { url: `chrome-extension://${extId}/manifest.json` })).targetId;
     const fs = await session(front);
     await wait(1000);
-    await evaluate(fs, () => chrome.storage.local.set({
+    await evaluate(fs, paneMax => chrome.storage.local.set({
         filter: [{ id: 'bg', platform: 'chzzk', filterType: 'include', filterNote: '', filters: [{ id: 'bg1', type: 'exclude', category: 'name', value: '아무도아님' }] }],
-        maximumNumberChats: 1000, chatArchive: { enabled: true, days: 30 }, anonymousStats: 'off',
-    }));
+        maximumNumberChats: paneMax, chatArchive: { enabled: true, days: 30 }, anonymousStats: 'off',
+    }), PANE_MAX);
     /** 보관함에 있는 채팅의 작성자_시각 */
     const archived = channel => evaluate(fs, ch => new Promise((ok, no) => {
         const open = indexedDB.open('tbc-chat-archive');
@@ -226,17 +233,22 @@ async function main() {
         await cdp.send('Target.activateTarget', { targetId: t.targetId });
         await wait(1000);
         const before = new Set(await evaluate(t.s, paneKeys));
+        const sentBefore = t.sent.size;
         await wait(15_000);
         t.resumed = before.size > 0 && (await evaluate(t.s, paneKeys)).some(k => !before.has(k));
-        log(`${t.name}: 앞으로 가져온 뒤 창의 채팅 ${before.size}, 수집 ${t.resumed ? '이어짐' : '멈춤'}`);
+        // 그동안 채팅이 거의 오지 않았으면(방송 종료 등) 멈춘 것인지 알 수 없다
+        if (!t.resumed && t.sent.size - sentBefore < 3) t.resumed = null;
+        log(`${t.name}: 앞으로 가져온 뒤 창의 채팅 ${before.size}, 수집 ${t.resumed === null ? '확인 못 함(채팅이 오지 않음)' : t.resumed ? '이어짐' : '멈춤'}`);
     }
     // 채팅이 거의 없었으면 통과로 적지 않는다
     const thin = results.filter(r => r.sent < r.minutes * 10 || (!r.hidden && !VISIBLE));
-    const bad = results.filter(r => Math.max(r.lostPane, r.lostArchive) > r.sent * MAX_LOSS);
-    const verdict = thin.length ? '확인 못 함 (채팅이 적거나 숨김이 풀림)' : bad.length || tabs.some(t => !t.resumed) ? '실패' : '통과';
+    // 화면 경로의 수집 창은 숨긴 탭에서 빠지는 것이 당연해 실패로 보지 않는다(ops/watch/background-judge.ts). 앞에 둔 탭은 본다
+    const bad = results.filter(r => Math.max(r.tab === '화면 경로' && !VISIBLE ? 0 : r.lostPane, r.lostArchive) > r.sent * MAX_LOSS);
+    const unsure = '확인 못 함 (채팅이 적거나 숨김이 풀림)';
+    const verdict = thin.length ? unsure : bad.length || tabs.some(t => t.resumed === false) ? '실패' : tabs.some(t => t.resumed === null) ? unsure : '통과';
     log(`v${version} ${verdict}`);
     if (opt('out')) writeFileSync(opt('out'), JSON.stringify({ at: start, version, verdict, results, resumed: Object.fromEntries(tabs.map(t => [t.name, t.resumed])) }, null, 1));
-    code = verdict === '통과' ? 0 : thin.length ? 3 : 1;
+    code = verdict === '통과' ? 0 : verdict === '실패' ? 1 : 3;
 }
 
 process.once('SIGINT', () => child.kill());
