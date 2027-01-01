@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "No hay pestañas que coincidan."
   },
+  "chzzkChatResize": {
+    "message": "Ajustar el ancho del chat"
+  },
+  "chzzkChatResizeHint": {
+    "message": "Arrastra el borde del panel de chat para cambiar su ancho. Haz doble clic para restablecerlo"
+  },
   "chzzkClearFixedOverlay": {
     "message": "Evitar que los mensajes fijados y las misiones tapen el chat recolectado"
   },

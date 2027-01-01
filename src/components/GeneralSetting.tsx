@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
-import { CAPTURE_CHATS_LIMIT, setAnonymousStats, setCaptureChatsPerImage, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
+import { CAPTURE_CHATS_LIMIT, setAnonymousStats, setCaptureChatsPerImage, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkChatResize, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
 import { SettingInterface } from '@/interfaces/setting';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, IconButton, LinkButton, Segmented, Stack, Switch, Tag, TextInput } from '@/ui';
@@ -282,6 +282,10 @@ export function generalGroups(): GeneralGroup[] {
               onChange={v => dispatch(setChzzkChatSide(v))}
               options={[{ value: 'left', label: msg('chatSideLeft') }, { value: 'right', label: msg('chatSideRight') }]} />
           ),
+        },
+        {
+          key: 'chzzkChatResize', label: msg('chzzkChatResize'), hint: msg('chzzkChatResizeHint'), platform: 'chzzk',
+          render: sw(s => s.chzzkChatResize === 'on', on => setChzzkChatResize(on ? 'on' : 'off')),
         },
         {
           // 수집 창이 위에 있을 때만 의미가 있다

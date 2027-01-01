@@ -215,6 +215,12 @@
   "collectTabNoMatch": {
     "message": "No matching tabs."
   },
+  "chzzkChatResize": {
+    "message": "Resize chat panel"
+  },
+  "chzzkChatResizeHint": {
+    "message": "Drag the edge of the chat panel to change its width. Double-click to reset."
+  },
   "chzzkClearFixedOverlay": {
     "message": "Keep collected chats clear of pinned messages and missions"
   },

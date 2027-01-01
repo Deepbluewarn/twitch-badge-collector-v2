@@ -9,15 +9,16 @@ import { GlobalSettingContext } from "@/context/GlobalSetting";
 import { AlertContext } from "@/context/Alert";
 import Local from "./Local";
 import { PlatformAdapter } from "@/platform";
+import type { CollectedList } from "@/collect/collected-list";
 
 export default function App({
     type,
-    videoSelector,
     adapter,
+    list,
 } : {
     type: SettingInterface['platform'],
-    videoSelector?: string;
     adapter: PlatformAdapter,
+    list: CollectedList,
 }) {
     const { globalSetting, dispatchGlobalSetting, settingLoaded } = useExtensionGlobalSetting();
     const { alerts, setAlerts, addAlert } = useAlert();
@@ -42,8 +43,8 @@ export default function App({
             <AlertContext.Provider value={{ alerts, setAlerts, addAlert }}>
                 <Local
                     type={type}
-                    videoSelector={videoSelector}
                     adapter={adapter}
+                    list={list}
                 />
             </AlertContext.Provider>
         </GlobalSettingContext.Provider>

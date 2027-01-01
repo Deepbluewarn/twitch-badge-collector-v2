@@ -199,3 +199,60 @@ html[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-alias]:not(#tbc-clone_
 html.theme_dark[data-tbc-scramble]:not(.tbcv2-channel-off) [data-tbc-alias]:not(#tbc-clone__chzzkui *)::after {
     color: var(--tbc-alias-dark);
 }
+
+/* 채팅창 폭(content-scripts/chzzk/chat-width.ts). 창의 절반을 넘지 않고 치지직 기본 폭보다 좁아지지 않는다.
+   창으로 띄운 채팅(_is_popup_chat_)과 세로로 긴 창의 큰 화면(_is_large_, 채팅이 영상 아래)은 치지직이 폭을
+   100%로 쓰므로 건드리지 않는다. 전체 화면에서 접힌 채팅창은 content-script.tsx의 inline !important가 이긴다. */
+html[data-tbc-chzzk-chat-width]:not(.tbcv2-channel-off) aside#aside-chatting:not([class*="_is_popup_chat_"], [class*="_is_large_"]),
+html[data-tbc-chzzk-chat-width]:not(.tbcv2-channel-off) aside#vod-aside:not([class*="_is_large_"]) {
+    width: max(353px, min(var(--tbc-chat-w), 50vw));
+}
+@media not all and (max-aspect-ratio: 1 / 1) {
+    html[data-tbc-chzzk-chat-width]:not(.tbcv2-channel-off) aside#aside-chatting[class*="_is_large_"]:not([class*="_is_popup_chat_"]),
+    html[data-tbc-chzzk-chat-width]:not(.tbcv2-channel-off) aside#vod-aside[class*="_is_large_"] {
+        width: max(353px, min(var(--tbc-chat-w), 50vw));
+    }
+}
+/* 손잡이는 채팅 스크롤 막대와 접기 버튼을 가리지 않게 채팅창 바깥(영상 쪽)에 둔다 */
+#tbc-chat-width-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -7px;
+    width: 7px;
+    z-index: 1001;
+    cursor: col-resize;
+    touch-action: none;
+}
+html[data-tbc-chzzk-chat-side="left"] #tbc-chat-width-handle {
+    left: auto;
+    right: -7px;
+}
+#tbc-chat-width-handle::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 2px;
+    background: #8a8d93;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+html[data-tbc-chzzk-chat-side="left"] #tbc-chat-width-handle::after {
+    right: auto;
+    left: 0;
+}
+#tbc-chat-width-handle:hover::after,
+#tbc-chat-width-handle[data-dragging]::after {
+    opacity: 1;
+}
+html.tbcv2-channel-off #tbc-chat-width-handle,
+aside[class*="_is_popup_chat_"] > #tbc-chat-width-handle {
+    display: none;
+}
+@media (max-aspect-ratio: 1 / 1) {
+    aside[class*="_is_large_"] > #tbc-chat-width-handle {
+        display: none;
+    }
+}

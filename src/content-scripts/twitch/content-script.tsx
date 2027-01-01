@@ -8,6 +8,7 @@ import {
     getPlatformConfig, manifestReady, getManifest,
     SELECTORS_MESSAGE_TYPE, SELECTORS_REQUEST_TYPE,
 } from "@/platform/host-selectors";
+import { createSession } from "@/collect/session";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { onTeardown, startInstance } from "../base/lifecycle";
 import { setupSlimChat } from "../base/slim-chat";
@@ -39,24 +40,28 @@ async function bootstrap() {
 
     const SEL = getPlatformConfig('twitch').selectors;
 
+    // 채팅 받기, 필터 판정, 수집 목록. 수집 창은 목록을 그리기만 한다
+    const session = createSession(adapter, SEL.video);
+
     const liveContainer = new BaseContainer(
         adapter,
         new Handle(adapter, '#tbc-twitch-chat-list-container'),
         SEL.chatRoomLive,
+        session.list,
     );
 
     const vodContainer = new BaseContainer(
         adapter,
         new Handle(adapter, '#tbc-twitch-chat-list-container'),
         SEL.chatRoomVod,
-        SEL.video,
-        '#tbc-clone__twitchui',
+        session.list,
     );
 
     // 이 채널에서 끄기 — 끄면 창을 걷어 수집·보관까지 멈추고, 다시 켜면 창을 새로 만든다.
     const channelOff = setupChannelOff(adapter, off => {
         if (off) {
             for (const c of [liveContainer, vodContainer]) { c.destroy(); c.restoreHost(); }
+            session.stop();
             clearHostMarks();
         } else {
             init();
@@ -68,6 +73,7 @@ async function bootstrap() {
 
     async function init() {
         if (await channelOff.evaluate()) return;
+        session.start();
         if (adapter.getPageMode() === 'video') {
             vodContainer.create();
         } else {
@@ -80,7 +86,7 @@ async function bootstrap() {
     addHistoryStateListener('www.twitch.tv', init);
     addHistoryStateListener('www.twitch.tv', () => {
         window.postMessage({ action: 'tbc-historyUpdated' });
-        // 수집 창이 바로 채널을 다시 읽게 한다. 없으면 1초마다 보는 것에 기대, 그사이 온 새 채널의 채팅까지 비운다
+        // 수집 목록(session.ts)과 창이 바로 채널을 다시 읽게 한다
         window.dispatchEvent(new CustomEvent('tbc-channel-changed'));
     });
 

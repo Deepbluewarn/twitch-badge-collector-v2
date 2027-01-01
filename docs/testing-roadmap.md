@@ -18,7 +18,7 @@ test surface가 되어 있어, 시간 날 때마다 한 모듈씩 잡아가면 �
 |---|---|---|---|
 | **`evaluateFilterGroup`** | [src/filter/evaluate.test.ts](../src/filter/evaluate.test.ts) | ✅ | 18 |
 | **`validateFilterList`** | [src/filter/validate.test.ts](../src/filter/validate.test.ts) | ✅ | 8 |
-| **`useFilteredChatBuffer`** | [src/hooks/useFilteredChatBuffer.test.tsx](../src/hooks/useFilteredChatBuffer.test.tsx) | ✅ | 8 |
+| **수집(`src/collect/`)** | [collected-list](../src/collect/collected-list.test.ts), [collector](../src/collect/collector.test.ts), [session](../src/collect/session.test.ts), 순서를 무작위로 섞는 [ordering](../src/collect/ordering.test.ts)(`ORDER_RUNS`, `ORDER_SEED`) | ✅ | |
 | **`TwitchAdapter`** | [src/platform/twitch.test.ts](../src/platform/twitch.test.ts) | ✅ | 19 |
 | **`ChzzkAdapter`** | [src/platform/chzzk.test.ts](../src/platform/chzzk.test.ts) | ✅ | 19 |
 
@@ -29,15 +29,8 @@ test surface가 되어 있어, 시간 날 때마다 한 모듈씩 잡아가면 �
 ### B 단계 — 추가 순수 모듈 (DOM 무관) — ✅ 완료
 
 - [x] **`validateFilterList`** — 8 케이스 (happy + 5 에러 코드 + 정렬 검증)
-- [x] **`useFilteredChatBuffer`** — 8 케이스 (정렬 양방향 / dedupe / 트림 양방향 / clear)
+- [x] **수집 목록** (정렬, 중복, 자르기, 비우기, 저장)
   - happy-dom + @testing-library/react 추가, 파일 상단 `// @vitest-environment happy-dom` 코멘트로 per-file override
-- [ ] **`useFilteredChatBuffer` persistence 케이스** — 채팅 유지 기능 도입 시 추가된 새 동작:
-  - persistenceKey 없으면 storage 미접근
-  - persistenceKey 있으면 마운트 시 load + restored=true로 hydrate
-  - addChat 시 debounced save (500ms)
-  - quota 초과 시 oldest evict + 재시도
-  - 인프라: `vi.stubGlobal('browser', ...)`로 storage.local mock + `vi.useFakeTimers()` 필요
-  - 예상 시간: 30-45분
 
 ### C 단계 — Platform Adapter (DOM 모킹) — ✅ 완료
 

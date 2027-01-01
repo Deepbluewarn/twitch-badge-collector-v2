@@ -4,7 +4,7 @@ import { msToTime } from "@/utils/utils-common";
 import { fetchChzzkBadgeGroups } from "@/api/chzzk";
 import { readKindAttrs } from "./kind-detail";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
-import { getPlatformConfig, detectPageMode, extractChannelId } from "./host-selectors";
+import { getPlatformConfig, detectPageMode, broadcastIdOf } from "./host-selectors";
 import { verifiedMarkUrl, type VerifiedMarkType } from "./chzzk-verified";
 
 const cfg = () => getPlatformConfig('chzzk');
@@ -131,7 +131,7 @@ export class ChzzkAdapter implements PlatformAdapter {
     }
 
     getCurrentChannelId(): string | null {
-        return extractChannelId(window.location.pathname, cfg());
+        return broadcastIdOf(window.location.pathname, cfg());
     }
 
     getPageMode(): 'live' | 'video' | 'unknown' {

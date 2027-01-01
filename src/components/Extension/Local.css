@@ -5,7 +5,7 @@
     height: 100%;
 }
 
-/* 다른 수집 창 탭의 채팅. 업데이트 때 새 창으로 넘기려고 숨긴 채로 그려 둔다(useFilteredChatBuffer) */
+/* 다른 수집 창 탭의 채팅. 업데이트 때 새 창으로 넘기려고 숨긴 채로 그려 둔다(usePaneChats) */
 .tbcv2-local [data-tbc-chat-tab-hidden] {
     display: none !important;
 }

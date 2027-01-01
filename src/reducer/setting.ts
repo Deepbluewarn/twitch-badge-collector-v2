@@ -57,6 +57,7 @@ export const initialState: SettingInterface = {
     floatingBgColor: '',
     chzzkChatSide: 'right',
     chzzkProfileCopyId: 'on',
+    chzzkChatResize: 'off',
     chzzkClearFixedOverlay: 'off',
     chzzkScramble: 'off',
     slimChat: 'off',
@@ -83,6 +84,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_FLOATING_BG_COLOR: "SET_FLOATING_BG_COLOR",
     SET_CHZZK_CHAT_SIDE: "SET_CHZZK_CHAT_SIDE",
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID",
+    SET_CHZZK_CHAT_RESIZE: "SET_CHZZK_CHAT_RESIZE",
     SET_CHZZK_CLEAR_FIXED_OVERLAY: "SET_CHZZK_CLEAR_FIXED_OVERLAY",
     SET_CHZZK_SCRAMBLE: "SET_CHZZK_SCRAMBLE",
     SET_SLIM_CHAT: "SET_SLIM_CHAT",
@@ -127,6 +129,8 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
         case actionTypes.SET_CHZZK_PROFILE_COPY_ID:
             // 'off'만 명시적으로 받는다. 끈 사람만 버튼을 안 붙인다.
             return { ...state, chzzkProfileCopyId: action.payload === 'off' ? 'off' : 'on' };
+        case actionTypes.SET_CHZZK_CHAT_RESIZE:
+            return { ...state, chzzkChatResize: action.payload === 'on' ? 'on' : 'off' };
         case actionTypes.SET_CHZZK_CLEAR_FIXED_OVERLAY:
             // 'on'만 명시적으로 받는다. 켠 사람만 수집 창을 카드 아래로 내린다.
             return { ...state, chzzkClearFixedOverlay: action.payload === 'on' ? 'on' : 'off' };
@@ -171,6 +175,7 @@ const setDisplayMode = (displayMode: SettingInterface['displayMode']) => ({ type
 const setFloatingBgColor = (floatingBgColor: SettingInterface['floatingBgColor']) => ({ type: actionTypes.SET_FLOATING_BG_COLOR, payload: floatingBgColor });
 const setChzzkChatSide = (chzzkChatSide: SettingInterface['chzzkChatSide']) => ({ type: actionTypes.SET_CHZZK_CHAT_SIDE, payload: chzzkChatSide });
 const setChzzkProfileCopyId = (v: SettingInterface['chzzkProfileCopyId']) => ({ type: actionTypes.SET_CHZZK_PROFILE_COPY_ID, payload: v });
+const setChzzkChatResize = (v: SettingInterface['chzzkChatResize']) => ({ type: actionTypes.SET_CHZZK_CHAT_RESIZE, payload: v });
 const setChzzkClearFixedOverlay = (v: SettingInterface['chzzkClearFixedOverlay']) => ({ type: actionTypes.SET_CHZZK_CLEAR_FIXED_OVERLAY, payload: v });
 const setChzzkScramble = (v: SettingInterface['chzzkScramble']) => ({ type: actionTypes.SET_CHZZK_SCRAMBLE, payload: v });
 const setSlimChat = (v: SettingInterface['slimChat']) => ({ type: actionTypes.SET_SLIM_CHAT, payload: v });
@@ -186,6 +191,7 @@ export {
     setCollectTabPicker,
     setJumpToOriginal,
     setCaptureChatsPerImage,
+    setChzzkChatResize,
     setChzzkClearFixedOverlay,
     setChzzkScramble,
     setSlimChat,

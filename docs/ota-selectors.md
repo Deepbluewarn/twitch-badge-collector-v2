@@ -212,7 +212,7 @@ MAIN world의 소켓 탭 자체는 이 값과 관계없이 설치된다(listener
 | DOM: 채팅 컨테이너(`chatRoomLive`) | 소켓이 살아 있어도 수집 창이 안 생김 | `selector:chatRoomLive`, `main:no-pane` (깨짐) | 바로 OTA로 선택자 수정 |
 | 둘 다 | 수집 안 됨 | 위 사건이 함께 열림 | 아래 순서 |
 
-자동 전환이 없는 이유: `useChatStream.ts`의 `socketActive`는 연결 신호(`connected`)만 와도 켜지고 다시 꺼지지 않는다.
+자동 전환이 없는 이유: `src/collect/collector.ts`의 `socketActive`는 연결 신호(`connected`)만 와도 켜지고 다시 꺼지지 않는다.
 켜진 동안 DOM 채팅은 수집하지 않는다. 도중에 소켓 채팅만 끊긴 경우도 같다.
 
 둘 다 깨졌을 때:

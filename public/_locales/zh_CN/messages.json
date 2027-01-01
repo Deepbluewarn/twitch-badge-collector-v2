@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "没有匹配的标签页。"
   },
+  "chzzkChatResize": {
+    "message": "调整聊天框宽度"
+  },
+  "chzzkChatResizeHint": {
+    "message": "拖动聊天框边缘可更改宽度，双击可恢复默认宽度"
+  },
   "chzzkClearFixedOverlay": {
     "message": "避免置顶消息、任务遮住收集的聊天"
   },

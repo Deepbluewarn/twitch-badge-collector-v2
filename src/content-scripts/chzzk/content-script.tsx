@@ -10,10 +10,10 @@ import {
     SELECTORS_MESSAGE_TYPE, SELECTORS_REQUEST_TYPE,
 } from "@/platform/host-selectors";
 import { applyChatSide, trackSidebarSwap } from "./chat-side";
+import { setupChatWidth } from "./chat-width";
 import { ensureRolloutBucket } from "./socket-mode";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
-import { beginHandoff, endHandoff } from "../base/handoff";
-import { salvageWhile } from "../base/salvage";
+import { createSession } from "@/collect/session";
 import { clearHostMarks, setupChannelOff } from "../base/channel-off";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { onTeardown, startInstance } from "../base/lifecycle";
@@ -61,6 +61,9 @@ async function bootstrap() {
         trackSidebarSwap();
     });
 
+    // 채팅창 가장자리를 끌어 폭 조절. 채팅창은 맨 위 창에만 있다
+    if (window === window.top) onTeardown(setupChatWidth());
+
     const adapter = new ChzzkAdapter();
     onTeardown(watchVodChannel());
     // 보관함(라이브)과 내 채팅 — 모아보기 창과 따로, 소켓 채팅을 바로 받아 기록한다. 꺼진 채널은 소켓 탭이 넘기지 않는다.
@@ -74,7 +77,7 @@ async function bootstrap() {
         () => adapter.getCurrentChannelId(),
         createArchiveRecorder('chzzk', liveChannel, undefined, myChatStore),
     ));
-    // 이 채널에서 끄기 — 끄면 창을 걷어 수집·보관까지 멈추고 화면 조정도 원래대로, 다시 켜면 창을 새로 만든다
+    // 이 채널에서 끄기 — 끄면 창을 걷고 수집과 보관을 멈추고 화면 조정도 원래대로, 다시 켜면 창을 새로 만든다
     // (채팅 유지가 켜져 있으면 끄기 전 채팅을 다시 불러온다).
     const channelOff = setupChannelOff(adapter, async off => {
         applyChatSide(off ? undefined : (await browser.storage.local.get('chzzkChatSide')).chzzkChatSide);
@@ -82,6 +85,7 @@ async function bootstrap() {
         if (off) {
             for (const c of [liveContainer, vodContainer]) { c.destroy(); c.restoreHost(); }
             floatingLive.destroy();
+            session.stop();
             clearHostMarks();
             releaseFullscreen();
         } else {
@@ -99,28 +103,32 @@ async function bootstrap() {
     // 입력창, 승부예측과 미션 카드, 후원 순위 접기
     onTeardown(setupSlimChat(chzzkSlimChat(SEL)));
 
+    // 채팅 받기, 필터 판정, 수집 목록. 수집 창은 목록을 그리기만 해서 창을 새로 만들어도 채팅은 그대로다
+    const session = createSession(adapter, SEL.video);
+
     const liveContainer = new BaseContainer(
         adapter,
         new Handle(adapter, '#tbc-chzzk-chat-list-container'),
         SEL.chatRoomLive,
+        session.list,
     );
 
     const vodContainer = new BaseContainer(
         adapter,
         new Handle(adapter, '#tbc-chzzk-chat-list-container'),
         SEL.chatRoomVod,
-        SEL.video,
-        '#tbc-clone__chzzkui',
+        session.list,
     );
 
     // readiness = chatRoomLive — chzzk가 chat 패널 렌더 완료 후에야 매칭.
     // 채널 이동 시 SPA 미완 DOM에 mount 시도 막아줌.
-    const floatingLive = new FloatingContainer(adapter, 'aside#aside-chatting', SEL.chatRoomLive);
+    const floatingLive = new FloatingContainer(adapter, 'aside#aside-chatting', SEL.chatRoomLive, session.list);
 
     // 라이브에 마지막으로 만든 창의 표시 방식. 바뀌면 새로고침 없이 옛 창을 걷고 새 방식으로 만든다.
     let lastDisplayMode: 'inline' | 'floating' | null = null;
     async function init() {
         if (await channelOff.evaluate()) return;
+        session.start();
         const mode = adapter.getPageMode();
         const setting = await browser.storage.local.get('displayMode');
         const displayMode: 'inline' | 'floating' = setting.displayMode === 'floating' ? 'floating' : 'inline';
@@ -129,19 +137,9 @@ async function bootstrap() {
         if (mode === 'video') vodContainer.create();
         else if (mode === 'live') {
             if (lastDisplayMode !== null && lastDisplayMode !== displayMode) {
-                lastDisplayMode = displayMode;
-                // 전환 중에 오는 채팅은 handoff가 모은다. 옛 창이 방금 받은 채팅을 다 그릴 틈을 준 뒤 떠 둔다
-                beginHandoff();
-                await new Promise(r => setTimeout(r, 50));
-                // 그사이 또 바꿨으면 나중 것이 맡는다
-                if (lastDisplayMode !== displayMode) return;
-                if (channelOff.isOff() || adapter.getPageMode() !== 'live') { endHandoff(); return; }
-                // 보이던 채팅은 새 창이 이어받는다. 채팅 유지를 끈 사용자는 저장소에 남은 것이 없다
-                salvageWhile('chzzk', adapter.getCurrentChannelId(), () => {
-                    liveContainer.destroy();
-                    liveContainer.restoreHost();
-                    floatingLive.destroy();
-                });
+                liveContainer.destroy();
+                liveContainer.restoreHost();
+                floatingLive.destroy();
             }
             lastDisplayMode = displayMode;
             if (displayMode === 'floating') floatingLive.create();
@@ -153,8 +151,7 @@ async function bootstrap() {
     init();
     // SPA 채널 이동 시 init 재호출. floatingLive.create()는 readinessSelector
     // (chatRoomLive) 매칭까지 자체 대기 — 별도 timing 로직 불필요.
-    // 추가로 tbc-channel-changed 발화 — React 트리는 remount 안 되므로 이 신호로
-    // Local/useFilteredChatBuffer가 channelId 재조회 + persistenceKey 갱신.
+    // 추가로 tbc-channel-changed를 보낸다. 수집 목록(session.ts)과 창이 채널을 다시 읽는다.
     addHistoryStateListener('chzzk.naver.com', () => {
         init();
         // 전역 내비가 SPA 이동으로 갈아끼워졌을 수 있다. 좌측 배치가 꺼져 있거나
@@ -163,7 +160,7 @@ async function bootstrap() {
         window.dispatchEvent(new CustomEvent('tbc-channel-changed'));
     });
     // Chromium Navigation API — pushState 발화 즉시 감지. background webNavigation
-    // round trip(수 ms~수 100 ms) 우회 → savedChats에 옛 채널 chat 스치는 창 축소.
+    // round trip(수 ms~수 100 ms) 우회.
     // Firefox엔 없음, addHistoryStateListener가 여전히 fallback.
     const nav = (window as unknown as { navigation?: EventTarget }).navigation;
     if (nav && typeof nav.addEventListener === 'function') {

@@ -1,3 +1,4 @@
+import { COVERED_LABEL } from '@/render/chat-cover';
 import { uiMessage, whileConnected } from '@/utils/extension-api';
 import { PartBoundary } from '@/components/Extension/PartBoundary';
 import React, { useEffect, useRef, useState } from "react";
@@ -5,15 +6,16 @@ import { createRoot, Root } from "react-dom/client";
 import "./floatingContainer.css";
 import App from "@/components/Extension/App";
 import { PlatformAdapter } from "@/platform";
+import type { CollectedList } from "@/collect/collected-list";
 import { SettingInterface } from "@/interfaces/setting";
 import { Observer } from "./observer";
 import { onTeardown } from './lifecycle';
 
-// FloatingShell(parent) useEffect는 useChatStream(child)의 Phase 1 스캔 뒤에 실행 →
+// FloatingShell(parent) useEffect는 안쪽 창(child)의 effect 뒤에 실행 →
 // 그 사이 dispatch된 tbc-filtered-chat 유실 (bar preview 첫 신규 채팅까지 null).
 // Module load 시점에 window listener 부착 + latest snapshot 보관 → mount 시 useState
 // 초기값으로 소비. Phase 2 이후는 여기 latest도 갱신되고 React 구독자에게도 전달.
-interface FilteredChatDetail { nickname: string; text: string; badges?: string[]; time?: number; covered?: boolean }
+interface FilteredChatDetail { nickname: string; text: string; badges?: string[]; time?: number; covered?: boolean; again?: boolean }
 /** 다른 탭에는 채팅이 있고 보이는 탭만 비었다. 막대는 빈 채로 남는다. null이면 채팅이 하나도 없어 막대를 숨긴다 */
 const TAB_EMPTY = 'tab-empty';
 type BarPreview = FilteredChatDetail | typeof TAB_EMPTY | null;
@@ -23,11 +25,6 @@ if (typeof window !== 'undefined') {
     window.addEventListener('tbc-filtered-chat', (e: Event) => {
         const d = (e as CustomEvent).detail as FilteredChatDetail | undefined;
         if (!d) return;
-        // 표시 방식을 바꾸며 옛 창에서 떠 온 채팅(salvage.ts)은 닉네임이 비어 있다. 이미 아는 그 채팅이면 그대로 둔다
-        if (!d.nickname && latestFilteredChat && latestFilteredChat !== TAB_EMPTY && latestFilteredChat.time === d.time) {
-            if (!d.covered) return;
-            d.nickname = latestFilteredChat.nickname;
-        }
         latestFilteredChat = d;
         latestListeners.forEach(fn => fn(d));
     });
@@ -55,6 +52,7 @@ export class FloatingContainer {
     adapter: PlatformAdapter;
     type: SettingInterface['platform'];
     anchorSelector: string;
+    private list: CollectedList;
     private observer: Observer;
     private rootEl: HTMLDivElement | null = null;
     private reactRoot: Root | null = null;
@@ -67,7 +65,8 @@ export class FloatingContainer {
      *   매칭이 chat ready 신호. Observer가 초기 match + subsequent mutation 모두에서
      *   callback 발화 — readiness 대기 + 후속 reconcile 복구 동시 수행.
      */
-    constructor(adapter: PlatformAdapter, anchorSelector: string, readinessSelector: string) {
+    constructor(adapter: PlatformAdapter, anchorSelector: string, readinessSelector: string, list: CollectedList) {
+        this.list = list;
         this.adapter = adapter;
         this.type = adapter.type;
         this.anchorSelector = anchorSelector;
@@ -123,7 +122,7 @@ export class FloatingContainer {
         this.rootEl = root;
         this.reactRoot = createRoot(root);
         this.reactRoot.render(
-            <FloatingShell adapter={this.adapter} type={this.type} anchor={anchor} />,
+            <FloatingShell adapter={this.adapter} type={this.type} anchor={anchor} list={this.list} />,
         );
 
         // chzzk React가 reconcile로 우리 root를 떼어내면 다시 끼워 넣음.
@@ -146,6 +145,7 @@ interface ShellProps {
     adapter: PlatformAdapter;
     type: SettingInterface['platform'];
     anchor: HTMLElement;
+    list: CollectedList;
 }
 
 // POPOVER_WIDTH는 anchor(aside)의 실제 width로 동적 결정 — bar/popover가 패널 가득.
@@ -156,7 +156,8 @@ function LatestChat({ chat }: { chat: NonNullable<Exclude<BarPreview, typeof TAB
         <>
             {chat.badges?.map((url, i) => <img key={i} className="tbcv2-float-badge" src={url} alt="" />)}
             <span className="tbcv2-float-nick">{chat.nickname}</span>
-            {chat.text || <span className="tbcv2-float-muted">{uiMessage('emoticonOnly')}</span>}
+            {chat.covered ? <span className="tbcv2-float-muted">{COVERED_LABEL}</span>
+                : chat.text || <span className="tbcv2-float-muted">{uiMessage('emoticonOnly')}</span>}
         </>
     );
 }
@@ -169,12 +170,11 @@ function CloseButton({ onClick }: { onClick: () => void }) {
     );
 }
 
-function FloatingShell({ adapter, type, anchor }: ShellProps) {
+function FloatingShell({ adapter, type, anchor, list }: ShellProps) {
     const [open, setOpen] = useState(false);
     // 팝오버 닫힌 동안 들어온 미확인 채팅 개수. 열리면 0으로 reset.
     const [unreadCount, setUnreadCount] = useState(0);
     // 가장 최근 *필터 통과한* 채팅 preview — bar에 표시.
-    // 초기값 = module snapshot. useChatStream Phase 1이 mount 전 dispatch한 EVT도 캐치됨.
     const [preview, setPreview] = useState<BarPreview>(() => latestFilteredChat);
     const latestChat = preview === TAB_EMPTY ? null : preview;
     const barRef = useRef<HTMLDivElement>(null);
@@ -227,7 +227,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
     }, [anchor]);
 
     // Module snapshot 구독. window listener는 module load 시점 이미 부착 →
-    // buffer/persistence 어느 시점에 emit해도 module엔 항상 최신 반영.
+    // 언제 emit해도 module엔 항상 최신 반영.
     // fanout listener는 이 컴포넌트가 mount된 뒤에 붙으므로, 그 사이 emit된 값은
     // module엔 있어도 React state 초기값(null)엔 없음 → 부착 직후 catch-up.
     useEffect(() => {
@@ -238,7 +238,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
                 return;
             }
             setPreview(detail);
-            if (!open) setUnreadCount(n => n + 1);
+            if (!open && !detail.again) setUnreadCount(n => n + 1);
         };
         latestListeners.add(listener);
         if (latestFilteredChat) setPreview(latestFilteredChat);
@@ -285,8 +285,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
                 {unreadCount > 0 && <span className="tbcv2-float-unread">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </div>
 
-            {/* popover는 항상 mount 유지 — App 안의 useChatStream listener가 살아 있어야
-                  팝오버 닫힌 동안에도 채팅 수집/필터 동작. open 토글은 시각적 display로만. */}
+            {/* popover는 항상 mount 유지한다. 막대의 최신 채팅을 안쪽 창이 보낸다. open 토글은 시각적 display로만. */}
             <div ref={popRef} className="tbcv2-float-pop" style={{ height: POPOVER_HEIGHT, display: open ? 'flex' : 'none' }}>
                 {/* 헤더 — 닫기 버튼만 (타이틀 텍스트 제거). */}
                 <div className="tbcv2-float-head">
@@ -294,7 +293,7 @@ function FloatingShell({ adapter, type, anchor }: ShellProps) {
                 </div>
                 {/* App 본체 — Local 컨테이너가 chats 렌더. */}
                 <div className="tbcv2-float-body">
-                    <App type={type} adapter={adapter} />
+                    <App type={type} adapter={adapter} list={list} />
                 </div>
             </div>
         </div>

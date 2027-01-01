@@ -18,6 +18,7 @@ const SETTING_KEYS = [
     "floatingBgColor",
     "chzzkChatSide",
     "chzzkProfileCopyId",
+    "chzzkChatResize",
     "chzzkClearFixedOverlay",
     "chzzkScramble",
     "slimChat",

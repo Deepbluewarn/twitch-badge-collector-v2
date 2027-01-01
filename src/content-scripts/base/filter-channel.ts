@@ -1,5 +1,6 @@
 import type { PlatformAdapter } from '@/platform';
 import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
+import { sameChannel } from '@/platform/chat-channel';
 import { CappedMap } from '@/utils/capped';
 
 /**
@@ -25,13 +26,22 @@ export function watchVodChannel(): () => void {
     return () => window.removeEventListener('message', onMessage);
 }
 
-export function onVodChannel(cb: () => void): () => void {
+/** 방송을 옮기거나 영상의 채널을 알게 되면 부른다 */
+export function onFilterChannel(cb: () => void): () => void {
     listeners.add(cb);
-    return () => { listeners.delete(cb); };
+    window.addEventListener('tbc-channel-changed', cb);
+    return () => {
+        listeners.delete(cb);
+        window.removeEventListener('tbc-channel-changed', cb);
+    };
 }
 
-export function filterChannelOf(adapter: PlatformAdapter): string | null {
-    const id = adapter.getCurrentChannelId();
-    if (adapter.getPageMode() !== 'video') return id;
-    return (id && vodChannels.get(id)) || null;
+/** from은 채팅에 적힌 채널(다시보기는 영상 번호). 없으면 지금 보는 것 */
+export function filterChannelOf(adapter: PlatformAdapter, from?: string | null): string | null {
+    const now = adapter.getCurrentChannelId();
+    const id = from ?? now;
+    const known = id && vodChannels.get(id);
+    if (known) return known;
+    // 지금 보는 다시보기의 채널을 모른다. 떠나온 라이브의 채팅이면 적힌 채널이 그대로 답이다
+    return adapter.getPageMode() === 'video' && sameChannel(id, now) ? null : id;
 }

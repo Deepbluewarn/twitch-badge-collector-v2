@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createChatChannel, sameChannel } from './chat-channel';
 
 describe('원본 줄의 채널', () => {
@@ -11,6 +11,20 @@ describe('원본 줄의 채널', () => {
         expect(channelOf('bbb')).toBe('bbb');
         expect(channelOf('other')).toBe('bbb');
         expect(channelOf(null)).toBe('bbb');
+    });
+    it('떠난 지 오래된 채널이 적힌 줄은 지금 채널 (합동 방송의 두 채널을 오가도 채팅이 버려지지 않는다)', () => {
+        vi.useFakeTimers();
+        let now: string | null = 'aaa';
+        const channelOf = createChatChannel(() => now);
+        channelOf();
+        vi.advanceTimersByTime(60_000);   // 오래 본 뒤 옮겨도 방금 떠난 것이다
+        now = 'bbb';
+        channelOf();
+        vi.advanceTimersByTime(2_000);
+        expect(channelOf('aaa')).toBe('aaa');
+        vi.advanceTimersByTime(20_000);
+        expect(channelOf('aaa')).toBe('bbb');
+        vi.useRealTimers();
     });
     it('모르는 채널끼리는 같다고 보지 않는다', () => {
         expect(sameChannel(null, null)).toBe(false);

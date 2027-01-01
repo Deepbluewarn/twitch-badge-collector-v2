@@ -2,7 +2,7 @@ import { BadgeInterface, ChatInfo } from "@/interfaces/chat";
 import type { PlatformAdapter } from "./";
 import { readKindAttrs } from "./kind-detail";
 import { CHAT_ATTR } from "@/interfaces/chat-attributes";
-import { getPlatformConfig, detectPageMode, extractChannelId } from "./host-selectors";
+import { getPlatformConfig, detectPageMode, extractChannelId, type PlatformHostConfig } from "./host-selectors";
 
 const TWITCH_BADGE_CDN = 'https://static-cdn.jtvnw.net/badges/v1';
 const TWITCH_DENSITY_TO_PATH = { '1x': '1', '2x': '2', '4x': '3' } as const;
@@ -20,6 +20,18 @@ export function twitchChannelOf(pathname: string): string | null {
     return /^\/(?:(?:popout|embed)\/)?moderator\/([^/]+)/.exec(pathname)?.[1]
         ?? /^\/(?:popout|embed)\/([^/]+)/.exec(pathname)?.[1]
         ?? null;
+}
+
+/** 첫 조각이 채널 이름이 아닌 페이지. 채널로 읽으면 들렀다 돌아올 때 다른 방송으로 옮긴 것이 된다 */
+const NOT_CHANNELS = new Set(['', 'directory', 'search', 'settings', 'subscriptions', 'wallet', 'drops', 'inventory', 'friends',
+    'downloads', 'jobs', 'turbo', 'prime', 'store', 'p', 'u', 'login', 'signup', 'following', 'privacy', 'annual-recap']);
+
+/** 지금 보는 방송. 라이브는 채널 이름, 다시보기는 videos/번호, 방송이 아닌 페이지면 null */
+export function twitchPageId(pathname: string, config: PlatformHostConfig): string | null {
+    const special = twitchChannelOf(pathname);
+    if (special) return special;
+    const id = extractChannelId(pathname, config);
+    return id && !NOT_CHANNELS.has(id.toLowerCase()) ? id : null;
 }
 
 export class TwitchAdapter implements PlatformAdapter {
@@ -98,7 +110,7 @@ export class TwitchAdapter implements PlatformAdapter {
     }
 
     getCurrentChannelId(): string | null {
-        return twitchChannelOf(window.location.pathname) ?? extractChannelId(window.location.pathname, cfg());
+        return twitchPageId(window.location.pathname, cfg());
     }
 
     getPageMode(): 'live' | 'video' | 'unknown' {

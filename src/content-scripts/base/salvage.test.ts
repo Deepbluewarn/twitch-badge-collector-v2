@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { leftoverChatsShown, salvageWhile, snapshotLeftoverChats, takeLeftoverChats } from './salvage';
+import { snapshotLeftoverChats, takeLeftoverChats } from './salvage';
 
 const chat = (key: string, time: number, channel = 'ch1') =>
     `<div class="_item" data-tbc-chat-key="${key}" data-tbc-chat-time="${time}" data-tbc-chat-from="${channel}" title="채널"><span data-tbc-chat-key="inner">${key}</span></div>`;
@@ -12,43 +12,6 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         document.body.innerHTML = '';
         snapshotLeftoverChats('chzzk', 'ch1');
         takeLeftoverChats('reset');
-        leftoverChatsShown();
-    });
-
-    it('새 창이 그리기 전에 또 바꾸면 앞서 떠 둔 채팅을 다시 넘긴다. 가져가기 전이든 뒤든 같다', () => {
-        for (const taken of [false, true]) {
-            document.body.innerHTML = pane('chzzk-container', chat('b', 2), chat('a', 1));
-            snapshotLeftoverChats('chzzk', 'ch1');
-            if (taken) takeLeftoverChats('ch1');
-            document.body.innerHTML = pane('tbc-floating-chzzk', chat('c', 3));
-            snapshotLeftoverChats('chzzk', 'ch1');
-            expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['c', 'b', 'a']);
-            leftoverChatsShown();
-        }
-    });
-
-    it('걷히는 창이 밀린 effect로 채팅을 가져가도 새 창이 받는다', () => {
-        for (const shown of [false, true]) {
-            document.body.innerHTML = pane('chzzk-container', chat('b', 2), chat('a', 1));
-            salvageWhile('chzzk', 'ch1', () => {
-                takeLeftoverChats('ch1');
-                if (shown) leftoverChatsShown();
-                document.body.innerHTML = '';
-            });
-            expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['b', 'a']);
-            expect(takeLeftoverChats('ch1')).toEqual([]);
-            leftoverChatsShown();
-        }
-    });
-
-    it('그린 뒤에 지운 채팅은 되살리지 않는다', () => {
-        document.body.innerHTML = pane('chzzk-container', chat('a', 1));
-        snapshotLeftoverChats('chzzk', 'ch1');
-        takeLeftoverChats('ch1');
-        leftoverChatsShown();
-        document.body.innerHTML = pane('chzzk-container');
-        snapshotLeftoverChats('chzzk', 'ch1');
-        expect(takeLeftoverChats('ch1')).toEqual([]);
     });
 
     it('옛 창의 채팅을 최신 것부터 떠 두고, title은 빼서 내준다', () => {
@@ -109,8 +72,7 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
             document.body.innerHTML = pane('chzzk-container', old);
             snapshotLeftoverChats('chzzk', 'ch1');
             expect(takeLeftoverChats(now).map(c => c.key)).toEqual(keys);
-            leftoverChatsShown();
-        }
+            }
     });
 
     it('옛 창이 없으면 아무것도 없다', () => {

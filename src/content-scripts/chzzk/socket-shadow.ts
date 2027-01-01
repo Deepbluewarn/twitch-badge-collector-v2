@@ -266,7 +266,7 @@ export function startChzzkSocketShadow(
             tmpl.innerHTML = msg.html;
             const el = tmpl.content.firstElementChild as HTMLElement | null;
             if (!el) return;
-            // extract는 부모 id로 채팅 목록 안의 노드인지 확인한다 (useChatStream과 동일 처리).
+            // extract는 부모 id로 채팅 목록 안의 노드인지 확인한다 (collector.ts와 동일 처리).
             const wrapper = document.createElement('div');
             wrapper.id = 'tbc-chzzk-chat-list-wrapper';
             wrapper.appendChild(el);

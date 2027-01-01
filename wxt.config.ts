@@ -4,6 +4,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
+  // dev 서버가 미리 묶을 라이브러리를 찾는 곳. 정하지 않으면 리포의 모든 HTML(docs/reports의 리포트까지)을 읽다가 오류를 낸다
+  vite: () => ({ optimizeDeps: { entries: ['src/entrypoints/**/*.html'] } }),
   manifest: {
     // 스토어 제목. 언어마다 검색되는 말을 붙여 길다. 좁은 자리에는 short_name이 나온다
     name: '__MSG_ExtensionName__',

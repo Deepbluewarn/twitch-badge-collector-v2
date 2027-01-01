@@ -13,6 +13,8 @@ import { DEFAULT_LABELS, messageToHtml } from './chzzk-chat-view';
 /** 차단한 사용자라 접은 본문. 매니저가 가린 채팅과 달리 저장하지 않고 그릴 때만 접는다 */
 const BLOCKED_ATTR = 'data-tbc-blocked';
 const BLOCKED_LABEL = '차단한 사용자의 채팅입니다';
+/** 팝오버 막대에서 본문 대신 보이는 글. 가린 까닭은 나누지 않는다. 치지직에만 있어 번역하지 않는다 */
+export const COVERED_LABEL = '가려진 채팅입니다';
 
 function edit(html: string, fn: (root: HTMLElement) => void): string {
     const tmpl = document.createElement('template');

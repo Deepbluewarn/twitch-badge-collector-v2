@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "沒有符合的分頁。"
   },
+  "chzzkChatResize": {
+    "message": "調整聊天室寬度"
+  },
+  "chzzkChatResizeHint": {
+    "message": "拖曳聊天室邊緣可變更寬度，按兩下可恢復預設寬度"
+  },
   "chzzkClearFixedOverlay": {
     "message": "避免置頂訊息、任務遮住收集的聊天"
   },

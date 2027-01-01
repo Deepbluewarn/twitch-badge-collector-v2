@@ -113,3 +113,25 @@ for (const type of ['chzzk', 'twitch'] as const) test.describe(`${type} 화면 @
         await expect(host.pane).toBeVisible();
     });
 });
+
+test('치지직 수집 창의 순서가 원본 채팅창과 같다 @live', covers('collect:arrival-order'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything('chzzk')] });
+    const host = await open('chzzk');
+    const compared = new Set<string>();
+    let past: Set<string> | undefined;
+    // 실제 방송은 시각이 뒤집혀 오는 채팅이 섞여 있다. 여러 번 본다. 처음에 있던 것은 시각으로 자리를 찾은 지난 채팅일 수 있어 뺀다
+    for (let i = 0; i < (LIVE ? 12 : 2); i++) {
+        await host.feed(6);
+        const { original, pane } = await host.page.evaluate(() => {
+            const keys = (sel: string) => [...document.querySelectorAll<HTMLElement>(`${sel} [data-tbc-chat-key]`)].map(e => e.dataset.tbcChatKey!.split('_').slice(0, 2).join('_'));
+            // 원본은 최신 줄이 앞이고, 수집 창은 드래그 선택 때문에 오래된 줄이 앞이다(selection.spec.ts)
+            return { original: keys('#tbc-chzzk-chat-list-wrapper'), pane: keys('#tbc-clone__chzzkui').reverse() };
+        });
+        past ??= new Set(pane);
+        const both = original.filter(k => pane.includes(k) && !past!.has(k));
+        expect(pane.filter(k => both.includes(k))).toEqual(both);
+        both.forEach(k => compared.add(k));
+    }
+    if (LIVE) console.log(`순서를 비교한 채팅 ${compared.size}개`);
+    expect(compared.size, '비교한 채팅').toBeGreaterThan(LIVE ? 20 : 3);
+});

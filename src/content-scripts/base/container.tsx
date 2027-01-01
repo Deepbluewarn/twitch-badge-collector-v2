@@ -2,6 +2,7 @@ import { SettingInterface } from "@/interfaces/setting";
 import { createRoot, Root } from "react-dom/client";
 import { Handle } from "./handler";
 import { PlatformAdapter } from "@/platform";
+import type { CollectedList } from "@/collect/collected-list";
 import App from "@/components/Extension/App";
 import { selectElement } from "@/utils/utils-common";
 import { Logger } from "@/utils/logger";
@@ -18,8 +19,7 @@ export class BaseContainer {
   position: SettingInterface['position'];
   handle: Handle;
   origChatContainerSelector: string;
-  videoSelector?: string;
-  cloneChatWrapperSelector?: string;
+  list: CollectedList;
   currentPath: string;
 
   observer: Observer;
@@ -30,18 +30,14 @@ export class BaseContainer {
     adapter: PlatformAdapter,
     handle: Handle,
     origChatContainerSelector: string,
-
-    // 다시보기, VOD 채팅 삭제를 위한 선택자
-    videoSelector?: string,
-    cloneChatWrapperSelector?: string,
+    list: CollectedList,
   ) {
     this.theme = 'dark';
     this.adapter = adapter;
     this.type = adapter.type;
     this.handle = handle;
     this.origChatContainerSelector = origChatContainerSelector;
-    this.videoSelector = videoSelector;
-    this.cloneChatWrapperSelector = cloneChatWrapperSelector;
+    this.list = list;
     this.position = 'up';
     this.currentPath = window.location.pathname;
     // temporal=false — chzzk React가 reconcile로 우리 handle/parent id 떼어낼 수 있어
@@ -129,8 +125,8 @@ export class BaseContainer {
         <App
           key={`app-${this.type}`}
           type={this.type}
-          videoSelector={this.videoSelector}
           adapter={this.adapter}
+          list={this.list}
         />
       )
     })

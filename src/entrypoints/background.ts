@@ -74,6 +74,7 @@ export default defineBackground(() => {
       floatingBgColor: '',
       chzzkChatSide: "right",
       chzzkProfileCopyId: "on",
+      chzzkChatResize: "off",
       chzzkClearFixedOverlay: "off",
       chzzkScramble: "off",
       slimChat: "off",

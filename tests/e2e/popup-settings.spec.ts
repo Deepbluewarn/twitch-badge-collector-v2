@@ -121,6 +121,28 @@ for (const socket of ['0', '1']) test(`표시 방식을 바꾸는 순간의 채�
     await expect(host.rows).toHaveCount(200);
 });
 
+// 옛 창은 최근 3초의 채팅을 따로 넘긴다. 그것이 먼저 들어오면 새 창이 그보다 오래된 채팅을 모두 버렸다 (2027-01-01)
+for (const socket of ['0', '1']) test(`채팅이 올라오는 도중 표시 방식을 바꿔도 전부터 있던 채팅이 남는다 (소켓 ${socket})`, covers('setting:displayMode'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], chatPersistence: 'off', maximumNumberChats: 5000 });
+    const host = await open('chzzk', undefined, { init: `localStorage.setItem('tbc:socket-render', '${socket}')` });
+    const send = (from: number, to: number) => host.page.evaluate(async ([a, b]) => {
+        for (let i = a; i <= b; i++) { (window as any).fake.chat({ text: `번호${i}번`, uid: String(i).padStart(32, '0') }); await new Promise(r => setTimeout(r, 30)); }
+    }, [from, to]);
+    await send(1, 40);
+    await expect(host.rows).toHaveCount(40);
+    let n = 40;
+    for (const displayMode of ['floating', 'inline', 'floating']) {
+        await host.page.waitForTimeout(3500); // 앞의 채팅이 "최근"에서 벗어나게
+        const sending = send(n + 1, n + 30);
+        await host.page.waitForTimeout(300);
+        await ext.set({ displayMode });
+        await sending;
+        n += 30;
+        await expect.poll(async () => (await host.rows.allTextContents()).map(t => Number(/번호(\d+)번/.exec(t)?.[1])).sort((a, b) => a - b), { message: `${displayMode}로 바꾼 뒤` })
+            .toEqual(Array.from({ length: n }, (_, i) => i + 1));
+    }
+});
+
 // 새 창이 채팅을 그리기 전에 다시 바꾸면, 넘기던 채팅을 빈 창의 내용으로 덮어 모두 사라졌다 (2026-12-28 실제 방송 시험)
 for (const from of ['floating', 'inline']) test(`표시 방식을 바꾸자마자 되돌려도 채팅이 남는다 (${from})`, covers('setting:displayMode'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()], chatPersistence: 'off', displayMode: from });

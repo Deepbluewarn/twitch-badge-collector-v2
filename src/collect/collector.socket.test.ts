@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
 
 // shadow 비교는 dev(테스트 포함)에서 자동으로 켜지고 비교용으로 extract를 부른다 — 여기선 끈다.
 vi.mock('@/content-scripts/chzzk/socket-shadow', async (importOriginal) => ({
@@ -8,10 +7,10 @@ vi.mock('@/content-scripts/chzzk/socket-shadow', async (importOriginal) => ({
     isSocketShadowEnabled: () => false,
 }));
 
-import useChatStream, { SEEN_LIMIT } from './useChatStream';
+import { createCollector, VERDICT_LIMIT, type CollectorDeps } from './collector';
 import type { PlatformAdapter } from '@/platform';
 import type { ChatInfo } from '@/interfaces/chat';
-import { TBC_CHAT_PASSED_ACTION, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from '@/interfaces/chat-attributes';
+import { TBC_CHAT_PASSED_ACTION, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
 
 // 소켓 렌더 모드의 끝단 흐름: 탭 메시지 → 필터 → 렌더 → Container, 그리고 블라인드 이벤트 → 교체.
@@ -41,11 +40,16 @@ type WithoutAction<T> = T extends unknown ? Omit<T, 'action'> : never;
 const sock = (msg: WithoutAction<TbcSocketChatMessage>) => send({ action: TBC_SOCKET_CHAT_ACTION, ...msg });
 
 const unmounts: (() => void)[] = [];
+function start(predicate: CollectorDeps['predicate'], add: CollectorDeps['sink']['add'], update: CollectorDeps['sink']['update'], templateMode?: CollectorDeps['templateMode']) {
+    const collector = createCollector({ adapter, predicate, sink: { add, update }, templateMode });
+    collector.ready();
+    return { result: { current: collector }, unmount: () => collector.stop() };
+}
 
 function setup(predicate = (c: ChatInfo) => ({ pass: c.badges.includes('b1') })) {
     const passed = vi.fn();
     const updated = vi.fn();
-    const { unmount } = renderHook(() => useChatStream(adapter, predicate, passed, updated));
+    const { unmount } = start(predicate, passed, updated);
     unmounts.push(unmount);
     return { passed, updated };
 }
@@ -53,7 +57,7 @@ function setup(predicate = (c: ChatInfo) => ({ pass: c.badges.includes('b1') }))
 /** 원본(host html)이 끝내 안 오는 경우 — 대기 시간이 지나 직접 그린다. */
 const noOriginal = () => vi.advanceTimersByTime(1200);
 
-describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 그리는 경로)', () => {
+describe('수집기 — 소켓 렌더 모드 (원본이 안 와서 직접 그리는 경로)', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -84,6 +88,30 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         expect(passed.mock.calls[0][0].archive).toBeUndefined();
     });
 
+    it('실시간 채팅에만 온 순서를 적는다. 최근 채팅 묶음은 시각으로 자리를 찾는다', () => {
+        const { passed } = setup();
+        sock({ kind: 'chats', recent: true, chats: [chat()] });
+        sock({ kind: 'chats', recent: false, chats: [chat({ id: 'u1_3000', time: 3000 }), chat({ id: 'u1_2000', time: 2000 })] });
+        noOriginal();
+        const [past, first, second] = passed.mock.calls.map((c: any) => c[0].arrival);
+        expect(past).toBeUndefined();
+        expect(second).toBeGreaterThan(first);
+    });
+
+    it('소켓 탭이 적은 순서를 그대로 쓴다. 넘겨받은 채팅도 같다', () => {
+        const { passed } = setup();
+        const chats = [chat({ id: 'u1_3000', time: 3000 }), chat({ id: 'u1_2000', time: 2000 })];
+        send({ action: TBC_SOCKET_REPLAY_ACTION, kind: 'chats', recent: false, channelId: 'a', arrival: 7, chats });
+        noOriginal();
+        expect(passed.mock.calls.map((c: any) => [c[0].arrival, c[0].replayed])).toEqual([[7, true], [8, true]]);
+    });
+    it('순서를 적지 않던 버전의 탭에서 넘겨받은 채팅에는 순서를 지어내지 않는다', () => {
+        const { passed } = setup();
+        send({ action: TBC_SOCKET_REPLAY_ACTION, kind: 'chats', recent: false, channelId: 'a', chats: [chat()] });
+        noOriginal();
+        expect(passed.mock.calls[0][0].arrival).toBeUndefined();
+    });
+
     it('같은 채팅은 한 번만 (recent와 live 중복)', () => {
         const { passed } = setup();
         sock({ kind: 'chats', recent: true, chats: [chat()] });
@@ -92,9 +120,9 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
         expect(passed).toHaveBeenCalledTimes(1);
     });
 
-    it('처리한 채팅은 최근 SEEN_LIMIT개만 기억한다 (오래 켜 두어도 메모리가 계속 늘지 않게)', () => {
+    it('처리한 채팅은 최근 VERDICT_LIMIT개만 기억한다 (오래 켜 두어도 메모리가 계속 늘지 않게)', () => {
         const { passed } = setup();
-        const others = Array.from({ length: SEEN_LIMIT }, (_, i) => chat({ id: `x_${i}`, uid: 'x', badges: [] }));
+        const others = Array.from({ length: VERDICT_LIMIT }, (_, i) => chat({ id: `x_${i}`, uid: 'x', badges: [] }));
         const first = chat(), last = chat({ id: 'u2_2000', uid: 'u2', time: 2000 });
         // 나눠 넣는다. 한꺼번에 기다리는 채팅이 많으면 가짜 타이머가 몇 초씩 걸린다(실제 타이머는 그렇지 않다)
         const all = [first, ...others, last];
@@ -161,8 +189,8 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
     });
 
     it('소켓이 동작하면 라이브 HTML 채팅은 수집하지 않는다', () => {
-        const { passed } = setup(() => ({ pass: true }));
-        sock({ kind: 'connected', cid: 'CID' });
+        const { passed } = setup(c => ({ pass: c.nickName !== '안 걸림' }));
+        sock({ kind: 'chats', recent: false, chats: [chat({ id: 'u8_1', nickname: '안 걸림' })] });
         send({ action: TBC_CHAT_PASSED_ACTION, key: 'u9_5_r', time: 5, prevKey: null, html: '<div>html</div>' });
         noOriginal();
         expect(adapter.extract).not.toHaveBeenCalled();
@@ -178,7 +206,7 @@ describe('useChatStream — 소켓 렌더 모드 (원본이 안 와서 직접 �
     });
 });
 
-describe('useChatStream: 채널을 옮긴 뒤 앞 채널의 채팅', () => {
+describe('수집기: 채널을 옮긴 뒤 앞 채널의 채팅', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -222,7 +250,7 @@ describe('useChatStream: 채널을 옮긴 뒤 앞 채널의 채팅', () => {
     });
 });
 
-describe('useChatStream — 원본 우선 표시', () => {
+describe('수집기 — 원본 우선 표시', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -304,7 +332,7 @@ describe('useChatStream — 원본 우선 표시', () => {
 
     it('원본이 소켓보다 먼저 와도 원본을 쓴다', () => {
         const { passed } = setup();
-        sock({ kind: 'connected', cid: 'CID' });
+        sock({ kind: 'chats', recent: false, chats: [chat({ id: 'u8_1', badges: [] })] });
         hostHtml('u1_1000_rand', '먼저 온 원본');
         sock({ kind: 'chats', recent: false, chats: [chat()] });
         expect(passed).toHaveBeenCalledTimes(1);
@@ -348,7 +376,7 @@ describe('useChatStream — 원본 우선 표시', () => {
     });
 });
 
-describe('useChatStream — 사용자 템플릿 켜짐', () => {
+describe('수집기 — 사용자 템플릿 켜짐', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -362,10 +390,10 @@ describe('useChatStream — 사용자 템플릿 켜짐', () => {
     function setupCustom(templates: Record<string, string>) {
         const passed = vi.fn();
         const updated = vi.fn();
-        const { unmount } = renderHook(() => useChatStream(
-            adapter, c => ({ pass: c.badges.includes('b1') }), passed, updated,
+        const { unmount } = start(
+            c => ({ pass: c.badges.includes('b1') }), passed, updated,
             () => ({ custom: true, templates }),
-        ));
+        );
         unmounts.push(unmount);
         return { passed, updated };
     }
@@ -393,7 +421,7 @@ describe('useChatStream — 사용자 템플릿 켜짐', () => {
     });
 });
 
-describe('useChatStream — 다시보기 (REST로 미리 받은 채팅)', () => {
+describe('수집기 — 다시보기 (REST로 미리 받은 채팅)', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -449,10 +477,10 @@ describe('useChatStream — 다시보기 (REST로 미리 받은 채팅)', () => 
 
     it('사용자 템플릿이 켜져 있으면 그 템플릿으로, 시각은 영상 안의 위치', () => {
         const passed = vi.fn();
-        const { unmount } = renderHook(() => useChatStream(
-            adapter, c => ({ pass: c.badges.includes('b1') }), passed, vi.fn(),
+        const { unmount } = start(
+            c => ({ pass: c.badges.includes('b1') }), passed, vi.fn(),
             () => ({ custom: true, templates: { chat: '<b class="mine">{{time}} {{nickname}}</b>' } }),
-        ));
+        );
         unmounts.push(unmount);
         sock({ kind: 'vod-chats', chats: [vodChat()] });
         replayHtml('u1_1000');
@@ -478,7 +506,7 @@ describe('useChatStream — 다시보기 (REST로 미리 받은 채팅)', () => 
     });
 });
 
-describe('useChatStream — 차단한 사용자', () => {
+describe('수집기 — 차단한 사용자', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();
@@ -511,6 +539,7 @@ describe('useChatStream — 차단한 사용자', () => {
         hostHtml('u1_1000_r');
         expect(passed).toHaveBeenCalledTimes(1);
         expect(passed.mock.calls[0][0].clone.querySelector('.host')).not.toBeNull();
+        expect(passed.mock.calls[0][0].allowed).toBe(true);
     });
 
     it('차단하지 않은 사용자는 그대로 1.2초 뒤 직접 그린다', () => {
@@ -541,10 +570,10 @@ describe('useChatStream — 차단한 사용자', () => {
 
     it('사용자 템플릿이 켜져 있어도 차단 사용자는 host가 그릴 때만 (템플릿으로)', () => {
         const passed = vi.fn();
-        const { unmount } = renderHook(() => useChatStream(
-            adapter, c => ({ pass: c.badges.includes('b1') }), passed, vi.fn(),
+        const { unmount } = start(
+            c => ({ pass: c.badges.includes('b1') }), passed, vi.fn(),
             () => ({ custom: true, templates: { chat: '<b class="mine">{{nickname}}</b>' } }),
-        ));
+        );
         unmounts.push(unmount);
         sock({ kind: 'block-list', uids: ['u1'] });
         sock({ kind: 'chats', recent: false, chats: [chat(), chat({ id: 'u2_1000', uid: 'u2' })] });
@@ -562,27 +591,27 @@ describe('useChatStream — 차단한 사용자', () => {
     });
 });
 
-describe('useChatStream: 다시 그리기', () => {
+describe('수집기: 다시 그리기', () => {
     beforeEach(() => { localStorage.setItem('tbc:socket-render', '1'); vi.useFakeTimers(); });
     afterEach(() => { unmounts.splice(0).forEach(u => u()); vi.useRealTimers(); localStorage.clear(); });
 
     it('넘긴 채팅을 지금 템플릿으로 그리고, 데이터가 없는 채팅은 null. 늦게 온 원본으로 바꾸지 않는다', () => {
         const mode = { custom: false, templates: {} as Record<string, string> };
         const updated = vi.fn();
-        const { result, unmount } = renderHook(() => useChatStream(adapter, () => ({ pass: true }), vi.fn(), updated, () => mode));
+        const { result, unmount } = start(() => ({ pass: true }), vi.fn(), updated, () => mode);
         unmounts.push(unmount);
         sock({ kind: 'chats', recent: false, chats: [chat()] });
         noOriginal();
         mode.custom = true;
         mode.templates = { chat: '<b>{{nickname}}</b>' };
-        expect(result.current('u1_1000')?.innerHTML).toBe('<b>시청자</b>');
-        expect(result.current('없는 채팅')).toBeNull();
+        expect(result.current.draw('u1_1000')?.innerHTML).toBe('<b>시청자</b>');
+        expect(result.current.draw('없는 채팅')).toBeNull();
         send({ action: TBC_CHAT_PASSED_ACTION, key: 'u1_1000_abc', time: 1000, prevKey: null, html: '<div>원본</div>' });
         expect(updated).not.toHaveBeenCalled();
     });
 });
 
-describe('useChatStream: 원본을 기다리는 사이 필터가 바뀌면 넣기 직전의 필터를 따른다', () => {
+describe('수집기: 원본을 기다리는 사이 필터가 바뀌면 넣기 직전의 필터를 따른다', () => {
     beforeEach(() => {
         localStorage.setItem('tbc:socket-render', '1');
         vi.useFakeTimers();

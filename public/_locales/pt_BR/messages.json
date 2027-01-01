@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "Nenhuma aba encontrada."
   },
+  "chzzkChatResize": {
+    "message": "Ajustar a largura do chat"
+  },
+  "chzzkChatResizeHint": {
+    "message": "Arraste a borda do painel do chat para mudar a largura. Clique duas vezes para redefinir"
+  },
   "chzzkClearFixedOverlay": {
     "message": "Evitar que mensagens fixadas e missões cubram o chat coletado"
   },

@@ -11,6 +11,11 @@ The secondary chat panel injected into the host page, alongside the native chat.
 In Korean UI copy the panel is **수집 영역**, the chats in it are **수집된 채팅**, and the act is **수집**.
 _Avoid_: wrapper, list-container, chat area, mini, panel; in UI copy, 모아보기.
 
+**Collected List**:
+The chats of the channel being watched that passed the user's filters, in order. The **Container** only shows it; the list exists whether or not a Container is on screen.
+In Korean: **수집 목록**. The panel that shows it is the **수집 창** (Container).
+_Avoid_: buffer, savedChats, 채팅 버퍼, 저장된 채팅 (that is what 채팅 유지 writes to storage).
+
 **Host page**:
 The Twitch or Chzzk page the extension attaches to. The user interacts with both the host's native chat and the **Container** simultaneously.
 _Avoid_: target site, page.
@@ -101,6 +106,10 @@ _Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Gro
 
 ## Domain modules
 
+- **수집**: [src/collect/](src/collect/). 수집 창(React) 밖에서 돌고, 콘텐츠 스크립트가 페이지마다 한 벌 만든다([ADR 0004](docs/adr/0004-collected-list-outside-pane.md)). 수집 창은 [usePaneChats](src/hooks/usePaneChats.tsx)로 목록을 구독해 그리기만 한다.
+  - [collector.ts](src/collect/collector.ts) 수집기: 채팅을 받아 판정한다. 같은 채팅은 한 번만 판정하고 결과를 판정 기록 하나에 적는다. 걸리지 않은 채팅도 적는다.
+  - [collected-list.ts](src/collect/collected-list.ts) **Collected List**: 순서, 중복, 최대 개수, 저장. 필터는 모른다.
+  - [session.ts](src/collect/session.ts): 둘을 묶고 설정, 필터, 지금 보는 방송을 따라가게 한다. 방송 이동은 메시지를 처리하기 직전에 주소를 읽어 안다. 목록과 판정 기록을 함께 지우는 일(방송 이동, 끄기, 되감기)은 여기서만 한다.
 - **Filter Group evaluation**: [src/filter/evaluate.ts](src/filter/evaluate.ts) — `evaluateFilterGroup(chat, filterGroup, channelId?) → { pass, markerColor }`. Pure function, no React/DOM. 수집 창은 탭마다 `evaluateTabs`로 부른다. 필터 시험처럼 줄마다, 조건마다 결과가 필요하면 `explainFilterGroup`을 읽는다. 두 판정은 `compositeSkip`(판정에서 빠지는 composite)과 `conditionMatches`(조건 하나)를 같이 써서 어긋나지 않는다.
 - **Filter 저장소**: [src/filter/store.ts](src/filter/store.ts) — 필터(`filter`)와 **Collect Tab**(`collectTabs`)은 한 덩어리라 함께 읽고 함께 쓴다. 저장된 값은 `normalizeFilterGroup`으로 한 번 다듬는다(조건 없는 필터, 값이 문자열이 아닌 필터는 버리고, 플랫폼 없는 옛 필터는 트위치). React 밖(보관함 피드)은 `watchFilterState`, 팝업은 `useFilterState`, 설치와 업데이트 이전은 `updateStoredFilters`. 수집 창에 보이는 탭(`collectTabActive`)은 화면 상태라 `useActiveTab`이 따로 다룬다.
 - **Filter Group 명령**: [src/filter/commands.ts](src/filter/commands.ts) — `runFilterCommand(state, command) → 다음 상태 + 결과`. 필터와 탭을 바꾸는 일(추가, 고치기, 조건 빼기, 삭제, 탭 옮기기, 탭 지우기, 가져오기)은 모두 여기를 지난다. 같은 필터 기준은 [duplicate.ts](src/filter/duplicate.ts) 하나이고, 마지막 조건을 빼면 필터를 지운다. [useFilterGroup](src/hooks/useFilterGroup.ts)은 `run(command)`으로 명령을 돌려 저장하고 거절을 알리는 adapter다.
@@ -110,7 +119,7 @@ _Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Gro
 - **Platform adapters**: [src/platform/](src/platform/) — `PlatformAdapter` interface + `TwitchAdapter`/`ChzzkAdapter` impls. Each carries `extract`, `getCurrentChannelId`, `getPageMode`, `computeDragRatio`.
 - **Selector 건강 검사**: [src/platform/selector-health.ts](src/platform/selector-health.ts) — `inspectSelectors`. **진단 리포트 전용**이고 런타임 동작에는 영향을 주지 않는다. 판정은 3상태(`ok`/`broken`/`unknown`)이며, 채팅이 0개면 채팅 의존 selector는 판정하지 않는다 — 리포트를 읽는 사람이 "멀쩡함"과 "판단 근거 없음"을 구별해야 오진하지 않는다.
   - 한때 이 판정으로 필터를 끄고 배너까지 띄웠으나 전부 걷어냈다. "badge selector 0건"은 배지 단 사람이 아무도 없을 때도 성립해서, 그 오탐이 멀쩡한 사용자의 배지 필터를 통째로 껐다. 감지해서 끄는 것보다 **깨져도 동작하게** 만드는 쪽이 맞다 (배지 이중 출처).
-- **치지직 소켓 렌더 모드**: [src/content-scripts/chzzk/ws-tap.ts](src/content-scripts/chzzk/ws-tap.ts) → [src/platform/chzzk-socket.ts](src/platform/chzzk-socket.ts) → [src/render/chzzk-render.ts](src/render/chzzk-render.ts). 치지직 라이브는 HTML(selector) 대신 **채팅 소켓 패킷**으로 수집하고 템플릿으로 직접 그린다 — host DOM이 바뀌어도 수집이 깨지지 않게 하려는 것. MAIN world가 `WebSocket` 생성자를 감싸 채팅 소켓에 listener만 하나 더 붙이고(연결을 새로 만들지 않는다), ISOLATED의 `useChatStream`이 그 채팅을 필터·렌더해 Container에 넣는다. 프로토콜 실측 근거와 결정 사항은 [docs/reports/2026-10-10-chzzk-socket-protocol.md](docs/reports/2026-10-10-chzzk-socket-protocol.md).
+- **치지직 소켓 렌더 모드**: [src/content-scripts/chzzk/ws-tap.ts](src/content-scripts/chzzk/ws-tap.ts) → [src/platform/chzzk-socket.ts](src/platform/chzzk-socket.ts) → [src/render/chzzk-render.ts](src/render/chzzk-render.ts). 치지직 라이브는 HTML(selector) 대신 **채팅 소켓 패킷**으로 수집하고 템플릿으로 직접 그린다 — host DOM이 바뀌어도 수집이 깨지지 않게 하려는 것. MAIN world가 `WebSocket` 생성자를 감싸 채팅 소켓에 listener만 하나 더 붙이고(연결을 새로 만들지 않는다), ISOLATED의 수집기가 그 채팅을 필터, 렌더해 수집 목록에 넣는다. 프로토콜 실측 근거와 결정 사항은 [docs/reports/2026-10-10-chzzk-socket-protocol.md](docs/reports/2026-10-10-chzzk-socket-protocol.md).
   - 프로토콜 변화는 소켓 카나리(ovm에서 매시간, [docs/monitoring.md](docs/monitoring.md), 판정 [scripts/canary/socket-check.ts](scripts/canary/socket-check.ts))가 소켓 응답만으로 잡는다 — 확장 동작은 보지 않는다. 처음 보는 cmd·메시지 종류 등은 경고, 파서가 의존하는 필드 소실은 오류.
   - OTA로 비율 배포한다: `constants.socketRenderPercent`(설치별 무작위 숫자 0~99가 이보다 작으면 켬), `constants.socketRender: 0`은 전원 비상 끄기. 탭 신호가 한 번도 안 오면 HTML 경로로 자동 대체된다. 꺼진 사용자에겐 설정 페이지 사이드바의 "채팅 스타일"도 숨긴다(커스텀 템플릿은 소켓 모드에서만 동작). v2.20.0은 rev 16(`socketRenderPercent: 0`)으로 꺼진 채 배포 — [docs/ota-selectors.md](docs/ota-selectors.md) 시나리오 D. 원격 조절은 OTA `constants.socketRenderPercent`/`socketRender` ([docs/ota-selectors.md](docs/ota-selectors.md) 시나리오 D).
   - 다시보기는 소켓이 아니라 REST(`/videos/{no}/chats`, ~45초 분량 선행)라 [src/content-scripts/chzzk/rest-tap.ts](src/content-scripts/chzzk/rest-tap.ts)가 XHR/fetch 응답을 엿본다. 받아 둔 채팅은 host가 재생에 맞춰 원본을 그리는 순간 판정하고(필터가 그사이 바뀔 수 있어서) 원본을 복제한다 — 시점·모양은 기존 HTML 경로와 같다. 받아 두지 못한 채팅은 HTML 경로로 처리한다(다시보기는 어차피 원본 시점이라 대체 비용이 없다). 다시보기 host key는 랜덤 꼬리 없이 `${userIdHash}_${messageTime}`.
@@ -130,7 +139,7 @@ _Avoid_: set, 벌, filter set; **필터 그룹** (that is the whole **Filter Gro
   - 전체화면 keep-alive와 충돌하지 않는다. 그쪽은 채팅 aside를 `position: absolute`로 화면 밖에 빼는데 흐름에서 빠지면 order는 무의미하고, HIDE_PROPS에 order가 없어 override 해제 시 규칙이 그대로 다시 산다.
 - **Selectors manifest 전달 (realm 2개)**: [src/platform/host-selectors.ts](src/platform/host-selectors.ts) — 확장은 페이지당 ISOLATED(content script)와 MAIN(inject) 두 벌이 돈다. MAIN은 `browser` API가 없어 storage를 못 읽으므로, **OTA manifest가 MAIN에 닿는 유일한 경로는 ISOLATED의 `postMessage`다.** `manifestReady`는 "manifest를 받았다"가 아니라 "이제 시작해도 된다"를 뜻한다 — MAIN은 기다리지 않고 bundled로 즉시 resolve하고, 대신 수신 리스너를 세션 내내 열어둔다.
   - 예전엔 MAIN이 200ms 기다렸다가 타임아웃되면 리스너까지 제거했다. chzzk MAIN은 `document_start`, ISOLATED는 `document_idle`이라 그 사이에 HTML 파싱 전체가 들어간다 — 200ms는 늘 타임아웃됐고, 뒤늦게 온 manifest는 받는 사람이 없어 버려졌다. **OTA를 push해도 MAIN world는 영원히 bundled로 동작했고, 아무 신호도 남지 않았다.** 지금은 양방향 핸드셰이크(ISOLATED push + MAIN의 `tbcv2-selectors-request`)라 누가 먼저 뜨든 한쪽은 걸린다. 자세한 절차는 [docs/ota-selectors.md](docs/ota-selectors.md).
-- **Chat attribute contract**: [src/interfaces/chat-attributes.ts](src/interfaces/chat-attributes.ts) — `CHAT_ATTR` 상수 객체와 `PROCESSED_CHAT_CLASS`. inject 스크립트가 host page 채팅 노드에 박는 `data-tbc-chat-*` 속성과, useChatStream의 *처리됨* 마킹 클래스를 한 곳에 명시. inject ↔ Adapter.extract / useChatStream가 모두 이 상수를 참조해 컴파일 타임 sync.
+- **Chat attribute contract**: [src/interfaces/chat-attributes.ts](src/interfaces/chat-attributes.ts) — `CHAT_ATTR` 상수 객체와 `PROCESSED_CHAT_CLASS`. inject 스크립트가 host page 채팅 노드에 박는 `data-tbc-chat-*` 속성과, 수집기가 원본 줄에 붙이는 표시 클래스를 한 곳에 명시. inject ↔ Adapter.extract / collector가 모두 이 상수를 참조해 컴파일 타임 sync.
 - **GlobalSetting cross-entrypoint sync**: [src/hooks/useGlobalSettingExtension.ts](src/hooks/useGlobalSettingExtension.ts) — `browser.storage.local`이 source of truth. 4개 entrypoint(popup/setting/welcome/Container)가 각자 hook을 호출하지만 `storage.onChanged` 리스너로 다른 entrypoint의 변경을 자기 state에 자동 반영. 자기 변경의 echo는 비교 후 no-op이라 루프 없음.
 - **번역 (두 체계 공존)**: surface에 따라 다른 걸 쓴다 — 섞으면 화면에 번역 키가 그대로 찍힌다.
   - `browser.i18n.getMessage` + [public/_locales/](public/_locales/) — **popup, content script, Container**. 브라우저가 항상 먼저 준비하고 ko/en/ru를 커버한다. 치환이 필요한 메시지는 `placeholders`를 선언할 것 (`$1` 위치 치환만으로는 브라우저별 동작 보장 안 됨).

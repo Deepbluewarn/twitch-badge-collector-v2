@@ -45,6 +45,7 @@ describe('installChzzkRestTap — 다시보기 채팅 (XHR)', () => {
         expect(post).toHaveBeenCalledWith({
             action: TBC_SOCKET_CHAT_ACTION,
             kind: 'vod-chats',
+            videoNo: '123',
             chats: [expect.objectContaining({ id: 'u1_1000', playerTime: 500, nickname: 'n' })],
         });
     });

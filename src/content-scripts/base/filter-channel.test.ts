@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { filterChannelOf, onVodChannel, watchVodChannel } from './filter-channel';
+import { filterChannelOf, onFilterChannel, watchVodChannel } from './filter-channel';
 import { TBC_SOCKET_CHAT_ACTION } from '@/interfaces/chat-attributes';
 import type { PlatformAdapter } from '@/platform';
 
@@ -15,7 +15,7 @@ describe('채널을 지정한 필터와 비교할 채널', () => {
 
     it('라이브는 주소의 채널이다', () => expect(filterChannelOf(page('live', 'a'))).toBe('a'));
     it('다시보기는 정보를 받기 전에는 모르고, 받으면 알린다', () => {
-        const changed = vi.fn(), off = onVodChannel(changed);
+        const changed = vi.fn(), off = onFilterChannel(changed);
         expect(filterChannelOf(page('video', '1'))).toBeNull();
         info('1', 'a');
         info('1', 'a');

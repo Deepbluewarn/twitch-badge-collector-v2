@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "Keine passenden Tabs."
   },
+  "chzzkChatResize": {
+    "message": "Chatbreite anpassen"
+  },
+  "chzzkChatResizeHint": {
+    "message": "Den Rand des Chat-Panels ziehen, um die Breite zu ändern. Doppelklick setzt sie zurück"
+  },
   "chzzkClearFixedOverlay": {
     "message": "Gesammelten Chat nicht von angehefteten Nachrichten und Missionen verdecken lassen"
   },

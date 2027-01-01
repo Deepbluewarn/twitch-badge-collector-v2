@@ -3,7 +3,7 @@ import { getPlatformConfig } from "@/platform/host-selectors";
 /**
  * 소켓 렌더 모드 스위치 (chzzk). OTA로 비율 배포한다.
  *
- * 켜져 있어도 채팅 소켓 탭 신호가 한 번도 안 오면 HTML 경로로 동작한다 (useChatStream).
+ * 켜져 있어도 소켓으로 채팅이 한 번도 안 오면 HTML 경로로 동작한다 (src/collect/collector.ts).
  *
  * 우선순위:
  *  1. localStorage `tbc:socket-render` — '0'이면 끔, '1'이면 켬. 개발·디버그용.

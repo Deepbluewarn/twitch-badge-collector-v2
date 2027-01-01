@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createReplayLog, installChzzkSocketTap } from './ws-tap';
+import { installChzzkRestTap } from './rest-tap';
 import { TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 
 /** 최소한의 WebSocket 대역 — host 코드처럼 addEventListener로 듣는다. */
@@ -35,6 +36,7 @@ describe('installChzzkSocketTap', () => {
             action: TBC_SOCKET_CHAT_ACTION,
             kind: 'chats',
             recent: false,
+            arrival: expect.any(Number),
             chats: [expect.objectContaining({ id: 'u1_1', nickname: 'n', message: 'hi' })],
         });
     });
@@ -62,6 +64,32 @@ describe('installChzzkSocketTap', () => {
         expect(post.mock.calls.map(([m]) => [m.kind, m.channelId])).toEqual([['connected', A], ['chats', A], ['connected', B], ['chats', B], ['chats', A]]);
     });
 
+    it('소켓을 연 뒤 연결되기 전에 주소가 바뀌어도 소켓을 연 때의 채널을 적는다', () => {
+        const A = 'a'.repeat(32), B = 'b'.repeat(32);
+        vi.stubGlobal('location', { pathname: `/live/${A}` });
+        const { post, make } = setup();
+        const a = make('wss://kr-ss1.chat.naver.com/chat');
+        vi.stubGlobal('location', { pathname: `/live/${B}` });
+        a.receive({ cmd: 10100, cid: 'MOVED', bdy: {} });
+        a.receive(chatPacket);
+        expect(post.mock.calls.map(([m]) => [m.kind, m.channelId])).toEqual([['connected', A], ['chats', A]]);
+    });
+    it('방송 상태 응답에서 채팅방의 채널을 알면 주소보다 그것을 적는다', async () => {
+        const A = 'a'.repeat(32), B = 'b'.repeat(32);
+        const rest = { fetch: (async () => new Response(JSON.stringify({ code: 200, content: { status: 'OPEN', chatChannelId: 'ROOM_A' } }))) as unknown as typeof fetch };
+        const passed = vi.fn();
+        installChzzkRestTap(rest, passed);
+        await rest.fetch(`https://api.chzzk.naver.com/polling/v3.1/channels/${A}/live-status?includePlayerRecommendContent=false`);
+        await new Promise(r => setTimeout(r));
+        expect(passed).not.toHaveBeenCalled();
+        vi.stubGlobal('location', { pathname: `/live/${B}` });
+        const { post, make } = setup();
+        const a = make('wss://kr-ss1.chat.naver.com/chat');
+        a.receive({ cmd: 10100, cid: 'ROOM_A', bdy: {} });
+        a.receive(chatPacket);
+        expect(post.mock.calls.map(([m]) => m.channelId)).toEqual([A, A]);
+    });
+
     it('94008은 blind 이벤트로', () => {
         const { post, make } = setup();
         make('wss://kr-ss1.chat.naver.com/chat').receive({
@@ -70,6 +98,19 @@ describe('installChzzkSocketTap', () => {
         expect(post).toHaveBeenCalledWith({
             action: TBC_SOCKET_CHAT_ACTION, kind: 'blind', event: { id: 'u1_7', blindType: 'HIDDEN' },
         });
+    });
+
+    it('실시간 채팅에 온 순서를 적는다. 최근 채팅 묶음에는 적지 않는다', () => {
+        const { post, make } = setup();
+        const url = 'wss://kr-ss1.chat.naver.com/chat', [one] = chatPacket.bdy;
+        const a = make(url);
+        a.receive({ ...chatPacket, bdy: [one, { ...one, uid: 'u2' }] });
+        a.receive({ cmd: 15101, bdy: { messageList: [{ userId: 'u', messageTime: 5, content: 'c' }] } });
+        // 방송을 옮겨 소켓이 바뀌어도 이어서 센다
+        make(url).receive(chatPacket);
+        const [first, recent, next] = post.mock.calls.map(([m]) => m.arrival);
+        expect(recent).toBeUndefined();
+        expect(next).toBe(first + 2);
     });
 
     it('15101은 recent로 표시', () => {

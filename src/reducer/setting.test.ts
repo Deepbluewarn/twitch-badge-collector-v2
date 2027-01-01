@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setJumpToOriginal, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat, settingsReducer } from './setting';
+import { DEFAULT_MAX_CHATS, LEGACY_MAX_CHATS, initialState, maxChatsOf, missingMaxChats, setCollectTabPicker, setJumpToOriginal, setChzzkChatResize, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat, settingsReducer } from './setting';
 
 describe('missingMaxChats', () => {
     it('아무 설정도 없으면 새 설치라 100', () => {
@@ -44,6 +44,8 @@ describe('수집 창에서 탭 고르기 설정', () => {
 
 describe('고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시 설정', () => {
     it('기본은 끔(치지직 그대로), on만 켬으로 받는다', () => {
+        expect(initialState.chzzkChatResize).toBe('off');
+        expect(settingsReducer(initialState, setChzzkChatResize('on')).chzzkChatResize).toBe('on');
         expect(initialState.chzzkClearFixedOverlay).toBe('off');
         expect(settingsReducer(initialState, setChzzkClearFixedOverlay('on')).chzzkClearFixedOverlay).toBe('on');
         expect(settingsReducer({ ...initialState, chzzkClearFixedOverlay: 'on' }, setChzzkClearFixedOverlay('x' as 'on')).chzzkClearFixedOverlay).toBe('off');

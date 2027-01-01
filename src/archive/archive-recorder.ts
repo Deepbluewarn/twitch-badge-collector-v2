@@ -3,7 +3,7 @@ import { archiveStore, channelOf, type ArchiveMode, type ArchivePlatform, type A
 
 /**
  * 콘텐츠 스크립트 쪽 보관함 기록기 — 필터를 통과한 채팅을 모아 FLUSH_MS마다 백그라운드로 보낸다.
- * 무엇을 넣을지는 부르는 쪽이 정한다(치지직 라이브: chzzk-archive-feed, 트위치·다시보기: 모아보기 창).
+ * 무엇을 넣을지는 부르는 쪽이 정한다(치지직 라이브: chzzk-archive-feed, 트위치 라이브: 수집 session).
  * 보내기에 실패하면(백그라운드 깨는 중) 다음에 다시 보낸다. 확장과 끊기면 남은 건 버린다.
  * store는 어느 저장소에 넣을지 — 설정(켜짐)을 따르고, 그 저장소의 메시지로 보낸다.
  */
@@ -78,12 +78,17 @@ export function createArchiveRecorder(
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onHide);
 
+    /** 채팅에 적힌 채널이 있으면 그것이다. 지금 보는 페이지를 읽으면, 막 떠난 방송의 채팅이 빠진다. 보관은 라이브만 한다 */
+    const channelFor = (channelId?: string) => {
+        const ch = channelId ? { channelId, mode: 'live' as const } : getChannel();
+        return ch && channelOf(platform, ch.channelId, ch.mode);
+    };
+
     return {
         record(entry, channelId) {
             if (!enabled) return;
-            const ch = getChannel();
-            if (!ch) return;
-            const channel = channelOf(platform, channelId ?? ch.channelId, ch.mode);
+            const channel = channelFor(channelId);
+            if (!channel) return;
             const id = `${channel}|${entry.key}`;
             idByKey.set(entry.key, id);
             if (idByKey.size > QUEUE_LIMIT) idByKey.delete(idByKey.keys().next().value!);
@@ -96,18 +101,17 @@ export function createArchiveRecorder(
         },
         gap(from, until, channelId) {
             if (!enabled) return;
-            const ch = getChannel();
-            if (!ch) return;
-            const channel = channelOf(platform, channelId ?? ch.channelId, ch.mode);
+            const channel = channelFor(channelId);
+            if (!channel) return;
             push({ id: `${channel}|gap_${from}`, channel, time: from, until, savedAt: Date.now(), nickname: '', text: '', badges: [], kind: 'gap' });
         },
         hide(key, channelId) {
             let id = idByKey.get(key);
             if (!id) {
                 // 이 페이지에서 기록하지 않았다. 새로고침 전에 보관했을 수 있어 같은 규칙으로 id를 만든다
-                const ch = getChannel();
-                if (!ch) return;
-                id = `${channelOf(platform, channelId ?? ch.channelId, ch.mode)}|${key}`;
+                const channel = channelFor(channelId);
+                if (!channel) return;
+                id = `${channel}|${key}`;
             }
             // 아직 보내지 않았으면 큐에서 바로 가린다
             for (const c of puts) if (c.id === id) { c.text = ''; delete c.emojis; c.hidden = true; }

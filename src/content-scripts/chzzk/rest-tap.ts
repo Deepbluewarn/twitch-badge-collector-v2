@@ -1,4 +1,5 @@
 import { BLOCK_LIST_URL, USER_STATUS_URL, VOD_CHATS_URL, VOD_INFO_URL, parseBlockListResponse, parseUserStatusResponse, parseVodChatResponse, parseVodInfoResponse } from "@/platform/chzzk-socket";
+import { LIVE_STATUS_URL, rememberChatRoom } from "./chat-rooms";
 import { isChannelOffNow } from '../base/channel-off-flag';
 import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 
@@ -9,6 +10,7 @@ import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TbcSocketChatMessage } 
  *
  *  - 다시보기 채팅 `/service/v1/videos/{no}/chats` — ~45초 분량씩 미리 온다.
  *  - 다시보기 영상 정보 `/service/v3.1/videos/{no}` — 채널을 지정한 필터가 그 채널의 다시보기에도 맞게.
+ *  - 방송 상태 `/channels/{id}/live-status` — 채팅 소켓이 어느 채널 것인지 알려고(chat-rooms.ts). 넘기지 않고 적어만 둔다.
  *  - 차단 목록 `privateUserBlocks/allUserIdHash` — 차단한 사용자의 채팅을 직접 그리지 않으려고.
  *  - 로그인 상태 `user/getUserStatus` — 내 채팅 기록에서 내 채팅을 알아보려고.
  */
@@ -38,14 +40,16 @@ export function installChzzkBlockListReplay() {
 const TAPPED = Symbol.for('tbc.chzzkRestTap');
 
 /** 엿볼 주소와, 응답 본문을 메시지로 바꾸는 방법. */
-const ROUTES: { url: RegExp; toMessage: (body: unknown) => TbcSocketChatMessage | null }[] = [
+const ROUTES: { url: RegExp; toMessage: (body: unknown, url: string) => TbcSocketChatMessage | null }[] = [
     {
         url: VOD_CHATS_URL,
-        toMessage: body => {
+        toMessage: (body, url) => {
             const chats = parseVodChatResponse(body);
-            return chats.length ? { action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-chats', chats } : null;
+            // 요청 주소의 영상 번호를 적는다. 그려진 줄에는 어느 영상인지 없다
+            return chats.length ? { action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-chats', videoNo: VOD_CHATS_URL.exec(url)?.[1], chats } : null;
         },
     },
+    { url: LIVE_STATUS_URL, toMessage: (body, url) => { rememberChatRoom(url, body); return null; } },
     {
         url: VOD_INFO_URL,
         toMessage: body => {
@@ -71,10 +75,10 @@ const ROUTES: { url: RegExp; toMessage: (body: unknown) => TbcSocketChatMessage 
 
 const routeOf = (url: string) => ROUTES.find(r => r.url.test(url));
 
-function emit(route: (typeof ROUTES)[number], body: unknown, post: Post) {
+function emit(route: (typeof ROUTES)[number], url: string, body: unknown, post: Post) {
     // 탭이 host 요청 처리에 영향을 주면 안 된다 — 어떤 예외도 밖으로 내보내지 않는다.
     try {
-        const msg = route.toMessage(body);
+        const msg = route.toMessage(body, url);
         if (msg) post(msg);
     } catch { /* 모양이 다르면 무시 */ }
 }
@@ -106,7 +110,7 @@ export function installChzzkRestTap(target: RestTapTarget = window, post: Post =
                             if (this.status < 200 || this.status >= 300) return;
                             const body = this.responseType === 'json' ? this.response
                                 : (this.responseType === '' || this.responseType === 'text') ? JSON.parse(this.responseText) : null;
-                            emit(route, body, post);
+                            emit(route, String(url), body, post);
                         } catch { /* 해석 실패는 무시 */ }
                     });
                 }
@@ -124,7 +128,7 @@ export function installChzzkRestTap(target: RestTapTarget = window, post: Post =
                 const u = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
                 const route = routeOf(u);
                 if (route) {
-                    p.then(res => res.ok ? res.clone().json() : null).then(body => body && emit(route, body, post)).catch(() => { /* 무시 */ });
+                    p.then(res => res.ok ? res.clone().json() : null).then(body => body && emit(route, u, body, post)).catch(() => { /* 무시 */ });
                 }
             } catch { /* never break host */ }
             return p;

@@ -14,7 +14,7 @@ const CSS = `
 ._aside_1._is_folded_9 { display: none; }
 ._container_1li40_1 { flex: 1; min-height: 0; overflow: hidden; position: relative; display: flex; }
 ._wrapper_1li40_25, ._list_vod_1 { display: flex; flex-direction: column-reverse; overflow-y: auto; width: 100%; height: 100%; }
-._list_vod_1 { flex-direction: column; } ._list_bottom_1li40_52 { flex-shrink: 0; height: 1px; } ._item_1li40_7 { flex-shrink: 0; padding: 3px 8px; line-height: 20px; }
+._list_bottom_1li40_52 { flex-shrink: 0; height: 1px; } ._item_1li40_7 { flex-shrink: 0; padding: 3px 8px; line-height: 20px; }
 ._fixed_1li40_60 { position: absolute; top: 0; left: 0; right: 0; z-index: 5; } ._pin_1 { height: 60px; background: #333; }
 .blind { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }`;
 
@@ -61,7 +61,8 @@ function client() {
         });
         return el;
     };
-    const draw = (c: any) => vod ? list().append(row(c)) : list().querySelector('[class*="_list_bottom_"]')!.after(row(c));
+    // 라이브와 다시보기 모두 최신 줄이 앞이다(2027-01-01 실제 다시보기)
+    const draw = (c: any) => list().querySelector('[class*="_list_bottom_"]')!.after(row(c));
     const body = (c: any) => ({
         uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: 'NORMAL', cid: cid(),
         profile: JSON.stringify({ userIdHash: c.uid, nickname: c.nick, userRoleCode: 'common_user', ...subOf(c), viewerBadges: c.badges.map((imageUrl: string, i: number) => ({ order: i, badge: { scope: 'COMMON', imageUrl } })) }),
@@ -69,11 +70,12 @@ function client() {
     });
     w.fake = {
         ready: false,
-        /** native: 목록에 그린다. socket: 소켓으로 보낸다 */
+        /** native: 목록에 그린다. now: 기다리지 않고 바로 그린다. socket: 소켓으로 보낸다 */
         chat(o: any = {}) {
             const c = chatOf(o);
             if (o.socket !== false && !vod) packet({ cmd: c.type === 1 ? 93101 : 93102, bdy: [body(c)] }, o.old ? old : ws);
-            if (o.native !== false) setTimeout(() => draw(c), 30);
+            if (o.now) draw(c);
+            else if (o.native !== false) setTimeout(() => draw(c), 30);
             return c.key;
         },
         blind(uid: string, messageTime: number) { packet({ cmd: 94008, bdy: { userId: uid, messageTime, blindType: 'HIDDEN', message: null } }); },

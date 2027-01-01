@@ -19,7 +19,7 @@ describe('외부 확장이 참조하는 이름', () => {
 
     it('수집 창과 채팅 줄에 실제로 붙인다', () => {
         expect(read('src/components/Extension/Local.tsx'), WHY).toContain('id={cloneListId(type)}');
-        expect(read('src/hooks/useChatStream.ts'), WHY).toContain('classList.add(PROCESSED_CHAT_CLASS)');
+        expect(read('src/collect/collector.ts'), WHY).toContain('classList.add(PROCESSED_CHAT_CLASS)');
     });
 
     it('치지직 스타일도 같은 이름을 쓴다', () => {

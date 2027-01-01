@@ -18,6 +18,8 @@ export interface SettingInterface {
     floatingBgColor?: string;
     /** 치지직 전용 — 호스트 채팅 사이드바를 비디오 좌/우 어느 쪽에 둘지. default 'right'(치지직 기본). */
     chzzkChatSide: 'right' | 'left';
+    /** 치지직 채팅창 가장자리를 끌어 폭을 바꾼다(content-scripts/chzzk/chat-width.ts). default 'off' */
+    chzzkChatResize: 'on' | 'off';
     /** 치지직 원래 채팅의 프로필 창에 "ID 복사" 버튼을 붙일지. default 'on'. */
     chzzkProfileCopyId: 'on' | 'off';
     /** 치지직 고정 카드(미션, 예측) 아래부터 수집 창을 그린다. 수집 창이 위에 있을 때만 */
@@ -57,6 +59,7 @@ export interface SettingReducerActionTypes {
     SET_FLOATING_BG_COLOR: "SET_FLOATING_BG_COLOR";
     SET_CHZZK_CHAT_SIDE: "SET_CHZZK_CHAT_SIDE";
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID";
+    SET_CHZZK_CHAT_RESIZE: "SET_CHZZK_CHAT_RESIZE";
     SET_CHZZK_CLEAR_FIXED_OVERLAY: "SET_CHZZK_CLEAR_FIXED_OVERLAY";
     SET_CHZZK_SCRAMBLE: "SET_CHZZK_SCRAMBLE";
     SET_SLIM_CHAT: "SET_SLIM_CHAT";

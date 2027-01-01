@@ -242,6 +242,11 @@ export function detectPageMode(
     return 'unknown';
 }
 
+/** 라이브 채널이나 다시보기 영상 번호. 방송이 아닌 페이지(카테고리, 채널 홈 등)면 null. 조각만 보면 다른 방송으로 읽힌다 */
+export function broadcastIdOf(pathname: string, config: PlatformHostConfig): string | null {
+    return detectPageMode(pathname, config) === 'unknown' ? null : extractChannelId(pathname, config);
+}
+
 export function extractChannelId(
     pathname: string,
     config: PlatformHostConfig,

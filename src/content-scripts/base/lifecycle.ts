@@ -82,7 +82,9 @@ export function startInstance(type: Platform, channel: string | null) {
         window.clearInterval(timer);
         window.removeEventListener(INSTANCE_EVENT, onNewInstance);
         // 정리하면서 채팅 목록의 id를 원래대로 돌려놓으니, 안내를 붙일 자리는 먼저 잡아 둔다.
-        const host = document.getElementById(`tbc-${type}-chat-list-container`);
+        // 팝오버는 채팅 목록을 건드리지 않아 그 id가 없다. 막대 바로 다음 요소 위, 곧 막대가 있던 자리에 붙인다.
+        const host = document.getElementById(`tbc-${type}-chat-list-container`)
+            ?? document.getElementById(`tbc-floating-${type}`)?.nextElementSibling as HTMLElement | null | undefined;
         for (const fn of [...teardowns].reverse()) {
             try { fn(notice); } catch { /* 정리 중 실패는 무시 — 끊긴 상태라 흔하다 */ }
         }

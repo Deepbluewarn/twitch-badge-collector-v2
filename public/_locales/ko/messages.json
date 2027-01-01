@@ -212,6 +212,12 @@
   "collectTabNoMatch": {
     "message": "일치하는 탭이 없습니다."
   },
+  "chzzkChatResize": {
+    "message": "채팅창 폭 조절"
+  },
+  "chzzkChatResizeHint": {
+    "message": "채팅창 가장자리를 끌어 폭을 변경합니다. 두 번 누르면 기본 폭으로 돌아갑니다."
+  },
   "chzzkClearFixedOverlay": {
     "message": "고정 메시지, 미션에 수집 채팅이 가려지지 않게 표시"
   },

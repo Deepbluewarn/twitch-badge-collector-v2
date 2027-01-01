@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "Aucun onglet correspondant."
   },
+  "chzzkChatResize": {
+    "message": "Ajuster la largeur du chat"
+  },
+  "chzzkChatResizeHint": {
+    "message": "Faites glisser le bord du panneau de chat pour modifier sa largeur. Double-cliquez pour la réinitialiser"
+  },
   "chzzkClearFixedOverlay": {
     "message": "Empêcher les messages épinglés et les missions de masquer le chat collecté"
   },

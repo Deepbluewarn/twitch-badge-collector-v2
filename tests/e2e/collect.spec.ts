@@ -56,6 +56,25 @@ test('치지직: 소켓 신호가 없어도 원본 줄로 수집한다', covers(
     await host.chat({ text: '사과 원본만', socket: false });
     await host.expectOnly(['사과 원본만'], []);
 });
+// 확장보다 먼저 그려진 채팅. 소켓 탭의 기록을 달라고 하지 않았고, 화면의 줄에는 표시를 붙이지 않아 모두 빠졌다 (2027-01-01)
+for (const [name, platform, path, before] of [
+    ['치지직 소켓 경로', 'chzzk', undefined, ''],
+    ['치지직 HTML 경로', 'chzzk', undefined, `Object.defineProperty(window, 'WebSocket', { value: class extends EventTarget {} });`],
+    ['치지직 다시보기', 'chzzk', '/video/123', ''],
+    ['트위치', 'twitch', undefined, ''],
+    ['트위치 다시보기', 'twitch', '/videos/123', ''],
+] as const) test(`${name}: 페이지를 열 때 이미 화면에 있던 채팅도 필터를 적용해 수집한다`, covers('collect:on-screen'), async ({ ext, open }) => {
+    await ext.set({ filter: [word('사과', { platform })] });
+    const host = await open(platform, path, { init: `${before} document.addEventListener('DOMContentLoaded', () => {
+        fake.connect?.();
+        ['사과 하나', '배', '사과 둘'].forEach((text, i) => fake.chat({ text, now: true, uid: String(i).repeat(32), playerTime: i }));
+    })` });
+    await expect(host.rows).toHaveCount(2);
+    await host.chat({ text: '사과 셋' });
+    await expect(host.rows).toHaveCount(3);
+    await host.page.waitForTimeout(1500);
+    expect((await host.rows.allTextContents()).map(t => /사과 .*/.exec(t)?.[0].trim())).toEqual(['사과 하나', '사과 둘', '사과 셋']);
+});
 test('치지직: 운영자가 가린 채팅은 수집 창에서도 가린다', covers('collect:blind'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open();
@@ -230,6 +249,36 @@ for (const persist of ['on', 'off']) for (const mode of ['floating', 'inline']) 
         await host.expectOnly(['새 채널'], ['앞 하나', '앞 둘']);
     });
 }
+// 방송을 옮겨도 호스트가 앞 방송의 줄을 바로 지우지 않을 때가 있다. 화면에 있는 줄을 다시 읽어도 처음 적은 채널을 따른다
+test('치지직 다시보기: 다른 영상으로 옮긴 뒤 화면에 남은 앞 영상의 줄이 들어가지 않는다', covers('collect:vod', 'collect:channel-move'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open('chzzk', '/video/111');
+    await host.say('첫 영상');
+    await expect(host.row('첫 영상')).toHaveCount(1);
+    await host.page.evaluate(() => history.pushState({}, '', '/video/222'));
+    await expect(host.rows).toHaveCount(0);
+    await host.page.waitForTimeout(500);
+    await host.say('둘째 영상');
+    await host.expectOnly(['둘째 영상'], ['첫 영상']);
+});
+for (const persist of ['on', 'off']) test(`치지직: 홈에 들렀다 같은 방송으로 돌아오면 채팅이 남아 있고, 다시 받은 채팅이 두 번 들어가지 않는다 (채팅 유지 ${persist})`, covers('collect:channel-move', 'persistence'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], chatPersistence: persist });
+    const host = await open();
+    const first = { text: '떠나기 전', uid: 'a'.repeat(32), time: Date.now() };
+    await host.chat(first);
+    await expect(host.rows).toHaveCount(1);
+    await host.page.evaluate(() => { history.pushState({}, '', '/'); document.getElementById('root')!.innerHTML = '<main>치지직</main>'; });
+    await host.page.waitForTimeout(1500);
+    await host.page.evaluate(path => (window as any).fake.go(path), `/live/${LIVE_CHANNEL}`);
+    await host.chat(first);
+    await host.chat({ text: '돌아온 뒤' });
+    await expect(host.pane).toBeVisible();
+    await expect(host.rows).toHaveCount(2);
+    await host.page.waitForTimeout(1500);
+    await host.expectOnly(['떠나기 전', '돌아온 뒤'], []);
+    await expect(host.rows).toHaveCount(2);
+});
+
 test('치지직: 페이지 이동 없이 채팅방이 다시 그려져도 수집한다', covers('collect:room-redraw'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     // 소켓을 막아 원본 줄로만 수집한다. 페이지 쪽 관찰자도 새 채팅방에 다시 붙어야 한다
@@ -363,4 +412,14 @@ test('치지직 다시보기: 채널용 필터와 그 필터만 있는 탭을 �
     await host.page.waitForTimeout(1500);
     await host.say('사과 셋');
     await host.expectOnly(['사과 셋'], []);
+});
+
+for (const style of ['off', 'on'] as const) test(`시각이 뒤집혀 온 채팅도 온 순서대로 수집한다 (채팅 스타일 ${style})`, covers('collect:arrival-order'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything('chzzk')], chzzkCustomTemplate: style });
+    const host = await open('chzzk');
+    const now = Date.now();
+    for (const [i, late] of [1500, 0, 100, 900, 200].entries()) await host.chat({ text: `차례 ${i + 1}`, time: now + late });
+    for (let i = 1; i <= 5; i++) await expect(host.row(`차례 ${i}`)).toBeVisible();
+    const ys = await Promise.all([1, 2, 3, 4, 5].map(async i => (await host.row(`차례 ${i}`).boundingBox())!.y));
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
 });

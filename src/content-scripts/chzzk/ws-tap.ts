@@ -1,4 +1,5 @@
 import { CHAT_SOCKET_URL, CHZZK_CMD, parseChzzkBlindEvent, parseChzzkPacket } from "@/platform/chzzk-socket";
+import { channelOfRoom } from './chat-rooms';
 import { isChannelOffNow } from '../base/channel-off-flag';
 import { TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 
@@ -47,7 +48,7 @@ const defaultPost: Post = (msg) => {
     replayLog.remember(msg);
 };
 
-/** 보관함이 다시 달라고 하면(TBC_SOCKET_REPLAY_REQUEST) 기억한 메시지를 REPLAY로 다시 보낸다. */
+/** 수집기나 보관함이 다시 달라고 하면(TBC_SOCKET_REPLAY_REQUEST) 기억한 메시지를 REPLAY로 다시 보낸다. */
 export function installChzzkSocketReplay() {
     window.addEventListener('message', e => {
         if (e.source !== window || e.data?.action !== TBC_SOCKET_REPLAY_REQUEST || isChannelOffNow()) return;
@@ -58,16 +59,21 @@ export function installChzzkSocketReplay() {
 /** 지금 보는 라이브 채널. 라이브가 아니면 undefined */
 const channelNow = () => /^\/live\/([0-9a-f]{32})/.exec(location.pathname)?.[1];
 
+/** 이 페이지에서 받은 실시간 채팅 수. 치지직은 시각이 아니라 온 순서로 그린다 */
+let arrivals = 0;
+
 function attach(ws: WebSocket, post: Post) {
-    let channel: { channelId?: string } = {};
+    // 이 소켓의 채널. 받는 때의 주소로 정하면 방송을 옮긴 뒤 앞 방송의 채팅이 새 방송 것이 된다
+    const opened = channelNow();
+    let channel: { channelId?: string } = opened ? { channelId: opened } : {};
     ws.addEventListener('message', (e: MessageEvent) => {
         // 탭이 host 소켓 처리에 영향을 주면 안 된다 — 어떤 예외도 밖으로 내보내지 않는다.
         try {
             if (typeof e.data !== 'string') return;
             const packet = JSON.parse(e.data);
             if (packet?.cmd === CHZZK_CMD.CONNECTED) {
-                const channelId = channelNow();
-                channel = channelId ? { channelId } : {};
+                const channelId = channelOfRoom(packet.cid);
+                if (channelId) channel = { channelId };
                 post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'connected', cid: String(packet.cid ?? ''), ...channel });
                 return;
             }
@@ -78,13 +84,11 @@ function attach(ws: WebSocket, post: Post) {
             }
             const chats = parseChzzkPacket(packet);
             if (chats.length === 0) return;
-            post({
-                action: TBC_SOCKET_CHAT_ACTION,
-                kind: 'chats',
-                recent: packet.cmd === CHZZK_CMD.RECENT_CHAT,
-                ...channel,
-                chats,
-            });
+            const recent = packet.cmd === CHZZK_CMD.RECENT_CHAT;
+            // 온 순서는 여기서 적는다. 수집이 늦게 시작돼 나중에 넘겨받아도 알 수 있다
+            const arrival = arrivals + 1;
+            if (!recent) arrivals += chats.length;
+            post({ action: TBC_SOCKET_CHAT_ACTION, kind: 'chats', recent, ...channel, ...(recent ? {} : { arrival }), chats });
         } catch { /* 깨진 패킷은 무시 */ }
     });
 }

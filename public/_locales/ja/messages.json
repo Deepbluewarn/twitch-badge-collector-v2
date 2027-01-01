@@ -206,6 +206,12 @@
   "collectTabNoMatch": {
     "message": "一致するタブがありません。"
   },
+  "chzzkChatResize": {
+    "message": "チャット欄の幅調整"
+  },
+  "chzzkChatResizeHint": {
+    "message": "チャット欄の端をドラッグして幅を変更します。ダブルクリックで元の幅に戻ります"
+  },
   "chzzkClearFixedOverlay": {
     "message": "固定メッセージ、ミッションに収集チャットが隠れないように表示"
   },

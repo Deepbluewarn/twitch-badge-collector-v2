@@ -2,15 +2,11 @@ import { whileConnected } from '@/utils/extension-api';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
-import useChatStream, { TBC_VOD_REWOUND_EVENT } from "@/hooks/useChatStream";
-import { useStoredTemplates } from "@/render/template-store";
 import { ensureStyleFont, styleCss, useStoredStyleState } from "@/render/chzzk-style";
-import { createArchiveRecorder, type ArchiveRecorder } from "@/archive/archive-recorder";
-import useFilteredChatBuffer from "@/hooks/useFilteredChatBuffer";
-import { findElement } from "@/utils/utils-common";
+import usePaneChats from "@/hooks/usePaneChats";
+import type { CollectedList } from "@/collect/collected-list";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
 import { SettingInterface } from "@/interfaces/setting";
-import { maxChatsOf } from "@/reducer/setting";
 import { PlatformAdapter } from "@/platform";
 import { Logger } from "@/utils/logger";
 import { captureChats } from "@/utils/captureChat";
@@ -27,62 +23,24 @@ import { PartBoundary } from "./PartBoundary";
 import { CaptureBar, JumpToBottomButton } from "./PaneButtons";
 
 import { jumpFrom, jumpRowOf } from "@/content-scripts/base/jump-to-original";
-import { filterChannelOf, onVodChannel } from "@/content-scripts/base/filter-channel";
+import { filterChannelOf, onFilterChannel } from "@/content-scripts/base/filter-channel";
 
 import "./Local.css";
 
-// Container 안의 채팅 흐름:
-//   useChatStream         — host page DOM 감시 + Adapter extract + filter + clone prep
-//   useFilteredChatBuffer — 통과한 채팅을 정렬·트림된 JSX 배열로 보유
-//   Local 본체            — 두 hook 조립 + 자동 스크롤 + chatTime CSS 토글 + VOD seek 클리어
+// 수집 창. 채팅을 받고 판정하는 일은 창 밖(src/collect/)에서 하고, 여기서는 수집 목록을 그린다.
 export default function Local({
-    type, videoSelector, adapter,
+    type, adapter, list,
 }: {
     type: SettingInterface['platform'],
-    videoSelector?: string,
     adapter: PlatformAdapter,
+    list: CollectedList,
 }) {
-    const { globalSetting, settingLoaded } = useGlobalSettingContext();
-    const { checkFilter, filterGroup, tabs, loaded: filterLoaded } = useFilterGroup(type);
+    const { globalSetting } = useGlobalSettingContext();
+    const { filterGroup, tabs } = useFilterGroup(type);
     const { active, setActive } = useActiveTab();
     const containerRef = useRef<HTMLDivElement>(null);
-    const currentTimeRef = useRef<number>(0);
-    // 저장값을 읽기 전에는 자르지 않는다. 기본값 100으로 자르면 표시 방식 전환이나 확장 업데이트 때 이어받은 채팅이
-    // 사라진다. 읽고 나면 버퍼가 그 개수로 자른다
-    const maxNumChats = settingLoaded === false ? Infinity : maxChatsOf(globalSetting.maximumNumberChats);
-
-    // channelId를 React state로 관리 — SPA 채널 이동은 URL만 바꾸고 우리 트리를
-    // remount 안 함. content-script가 tbc-channel-changed 발화 → 여기서 state
-    // 갱신 → persistenceKey 변경 → useFilteredChatBuffer 재초기화 유도.
-    const [channelId, setChannelId] = useState(adapter.getCurrentChannelId());
-    useEffect(() => {
-        const sync = () => setChannelId(adapter.getCurrentChannelId());
-        window.addEventListener('tbc-channel-changed', sync);
-        // 이벤트 유실 대비 안전망. content script의 두 감지 경로(background webNavigation
-        // 메시지 / Chromium Navigation API)가 모두 놓치면 channelId가 옛 값에 머물고
-        // 채널 이동 시 버퍼 clear가 아예 안 돈다. 값이 같으면 React가 bail out하므로
-        // 비용은 문자열 비교 1회/초.
-        const timer = window.setInterval(sync, 1000);
-        return () => {
-            window.removeEventListener('tbc-channel-changed', sync);
-            window.clearInterval(timer);
-        };
-    }, [adapter]);
-
     // 채널을 지정한 필터와 비교할 채널. 다시보기는 영상 정보가 와야 안다
-    const filterChannel = useSyncExternalStore(onVodChannel, () => filterChannelOf(adapter));
-
-    // 채팅 유지: Adapter가 지원하고 라이브 모드 + 사용자 설정 on일 때만. 채널 단위 scope.
-    // 설정을 읽기 전엔 정하지 않는다. 기본값(on)으로 불러오면 꺼 둔 사용자에게도 저장된 채팅이 복원된다
-    const persistenceKey = (
-        settingLoaded !== false
-        && adapter.supportsChatPersistence
-        && channelId
-        && adapter.getPageMode() === 'live'
-        && globalSetting.chatPersistence !== 'off'
-    )
-        ? `chatHistory:${type}:${channelId}:live`
-        : undefined;
+    const filterChannel = useSyncExternalStore(onFilterChannel, () => filterChannelOf(adapter));
 
     // 캡쳐 모드: 사용자가 채팅을 클릭으로 선택 → 한 번에 PNG 다운로드.
     const [captureMode, setCaptureMode] = useState(false);
@@ -100,9 +58,12 @@ export default function Local({
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
-    const { chats, addChat, updateChat, redraw, clear, savedChats } = useFilteredChatBuffer(
-        adapter, maxNumChats, channelId, persistenceKey, captureView, tabView,
-    );
+    const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView);
+    // 고르는 동안에는 목록을 자르지 않는다. 창이 내려가면 고르기도 끝난다
+    useEffect(() => {
+        list.hold(captureMode);
+        return () => list.hold(false);
+    }, [list, captureMode]);
 
     // savedChats 트림으로 사라진 키를 selectedKeys에서 제거 — 카운트가 실제 선택된
     // 가시 채팅 수와 일치하도록.
@@ -118,75 +79,12 @@ export default function Local({
         if (changed) setSelectedKeys(next);
     }, [savedChats]);
 
-    // marker 설정은 ref로 — useChatStream이 [] deps라 closure 동결되는 문제 회피.
-    const markerEnabledRef = useRef(globalSetting.collectedChatMarker !== 'off');
-    useEffect(() => {
-        markerEnabledRef.current = globalSetting.collectedChatMarker !== 'off';
-    }, [globalSetting.collectedChatMarker]);
-    // 사용자 템플릿 — 설정 토글과 본문 모두 ref로. useChatStream이 매 채팅 getter로 읽는다.
-    const storedTemplates = useStoredTemplates();
-    const templateModeRef = useRef({ custom: false, templates: storedTemplates });
-    useEffect(() => {
-        templateModeRef.current = { custom: globalSetting.chzzkCustomTemplate === 'on', templates: storedTemplates };
-    }, [globalSetting.chzzkCustomTemplate, storedTemplates]);
     // 스타일 설정 — 사용자 템플릿일 때만 채팅 목록에 건다 (원본 복제엔 tbc-chat-*가 없다).
     const { style: templateStyle } = useStoredStyleState();
     const styled = type === 'chzzk' && globalSetting.chzzkCustomTemplate === 'on';
     const styledCss = useMemo(() => styled ? styleCss(templateStyle) : null, [styled, templateStyle]);
     useEffect(() => { if (styled) ensureStyleFont(templateStyle); }, [styled, templateStyle]);
-    // 보관함 — 라이브만 보관한다(다시보기 채팅은 영상에서 언제든 다시 볼 수 있다). 소켓이 없는 트위치 라이브만
-    // 여기서(필터 통과 지점) 기록하고, 수집 영역 버퍼(캡쳐 중 정지, 개수 제한, 초기화)와는 따로 돈다.
-    // 치지직 라이브는 창과 무관하게 chzzk-archive-feed가 맡는다.
-    const archiveRef = useRef<ArchiveRecorder | null>(null);
-    useEffect(() => {
-        const recorder = createArchiveRecorder(type, () => {
-            const id = adapter.getCurrentChannelId();
-            const mode = adapter.getPageMode();
-            if (type !== 'twitch' || !id || mode !== 'live') return null;
-            return { channelId: id, mode: 'live' };
-        });
-        archiveRef.current = recorder;
-        return () => { void recorder.flush(); recorder.stop(); archiveRef.current = null; };
-    }, [adapter, type]);
-    useEffect(() => { markUsage(type); if (videoSelector) markUsage('vod'); }, [type, videoSelector]);
-    const onChatPassed = useCallback((chat: Parameters<typeof addChat>[0]) => {
-        // 자정을 넘겨 보는 동안에도 새 날 기록에 플랫폼이 남게 여기서도 표시한다 (페이지마다 하루 한 번만 보낸다)
-        markUsage('collected');
-        markUsage(type);
-        if (videoSelector) markUsage('vod');
-        // 트위치는 채팅 시각을 넘기지 않는다(0) — 받은 시각으로 남긴다
-        if (chat.archive) archiveRef.current?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive }, chat.channel ?? undefined);
-        addChat(chat);
-    }, [addChat, type, videoSelector]);
-    const onChatUpdated = useCallback((update: Parameters<typeof updateChat>[0]) => {
-        // 나중에 블라인드되면 본문이 빈다 — 보관해 둔 본문도 지운다
-        if (!('text' in update && update.text)) archiveRef.current?.hide(update.key);
-        updateChat(update);
-    }, [updateChat]);
-    // useChatStream은 처음 받은 판정 함수를 계속 쓴다 — 채널은 ref로 읽어야 SPA로 채널을 옮겨도 채널 지정 필터가 맞는다.
-    const filterChannelRef = useRef(filterChannel);
-    filterChannelRef.current = filterChannel;
-    const drawAgain = useChatStream(adapter, chat => {
-        const r = checkFilter(chat, filterChannelRef.current);
-        return {
-            pass: r.pass,
-            tabIds: r.tabIds,
-            // marker 꺼져 있으면 undefined → highlight 스킵. 켜져 있고 그룹별 색 없으면
-            // CSS 변수 미설정으로 기본 #FFC107 발동 → 빈 문자열로 신호.
-            markerColor: !r.pass || !markerEnabledRef.current
-                ? undefined
-                : (r.markerColor ?? '#FFC107'),
-        };
-    }, onChatPassed, onChatUpdated, () => templateModeRef.current, filterLoaded && settingLoaded !== false);
-    // 템플릿이 바뀌면(설정, AI로 스타일 변경, 되돌리기) 이미 그려진 채팅도 새 템플릿으로 다시 그린다.
-    // templateModeRef를 채우는 effect보다 뒤에 있어야 한다. 꺼진 채로 있을 때는 원본 복제를 건드리지 않는다.
-    const templateKey = type === 'chzzk' && globalSetting.chzzkCustomTemplate === 'on' ? JSON.stringify(storedTemplates) : 'off';
-    const drawnKeyRef = useRef(templateKey);
-    useEffect(() => {
-        if (drawnKeyRef.current === templateKey) return;
-        drawnKeyRef.current = templateKey;
-        redraw(drawAgain);
-    }, [templateKey, redraw, drawAgain]);
+    useEffect(() => { markUsage(type); if (adapter.getPageMode() === 'video') markUsage('vod'); }, [type, adapter]);
 
     // 캡쳐 모드 OFF로 전환되면 선택 + anchor + range 초기화.
     useEffect(() => {
@@ -197,7 +95,7 @@ export default function Local({
         }
     }, [captureMode]);
 
-    // popup → content script 메시지: 캡쳐 시작 / 저장된 채팅 초기화.
+    // popup → content script 메시지: 캡쳐 시작. 비우기는 창 밖(src/collect/session.ts)에서 받는다.
     // FAB 제거하면서 외부 트리거 path 필요 (popup에서 sendMessage).
     useEffect(() => {
         const listener = (msg: any) => {
@@ -205,19 +103,15 @@ export default function Local({
                 setCaptureMode(true);
                 return Promise.resolve({ ok: true });
             }
-            if (msg?.type === 'tbc-clear-chats') {
-                clear();
-                return Promise.resolve({ ok: true });
-            }
         };
         // 방송을 옮기면 다시 거는데, 업데이트의 빈틈에서 옮기면 여기서 예외가 나 수집 창이 내려갔다
         whileConnected(() => browser.runtime.onMessage.addListener(listener));
         return () => { whileConnected(() => browser.runtime.onMessage.removeListener(listener)); };
-    }, [clear]);
+    }, []);
 
     // 1분 inactivity 시 capture 모드 자동 해제.
     // 활동 = 채팅 선택 변경 (selectedKeys ref 변화). 진입 직후에도 1분 카운트 시작.
-    // 자동 해제와 동시에 useFilteredChatBuffer가 누적된 초과분을 trim하므로 메모리 누수 없음.
+    // 해제하면 수집 목록이 그동안 쌓인 초과분을 자른다.
     useEffect(() => {
         if (!captureMode) return;
         const timer = window.setTimeout(() => {
@@ -463,29 +357,6 @@ export default function Local({
                 containerRef.current.classList.remove('tbcv2_chatTime_on');
                 containerRef.current.classList.add('tbcv2_chatTime_off');
             }
-        });
-    }, []);
-
-    // VOD를 뒤로 감으면 누적 채팅을 비운다 (되감은 위치보다 뒤의 채팅을 표시하면 안 됨).
-    // 지금 시각은 재생 중에도 따라간다(timeupdate). 탐색할 때만 갱신하면 쭉 재생하다 되감은 것을 놓친다.
-    // 비우기는 탐색이 끝날 때(seeked)가 아니라 시작할 때(seeking) 한다. 끝날 때 비우면 그사이 호스트가 그린
-    // 새 위치의 채팅까지 지워지고, 그 채팅은 다시 오지 않는다.
-    useEffect(() => {
-        if (!videoSelector) return;
-        findElement(videoSelector, (elem) => {
-            if (!elem) return;
-            const video = elem as HTMLMediaElement;
-            video.addEventListener('timeupdate', () => {
-                if (!video.seeking) currentTimeRef.current = video.currentTime;
-            });
-            video.addEventListener('seeking', () => {
-                if (currentTimeRef.current - video.currentTime > 0) {
-                    clear();
-                    window.dispatchEvent(new CustomEvent(TBC_VOD_REWOUND_EVENT));
-                    Logger('Local', 'All clone chats removed');
-                }
-                currentTimeRef.current = video.currentTime;
-            });
         });
     }, []);
 

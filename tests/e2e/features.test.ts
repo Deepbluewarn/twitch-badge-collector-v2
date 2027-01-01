@@ -25,7 +25,7 @@ const same = (listed: string[], inCode: string[]) => {
 describe('기능 목록과 코드가 같다', () => {
     it('설정 값', () => {
         const body = /export interface SettingInterface \{([\s\S]*?)\n\}/.exec(read('src/interfaces/setting.ts'))![1];
-        const extra = ['containerRatio', 'disabledChannels', 'disabledPlatforms']; // SettingInterface 밖에 따로 저장하는 값
+        const extra = ['containerRatio', 'chzzkChatWidth', 'disabledChannels', 'disabledPlatforms']; // SettingInterface 밖에 따로 저장하는 값
         same(own(f => f.settings), [...[...body.matchAll(/^ {4}(\w+)\??:/gm)].map(m => m[1]), ...extra]);
     });
     it('설정 화면의 줄', () => {

@@ -480,6 +480,91 @@ test.describe('치지직만 있는 기능', () => {
         await expect.poll(x).toBe(right);
     });
 
+    test('채팅창 가장자리를 끌어 폭을 바꾸고, 새로고침해도 그대로다 @live', covers('chatWidth'), async ({ ext, open }) => {
+        await ext.set({ chzzkChatResize: 'on' });
+        const host = await open(), { page } = host;
+        await expect(host.pane).toBeVisible();
+        const chat = page.locator('aside#aside-chatting'), grip = page.locator('#tbc-chat-width-handle');
+        const box = async () => (await chat.boundingBox())!;
+        const width = async () => Math.round((await box()).width);
+        const video = async () => (await page.locator('video').first().boundingBox())!.width;
+        const pull = async (dx: number) => {
+            const g = (await grip.boundingBox())!, x = g.x + g.width / 2, y = g.y + 300;
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x + dx, y, { steps: 8 });
+            await page.mouse.up();
+        };
+        await expect(grip).toBeAttached();
+        const base = await width(), wide = await video();
+        await pull(-120);
+        await expect.poll(width).toBe(base + 120);
+        await expect.poll(() => ext.get('chzzkChatWidth')).toBe(base + 120);
+        // 영상이 그만큼 줄고 화면 밖으로 넘치지 않는다. 수집 창도 같이 넓어진다
+        if (LIVE) await expect.poll(video).toBeLessThan(wide - 80);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await expect.poll(async () => Math.round((await host.root.boundingBox())!.width)).toBeGreaterThan(base + 90);
+
+        await page.reload();
+        await expect(host.pane).toBeVisible();
+        await expect.poll(width).toBe(base + 120);
+
+        // 채팅창이 왼쪽이면 반대쪽 가장자리를 끈다
+        await ext.set({ chzzkChatSide: 'left' });
+        await expect.poll(async () => { const [g, c] = [(await grip.boundingBox())!, await box()]; return Math.round(g.x - (c.x + c.width)); }).toBe(0);
+        await pull(40);
+        await expect.poll(width).toBe(base + 160);
+        await ext.set({ chzzkChatSide: 'right' });
+
+        // 보는 중에 비활성화하면 기본 폭으로, 다시 활성화하면 저장한 폭으로
+        await ext.set({ chzzkChatResize: 'off' });
+        await expect.poll(width).toBe(base);
+        await expect(grip).toHaveCount(0);
+        await ext.set({ chzzkChatResize: 'on' });
+        await expect.poll(width).toBe(base + 160);
+
+        // 두 번 누르면 치지직 기본 폭
+        await expect.poll(async () => { const [g, c] = [(await grip.boundingBox())!, await box()]; return Math.round(g.x + g.width - c.x); }).toBe(0);
+        await grip.dblclick({ position: { x: 3, y: 300 } });
+        await expect.poll(width).toBe(base);
+        await expect.poll(() => ext.get('chzzkChatWidth')).toBeUndefined();
+    });
+
+    test('바꾼 폭은 다시보기에도 적용되고, 꺼진 채널과 창으로 띄운 채팅에는 적용되지 않는다', covers('chatWidth'), async ({ ext, open }) => {
+        await ext.set({ chzzkChatWidth: 500 });
+        const host = await open(), { page } = host;
+        // 설치 때의 값은 비활성화. 손잡이도 폭도 없다
+        await expect(host.pane).toBeVisible();
+        await page.waitForTimeout(1200);
+        await expect(page.locator('#tbc-chat-width-handle')).toHaveCount(0);
+        expect(Math.round((await page.locator('aside#aside-chatting').boundingBox())!.width)).toBe(353);
+        await ext.set({ chzzkChatResize: 'on' });
+        await expect(host.pane).toBeVisible();
+        const chat = page.locator('aside#aside-chatting'), grip = page.locator('#tbc-chat-width-handle');
+        const width = async () => Math.round((await chat.boundingBox())!.width);
+        await expect.poll(width).toBe(500);
+        // 좁은 창에서는 절반까지만
+        await page.setViewportSize({ width: 900, height: 800 });
+        await expect.poll(width).toBe(450);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await expect.poll(width).toBe(500);
+        // 2026-12-31 실제 창 채팅의 class
+        await chat.evaluate(e => e.classList.add('_is_popup_chat_nu1j9_13'));
+        await expect.poll(width).toBe(353);
+        await expect(grip).toBeHidden();
+        await chat.evaluate(e => e.classList.remove('_is_popup_chat_nu1j9_13'));
+        await expect.poll(width).toBe(500);
+        await ext.set({ disabledPlatforms: ['chzzk'] });
+        await expect.poll(width).toBe(353);
+        await expect(grip).toBeHidden();
+        await ext.set({ disabledPlatforms: [] });
+        await expect.poll(width).toBe(500);
+
+        const vod = await open('chzzk', '/video/1');
+        await expect.poll(async () => Math.round((await vod.page.locator('aside#vod-aside').boundingBox())!.width)).toBe(500);
+        await expect(vod.page.locator('#tbc-chat-width-handle')).toHaveCount(1);
+    });
+
     test('스크램블: 원본 닉네임을 가명으로 보이고 배지를 숨긴다 @live', covers('scramble'), async ({ ext, open }) => {
         const host = await open();
         await expect(host.pane).toBeVisible();
