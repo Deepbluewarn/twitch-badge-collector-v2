@@ -12,7 +12,8 @@
  *     --persist on|off  채팅 유지 저장(chatPersistence). 기본 on. 둘 다 시험할 것
  *     --filter ㅋ       재현용 키워드 필터(치지직). 기본 ㅋ, 빈 값이면 넣지 않음
  *     --all           모든 채팅을 수집하는 필터를 대신 넣음 (ovm의 update 작업)
- *     --url <주소>      처음 열 방송. 기본은 지금 시청자가 많은 치지직 라이브 30위쯤
+ *     --display inline|floating  수집 창 표시 방식(floating은 팝오버). 기본 inline
+ *     --url <주소>      처음 열 방송. 트위치 주소면 필터도 트위치용으로 넣는다. 기본은 지금 시청자가 많은 치지직 라이브 30위쯤
  *     --port <번호>     시험 서버 포트. 기본 8765 (VS Code 등이 이미 쓰고 있으면 바꾼다)
  *     --no-sandbox      Chrome 샌드박스를 끈다. ovm(Ubuntu)은 샌드박스가 쓰는 커널 기능을 막아 Chrome이 바로 죽는다
  *     --headless        화면 없이 띄운다 (SSH로만 접속해 X, Wayland가 없을 때)
@@ -47,6 +48,7 @@ const SOCKET = opt('socket', 'off') === 'on';
 const PERSIST = opt('persist', 'on') === 'off' ? 'off' : 'on';
 const FILTER = opt('filter', 'ㅋ');
 const ALL = args.includes('--all');
+const DISPLAY = opt('display', 'inline') === 'floating' ? 'floating' : 'inline';
 const PORT = Number(opt('port', '8765')), CDP_PORT = 9334;
 const HEADLESS = args.includes('--headless');
 const SANDBOX = args.includes('--no-sandbox') ? ['--no-sandbox'] : [];
@@ -189,16 +191,16 @@ for (let i = 0; i < 30; i++) {
 }
 const setup = await ctx.newPage();
 await setup.goto(`chrome-extension://${ID}/popup.html`);
-await setup.evaluate(async ({ socket, filter, persist, all }) => {
-    const set = { 'tbc-socket-rollout-bucket': socket ? 0 : 99, chatPersistence: persist };
+await setup.evaluate(async ({ socket, filter, persist, all, display, platform }) => {
+    const set = { 'tbc-socket-rollout-bucket': socket ? 0 : 99, chatPersistence: persist, displayMode: display };
     if (filter || all) {
         const { filter: list = [] } = await chrome.storage.local.get('filter');
-        if (!list.some(f => f.id === 'real-update-test')) list.push({ filterType: 'include', id: 'real-update-test', filterNote: '실제 업데이트 시험', platform: 'chzzk',
+        if (!list.some(f => f.id === 'real-update-test')) list.push({ filterType: 'include', id: 'real-update-test', filterNote: '실제 업데이트 시험', platform,
             filters: [all ? { category: 'name', id: 'real-update-test-1', type: 'exclude', value: '\u0000' } : { category: 'keyword', id: 'real-update-test-1', type: 'include', value: filter }] });
         set.filter = list;
     }
     await chrome.storage.local.set(set);
-}, { socket: SOCKET, filter: FILTER, persist: PERSIST, all: ALL });
+}, { socket: SOCKET, filter: FILTER, persist: PERSIST, all: ALL, display: DISPLAY, platform: opt('url', '').includes('twitch.tv') ? 'twitch' : 'chzzk' });
 await setup.close();
 
 let url = opt('url', '');

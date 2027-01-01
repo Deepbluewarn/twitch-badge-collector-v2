@@ -69,7 +69,15 @@ if (cmd === 'token') {
     console.log(`submitted: ${submitted?.state ?? '-'} ${version}`);
     if (submitted?.state === 'STAGED') {
         // 비율을 생략하면 대시보드에 저장된 값을 따른다(API 문서). 예전 값이 남아 있을 수 있어 100을 적는다.
-        await call(token, 'POST', ':publish', { deployInfos: [{ deployPercentage: 100 }] });
+        // 이 값을 받지 않는 항목일 수 있다(단계적 배포 자격). 요청이 거절되면(4xx) 비율 없이 다시 게시한다.
+        // 서버나 네트워크 오류는 실패로 둔다. 대기 상태가 남아 다음 새벽에 다시 한다.
+        try {
+            await call(token, 'POST', ':publish', { deployInfos: [{ deployPercentage: 100 }] });
+        } catch (e) {
+            if (!(e.status >= 400 && e.status < 500)) throw e;
+            console.log(`deployPercentage rejected, publishing without it: ${e.message}`);
+            await call(token, 'POST', ':publish', {});
+        }
         console.log(`published staged ${version}`);
         output('published', 'true');
         output('version', version);
