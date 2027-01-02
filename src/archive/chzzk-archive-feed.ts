@@ -175,6 +175,9 @@ export function lastChannelOnly(msgs: TbcSocketChatMessage[]): TbcSocketChatMess
 /**
  * 콘텐츠 스크립트에서 띄운다. 필터는 저장소에서 읽고 바뀌면 따라간다 — 다 읽기 전에 온 메시지는 모아 뒀다가
  * 읽은 뒤 판정한다. 돌려준 함수로 멈춘다.
+ *
+ * 지난 메시지의 답도 끝까지 모은 뒤에 판정한다. 채널을 적지 않던 소켓 탭의 답에는 앞 방송의 채팅이 섞여 있고, 어느 것이
+ * 지금 방송인지는 답의 끝까지 봐야 안다(lastChannelOnly). 답은 누가 요청하든 여기로 온다. 수집기도 뜰 때 요청한다.
  */
 export function startChzzkArchiveFeed(
     recorder: ArchiveRecorder,
@@ -183,25 +186,41 @@ export function startChzzkArchiveFeed(
 ): () => void {
     let filters: CompositeFilterElement[] = [];
     let tabs = DEFAULT_TABS;
-    let waiting: TbcSocketChatMessage[] | null = [];
-    // 다 읽은 뒤(실패해도) 모아 둔 메시지를 판정한다. 필터를 못 읽으면 아무것도 안 걸린다
+    let queue: TbcSocketChatMessage[] = [];
+    let ready = false;
+    /** 답을 다 받지 않은 요청 수 */
+    let replays = 0;
     const release = () => {
-        const q = waiting ?? [];
-        waiting = null;
+        if (!ready || replays > 0) return;
+        const q = queue;
+        queue = [];
         lastChannelOnly(q).forEach(m => feed.handle(m));
     };
+    // 다 읽은 뒤(실패해도) 모아 둔 메시지를 판정한다. 필터를 못 읽으면 아무것도 안 걸린다
+    const filtersRead = () => { ready = true; release(); };
     const stopWatch = watchFilterState(state => {
         filters = state.filters.filter(f => f.platform === 'chzzk');
         tabs = state.tabs;
-        if (waiting) release();
-    }, release);
+        if (!ready) filtersRead();
+    }, filtersRead);
 
     const feed = createChzzkArchiveFeed(recorder, () => filters, getChannelId, mine, () => tabs);
+    // 답의 끝을 아는 표시. 소켓 탭은 요청을 받은 자리에서 답을 모두 보내고 메시지는 보낸 순서대로 온다. 요청을 본 자리에서
+    // 보낸 표시는 답보다 먼저 올 수 있어(등록 순서), 그것을 받고 한 번 더 보낸다. 두 번째 표시는 답보다 늦다
+    const mark = `tbc-archive-replay-${Math.random().toString(36).slice(2)}`;
     const onMessage = (e: MessageEvent) => {
+        if (e.source !== window) return;
         const action = e.data?.action;
-        if (e.source !== window || (action !== TBC_SOCKET_CHAT_ACTION && action !== TBC_SOCKET_REPLAY_ACTION)) return;
-        if (waiting) waiting.push(e.data);
-        else feed.handle(e.data as TbcSocketChatMessage);
+        if (action === TBC_SOCKET_REPLAY_REQUEST) {
+            replays++;
+            window.postMessage({ action: mark, last: false }, '*');
+        } else if (action === mark) {
+            if (!e.data.last) window.postMessage({ action: mark, last: true }, '*');
+            else { replays--; release(); }
+        } else if (action === TBC_SOCKET_CHAT_ACTION || action === TBC_SOCKET_REPLAY_ACTION) {
+            queue.push(e.data);
+            release();
+        }
     };
     window.addEventListener('message', onMessage);
     // 차단 목록을 먼저 — 다시 받는 채팅보다 앞서 와야 차단한 사람 채팅을 거른다
@@ -211,6 +230,9 @@ export function startChzzkArchiveFeed(
     return () => {
         window.removeEventListener('message', onMessage);
         stopWatch();
+        // 답을 받던 중이면 받은 데까지 넣는다
+        replays = 0;
+        release();
         for (const r of [recorder, mine]) {
             if (!r) continue;
             void r.flush();
