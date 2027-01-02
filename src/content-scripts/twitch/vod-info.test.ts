@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION } from '@/interfaces/chat-attributes';
+import { TBC_PAGE_STATE_REQUEST, TBC_SOCKET_CHAT_ACTION } from '@/interfaces/chat-attributes';
 import { createVodInfo, readVodInfo } from './vod-info';
 
 /** 채팅 줄 위로 `up`단계에 채팅창 컴포넌트가 있는 나무 */
@@ -39,7 +39,7 @@ describe('트위치 다시보기의 채널', () => {
     });
     it('늦게 뜬 콘텐츠 스크립트가 달라고 하면 마지막 것을 다시 보낸다', () => {
         const post = vi.fn(), tell = createVodInfo(post);
-        const ask = () => window.dispatchEvent(new MessageEvent('message', { data: { action: TBC_BLOCK_LIST_REQUEST }, source: window }));
+        const ask = () => window.dispatchEvent(new MessageEvent('message', { data: { action: TBC_PAGE_STATE_REQUEST }, source: window }));
         ask(); expect(post).not.toHaveBeenCalled();
         tell(row(video('11', 'a')), 'videos/11'); ask();
         expect(post.mock.calls).toEqual([[info('11', 'a')], [info('11', 'a')]]);

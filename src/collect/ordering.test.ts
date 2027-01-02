@@ -69,7 +69,7 @@ describe('순서를 섞어도 수집이 맞다', () => {
         const ws = await import('@/content-scripts/chzzk/ws-tap'), rest = await import('@/content-scripts/chzzk/rest-tap');
         tap = ws;
         rest.installChzzkRestTap();
-        rest.installChzzkBlockListReplay();
+        rest.installChzzkPageStateReplay();
         await import('@/content-scripts/chzzk/inject');
         ({ createSession } = await import('./session'));
         ({ ChzzkAdapter } = await import('@/platform/chzzk'));

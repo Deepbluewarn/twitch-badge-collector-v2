@@ -1,5 +1,5 @@
 import type { PlatformAdapter } from '@/platform';
-import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
+import { TBC_PAGE_STATE_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 import { isVideoId } from '@/platform/chat-channel';
 import { CappedMap } from '@/utils/capped';
 
@@ -22,7 +22,7 @@ export function watchVodChannel(): () => void {
     };
     window.addEventListener('message', onMessage);
     // 우리보다 먼저 온 응답은 REST 탭이 기억했다가 다시 보낸다
-    window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
+    window.postMessage({ action: TBC_PAGE_STATE_REQUEST }, '*');
     return () => window.removeEventListener('message', onMessage);
 }
 

@@ -10,7 +10,7 @@ import { CappedMap } from '@/utils/capped';
 import type { ChatInfo } from '@/interfaces/chat';
 import type { PlatformAdapter } from '@/platform';
 import {
-    CHAT_ATTR, PROCESSED_CHAT_CLASS, TBC_BLOCK_LIST_REQUEST, TBC_CHAT_PASSED_ACTION, TBC_SCREEN_CHATS_REQUEST,
+    CHAT_ATTR, PROCESSED_CHAT_CLASS, TBC_PAGE_STATE_REQUEST, TBC_CHAT_PASSED_ACTION, TBC_SCREEN_CHATS_REQUEST,
     TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, cloneListId,
     type TbcChatPassedMessage, type TbcSocketChatMessage,
 } from '@/interfaces/chat-attributes';
@@ -556,7 +556,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
 
     window.addEventListener('message', handleMessage);
     // 차단 목록은 페이지를 열 때 한 번만 오고 우리는 대개 그 뒤에 뜬다. 기억해 둔 목록을 달라고 한다
-    if (adapter.type === 'chzzk') window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
+    if (adapter.type === 'chzzk') window.postMessage({ action: TBC_PAGE_STATE_REQUEST }, '*');
     // 우리보다 먼저 온 채팅. 치지직은 소켓이 연결되면 최근 채팅을 한 번에 보내는데 우리는 대개 그 뒤에 뜬다.
     // 소켓이 이미 열린 뒤 설치됐거나 소켓이 없는 플랫폼은 화면에 있는 줄을 읽는다
     if (socketMode) window.postMessage({ action: TBC_SOCKET_REPLAY_REQUEST }, '*');

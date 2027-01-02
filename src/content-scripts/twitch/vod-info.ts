@@ -1,4 +1,4 @@
-import { TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
+import { TBC_PAGE_STATE_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 import { getReactFiber } from '@/utils/react';
 import { isChannelOffNow } from '../base/channel-off-flag';
 
@@ -28,7 +28,7 @@ export function createVodInfo(post: (msg: TbcSocketChatMessage) => void = (msg) 
     let last: TbcSocketChatMessage | null = null;
     // 콘텐츠 스크립트가 늦게 떠서 놓쳤으면 마지막 것을 다시 보낸다
     window.addEventListener('message', e => {
-        if (e.source === window && e.data?.action === TBC_BLOCK_LIST_REQUEST && last && !isChannelOffNow()) post(last);
+        if (e.source === window && e.data?.action === TBC_PAGE_STATE_REQUEST && last && !isChannelOffNow()) post(last);
     });
     return (row: Node, page: string | null) => {
         // 지금 보는 영상의 채널을 이미 알렸다

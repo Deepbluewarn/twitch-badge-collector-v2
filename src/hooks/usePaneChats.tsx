@@ -5,7 +5,7 @@ import { convertToJSX } from "@/utils/converter";
 import { tabsOf, type CollectedList, type SavedChat } from "@/collect/collected-list";
 import { cleanbotText, coverBlocked, isCovered, revealCleanbot } from "@/render/chat-cover";
 import { contextAlive, uiMessage } from "@/utils/extension-api";
-import { CHAT_ATTR, TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from "@/interfaces/chat-attributes";
+import { CHAT_ATTR, TBC_PAGE_STATE_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 import { socketIdFromHostKey, uidOfChatId } from "@/platform/chzzk-chat-id";
 
 interface ChatWrapperProps {
@@ -68,7 +68,7 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
         };
         window.addEventListener('message', onMessage);
         // 차단 목록은 페이지를 열 때 한 번만 온다. 창은 그 뒤에 뜨므로 기억해 둔 목록을 달라고 한다
-        if (adapter.type === 'chzzk') window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
+        if (adapter.type === 'chzzk') window.postMessage({ action: TBC_PAGE_STATE_REQUEST }, '*');
         return () => window.removeEventListener('message', onMessage);
     }, []);
     /** 지금 설정대로 보일 HTML */

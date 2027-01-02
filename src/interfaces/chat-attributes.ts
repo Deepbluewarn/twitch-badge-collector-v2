@@ -105,11 +105,12 @@ export const TBC_SOCKET_REPLAY_ACTION = 'tbc-socket-replay';
 /** 화면에 이미 있는 채팅을 보내 달라는 요청(수집기 → inject). 답은 TBC_CHAT_PASSED_ACTION이고 initial이 붙는다 */
 export const TBC_SCREEN_CHATS_REQUEST = 'tbc-screen-chats-request';
 /**
- * 차단 목록을 다시 달라고 한다. 치지직은 차단 목록을 페이지를 열 때 한 번만 받아 오는데, 콘텐츠 스크립트는
+ * 페이지의 상태를 다시 달라고 한다. 치지직은 차단 목록을 페이지를 열 때 한 번만 받아 오는데, 콘텐츠 스크립트는
  * 대개 그 뒤에 떠서 놓친다. REST 탭이 마지막 목록을 기억했다가 보통 메시지(TBC_SOCKET_CHAT_ACTION)로 다시 보낸다.
- * 로그인 상태(user-status)와 다시보기 영상 정보(vod-info)도 같은 때 한 번만 받아 와서 함께 다시 보낸다.
+ * 로그인 상태(user-status)와 다시보기 영상 정보(vod-info, 트위치 포함)도 같은 때 한 번만 받아 와서 함께 다시 보낸다.
+ * 값은 바꾸지 않는다. 확장을 업데이트한 페이지에는 이 값을 듣는 옛 버전의 탭이 새로고침 전까지 남는다.
  */
-export const TBC_BLOCK_LIST_REQUEST = 'tbc-block-list-request';
+export const TBC_PAGE_STATE_REQUEST = 'tbc-block-list-request';
 
 export type TbcSocketChatMessage =
     | { action: typeof TBC_SOCKET_CHAT_ACTION; kind: 'connected'; cid: string; channelId?: string }

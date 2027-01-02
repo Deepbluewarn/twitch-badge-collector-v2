@@ -1,5 +1,5 @@
 import {
-    TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, type TbcSocketChatMessage,
+    TBC_PAGE_STATE_REQUEST, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, type TbcSocketChatMessage,
 } from '@/interfaces/chat-attributes';
 import type { CompositeFilterElement } from '@/interfaces/filter';
 import { CollectTab, DEFAULT_TABS, evaluateTabs } from '@/filter/tabs';
@@ -224,7 +224,7 @@ export function startChzzkArchiveFeed(
     };
     window.addEventListener('message', onMessage);
     // 차단 목록을 먼저 — 다시 받는 채팅보다 앞서 와야 차단한 사람 채팅을 거른다
-    window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
+    window.postMessage({ action: TBC_PAGE_STATE_REQUEST }, '*');
     window.postMessage({ action: TBC_SOCKET_REPLAY_REQUEST }, '*');
 
     return () => {
