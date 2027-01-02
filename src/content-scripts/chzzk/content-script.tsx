@@ -11,6 +11,7 @@ import {
 } from "@/platform/host-selectors";
 import { applyChatSide, trackSidebarSwap } from "./chat-side";
 import { setupChatWidth } from "./chat-width";
+import { ensureCleanbotDefault } from "./cleanbot-default";
 import { ensureRolloutBucket } from "./socket-mode";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
 import { createSession } from "@/collect/session";
@@ -46,6 +47,9 @@ async function bootstrap() {
     });
 
     sendManifest();
+
+    // 수집 창을 만들기 전에 정해야 처음 그릴 때부터 맞는 모양이다
+    if (window === window.top) await ensureCleanbotDefault();
 
     // 영상 양옆 두 영역 맞교환. 채팅 쪽은 순수 CSS 스위치라 호스트 DOM이 아직 없어도
     // 미리 켜둘 수 있다 — 사이드바가 렌더되는 순간 이미 제자리다(깜빡임 없음).

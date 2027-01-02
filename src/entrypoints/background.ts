@@ -81,7 +81,7 @@ export default defineBackground(() => {
       chzzkCustomTemplate: "off",
       anonymousStats: "on",
       collectTabPicker: "off",
-      chzzkCleanbot: "fold",
+      // chzzkCleanbot은 넣지 않는다. 치지직을 처음 열 때 정한다(content-scripts/chzzk/cleanbot-default.ts)
       jumpToOriginal: "off",
       captureChatsPerImage: DEFAULT_CAPTURE_CHATS,
     };

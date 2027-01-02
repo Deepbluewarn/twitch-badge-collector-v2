@@ -105,6 +105,23 @@ for (const [name, init] of [['소켓', undefined], ['HTML 경로', `try { localS
         await expect(body).toBeHidden();
         await expect(host.rows).toHaveCount(2);
     });
+test('치지직에서 클린봇을 꺼 둔 사용자는 원문 표시로 시작하고, 그 뒤에는 치지직 설정을 따라가지 않는다', covers('collect:cleanbot'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()], chatPersistence: 'on' });
+    const host = await open('chzzk', undefined, { init: `try { localStorage.getItem('cleanbot') ?? localStorage.setItem('cleanbot', 'false') } catch {}` });
+    await host.page.evaluate(() => (window as any).fake.chat({ text: '나쁜 말', status: 'CBOTBLIND' }));
+    const body = host.pane.getByText('나쁜 말');
+    await expect(body).toBeVisible();
+    await host.page.waitForTimeout(2500); // 저장 간격(2초)
+    await host.page.evaluate(() => localStorage.setItem('cleanbot', 'true'));
+    await host.page.reload();
+    await expect(body).toBeVisible();
+    // 직접 고른 값은 치지직에서 꺼 두었어도 그대로다
+    await ext.set({ chzzkCleanbot: 'fold' });
+    await host.page.evaluate(() => localStorage.setItem('cleanbot', 'false'));
+    await host.page.reload();
+    await expect(host.rows).toHaveCount(1);
+    await expect(body).toBeHidden();
+});
 test('치지직 HTML 경로: 수집한 뒤에 가려진 채팅을 따라 가리고, 클린봇이 가린 것은 누르면 원문이 보인다', covers('collect:blind', 'collect:cleanbot'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open('chzzk', undefined, { init: `try { localStorage.setItem('tbc:socket-render','0') } catch {}` });
