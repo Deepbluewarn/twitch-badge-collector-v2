@@ -22,6 +22,7 @@ import { createSession, type Session } from './session';
 import type { PlatformAdapter } from '@/platform';
 import type { ChatInfo } from '@/interfaces/chat';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
+import { CHAT_HISTORY_PREFIX } from '@/utils/chat-history-store';
 import { CHAT_ATTR, TBC_CHAT_PASSED_ACTION, TBC_SCREEN_CHATS_REQUEST, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION } from '@/interfaces/chat-attributes';
 
 vi.stubGlobal('browser', fakeBrowser);
@@ -280,6 +281,30 @@ describe('채팅 유지와 템플릿', () => {
     });
 });
 
+describe('주소가 바뀐 것을 알기 전에 설정이 바뀔 때', () => {
+    const saved = async () => Object.entries(await fakeBrowser.storage.local.get(null)).filter(([k]) => k.startsWith(CHAT_HISTORY_PREFIX)).map(([k, v]) => [k.slice(CHAT_HISTORY_PREFIX.length), JSON.stringify(v).includes('u1_1')]);
+
+    it('라이브에서 다시보기로 옮긴 직후여도 떠난 방송의 채팅을 저장한다', async () => {
+        await open({ chatPersistence: 'session' });
+        await tick();
+        row(1);
+        page = { mode: 'video', id: '777' };
+        await fakeBrowser.storage.local.set({ collectedChatMarker: 'off' });
+        await tick(3000);
+        expect(await saved()).toEqual([['chzzk:a:live', true]]);
+    });
+    it('다시보기에서 라이브로 옮긴 직후여도 영상의 채팅을 저장하지 않는다', async () => {
+        page = { mode: 'video', id: '777' };
+        await open({ chatPersistence: 'session' });
+        await tick();
+        row(1);
+        page = { mode: 'live', id: 'a' };
+        await fakeBrowser.storage.local.set({ collectedChatMarker: 'off' });
+        await tick(3000);
+        expect((await saved()).filter(([k]) => String(k).includes('777'))).toEqual([]);
+    });
+});
+
 describe('판정과 채팅의 채널', () => {
     const scoped = (ch: string) => ({ ...filter('가'), filterChannelId: ch });
     beforeEach(() => localStorage.setItem('tbc:socket-render', '1'));
@@ -349,6 +374,26 @@ describe('다시보기의 채널을 늦게 안 경우', () => {
         send({ action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', videoNo: '777', channelId: 'ch' });
         await tick(50);
         expect(asked).toBe(1);
+        expect(times()).toEqual([1]);
+        window.removeEventListener('message', again);
+        post.mockRestore();
+        stop();
+    });
+    it('방송이 아닌 페이지에 있는 동안 판정했어도, 돌아와 채널을 알면 다시 판정한다', async () => {
+        const { watchVodChannel } = await import('@/content-scripts/base/filter-channel');
+        const stop = watchVodChannel(), post = realPost();
+        page = { mode: 'video', id: '888' };
+        await fakeBrowser.storage.local.set({ filter: [{ ...filter('가'), filterChannelId: 'ch' }] });
+        await open();
+        await tick(10);
+        page = { mode: 'video', id: null };
+        row(1, '가', '888');
+        await tick(10);
+        page = { mode: 'video', id: '888' };
+        const again = (e: MessageEvent) => { if (e.data?.action === TBC_SCREEN_CHATS_REQUEST) row(1); };
+        window.addEventListener('message', again);
+        send({ action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', videoNo: '888', channelId: 'ch' });
+        await tick(50);
         expect(times()).toEqual([1]);
         window.removeEventListener('message', again);
         post.mockRestore();

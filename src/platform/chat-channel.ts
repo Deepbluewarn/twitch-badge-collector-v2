@@ -2,6 +2,14 @@
 export const sameChannel = (a: string | null | undefined, b: string | null | undefined) =>
     !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
+/**
+ * 채팅과 목록에 적힌 채널이 다시보기의 영상 번호인지. 치지직 라이브는 32자리 16진수, 영상은 숫자이고 트위치 영상은 `videos/숫자`다.
+ * 지금 페이지가 다시보기인지로 대신하지 않는다. 옮긴 뒤에는 적힌 채널과 다르다.
+ * 트위치 로그인 이름은 숫자로만 되어 있을 수 있어 플랫폼을 함께 본다
+ */
+export const isVideoId = (type: 'twitch' | 'chzzk', id: string | null | undefined): boolean =>
+    !!id && (type === 'twitch' ? /^videos\/\d+$/ : /^\d+$/).test(id);
+
 /** 채널을 옮긴 뒤 앞 채널의 줄이 늦게 그려질 수 있는 시간. 원본은 소켓보다 많아야 2초쯤 늦게 그려진다(실측) */
 const LATE_MS = 10_000;
 

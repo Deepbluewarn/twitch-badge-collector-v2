@@ -8,6 +8,7 @@ import type { CollectTab } from '@/filter/tabs';
 import { evaluateTabs } from '@/filter/tabs';
 import { watchFilterState, type FilterState } from '@/filter/store';
 import { maxChatsOf } from '@/reducer/setting';
+import { isVideoId } from '@/platform/chat-channel';
 import { sanitizeStoredTemplates, TEMPLATE_STORAGE_KEY } from '@/render/template-store';
 import { createArchiveRecorder } from '@/archive/archive-recorder';
 import { filterChannelOf, onFilterChannel } from '@/content-scripts/base/filter-channel';
@@ -83,7 +84,7 @@ export function createSession(adapter: PlatformAdapter, videoSelector?: string):
                     markUsage(type);
                     if (adapter.getPageMode() === 'video') markUsage('vod');
                     // 트위치는 채팅 시각을 알 수 없어 받은 시각으로 남긴다
-                    if (chat.archive && !/^videos\//.test(chat.channel ?? '')) recorder?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive }, chat.channel ?? undefined);
+                    if (chat.archive && !isVideoId(type, chat.channel)) recorder?.record({ key: chat.key, time: chat.time || Date.now(), nickname: chat.nickname, text: chat.text, ...chat.archive }, chat.channel ?? undefined);
                     list.add(chat);
                 },
                 update(update) {
@@ -100,7 +101,7 @@ export function createSession(adapter: PlatformAdapter, videoSelector?: string):
     function apply() {
         if (!collector || !settings || !filters) return;
         list.setLimit(maxChatsOf(settings.maximumNumberChats), (filters.tabs as CollectTab[])[0]?.id ?? '');
-        const keep = adapter.supportsChatPersistence && channel && adapter.getPageMode() === 'live' && settings.chatPersistence !== 'off';
+        const keep = adapter.supportsChatPersistence && channel && !isVideoId(type, channel) && settings.chatPersistence !== 'off';
         list.persist(keep ? `${CHAT_HISTORY_PREFIX}${type}:${channel}:live` : undefined);
         const key = templateKey();
         if (key !== drawnWith) {

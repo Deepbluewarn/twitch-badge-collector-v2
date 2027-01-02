@@ -4,7 +4,7 @@ import { filterChannelOf, onFilterChannel, watchVodChannel } from './filter-chan
 import { TBC_SOCKET_CHAT_ACTION } from '@/interfaces/chat-attributes';
 import type { PlatformAdapter } from '@/platform';
 
-const page = (mode: string, id: string | null) => ({ getPageMode: () => mode, getCurrentChannelId: () => id }) as unknown as PlatformAdapter;
+const page = (mode: string, id: string | null) => ({ type: 'chzzk', getPageMode: () => mode, getCurrentChannelId: () => id }) as unknown as PlatformAdapter;
 const info = (videoNo: string, channelId: string) =>
     window.dispatchEvent(new MessageEvent('message', { data: { action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', videoNo, channelId }, source: window }));
 

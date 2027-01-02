@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createChatChannel, sameChannel } from './chat-channel';
+import { createChatChannel, isVideoId, sameChannel } from './chat-channel';
 
 describe('원본 줄의 채널', () => {
     it('옮긴 뒤 그려진 앞 채널의 줄은 앞 채널, 본 적 없는 채널이 적힌 줄과 적히지 않은 줄은 지금 채널', () => {
@@ -31,3 +31,8 @@ describe('원본 줄의 채널', () => {
         expect(sameChannel('A', 'a')).toBe(true);
     });
 });
+
+it.each([
+    ['chzzk', '0123456789abcdef0123456789abcdef', false], ['chzzk', '13213', true], ['chzzk', null, false],
+    ['twitch', 'hong', false], ['twitch', '12345', false], ['twitch', 'videos/12345', true], ['twitch', undefined, false],
+] as const)('%s %s는 영상 번호인가: %s', (type, id, video) => expect(isVideoId(type, id)).toBe(video));
