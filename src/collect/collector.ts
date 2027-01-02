@@ -149,14 +149,30 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         });
     }
 
+    /** 화면 경로에서 가려진 채팅의 상태. 소켓 경로는 가림 신호(94008)를 쓴다 */
+    const covered = new CappedMap<string, string>(VERDICT_LIMIT);
+    /** 마지막으로 본 상태와 달라졌으면 가림 신호가 온 것처럼 목록에 알린다. 상태를 모르면 그대로 둔다 */
+    function followStatus(id: string, status: string | undefined, original: TbcChatPassedMessage['original']) {
+        if (!status || status === (covered.get(id) ?? 'NORMAL')) return;
+        if (status !== 'NORMAL') {
+            covered.set(id, status);
+            sink.update({ key: id, blind: { id, blindType: status } });
+            return;
+        }
+        covered.delete(id);
+        sink.update({ key: id, blind: { id, blindType: 'CANCEL', ...(original ? { message: { content: original.message, emojis: original.emojis } } : {}) } });
+    }
+
     /** 화면 경로. 원본 줄의 복제에서 읽어 판정한다 */
-    function processElement(element: HTMLElement, { key, time, prevKey, channel, initial, cleanbot }: TbcChatPassedMessage) {
+    function processElement(element: HTMLElement, { key, time, prevKey, channel, initial, status, original }: TbcChatPassedMessage) {
         const id = idOf(key);
         if (verdicts.has(id)) {
-            // 가상 스크롤로 다시 나타났다. 표시만 다시 붙인다
+            // 가상 스크롤로 다시 나타났거나, 가려지거나 풀렸다. 표시를 다시 붙이고 상태를 따라간다
+            followStatus(id, status, original);
             applyHighlight(key, verdicts.get(id)?.color);
             return;
         }
+        const cleanbot = status === 'CBOTBLIND' ? original : undefined;
         // adapter.extract은 부모의 id를 본다
         const wrapper = document.createElement('div');
         wrapper.id = `tbc-${adapter.type}-chat-list-wrapper`;
@@ -179,6 +195,8 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             // 처음부터 화면에 있던 채팅은 올라온 시각을 몰라(트위치) 보관하지 않는다
             ...(initial ? {} : { archive: { badges, kind: 'chat' as const, marker: verdict.color } }),
         });
+        if (cleanbot) covered.set(id, 'CBOTBLIND');
+        else followStatus(id, status, original);
     }
 
     // 소켓 모드 (chzzk 라이브) — 채팅 소켓 탭이 살아 있으면 HTML 대신 소켓 채팅을 필터하고
@@ -578,7 +596,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         /** 판정 기록을 지운다. 목록을 버릴 때(방송 이동, 되감기) 함께 부른다. 따로 지우면 창은 비었는데 채팅은 버려진다 */
         forget() {
             pendingNative.forEach(p => clearTimeout(p.timer));
-            for (const m of [pendingNative, verdicts, passedSocketChats, builtAwaitingNative, recentHostHtml, altById]) m.clear();
+            for (const m of [pendingNative, verdicts, covered, passedSocketChats, builtAwaitingNative, recentHostHtml, altById]) m.clear();
         },
         /** 넘긴 채팅을 지금 템플릿으로 다시 그린다. 소켓 원본이 없으면(새로고침 전 채팅, 화면 경로) null */
         draw(key: string): HTMLElement | null {

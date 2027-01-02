@@ -1,4 +1,4 @@
-import { getReactProps } from "@/utils/react";
+import { getReactFiber, getReactProps } from "@/utils/react";
 import { isChannelOffNow } from "../base/channel-off-flag";
 import { selectElement } from "@/utils/utils-common";
 import { Observer } from "../base/observer";
@@ -16,11 +16,23 @@ const KIND_PATHS = {
     messagePayAmount: "children.props.chatMessage.extras.payAmount",
     messageProfile: "children.props.chatMessage.profile",
 };
-// 올 때부터 가려진 채팅만 CBOTBLIND다. 나중에 가려지면 NORMAL로 남아 운영자가 가린 것과 구분되지 않는다(2027-01-02 번들과 실제 줄)
 const STATUS_PATH = "children.props.chatMessage.status";
 
 const STREAMING_CHANNEL_PATH = "children.props.chatMessage.extras.streamingChannelId";
 const channelOf = createChatChannel(() => broadcastIdOf(location.pathname, getPlatformConfig('chzzk')));
+
+/**
+ * 채팅의 지금 상태. 나중에 가려지면 줄에 붙은 props는 NORMAL로 남고 새 값은 fiber에만 있다(2027-01-02 실제 페이지). 어느 쪽이
+ * 새것인지는 알 수 없지만, 가림이 풀리면 줄이 새로 그려지므로 가려졌다는 값이 하나라도 있으면 그것이 새것이다. 읽지 못하면 undefined
+ */
+function statusOf(node: Node, keyPath: string, key: string): string | undefined {
+    const fiber = getReactFiber(node);
+    const seen = [getReactProps(node), fiber?.memoizedProps, fiber?.alternate?.memoizedProps]
+        .filter(p => getAtPath<string>(p, keyPath) === key)
+        .map(p => getAtPath<unknown>(p, STATUS_PATH))
+        .filter((s): s is string => typeof s === 'string');
+    return seen.find(s => s !== 'NORMAL') ?? seen[0];
+}
 
 /** 채팅 줄 하나에 표시용 속성을 붙이고 콘텐츠 스크립트에 넘긴다. 채팅이 아니면 false */
 function pass(node: Element, initial = false): boolean {
@@ -49,12 +61,13 @@ function pass(node: Element, initial = false): boolean {
     if (isReplayChat) el.setAttribute(CHAT_ATTR.REPLAY_CHAT, String(isReplayChat));
     // 채팅 종류: 소켓과 같은 원본(type, originalContent, extras.emojis). type은 모든 채팅에 있어
     // 못 읽으면 props 경로가 깨진 것이다 — 속성을 달지 않아 extract가 kind를 모름으로 둔다.
-    let cleanbot: TbcChatPassedMessage['cleanbot'];
+    const status = statusOf(node, propPaths.messageKey, key);
+    let original: TbcChatPassedMessage['original'];
     const type = getAtPath<number>(_props, propPaths.messageType ?? KIND_PATHS.messageType);
     if (typeof type === 'number') {
         const content = getAtPath<string>(_props, propPaths.messageContent ?? KIND_PATHS.messageContent);
         const emojis = getAtPath<Record<string, string>>(_props, propPaths.messageEmojis ?? KIND_PATHS.messageEmojis);
-        if (content && typeof content === 'string' && getAtPath<string>(_props, STATUS_PATH) === 'CBOTBLIND') cleanbot = { message: content, emojis: emojis ?? {} };
+        if (typeof content === 'string' && (status === 'NORMAL' || status === 'CBOTBLIND')) original = { message: content, emojis: emojis ?? {} };
         setKindAttrs(el, chzzkKindInfo({
             type,
             message: typeof content === 'string' ? content : '',
@@ -81,7 +94,8 @@ function pass(node: Element, initial = false): boolean {
         channel,
         html: (el as HTMLElement).outerHTML,
         ...(initial ? { initial } : {}),
-        ...(cleanbot ? { cleanbot } : {}),
+        ...(status ? { status } : {}),
+        ...(original ? { original } : {}),
     };
     window.postMessage(msg, '*');
     return true;
@@ -100,9 +114,19 @@ const callback = (room: Element | null, mr?: MutationRecord[]) => {
         if (room) passExisting(room);
         return;
     }
-    for (const { addedNodes } of mr) {
+    const changed = new Set<Element>();
+    for (const { target, addedNodes } of mr) {
         // 채팅 목록에 텍스트, 주석 노드가 끼어 들어올 때가 있다. 요소만 본다
         addedNodes.forEach(node => { if (node instanceof Element) pass(node); });
+        const row = (target instanceof Element ? target : target.parentElement)?.closest(`[${CHAT_ATTR.KEY}]`);
+        if (row) changed.add(row);
+    }
+    // 이미 넘긴 줄의 안쪽이 바뀌었다. 닉네임 창을 열 때도 바뀌므로, 바뀐 모양이 아니라 상태로 판단해 가려진 줄만 다시 넘긴다
+    for (const row of changed) {
+        const paths = getPlatformConfig('chzzk').reactPropsPaths!;
+        const replay = getAtPath<boolean>(getReactProps(row), paths.live!.isReplayChat);
+        const status = statusOf(row, (replay ? paths.vod! : paths.live!).messageKey, row.getAttribute(CHAT_ATTR.KEY)!);
+        if (status && status !== 'NORMAL') pass(row);
     }
 };
 
@@ -121,7 +145,7 @@ function init() {
     // 이전 감시를 끊고 붙는다 — 안 끊으면 SPA 이동/manifest 갱신마다 감시가 쌓여 채팅이 중복 전달된다.
     observers.forEach(o => o.disconnect());
     const sel = getPlatformConfig('chzzk').selectors;
-    observers = [new Observer(sel.chatRoomLive, false), new Observer(sel.chatRoomVod, false)];
+    observers = [new Observer(sel.chatRoomLive, false, true), new Observer(sel.chatRoomVod, false, true)];
     observers.forEach(o => o.observe(callback));
 }
 

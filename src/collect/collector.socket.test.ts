@@ -743,11 +743,44 @@ describe('수집기: 클린봇이 가린 채팅은 어느 길로 와도 원문�
         const seen: string[][] = [];
         const { passed } = setup(c => { seen.push(c.textContents); return { pass: true }; });
         vi.mocked(adapter.extract).mockReturnValueOnce({ badges: [], textContents: ['클린봇 안내'], loginName: '가', nickName: '가' } as ChatInfo);
-        row('u1_1000_rand', { html: '<div><span class="tbc-chat-text">클린봇 안내</span></div>', cleanbot: { message: '나쁜 {:a:}말', emojis: { a: 'https://x/a.png' } } });
+        row('u1_1000_rand', { html: '<div><span class="tbc-chat-text">클린봇 안내</span></div>', status: 'CBOTBLIND', original: { message: '나쁜 {:a:}말', emojis: { a: 'https://x/a.png' } } });
         expect(seen[0].join('')).toBe('나쁜 말');
         const d = passed.mock.calls[0][0].clone.querySelector('details.tbc-chat-cleanbot');
         expect(d.querySelector('i').innerHTML).toContain('<img class="tbc-chat-emoji"');
         expect(d.querySelector('i').textContent).toBe('나쁜 말');
         expect(passed.mock.calls[0][0].text).toBe('');
+    });
+    describe('화면 경로에서 이미 넘긴 채팅의 상태가 바뀔 때', () => {
+        const first = (pass = true) => {
+            const r = setup(() => ({ pass }));
+            vi.mocked(adapter.extract).mockReturnValueOnce({ badges: [], textContents: ['원문'], loginName: '가', nickName: '가' } as ChatInfo);
+            row('u1_1000_r1', { status: 'NORMAL', original: { message: '원문', emojis: {} } });
+            return r;
+        };
+        const blinds = (u: ReturnType<typeof vi.fn>) => u.mock.calls.map(([x]) => [x.key, x.blind.blindType]);
+
+        it('가려지면 한 번만 알리고, 풀려 새 key로 다시 그려지면 원문과 함께 되돌린다', () => {
+            const { passed, updated } = first();
+            row('u1_1000_r1', { status: 'HIDDEN' });
+            row('u1_1000_r1', { status: 'HIDDEN' });
+            expect(blinds(updated)).toEqual([['u1_1000', 'HIDDEN']]);
+            row('u1_1000_r2', { status: 'NORMAL', original: { message: '원문', emojis: {} } });
+            expect(blinds(updated)).toEqual([['u1_1000', 'HIDDEN'], ['u1_1000', 'CANCEL']]);
+            expect(updated.mock.calls[1][0].blind.message).toEqual({ content: '원문', emojis: {} });
+            expect(passed).toHaveBeenCalledTimes(1);
+        });
+        it('상태가 그대로거나 모르면 아무것도 하지 않는다', () => {
+            const { updated } = first();
+            row('u1_1000_r1', { status: 'NORMAL' });
+            row('u1_1000_r1');
+            expect(updated).not.toHaveBeenCalled();
+        });
+        it('소켓이 동작하는 동안에는 쓰지 않는다', () => {
+            const { updated } = setup();
+            sock({ kind: 'chats', recent: false, chats: [chat()] });
+            row('u1_1000_r1', { status: 'NORMAL' });
+            row('u1_1000_r1', { status: 'HIDDEN' });
+            expect(updated).not.toHaveBeenCalled();
+        });
     });
 });

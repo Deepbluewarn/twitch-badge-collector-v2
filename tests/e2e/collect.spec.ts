@@ -105,6 +105,23 @@ for (const [name, init] of [['소켓', undefined], ['HTML 경로', `try { localS
         await expect(body).toBeHidden();
         await expect(host.rows).toHaveCount(2);
     });
+test('치지직 HTML 경로: 수집한 뒤에 가려진 채팅을 따라 가리고, 클린봇이 가린 것은 누르면 원문이 보인다', covers('collect:blind', 'collect:cleanbot'), async ({ ext, open }) => {
+    await ext.set({ filter: [everything()] });
+    const host = await open('chzzk', undefined, { init: `try { localStorage.setItem('tbc:socket-render','0') } catch {}` });
+    const a = 'e'.repeat(32), b = 'f'.repeat(32), time = Date.now();
+    await host.chat({ uid: a, time, text: '운영자가 가릴 말' });
+    await host.chat({ uid: b, time: time + 1, text: '클린봇이 가릴 말' });
+    await host.say('괜찮은 말');
+    await expect(host.rows).toHaveCount(3);
+    await host.page.evaluate(([a, b, t]) => { const f = (window as any).fake; f.blind(a, t); f.blind(b, Number(t) + 1, 'CBOTBLIND'); }, [a, b, time] as const);
+    await expect(host.row('운영자가 가릴 말')).toHaveCount(0);
+    await expect(host.row('블라인드 처리된 메시지입니다')).toHaveCount(1);
+    const body = host.pane.getByText('클린봇이 가릴 말');
+    await expect(body).toBeHidden();
+    await host.pane.getByText('클린봇이 부적절한 표현을 감지했습니다').click();
+    await expect(body).toBeVisible();
+    await expect(host.row('괜찮은 말')).toHaveCount(1);
+});
 test('치지직: 새로고침 전에 수집한 채팅도 나중에 가려지면 가린다', covers('collect:blind'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open();

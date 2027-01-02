@@ -79,7 +79,16 @@ function client() {
             else if (o.native !== false) setTimeout(() => draw(c), 30);
             return c.key;
         },
-        blind(uid: string, messageTime: number) { packet({ cmd: 94008, bdy: { userId: uid, messageTime, blindType: 'HIDDEN', message: null } }); },
+        /** 실제처럼 줄은 그대로 두고 글자만 바꾼다. 줄에 붙은 props는 옛 값으로 남고 새 상태는 fiber에만 있다(2027-01-02) */
+        blind(uid: string, messageTime: number, blindType = 'HIDDEN') {
+            packet({ cmd: 94008, bdy: { userId: uid, messageTime, blindType, message: null } });
+            for (const el of list().children as any) {
+                const props = el[PROPS], m = props?.children.props.chatMessage;
+                if (!m?.key.startsWith(`${uid}_${messageTime}`)) continue;
+                el.__reactFiber$e2e = { memoizedProps: { children: { props: { ...props.children.props, chatMessage: { ...m, status: blindType } } } }, alternate: { memoizedProps: props } };
+                el.querySelector('[class*="_text_jbnq0"], [class*="_text_dn"]').firstChild.nodeValue = blindType === 'CBOTBLIND' ? '클린봇이 부적절한 표현을 감지했습니다.' : '메시지가 블라인드 처리되었습니다.';
+            }
+        },
         connect() { packet({ cmd: 10100, cid: cid() }); w.fake.ready = true; },
         /** 로그인한 사람과 차단 목록. 치지직이 스스로 부르는 REST 응답을 확장이 엿본다 */
         me: () => fetch('https://comm-api.game.naver.com/nng_main/v1/user/getUserStatus').then(r => r.json()),

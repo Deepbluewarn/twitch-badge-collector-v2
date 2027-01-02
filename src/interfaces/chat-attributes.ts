@@ -75,8 +75,10 @@ export interface TbcChatPassedMessage {
     html: string;
     /** 수집기가 뜰 때 이미 화면에 있던 채팅 */
     initial?: boolean;
-    /** 클린봇이 가린 채팅의 원문. 줄에는 안내 문구만 있다. 클린봇인지 확실하지 않으면 적지 않는다 */
-    cleanbot?: { message: string; emojis: Record<string, string> };
+    /** 치지직의 채팅 상태(NORMAL, CBOTBLIND, HIDDEN, BLIND). 읽지 못했으면 없다 */
+    status?: string;
+    /** 원문. 가려진 줄에는 안내 문구만 있다. 운영자가 가린 채팅이면 적지 않는다 */
+    original?: { message: string; emojis: Record<string, string> };
 }
 
 /**

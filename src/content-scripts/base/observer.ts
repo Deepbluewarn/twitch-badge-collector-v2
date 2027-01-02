@@ -10,7 +10,8 @@ export class Observer {
     private stopFinding: (() => void) | null = null;
     private watch: ReturnType<typeof setInterval> | undefined;
 
-    constructor(selector: string, temporal: boolean = true) {
+    /** text: 이미 있는 글자의 값이 바뀌는 것도 받는다 */
+    constructor(selector: string, temporal: boolean = true, private text = false) {
         this.observer = null;
         this.selector = selector;
         this.temporal = temporal;
@@ -42,6 +43,7 @@ export class Observer {
             this.observer.observe(elem, {
                 childList: true,
                 subtree: true,
+                characterData: this.text,
             });
             if (this.temporal) return;
             // 방송이 끝났다 다시 시작할 때처럼 페이지 이동 없이 채팅방이 새로 그려지면 새 채팅방을 다시 찾는다
