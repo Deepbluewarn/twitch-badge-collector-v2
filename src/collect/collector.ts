@@ -94,6 +94,9 @@ type ReceivedChat = ChzzkSocketChat & { channel?: string | null; arrival?: numbe
 /** 온 순서를 적지 않는 탭(확장을 2.37.1에서 업데이트한 페이지)의 채팅을 세는 값. 수집기를 다시 만들어도 목록은 남으므로 이어서 센다 */
 let arrivals = 0;
 
+/** 호스트가 그린 원본 줄 */
+interface HostRow { key: string; html: string }
+
 /** 원본을 기다리는 채팅. info는 받은 때의 원문이다. 기다리는 사이 가려지면 chat에는 본문이 없다 */
 interface PendingChat { chat: ReceivedChat; blocked: boolean; info: ChatInfo }
 
@@ -122,6 +125,17 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         const verdict = r.pass ? { color: r.markerColor, tabs: r.tabIds } : null;
         verdicts.set(key, verdict);
         return verdict;
+    }
+
+    /**
+     * 걸린 채팅을 목록에 넣는다. 넣는 곳은 여기뿐이다. 탭, 차단한 사용자 허용, 원본 줄 표시는 어느 길로 왔든 같다.
+     * 시각, 자리, 채널은 길마다 뜻이 달라 받은 때의 값을 넘겨받는다.
+     * hostKey는 호스트가 그린 원본 줄의 key. 원본 없이 직접 그린 채팅이면 없다
+     */
+    function collect(id: string, chat: Omit<PassedChat, 'tabs' | 'allowed'>, hostKey?: string) {
+        const verdict = verdicts.get(id);
+        sink.add({ ...chat, tabs: verdict?.tabs, ...(hostKey && isBlockedKey(id) ? { allowed: true } : {}) });
+        if (hostKey) applyHighlight(hostKey, verdict?.color);
     }
 
     // 호스트(React)가 줄을 다시 그리며 우리 표시를 떼어내면 다시 붙인다. 표시한 줄이 있는 목록을 감시한다
@@ -187,15 +201,13 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         if (!verdict) return;
         adapter.prepareChatClone(element);
         if (cleanbot) coverCleanbot(element, chat.nickName, cleanbot);
-        applyHighlight(key, verdict.color);
         const badges = archiveBadgesOf(adapter.type, element, chat);
-        sink.add({
+        collect(id, {
             clone: element, key, time, prevKey, channel: from,
-            ...(isBlockedKey(id) ? { allowed: true } : {}),
-            nickname: chat.nickName, text: cleanbot ? '' : chat.textContents.filter(Boolean).join(' ').trim(), badges: previewBadgesOf(badges), tabs: verdict.tabs,
+            nickname: chat.nickName, text: cleanbot ? '' : chat.textContents.filter(Boolean).join(' ').trim(), badges: previewBadgesOf(badges),
             // 처음부터 화면에 있던 채팅은 올라온 시각을 몰라(트위치) 보관하지 않는다
             ...(initial ? {} : { archive: { badges, kind: 'chat' as const, marker: verdict.color } }),
-        });
+        }, key);
         if (cleanbot) covered.set(id, 'CBOTBLIND');
         else followStatus(id, status, original);
     }
@@ -207,8 +219,9 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     let socketActive = false;
     // 넘긴 채팅의 원본 — 나중에 블라인드 이벤트가 오면 상태만 바꿔 다시 그린다.
     // 오래된 것부터 버린다: 블라인드는 대개 올라온 직후에 오고, Container도 maxChats로 잘린다.
-    const passedSocketChats = new Map<string, ChzzkSocketChat>();
+    // 걸린 채팅만 센다. 판정 기록(VERDICT_LIMIT)과 합치면 걸리지 않은 채팅이 이것을 밀어낸다.
     const PASSED_SOCKET_CHAT_LIMIT = 3000;
+    const passedSocketChats = new CappedMap<string, ChzzkSocketChat>(PASSED_SOCKET_CHAT_LIMIT);
 
     const previewText = (chat: ChzzkSocketChat) =>
         chat.status === 'NORMAL' ? toChatInfo(chat).textContents.join(' ').trim() : '';
@@ -229,13 +242,15 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     // 보여주는 경우엔 원본이 오니 권한을 따로 알 필요가 없다.
     let blockedUids = new Set<string>();
     const isBlockedKey = (id: string) => blockedUids.size > 0 && blockedUids.has(uidOfChatId(id));
-    const builtAwaitingNative = new Map<string, number>();
-    // 드물게 원본이 소켓보다 먼저 온다(shadow 실측 0ms 짝). 그때를 위해 최근 원본을 잠깐 기억.
-    const recentHostHtml = new Map<string, string>();
+    // 줄의 html을 통째로 들고 있어 적게 둔다
     const RECENT_HOST_HTML_LIMIT = 300;
+    const builtAwaitingNative = new CappedMap<string, number>(RECENT_HOST_HTML_LIMIT);
+    // 드물게 원본이 소켓보다 먼저 온다(shadow 실측 0ms 짝). 그때를 위해 최근 원본을 잠깐 기억.
+    const recentHostHtml = new CappedMap<string, HostRow>(RECENT_HOST_HTML_LIMIT);
 
-    function passedChatOf(chat: ReceivedChat, clone: HTMLElement, allowed = false): PassedChat {
-        return {
+    /** hostKey는 호스트가 그린 원본 줄의 key. 원본이 오지 않았으면 없다 */
+    function collectSocket(chat: ReceivedChat, clone: HTMLElement, hostKey?: string) {
+        collect(chat.id, {
             clone,
             key: chat.id,
             time: chat.time,
@@ -248,14 +263,12 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             nickname: toChatInfo(chat).nickName,
             text: previewText(chat),
             badges: chat.badges,
-            tabs: verdicts.get(chat.id)?.tabs,
-            ...(allowed ? { allowed } : {}),
-        };
+        }, hostKey);
     }
 
     // 번갈아 배경의 짝 — 그릴 때 정해 둔다. 새 채팅이 앞에 들어오는 목록이라 순번(nth-child)으로
     // 칠하면 채팅마다 전체 색이 뒤집힌다. 블라인드로 다시 그려도 같은 짝이 되게 id로 기억한다.
-    const altById = new Map<string, boolean>();
+    const altById = new CappedMap<string, boolean>(PASSED_SOCKET_CHAT_LIMIT);
     let nextAlt = false;
     function altOf(id: string): boolean {
         let alt = altById.get(id);
@@ -263,7 +276,6 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             alt = nextAlt;
             nextAlt = !nextAlt;
             altById.set(id, alt);
-            if (altById.size > PASSED_SOCKET_CHAT_LIMIT) altById.delete(altById.keys().next().value!);
         }
         return alt;
     }
@@ -284,19 +296,17 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         return el;
     }
 
-    function emitBuilt(chat: ReceivedChat, allowed = false) {
-        sink.add(passedChatOf(chat, renderBuilt(chat), allowed));
-    }
-
-    /** host 원본 html을 복제해 넘긴다. 파싱에 실패하면 false — 호출자가 직접 그린다. */
-    function emitNative(chat: ReceivedChat, html: string, allowed: boolean): boolean {
+    /** 호스트가 그린 줄의 복제. html을 읽지 못하면 null */
+    function rowOf(html: string): HTMLElement | null {
         const tmpl = document.createElement('template');
         tmpl.innerHTML = html;
-        const el = tmpl.content.firstElementChild as HTMLElement | null;
-        if (!el) return false;
-        adapter.prepareChatClone(el);
-        sink.add(passedChatOf(chat, el, allowed));
-        return true;
+        return tmpl.content.firstElementChild as HTMLElement | null;
+    }
+    /** 수집 창에 넣을 모양으로 고친 복제 */
+    function nativeClone(html: string): HTMLElement | null {
+        const el = rowOf(html);
+        if (el) adapter.prepareChatClone(el);
+        return el;
     }
 
     /**
@@ -306,27 +316,24 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     const drawsOwn = (chat: ChzzkSocketChat) => templateMode().custom || chat.status === 'CBOTBLIND';
 
     /**
-     * 원본을 기다리던 채팅의 결말. html이 있으면 host가 그린 것, 없으면 기다리다 끝난 것.
+     * 원본을 기다리던 채팅의 결말. row가 있으면 host가 그린 것, 없으면 기다리다 끝난 것.
      */
-    function settle(chat: ReceivedChat, blocked: boolean, html: string | null) {
-        if (html) {
-            // 직접 그릴 채팅인데 기다린 건 차단 사용자뿐이다. host가 그렸으니 우리 모양으로 넣는다.
-            if (drawsOwn(chat)) { emitBuilt(chat, blocked); return; }
-            if (emitNative(chat, html, blocked)) return;
+    function settle(chat: ReceivedChat, blocked: boolean, row: HostRow | null) {
+        if (row) {
+            // 직접 그릴 채팅의 원본이 왔으면 우리 모양으로 넣는다 (기다린 차단 사용자, 소켓보다 먼저 온 줄)
+            const clone = drawsOwn(chat) ? renderBuilt(chat) : nativeClone(row.html);
+            if (clone) { collectSocket(chat, clone, row.key); return; }
         }
         // 차단한 사용자는 host가 안 그리면 우리도 안 넣는다.
         if (blocked) return;
-        emitBuilt(chat);
+        collectSocket(chat, renderBuilt(chat));
         builtAwaitingNative.set(chat.id, Date.now());
-        if (builtAwaitingNative.size > RECENT_HOST_HTML_LIMIT) {
-            builtAwaitingNative.delete(builtAwaitingNative.keys().next().value!);
-        }
     }
 
-    function resolvePending(id: string, html: string | null) {
+    function resolvePending(id: string, row: HostRow | null) {
         const p = pendingNative.get(id);
         if (!p) return;
-        if (takePending(p)) settle(p.chat, p.blocked, html);
+        if (takePending(p)) settle(p.chat, p.blocked, row);
     }
 
     /** 기다리던 채팅을 꺼내 판정한다 */
@@ -340,9 +347,6 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     function judge({ chat, info }: PendingChat): boolean {
         if (!decide(chat.id, info, chat.channel)) return false;
         passedSocketChats.set(chat.id, chat);
-        if (passedSocketChats.size > PASSED_SOCKET_CHAT_LIMIT) {
-            passedSocketChats.delete(passedSocketChats.keys().next().value!);
-        }
         return true;
     }
 
@@ -365,25 +369,18 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         const chat = passedSocketChats.get(id);
         // 그사이 블라인드됐으면 원본(블라인드 전 모습일 수 있음)으로 바꾸지 않는다.
         if (!chat || chat.status !== 'NORMAL' || Date.now() - at > LATE_NATIVE_SWAP_MS) return true;
-        const tmpl = document.createElement('template');
-        tmpl.innerHTML = html;
-        const el = tmpl.content.firstElementChild as HTMLElement | null;
-        if (!el) return true;
-        adapter.prepareChatClone(el);
-        sink.update({ key: id, clone: el, text: previewText(chat) });
+        const clone = nativeClone(html);
+        if (clone) sink.update({ key: id, clone, text: previewText(chat) });
         return true;
     }
 
     // 다시보기: REST로 미리 받은 채팅. host가 재생에 맞춰 원본을 그리는 순간 이걸로 판정한다
     // (받은 시점과 표시 시점 사이에 필터가 바뀔 수 있어 판정을 미룬다). 시점·모양은 원본 그대로.
-    const vodChats = new Map<string, ReceivedChat>();
     const VOD_CHAT_LIMIT = 5000;
+    const vodChats = new CappedMap<string, ReceivedChat>(VOD_CHAT_LIMIT);
 
     function rememberVodChats(chats: ChzzkSocketChat[], videoNo?: string) {
-        for (const chat of chats) {
-            vodChats.set(chat.id, { ...chat, channel: videoNo ?? null });
-            if (vodChats.size > VOD_CHAT_LIMIT) vodChats.delete(vodChats.keys().next().value!);
-        }
+        for (const chat of chats) vodChats.set(chat.id, { ...chat, channel: videoNo ?? null });
     }
 
     function processVodChat(chat: ReceivedChat, msg: TbcChatPassedMessage) {
@@ -393,18 +390,9 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             return;
         }
         const info = toChatInfo(chat);
-        const verdict = decide(chat.id, info, chat.channel ?? msg.channel);
-        if (!verdict) return;
-
-        let clone: HTMLElement | null = null;
-        if (!drawsOwn(chat)) {
-            const tmpl = document.createElement('template');
-            tmpl.innerHTML = msg.html;
-            clone = tmpl.content.firstElementChild as HTMLElement | null;
-            if (clone) adapter.prepareChatClone(clone);
-        }
-        sink.add({
-            clone: clone ?? renderBuilt(chat),
+        if (!decide(chat.id, info, chat.channel ?? msg.channel)) return;
+        collect(chat.id, {
+            clone: (drawsOwn(chat) ? null : nativeClone(msg.html)) ?? renderBuilt(chat),
             key: chat.id,
             time: msg.time,
             // 다시보기는 host DOM 순서를 그대로 따른다 (HTML 경로와 같다).
@@ -414,10 +402,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             nickname: info.nickName,
             text: previewText(chat),
             badges: chat.badges,
-            tabs: verdict.tabs,
-            ...(isBlockedKey(chat.id) ? { allowed: true } : {}),
-        });
-        applyHighlight(msg.key, verdict.color);
+        }, msg.key);
     }
 
     function applyBlind(event: ChzzkBlindEvent) {
@@ -426,7 +411,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             // 기다리던 원본은 블라인드 전 모습일 수 있으니 바로 직접 그린다. 차단 사용자는 host가 그릴지(권한)
             // 아직 모른다. 상태만 바꾸고 계속 기다린다.
             pending.chat = { ...pending.chat, ...applyBlindEvent(pending.chat, event) };
-            if (!pending.blocked && takePending(pending)) emitBuilt(pending.chat);
+            if (!pending.blocked && takePending(pending)) collectSocket(pending.chat, renderBuilt(pending.chat));
             return;
         }
         const prev = passedSocketChats.get(event.id);
@@ -486,7 +471,11 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             const blocked = blockedUids.has(chat.uid);
             const p: PendingChat = { chat, blocked, info: toChatInfo(chat) };
             // 직접 그릴 채팅은 원본을 기다리지 않는다 (차단 사용자만 예외).
-            if (drawsOwn(chat) && !blocked) { if (judge(p)) emitBuilt(chat); continue; }
+            if (drawsOwn(chat) && !blocked) {
+                // 줄이 먼저 왔으면 그 줄에도 표시한다
+                if (judge(p)) collectSocket(chat, renderBuilt(chat), recentHostHtml.get(chat.id)?.key);
+                continue;
+            }
             const id = chat.id;
             const early = recentHostHtml.get(id);
             if (early !== undefined) { if (judge(p)) settle(chat, blocked, early); continue; }
@@ -545,33 +534,24 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             const id = socketIdFromHostKey(msg.key);
             if (!id) return;
             if (pendingNative.has(id)) {
-                resolvePending(id, msg.html);
+                resolvePending(id, msg);
             } else if (swapToNative(id, msg.html)) {
                 // 직접 그렸던 채팅을 원본으로 교체함
             } else if (!verdicts.has(id) && (msg.initial || unplaced.has(id))) {
                 // 우리가 뜨기 전부터 화면에 있었거나 소켓으로 받은 것을 버린 줄. 기다려도 소켓으로는 오지 않는다
-                const tmpl = document.createElement('template');
-                tmpl.innerHTML = msg.html;
-                const row = tmpl.content.firstElementChild as HTMLElement | null;
+                const row = rowOf(msg.html);
                 if (row) processElement(row, msg);
                 return;
             } else if (!verdicts.has(id)) {
-                recentHostHtml.set(id, msg.html);
-                if (recentHostHtml.size > RECENT_HOST_HTML_LIMIT) {
-                    recentHostHtml.delete(recentHostHtml.keys().next().value!);
-                }
+                recentHostHtml.set(id, { key: msg.key, html: msg.html });
             }
             applyHighlight(msg.key, verdicts.get(id)?.color);
             return;
         }
 
         // inject.ts가 보낸 outerHTML 파싱 (host DOM은 virtual window로 unmount 가능).
-        const tmpl = document.createElement('template');
-        tmpl.innerHTML = msg.html;
-        const original = tmpl.content.firstElementChild as HTMLElement | null;
-        if (!original) return;
-
-        processElement(original, msg);
+        const original = rowOf(msg.html);
+        if (original) processElement(original, msg);
     }
 
     window.addEventListener('message', handleMessage);

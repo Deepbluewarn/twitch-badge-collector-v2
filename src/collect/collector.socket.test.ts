@@ -10,7 +10,7 @@ vi.mock('@/content-scripts/chzzk/socket-shadow', async (importOriginal) => ({
 import { createCollector, VERDICT_LIMIT, type CollectorDeps } from './collector';
 import type { PlatformAdapter } from '@/platform';
 import type { ChatInfo } from '@/interfaces/chat';
-import { TBC_CHAT_PASSED_ACTION, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TbcSocketChatMessage } from '@/interfaces/chat-attributes';
+import { CHAT_ATTR, PROCESSED_CHAT_CLASS, TBC_CHAT_PASSED_ACTION, TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TbcSocketChatMessage } from '@/interfaces/chat-attributes';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
 
 // 소켓 렌더 모드의 끝단 흐름: 탭 메시지 → 필터 → 렌더 → Container, 그리고 블라인드 이벤트 → 교체.
@@ -842,5 +842,62 @@ describe('수집기: 채널을 몰라 버린 지난 채팅의 줄이 늦게 그�
         row('u1_1000_r');
         vi.advanceTimersByTime(20_000);
         expect(passed).not.toHaveBeenCalled();
+    });
+});
+
+describe('수집기: 걸린 채팅을 목록에 넣는 단계는 길마다 같다', () => {
+    beforeEach(() => {
+        localStorage.setItem('tbc:socket-render', '1');
+        vi.useFakeTimers();
+        vi.mocked(adapter.extract).mockReturnValue({ badges: ['b1'], textContents: ['글'], loginName: '가', nickName: '가' } as ChatInfo);
+        document.body.innerHTML = '<div id="host"><div data-tbc-chat-key="u1_1000_r"></div></div>';
+    });
+    afterEach(() => {
+        unmounts.splice(0).forEach(u => u());
+        vi.mocked(adapter.extract).mockReset();
+        vi.useRealTimers();
+        localStorage.clear();
+        document.body.innerHTML = '';
+    });
+    const marked = () => document.querySelector('#host > div')!.classList.contains(PROCESSED_CHAT_CLASS);
+    const row = (over: object = {}) => send({ action: TBC_CHAT_PASSED_ACTION, key: 'u1_1000_r', time: 1000, prevKey: null, html: '<div data-tbc-chat-key="u1_1000_r">글</div>', ...over });
+    const replayRow = () => row({ html: `<div data-tbc-chat-key="u1_1000_r" ${CHAT_ATTR.REPLAY_CHAT}="true">글</div>` });
+    const socket = () => sock({ kind: 'chats', recent: false, chats: [chat()] });
+    /** 원본을 기다리지 않고 바로 그린다 */
+    const custom = () => ({ custom: true, templates: {} });
+    /** 소켓이 동작하는 중으로 만든다 */
+    const wake = () => sock({ kind: 'chats', recent: false, chats: [chat({ id: 'u9_900', uid: 'u9', time: 900, badges: [] })] });
+
+    it.each([
+        ['화면', () => row()],
+        ['소켓이 먼저', () => { socket(); row(); }],
+        ['줄이 먼저', () => { wake(); row(); socket(); }],
+        ['다시보기', () => { sock({ kind: 'vod-chats', chats: [chat()] }); replayRow(); }],
+    ])('%s: 한 번 넣고, 탭과 차단한 사용자 허용을 적고, 원본 줄에 표시한다', (_, arrive) => {
+        const { passed } = setup(c => ({ pass: c.badges.includes('b1'), tabIds: ['t'], markerColor: '#f00' }));
+        sock({ kind: 'block-list', uids: ['u1'] });
+        arrive();
+        vi.advanceTimersByTime(20_000);
+        expect(passed.mock.calls.map(([c]) => [c.tabs, c.allowed])).toEqual([[['t'], true]]);
+        expect(marked()).toBe(true);
+    });
+    it('사용자 템플릿이어도 줄이 먼저 온 채팅의 원본 줄에 표시한다', () => {
+        unmounts.push(start(() => ({ pass: true, markerColor: '#f00' }), vi.fn(), vi.fn(), custom).unmount);
+        wake(); row(); socket();
+        expect(marked()).toBe(true);
+    });
+    it('원본이 오지 않아 직접 그린 채팅에는 허용을 적지 않는다. 나중에 차단하면 접힌다', () => {
+        const { passed } = setup(() => ({ pass: true }));
+        socket();
+        vi.advanceTimersByTime(20_000);
+        expect(passed).toHaveBeenCalledTimes(1);
+        expect(passed.mock.calls[0][0].allowed).toBeUndefined();
+    });
+    it('걸린 채팅 뒤로 걸리지 않은 채팅이 5,000개 넘게 지나가도 다시 그릴 수 있다', () => {
+        const { result, unmount } = start(c => ({ pass: c.badges.includes('b1') }), vi.fn(), vi.fn(), custom);
+        unmounts.push(unmount);
+        socket();
+        sock({ kind: 'chats', recent: false, chats: Array.from({ length: 5100 }, (_, i) => chat({ id: `x${i}_${2000 + i}`, uid: `x${i}`, time: 2000 + i, badges: [] })) });
+        expect(result.current.draw('u1_1000')).not.toBeNull();
     });
 });
