@@ -69,7 +69,8 @@ function read(el: Element): RowReading | null {
     return {
         key,
         time: typeof time === 'number' ? time : parseInt(String(time ?? '0'), 10) || 0,
-        said: typeof said === 'string' ? said : null,
+        // 다시보기의 채널은 영상 번호다. 줄에는 방송한 채널이 적혀 있어, 방금 그 방송을 떠나왔으면 앞 방송의 줄로 읽힌다
+        said: !isReplayChat && typeof said === 'string' ? said : null,
         mark() {
             el.setAttribute(CHAT_ATTR.TIME, String(time ?? ''));
             el.setAttribute(CHAT_ATTR.BADGES, JSON.stringify(badges?.map((e) => e.imageSource) ?? []));

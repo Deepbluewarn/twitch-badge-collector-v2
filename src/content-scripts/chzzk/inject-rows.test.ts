@@ -58,4 +58,13 @@ describe('치지직 원본 줄 넘기기', () => {
         ask({ action: TBC_SCREEN_CHATS_REQUEST });
         expect(sent[0]).toMatchObject({ key: 'u4_4_r', channel: B });
     });
+    it('다시보기 줄은 영상 안의 시각과 다시보기 표시를 적는다. 방금 떠난 방송의 다시보기여도 채널은 영상 번호다', async () => {
+        document.body.innerHTML = '<aside id="vod-aside"><div class="_list_1"><div class="_list_bottom_1"></div></div></aside>';
+        await go('/video/123');
+        sent = [];
+        document.querySelector('._list_1')!.append(row('u5_5', B, true));
+        await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+        expect(sent[0]).toMatchObject({ key: 'u5_5', time: 77, channel: '123' });
+        expect(sent[0].html).toContain(`${CHAT_ATTR.REPLAY_CHAT}="true"`);
+    });
 });
