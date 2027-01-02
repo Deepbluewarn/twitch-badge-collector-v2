@@ -60,6 +60,34 @@ describe('수집 창 탭', () => {
         expect(sent.map(textOf)).toEqual([null, '안녕', TAB_EMPTY, '안녕']);
     });
 
+    it('탭을 바꿔 달라진 최신 채팅은 새 채팅이 아니라고 적고, 그 뒤에 온 채팅은 새 채팅이다', () => {
+        const { sent, onLatest } = latest();
+        const { rerender } = renderHook(({ active }) => usePaneChats(list, adapter, undefined, { active, first: 'd' }, false, onLatest),
+            { initialProps: { active: 'd' } });
+        add();
+        act(() => list.add(passed({ key: 'x', time: 4, tabs: ['d'], text: 'x' })));
+        rerender({ active: 'don' });
+        expect(sent.at(-1)).toMatchObject({ again: true });
+        rerender({ active: 'd' });
+        expect(sent.at(-1)).toMatchObject({ text: 'x', again: true });
+        act(() => list.add(passed({ key: 'y', time: 5, tabs: ['d'], text: 'y' })));
+        expect(sent.at(-1)).toMatchObject({ text: 'y' });
+        expect(sent.at(-1)).not.toHaveProperty('again');
+    });
+
+    it('지운 탭에만 걸렸던 채팅은 탭이 하나만 남아도 숨기고, 탭 삭제를 되돌리면 다시 보인다', () => {
+        const { sent, onLatest } = latest();
+        const { result, rerender } = renderHook(({ ids }) => usePaneChats(list, adapter, undefined, { active: 'd', first: 'd', ids }, false, onLatest),
+            { initialProps: { ids: ['d'] } });
+        act(() => list.add(passed({ key: 'don', time: 2, tabs: ['don'] })));
+        expect(result.current.chats.map(hiddenOf)).toEqual([true]);
+        // 남은 탭에는 아무것도 없다. 막대도 비운다
+        expect(sent).toEqual([null]);
+        rerender({ ids: ['d', 'don'] });
+        expect(result.current.chats).toHaveLength(1);
+        expect(sent.at(-1)).toBe(TAB_EMPTY);
+    });
+
     it('탭을 쓰지 않으면 숨기지 않는다', () => {
         const { result } = renderHook(() => usePaneChats(list, adapter));
         add();

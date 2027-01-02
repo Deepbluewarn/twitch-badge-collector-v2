@@ -47,30 +47,32 @@ function sameAuthor(a: string, b: string): boolean {
     return !x || !y || x === y;
 }
 
-export const tabsOf = (c: SavedChat, first: string) => c.tabs ?? [first];
+export const tabsOf = (c: Pick<SavedChat, 'tabs'>, first: string) => c.tabs ?? [first];
 
 /**
  * 탭마다 최근 cap개를 남기고 오래된 채팅을 덜어 낸다. 채팅이 많은 탭이 적은 탭의 채팅을 밀어내지 않게
- * 전체가 아니라 탭마다 센다(후원 탭이 기본 탭 채팅에 밀려 비지 않게). 여러 탭에 걸린 채팅은 한 탭이라도
- * cap 안에 들면 남는다. 탭이 하나면 전체 cap개. 덜어 낼 것이 없으면 같은 배열을 돌려준다.
+ * 전체가 아니라 탭마다 센다(후원 탭이 기본 탭 채팅에 밀려 비지 않게). 여러 탭에 걸린 채팅은 cap을 넘긴 탭에서만
+ * 빠지고, 남은 탭이 없으면 지운다. 넘긴 탭에도 남기면 그 탭에서 주변 채팅만 지워져 오래된 채팅이 맨 위에 고정된다.
+ * 덜어 낼 것이 없으면 같은 배열을 돌려준다.
  */
-export function trimChats(list: SavedChat[], cap: number, order: PlatformAdapter['chatOrder'], first: string): SavedChat[] {
+export function trimChats<T extends Pick<SavedChat, 'tabs'>>(list: T[], cap: number, order: PlatformAdapter['chatOrder'], first: string): T[] {
     if (list.length <= cap) return list;
     const counts = new Map<string, number>();
-    const keep = new Array<boolean>(list.length).fill(false);
-    let dropped = false;
+    const out: (T | null)[] = [...list];
+    let changed = false;
     for (let n = 0; n < list.length; n++) {
         const i = order === 'newest-top' ? n : list.length - 1 - n;
-        let kept = false;
-        for (const tab of tabsOf(list[i], first)) {
+        const tabs = tabsOf(list[i], first);
+        const left = tabs.filter(tab => {
             const k = counts.get(tab) ?? 0;
-            if (k < cap) kept = true;
             counts.set(tab, k + 1);
-        }
-        keep[i] = kept;
-        if (!kept) dropped = true;
+            return k < cap;
+        });
+        if (left.length === tabs.length && left.length > 0) continue;
+        out[i] = left.length ? { ...list[i], tabs: left } : null;
+        changed = true;
     }
-    return dropped ? list.filter((_, i) => keep[i]) : list;
+    return changed ? out.filter(c => c !== null) : list;
 }
 
 /**
@@ -198,10 +200,10 @@ const EVICTION_DROP_RATIO = 0.1;
  * 채팅 유지는 *세션* 단위 — 새로고침/탭 이동/확장 업데이트엔 살아남되 브라우저 재시작엔 깨끗이 비움.
  * 저장소와 수명 관리는 src/utils/chat-history-store.ts (storage.local + 브라우저 시작 시 삭제).
  *
- * 저장. 채널 한도(CHANNEL_MAX_BYTES)를 넘으면 오래된 쪽부터 덜어 내고 재시도. 오래된 쪽은 chatOrder에 따라
- * 다르다 — 치지직(newest-top)은 끝이 오래된 것이다. 예전엔 늘 앞을 덜어 치지직에선 최신 채팅을 버렸다.
+ * 저장. 채널 한도(CHANNEL_MAX_BYTES)를 넘으면 탭마다 남길 개수를 줄이며 재시도한다(trimChats). 전체에서 오래된
+ * 쪽부터 덜면 채팅이 적은 탭의 채팅이 새로고침 뒤에 먼저 사라진다.
  */
-export async function saveWithEviction(key: string, payload: PersistedPayload, order: PlatformAdapter['chatOrder']): Promise<boolean> {
+export async function saveWithEviction(key: string, payload: PersistedPayload, order: PlatformAdapter['chatOrder'], first = ''): Promise<boolean> {
     if (!hasChatHistoryStore()) return true;
     let attempt = payload;
     while (attempt.chats.length > 0) {
@@ -216,9 +218,11 @@ export async function saveWithEviction(key: string, payload: PersistedPayload, o
             }
             // 10%씩 덜며 매번 다시 재면 2.5MB짜리는 직렬화를 아홉 번 한다 — 잰 크기로 한 번에 덜어 낸다
             const ratio = Math.min(1 - EVICTION_DROP_RATIO, (CHANNEL_MAX_BYTES / e.bytes) * (1 - EVICTION_DROP_RATIO));
-            const keep = Math.min(attempt.chats.length - 1, Math.floor(attempt.chats.length * ratio));
-            const n = Math.max(0, keep);
-            attempt = { ...attempt, chats: order === 'newest-top' ? attempt.chats.slice(0, n) : attempt.chats.slice(attempt.chats.length - n) };
+            const counts = new Map<string, number>();
+            for (const c of attempt.chats) for (const tab of tabsOf(c, first)) counts.set(tab, (counts.get(tab) ?? 0) + 1);
+            // 가장 많은 탭부터 줄어든다. 적은 탭은 한도가 그 탭의 개수 아래로 내려올 때까지 그대로다
+            const most = Math.max(...counts.values(), 1);
+            attempt = { ...attempt, chats: trimChats(attempt.chats, Math.min(most - 1, Math.floor(most * ratio)), order, first) };
         }
     }
     return true;
@@ -299,7 +303,7 @@ export function createCollectedList({ order, timed, channel: initial }: Collecte
         const saved = chats.map(({ key, time, html, nickname, text, badges, tabs, allowed }) => ({ key, time, html, nickname, text, badges, tabs, allowed }));
         const to = key;
         // 저장하지 못했으면 다음 저장 때 다시 한다. 그사이 방송을 떠났으면 목록이 없어 다시 할 수 없다
-        void saveWithEviction(key, { version: 1, chats: saved }, order).then(ok => { if (!ok && key === to) changed(); });
+        void saveWithEviction(key, { version: 1, chats: saved }, order, firstTab).then(ok => { if (!ok && key === to) changed(); });
     }
     function stopSaving() {
         clearTimeout(timer);
@@ -337,6 +341,10 @@ export function createCollectedList({ order, timed, channel: initial }: Collecte
             if ('blind' in update) blinds.set(update.key, update.blind);
             const i = chats.findIndex(c => c.key === update.key || idOf(c.key) === update.key);
             if (i === -1) return;
+            if ('tabs' in update) {
+                set(update.tabs.length ? chats.map((c, n) => n === i ? { ...c, tabs: update.tabs } : c) : chats.filter((_, n) => n !== i));
+                return;
+            }
             const next = 'blind' in update ? blindChat(chats[i], update.blind) : { ...chats[i], html: update.clone.outerHTML, text: update.text };
             if (next !== chats[i]) set(chats.map((c, n) => n === i ? next : c));
         },

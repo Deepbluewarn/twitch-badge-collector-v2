@@ -1,5 +1,5 @@
 import { whileConnected } from '@/utils/extension-api';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
 import { ensureStyleFont, styleCss, useStoredStyleState } from "@/render/chzzk-style";
@@ -37,7 +37,7 @@ export default function Local({
     onLatest?: (latest: BarPreview) => void,
 }) {
     const { globalSetting } = useGlobalSettingContext();
-    const { filterGroup, tabs } = useFilterGroup(type);
+    const { filterGroup, tabs, loaded } = useFilterGroup(type);
     const { active, setActive } = useActiveTab();
     const containerRef = useRef<HTMLDivElement>(null);
     // 채널을 지정한 필터와 비교할 채널. 다시보기는 영상 정보가 와야 안다
@@ -57,7 +57,8 @@ export default function Local({
     // 수집 창 탭: 팝업에서 고른 탭의 채팅만 보인다. 이 채널에 쓰이지 않는 탭은 고를 수 없어 첫 탭으로.
     const shownTabs = useMemo(() => visibleTabs(tabs, filterGroup, type, filterChannel), [tabs, filterGroup, type, filterChannel]);
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
-    const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
+    // 탭이 하나여도 넘긴다. 넘기지 않으면 지운 탭의 채팅까지 보인다. 탭 목록을 읽기 전이거나 읽지 못했으면 모두 보인다
+    const tabView = useMemo(() => loaded ? { active: activeTab.id, first: tabs[0].id, ids: tabs.map(tab => tab.id) } : undefined, [loaded, tabs, activeTab.id]);
 
     const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView, globalSetting.chzzkCleanbot === 'show', onLatest);
     // 고르는 동안에는 목록을 자르지 않는다. 창이 내려가면 고르기도 끝난다
@@ -338,6 +339,18 @@ export default function Local({
             cloneEl.removeEventListener('load', stickToBottom, true);
         };
     }, [type, updateFollowingFromScroll, scrollCloneToBottom]);
+
+    // 탭을 바꾸면 맨 아래에서 시작한다. 탭 전환은 줄의 숨김 속성만 바꿔 위의 감시가 불리지 않고, 앞 탭의 스크롤 위치는
+    // 새 탭에서 뜻이 없다. 그리기 전에 옮겨야 IntersectionObserver가 바닥을 벗어났다고 보지 않는다
+    const shownTab = tabView?.active;
+    useLayoutEffect(() => {
+        const cloneEl = containerRef.current?.querySelector<HTMLElement>(`#${cloneListId(type)}`);
+        if (!cloneEl || shownTab === undefined) return;
+        followingRef.current = true;
+        jumpingRef.current = false;
+        setShowJumpToBottom(false);
+        scrollCloneToBottom(cloneEl, 'instant');
+    }, [shownTab, type, scrollCloneToBottom]);
 
     const jumpToBottom = useCallback(() => {
         markUsage('jumpBottom');

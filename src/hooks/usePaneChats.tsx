@@ -32,6 +32,8 @@ export interface TabView {
     active: string;
     /** tabs가 없는 채팅이 속한 탭 */
     first: string;
+    /** 지금 있는 탭 모두. 지운 탭에만 걸렸던 채팅은 목록에 남아 있어도(탭 삭제를 되돌리면 다시 보인다) 없는 것으로 친다 */
+    ids?: string[];
 }
 
 /** 막대 미리보기에 보일 최신 채팅 */
@@ -42,7 +44,7 @@ export interface LatestChat {
     time: number;
     /** 본문이 가려진 채팅 */
     covered?: boolean;
-    /** 앞서 보낸 채팅을 지금 모양으로 다시 보낸 것. 새 채팅으로 세지 않는다 */
+    /** 새로 온 채팅이 아니다. 앞서 보낸 채팅을 지금 모양으로 다시 보냈거나 보이는 탭을 바꿨다. 새 채팅으로 세지 않는다 */
     again?: boolean;
 }
 /** 다른 탭에는 채팅이 있고 보이는 탭만 비었다. 막대는 내용만 비우고 남긴다(숨기면 팝오버를 열어 다른 탭을 고를 수 없다) */
@@ -86,12 +88,16 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
     const viewChats = useMemo(() => activeTab === undefined
         ? savedChats
         : savedChats.filter(c => tabsOf(c, firstTab).includes(activeTab)), [savedChats, activeTab, firstTab]);
-    const hasChats = savedChats.length > 0;
+    const tabIds = tabView?.ids;
+    const hasChats = useMemo(() => tabIds ? savedChats.some(c => tabsOf(c, firstTab).some(id => tabIds.includes(id))) : savedChats.length > 0, [savedChats, tabIds, firstTab]);
     // 부르는 쪽이 새로 그릴 때마다 다시 보내지 않게, 의존성에 넣지 않고 최신 것을 부른다
     const onLatestRef = useRef(onLatest);
     onLatestRef.current = onLatest;
     const prevLatestKeyRef = useRef<string | null | undefined>(undefined);
+    const latestTabRef = useRef(activeTab);
     useEffect(() => {
+        const switched = latestTabRef.current !== activeTab;
+        latestTabRef.current = activeTab;
         const latest = adapter.chatOrder === 'newest-top'
             ? viewChats[0]
             : viewChats[viewChats.length - 1];
@@ -109,7 +115,8 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
         const shown = `${latest.key}|${covered}|${text}`;
         if (prevLatestKeyRef.current === shown) return;
         // 같은 채팅을 가려진 모양으로 다시 보내는 것이다. 막대가 새 채팅으로 세지 않게 적는다
-        const again = !!prevLatestKeyRef.current?.startsWith(`${latest.key}|`);
+        // 탭을 바꿔 최신 채팅이 달라진 것도 새 채팅이 아니다
+        const again = switched || !!prevLatestKeyRef.current?.startsWith(`${latest.key}|`);
         prevLatestKeyRef.current = shown;
         onLatestRef.current?.({ nickname: latest.nickname, text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}), ...(again ? { again } : {}) });
     }, [viewChats, hasChats, adapter.chatOrder, blockedUids, showCleanbot]);

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { createCollectedList, mergeLoaded, trimChats, type SavedChat } from './collected-list';
+import { createCollectedList, mergeLoaded, saveWithEviction, trimChats, type SavedChat } from './collected-list';
+import { CHAT_HISTORY_PREFIX, loadChatHistory } from '@/utils/chat-history-store';
 
 vi.stubGlobal('browser', fakeBrowser);
 
@@ -263,9 +264,36 @@ describe('trimChats — 수집 창 탭마다 센다', () => {
         const list = [c('don', ['don']), c('1', ['d']), c('2', ['d']), c('3', ['d'])];
         expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['don', '2', '3']);
     });
-    it('tabs가 없으면 첫 탭, 여러 탭이면 한 탭이라도 남을 자리가 있으면 남는다', () => {
+    it('tabs가 없으면 첫 탭, 여러 탭이면 개수를 넘긴 탭에서만 빠진다', () => {
         const list = [c('both', ['d', 'don']), c('1'), c('2')];
-        expect(trimChats(list, 2, 'newest-bottom', 'd').map(x => x.key)).toEqual(['both', '1', '2']);
+        const out = trimChats(list, 2, 'newest-bottom', 'd');
+        expect(out.map(x => [x.key, x.tabs])).toEqual([['both', ['don']], ['1', undefined], ['2', undefined]]);
+        expect(trimChats(out, 2, 'newest-bottom', 'd')).toBe(out);
+    });
+    // 2027-01-02: 두 탭에 걸린 구독 카드가 한산한 탭에 남을 자리가 있다는 이유로 채팅이 많은 탭의 맨 위에 계속 남았다
+    it.each(['newest-top', 'newest-bottom'] as const)('채팅이 많은 탭에서 오래된 구독 카드만 남지 않는다 (%s)', order => {
+        let list = [c('sub', ['busy', 'quiet'])];
+        for (let i = 0; i < 10; i++) {
+            const next = c(`${i}`, ['busy']);
+            list = trimChats(order === 'newest-top' ? [next, ...list] : [...list, next], 3, order, 'busy');
+        }
+        const inTab = (tab: string) => list.filter(x => x.tabs!.includes(tab)).map(x => x.key).sort();
+        expect(inTab('busy')).toEqual(['7', '8', '9']);
+        expect(inTab('quiet')).toEqual(['sub']);
+    });
+});
+
+describe('저장 용량을 넘을 때', () => {
+    // 2027-01-02: 전체에서 오래된 쪽부터 덜어, 새로고침하면 한산한 탭의 채팅이 먼저 사라졌다
+    it.each(['newest-top', 'newest-bottom'] as const)('채팅이 많은 탭부터 덜고 한산한 탭의 오래된 채팅은 남긴다 (%s)', async order => {
+        const one = (key: string, tab: string) => ({ key, time: 1, html: 'x'.repeat(3000), nickname: '', text: '', tabs: [tab] });
+        const oldFirst = [one('q1', 'quiet'), one('q2', 'quiet'), ...Array.from({ length: 600 }, (_, i) => one(`${i}`, 'busy'))];
+        const key = `${CHAT_HISTORY_PREFIX}chzzk:evict-${order}:live`;
+        expect(await saveWithEviction(key, { version: 1, chats: order === 'newest-top' ? [...oldFirst].reverse() : oldFirst }, order)).toBe(true);
+        const saved = (await loadChatHistory<{ chats: { key: string }[] }>(key))!.chats.map(x => x.key);
+        expect(saved).toEqual(expect.arrayContaining(['q1', 'q2', '599']));
+        expect(saved).not.toContain('0');
+        expect(saved.length).toBeGreaterThan(200);
     });
 });
 

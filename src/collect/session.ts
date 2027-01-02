@@ -69,11 +69,13 @@ export function createSession(adapter: PlatformAdapter, videoSelector?: string):
             templateMode: () => templates,
             predicate(chat, from) {
                 const filterChannel = filterChannelOf(adapter, from);
+                // 채널을 모르는 것은 다시보기뿐이 아니다(방송이 아닌 페이지). 알게 되면 그때 다시 판정한다
                 if (!filterChannel) judgedUnknown = true;
                 const r = evaluateTabs(chat, filters?.filters ?? [], filters?.tabs ?? [], filterChannel);
                 return {
                     pass: r.pass,
                     tabIds: r.tabIds,
+                    provisional: !filterChannel,
                     markerColor: !r.pass || settings?.collectedChatMarker === 'off' ? undefined : (r.markerColor ?? MARK_COLOR),
                 };
             },
@@ -89,7 +91,7 @@ export function createSession(adapter: PlatformAdapter, videoSelector?: string):
                 },
                 update(update) {
                     // 나중에 가려지면 본문이 빈다. 보관해 둔 본문도 지운다
-                    if (!('text' in update && update.text)) recorder?.hide(update.key);
+                    if (!('tabs' in update) && !('text' in update && update.text)) recorder?.hide(update.key);
                     list.update(update);
                 },
             },
@@ -143,7 +145,7 @@ export function createSession(adapter: PlatformAdapter, videoSelector?: string):
     const stopFilterChannel = onFilterChannel(() => {
         if (!judgedUnknown || !filterChannelOf(adapter)) return;
         judgedUnknown = false;
-        collector?.retryMisses();
+        collector?.retry();
     });
 
     let early: Stored = {};

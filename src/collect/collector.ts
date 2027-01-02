@@ -29,7 +29,9 @@ import type { ArchiveKind } from '@/archive/chat-archive';
  * 이미 넘긴 채팅의 내용이 바뀜. 소켓 원본이 있으면 다시 그려서, 없으면(새로고침 전에 수집한 채팅) 가림 신호 그대로
  * 넘긴다. 그런 채팅이 창에 있는지는 창만 안다.
  */
-export type ChatUpdate = { key: string; clone: HTMLElement; text: string } | { key: string; blind: ChzzkBlindEvent };
+export type ChatUpdate = { key: string; clone: HTMLElement; text: string } | { key: string; blind: ChzzkBlindEvent }
+    /** 다시 판정해 걸린 탭이 바뀜. 비었으면 더는 걸리지 않는다 */
+    | { key: string; tabs: string[] };
 
 export interface PassedChat {
     /** 후처리 완료된 복제 노드 (DOM 삽입 직전 상태) */
@@ -65,6 +67,8 @@ export interface ChatPredicateResult {
     markerColor?: string;
     /** 통과한 수집 창 탭 id */
     tabIds?: string[];
+    /** 채널을 모른 채 판정했다. 채널을 알면 retry()가 다시 판정한다 */
+    provisional?: boolean;
 }
 
 /** 판정을 기억해 둘 채팅 수. 다시 오는 것은 최근 채팅이다. 상한이 없으면 방송을 켜 둔 동안 계속 쌓인다 */
@@ -117,6 +121,9 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     let waiting: MessageEvent[] | null = [];
     const verdicts = new CappedMap<string, Verdict | null>(VERDICT_LIMIT);
 
+    /** 채널을 모른 채 걸린 채팅. 다시 판정할 때 쓸 원문과 표시할 원본 줄을 적는다 */
+    const provisional = new CappedMap<string, { chat: ChatInfo; channel: string | null | undefined; hostKey?: string }>(VERDICT_LIMIT);
+
     /** 채팅 하나의 ID. 치지직은 소켓과 화면의 key가 달라 소켓 id로 맞춘다 */
     const idOf = (key: string) => (adapter.type === 'chzzk' && socketIdFromHostKey(key)) || key;
 
@@ -124,6 +131,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         const r = predicate(chat, channel);
         const verdict = r.pass ? { color: r.markerColor, tabs: r.tabIds } : null;
         verdicts.set(key, verdict);
+        if (verdict && r.provisional) provisional.set(key, { chat, channel });
         return verdict;
     }
 
@@ -135,7 +143,10 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     function collect(id: string, chat: Omit<PassedChat, 'tabs' | 'allowed'>, hostKey?: string) {
         const verdict = verdicts.get(id);
         sink.add({ ...chat, tabs: verdict?.tabs, ...(hostKey && isBlockedKey(id) ? { allowed: true } : {}) });
-        if (hostKey) applyHighlight(hostKey, verdict?.color);
+        if (!hostKey) return;
+        const unsure = provisional.get(id);
+        if (unsure) unsure.hostKey = hostKey;
+        applyHighlight(hostKey, verdict?.color);
     }
 
     // 호스트(React)가 줄을 다시 그리며 우리 표시를 떼어내면 다시 붙인다. 표시한 줄이 있는 목록을 감시한다
@@ -584,8 +595,23 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         know(keys: string[]) {
             for (const id of keys.map(idOf)) if (!verdicts.get(id)) verdicts.set(id, {});
         },
-        /** 걸리지 않은 채팅을 다시 판정한다. 다시보기의 채널을 뒤늦게 알았을 때. 비운 채팅은 그대로 둔다 */
-        retryMisses() {
+        /**
+         * 다시보기의 채널을 뒤늦게 알았을 때 다시 판정한다. 비운 채팅은 그대로 둔다.
+         * 걸린 채팅은 적어 둔 원문으로 탭만 고친다. 채널용 필터는 다른 탭에도 걸리게 하거나, 제외 필터라면 빼기도 한다.
+         * 걸리지 않은 채팅은 원문이 없어 화면에 있는 줄을 다시 달라고 한다
+         */
+        retry() {
+            const unsure = [...provisional];
+            provisional.clear();
+            for (const [id, { chat, channel, hostKey }] of unsure) {
+                const before = verdicts.get(id)?.tabs ?? [];
+                const verdict = decide(id, chat, channel);
+                const tabs = verdict?.tabs ?? [];
+                if (!verdict || tabs.join() !== before.join()) sink.update({ key: id, tabs });
+                // 걸리지 않게 됐어도 판정한 것으로 남긴다. 아래에서 다시 달라고 할 것은 처음부터 걸리지 않은 채팅이다
+                if (!verdict) verdicts.set(id, {});
+                else if (hostKey) applyHighlight(hostKey, verdict.color);
+            }
             const missed = [...verdicts].filter(([, v]) => !v);
             for (const [id] of missed) verdicts.delete(id);
             if (missed.length) window.postMessage({ action: TBC_SCREEN_CHATS_REQUEST }, '*');
@@ -593,7 +619,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         /** 판정 기록을 지운다. 목록을 버릴 때(방송 이동, 되감기) 함께 부른다. 따로 지우면 창은 비었는데 채팅은 버려진다 */
         forget() {
             pendingNative.forEach(p => clearTimeout(p.timer));
-            for (const m of [pendingNative, verdicts, covered, passedSocketChats, builtAwaitingNative, recentHostHtml, altById, unplaced]) m.clear();
+            for (const m of [pendingNative, verdicts, provisional, covered, passedSocketChats, builtAwaitingNative, recentHostHtml, altById, unplaced]) m.clear();
         },
         /** 넘긴 채팅을 지금 템플릿으로 다시 그린다. 소켓 원본이 없으면(새로고침 전 채팅, 화면 경로) null */
         draw(key: string): HTMLElement | null {

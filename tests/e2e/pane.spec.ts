@@ -210,6 +210,42 @@ for (const type of both) test.describe(NAME[type], () => {
         await expect(host.page.getByRole('button', { name: '수집 창 탭' })).toHaveCount(0);
     });
 
+    // 2027-01-02: 탭 전환은 숨김 속성만 바꿔, 트위치는 바닥에 붙이는 감시가 불리지 않았다
+    for (const up of [false, true]) test(`탭을 바꾸면 맨 아래에서 시작하고 새 채팅을 따라간다 (${up ? '위로 올린 채' : '맨 아래에서'})`, covers('tabPicker'), async ({ ext, open }) => {
+        await ext.set({
+            collectTabPicker: 'on', collectTabs: [{ id: 'default', name: '' }, { id: 't2', name: '과일' }],
+            filter: [word('안녕', { platform: type }), word('사과', { platform: type, tabId: 't2' })],
+        });
+        const host = await open(type);
+        const n = up ? 40 : 2;
+        await host.say(...Array.from({ length: n }, (_, i) => `안녕 ${i}번`), ...Array.from({ length: 40 }, (_, i) => `사과 ${i}번`));
+        await expect(host.row(`안녕 ${n - 1}번`)).toBeInViewport();
+        await expect(host.row('사과 39번')).toHaveCount(1);
+        if (up) {
+            await host.page.evaluate(([id, chzzk]) => { const el = document.getElementById(id)!; el.scrollTop = chzzk ? -300 : el.scrollHeight - el.clientHeight - 300; }, [`tbc-clone__${type}ui`, type === 'chzzk'] as const);
+            await expect(host.row(`안녕 ${n - 1}번`)).not.toBeInViewport();
+        }
+        await host.page.getByRole('button', { name: '수집 창 탭' }).click();
+        await host.page.getByRole('option', { name: '과일' }).click();
+        await expect(host.row('사과 39번')).toBeInViewport();
+        await host.say('사과 새것');
+        await expect(host.row('사과 새것')).toBeInViewport();
+    });
+
+    test('탭을 지우면 그 탭에만 걸렸던 채팅은 보이지 않고, 되돌리면 다시 보인다', covers('filter:tabs'), async ({ ext, open }) => {
+        const tabs = [{ id: 'default', name: '' }, { id: 't2', name: '과일' }];
+        const mine = word('안녕', { platform: type }), fruit = word('사과', { platform: type, tabId: 't2' });
+        await ext.set({ collectTabs: tabs, filter: [mine, fruit], collectTabActive: 't2' });
+        const host = await open(type);
+        await host.say('안녕 모두', '사과 하나');
+        await expect(host.row('사과 하나')).toBeVisible();
+        await ext.set({ collectTabs: tabs.slice(0, 1), filter: [mine] });
+        await expect(host.row('안녕 모두')).toBeVisible();
+        await expect(host.row('사과 하나')).toBeHidden();
+        await ext.set({ collectTabs: tabs, filter: [mine, fruit] });
+        await expect(host.row('사과 하나')).toBeVisible();
+    });
+
     // 2026-12-25 치지직은 시험하지 않는다. 선택자(.live_chatting_power_button__Ov3eJ)가 지금 치지직 번들 어디에도 없어
     // 실제로는 눌리지 않는다. 가짜 페이지에 그 class를 만들어 통과시키면 고장이 가려진다. 새 선택자를 찾으면 fixme를 뗀다
     (type === 'chzzk' ? test.fixme : test)('포인트 상자를 저절로 받는다', covers('pointBox'), async ({ ext, open }) => {

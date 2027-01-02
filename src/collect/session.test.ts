@@ -379,6 +379,26 @@ describe('다시보기의 채널을 늦게 안 경우', () => {
         post.mockRestore();
         stop();
     });
+    it('이미 걸린 채팅도 채널용 탭에 넣고, 채널용 제외 필터에 걸리면 뺀다', async () => {
+        const { watchVodChannel } = await import('@/content-scripts/base/filter-channel');
+        const stop = watchVodChannel(), post = realPost();
+        page = { mode: 'video', id: '999' };
+        await fakeBrowser.storage.local.set({
+            collectTabs: [{ id: 'd', name: '' }, { id: 'ch', name: '채널' }],
+            filter: [filter('가'), filter('나'), { ...filter('가'), id: '채널용', tabId: 'ch', filterChannelId: 'ch' },
+                { ...filter('나'), id: '제외', filterType: 'exclude', filterChannelId: 'ch' }],
+        });
+        await open();
+        await tick(10);
+        row(1, '가'); row(2, '나');
+        await tick(10);
+        expect(session.list.chats().map(c => [c.time, c.tabs])).toEqual([[2, ['d']], [1, ['d']]]);
+        send({ action: TBC_SOCKET_CHAT_ACTION, kind: 'vod-info', videoNo: '999', channelId: 'ch' });
+        await tick(50);
+        expect(session.list.chats().map(c => [c.time, c.tabs])).toEqual([[1, ['d', 'ch']]]);
+        post.mockRestore();
+        stop();
+    });
     it('방송이 아닌 페이지에 있는 동안 판정했어도, 돌아와 채널을 알면 다시 판정한다', async () => {
         const { watchVodChannel } = await import('@/content-scripts/base/filter-channel');
         const stop = watchVodChannel(), post = realPost();
