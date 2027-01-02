@@ -14,9 +14,10 @@ import {
     TBC_SOCKET_CHAT_ACTION, TBC_SOCKET_REPLAY_ACTION, TBC_SOCKET_REPLAY_REQUEST, cloneListId,
     type TbcChatPassedMessage, type TbcSocketChatMessage,
 } from '@/interfaces/chat-attributes';
-import { isSocketShadowEnabled, socketIdFromHostKey, startChzzkSocketShadow } from '@/content-scripts/chzzk/socket-shadow';
+import { isSocketShadowEnabled, startChzzkSocketShadow } from '@/content-scripts/chzzk/socket-shadow';
 import { isSocketRenderEnabled } from '@/content-scripts/chzzk/socket-mode';
 import { applyBlindEvent, stripEmojiTokens, toChatInfo, type ChzzkBlindEvent, type ChzzkSocketChat } from '@/platform/chzzk-socket';
+import { socketIdFromHostKey, uidOfChatId } from '@/platform/chzzk-chat-id';
 import { VERIFIED_MARK_URL } from '@/platform/chzzk-verified';
 import { renderChzzkChat, type ChzzkTemplates } from '@/render/chzzk-render';
 import { coverCleanbot } from '@/render/chat-cover';
@@ -227,7 +228,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     // 나타나므로, 차단한 사용자는 원본이 올 때만 넣는다. 매니저·스트리머처럼 host가 그래도
     // 보여주는 경우엔 원본이 오니 권한을 따로 알 필요가 없다.
     let blockedUids = new Set<string>();
-    const isBlockedKey = (id: string) => blockedUids.size > 0 && blockedUids.has(id.slice(0, id.lastIndexOf('_')));
+    const isBlockedKey = (id: string) => blockedUids.size > 0 && blockedUids.has(uidOfChatId(id));
     const builtAwaitingNative = new Map<string, number>();
     // 드물게 원본이 소켓보다 먼저 온다(shadow 실측 0ms 짝). 그때를 위해 최근 원본을 잠깐 기억.
     const recentHostHtml = new Map<string, string>();

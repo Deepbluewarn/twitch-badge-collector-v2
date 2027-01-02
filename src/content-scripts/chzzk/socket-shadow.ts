@@ -1,3 +1,4 @@
+import { socketIdFromHostKey } from '@/platform/chzzk-chat-id';
 import type { ChatInfo } from "@/interfaces/chat";
 import type { ChzzkSocketChat } from "@/platform/chzzk-socket";
 import { toChatInfo } from "@/platform/chzzk-socket";
@@ -58,16 +59,6 @@ export interface SocketShadowOptions {
     /** 짝을 기다리는 최대 시간. 소켓이 DOM보다 먼저 오고, DOM은 렌더 지연이 있다. */
     pairTimeoutMs?: number;
     now?: () => number;
-}
-
-/**
- * host key → 소켓 id. 라이브는 `${uid}_${time}_${랜덤}`, 다시보기는 `${uid}_${time}` 그대로.
- * 형식이 다르면(CUSTOM_ 등 클라이언트 메시지) null.
- */
-export function socketIdFromHostKey(key: string): string | null {
-    const m = /^([^_]+)_(\d+)(?:_|$)/.exec(key);
-    if (!m || m[1] === 'CUSTOM') return null;
-    return `${m[1]}_${m[2]}`;
 }
 
 const normText = (xs: string[]) => xs.join(' ').replace(/\s+/g, ' ').trim();

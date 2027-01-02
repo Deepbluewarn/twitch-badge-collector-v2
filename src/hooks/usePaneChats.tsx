@@ -6,7 +6,7 @@ import { tabsOf, type CollectedList, type SavedChat } from "@/collect/collected-
 import { cleanbotText, coverBlocked, isCovered, revealCleanbot } from "@/render/chat-cover";
 import { contextAlive, uiMessage } from "@/utils/extension-api";
 import { CHAT_ATTR, TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from "@/interfaces/chat-attributes";
-import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
+import { socketIdFromHostKey, uidOfChatId } from "@/platform/chzzk-chat-id";
 
 interface ChatWrapperProps {
     time: number;
@@ -76,7 +76,7 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
     const isBlocked = ({ key, allowed }: SavedChat) => {
         // 호스트가 그려 준 채팅은 시청자가 볼 권한이 있는 것이다(매니저, 스트리머)
         const id = blockedUids?.size && !allowed ? socketIdFromHostKey(key) : null;
-        return !!id && blockedUids!.has(id.slice(0, id.lastIndexOf('_')));
+        return !!id && blockedUids!.has(uidOfChatId(id));
     };
 
     // 막대 미리보기. 목록의 최신 채팅에서 만든다

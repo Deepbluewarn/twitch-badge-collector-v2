@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createSocketShadow, socketIdFromHostKey } from './socket-shadow';
+import { createSocketShadow } from './socket-shadow';
 import type { ChzzkSocketChat } from '@/platform/chzzk-socket';
 import type { ChatInfo } from '@/interfaces/chat';
 
@@ -26,19 +26,6 @@ function setup(predicate = (c: ChatInfo) => ({ pass: c.badges.includes('b1') }))
     const shadow = createSocketShadow({ predicate, onMismatch, now: () => t, pairTimeoutMs: 1000 });
     return { shadow, onMismatch, advance: (ms: number) => { t += ms; } };
 }
-
-describe('socketIdFromHostKey', () => {
-    it('uid_time_랜덤 → uid_time', () => {
-        expect(socketIdFromHostKey('abc_1700000000000_x9')).toBe('abc_1700000000000');
-    });
-    it('다시보기 key(uid_time)는 그대로', () => {
-        expect(socketIdFromHostKey('abc_1700000000000')).toBe('abc_1700000000000');
-    });
-    it('클라이언트 메시지(CUSTOM_)와 형식 밖 key는 null', () => {
-        expect(socketIdFromHostKey('CUSTOM_10001_1700000000000_x')).toBeNull();
-        expect(socketIdFromHostKey('nokey')).toBeNull();
-    });
-});
 
 describe('createSocketShadow', () => {
     it('소켓 먼저, html 나중 — 일치하면 matched', () => {

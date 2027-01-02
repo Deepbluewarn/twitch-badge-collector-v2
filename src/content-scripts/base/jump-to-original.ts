@@ -1,6 +1,6 @@
 import { CHAT_ATTR } from '@/interfaces/chat-attributes';
 import { getPlatformConfig } from '@/platform/host-selectors';
-import { socketIdFromHostKey } from '../chzzk/socket-shadow';
+import { socketIdFromHostKey } from '@/platform/chzzk-chat-id';
 
 /**
  * 수집 창의 채팅을 누르면 원본 채팅창을 그 채팅으로 옮긴다(일반 설정 jumpToOriginal, 기본 꺼짐).

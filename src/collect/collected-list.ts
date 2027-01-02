@@ -5,7 +5,7 @@
 import type { ChatUpdate, PassedChat } from './collector';
 import type { PlatformAdapter } from '@/platform';
 import { sameChannel } from '@/platform/chat-channel';
-import { socketIdFromHostKey } from '@/content-scripts/chzzk/socket-shadow';
+import { socketIdFromHostKey } from '@/platform/chzzk-chat-id';
 import { applyBlindToHtml } from '@/render/chat-cover';
 import type { ChzzkBlindEvent } from '@/platform/chzzk-socket';
 import { CappedMap } from '@/utils/capped';
