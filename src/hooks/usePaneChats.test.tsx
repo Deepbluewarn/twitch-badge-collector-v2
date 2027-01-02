@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { act, renderHook } from '@testing-library/react';
-import usePaneChats from './usePaneChats';
+import usePaneChats, { TAB_EMPTY, type BarPreview } from './usePaneChats';
 import { createCollectedList, type CollectedList } from '@/collect/collected-list';
 import type { PassedChat } from '@/collect/collector';
 import type { PlatformAdapter } from '@/platform';
@@ -14,6 +14,9 @@ const passed = (over: Partial<PassedChat> = {}): PassedChat => ({
 });
 const adapter = { type: 'chzzk', chatOrder: 'newest-bottom' } as unknown as PlatformAdapter;
 let list: CollectedList;
+/** 막대에 준 것을 모은다 */
+const latest = () => { const sent: BarPreview[] = []; return { sent, onLatest: (p: BarPreview) => { sent.push(p); } }; };
+const textOf = (p: BarPreview | undefined) => p && p !== TAB_EMPTY ? p.text : p;
 beforeEach(() => { list = createCollectedList({ order: 'newest-bottom', timed: false, channel: 'ch' }); });
 
 describe('수집 창의 캡처 선택', () => {
@@ -48,18 +51,13 @@ describe('수집 창 탭', () => {
     });
 
     it('채팅이 없는 탭으로 바꾸면 막대 미리보기를 비우고, 돌아오면 다시 보낸다', () => {
-        const sent: string[] = [];
-        const on = (e: Event) => sent.push(e.type === 'tbc-filtered-chat' ? (e as CustomEvent).detail.text : e.type);
-        const types = ['tbc-filtered-chat', 'tbc-tab-empty', 'tbc-chats-cleared'];
-        types.forEach(t => window.addEventListener(t, on));
-        const { result, rerender } = renderHook(({ active }) => usePaneChats(list, adapter, undefined, { active, first: 'd' }),
+        const { sent, onLatest } = latest();
+        const { rerender } = renderHook(({ active }) => usePaneChats(list, adapter, undefined, { active, first: 'd' }, false, onLatest),
             { initialProps: { active: 'd' } });
-        sent.length = 0;   // 처음 뜰 때는 앞 창이 보낸 채팅을 지우는 신호를 보낸다
         act(() => list.add(passed({ key: 'a', time: 1, text: '안녕' })));
         rerender({ active: 'don' });
         rerender({ active: 'd' });
-        expect(sent).toEqual(['안녕', 'tbc-tab-empty', '안녕']);
-        types.forEach(t => window.removeEventListener(t, on));
+        expect(sent.map(textOf)).toEqual([null, '안녕', TAB_EMPTY, '안녕']);
     });
 
     it('탭을 쓰지 않으면 숨기지 않는다', () => {
@@ -70,18 +68,14 @@ describe('수집 창 탭', () => {
 });
 
 describe('막대 미리보기', () => {
-    it('창이 없는 동안 비운 채팅이 새로 뜬 창의 막대에 남지 않게, 빈 목록으로 떠도 비우는 신호를 보낸다', () => {
-        const cleared = vi.fn();
-        window.addEventListener('tbc-chats-cleared', cleared);
-        renderHook(() => usePaneChats(list, adapter));
-        expect(cleared).toHaveBeenCalledTimes(1);
-        window.removeEventListener('tbc-chats-cleared', cleared);
+    it('빈 목록으로 떠도 비었다고 한 번 알린다', () => {
+        const { sent, onLatest } = latest();
+        renderHook(() => usePaneChats(list, adapter, undefined, undefined, false, onLatest));
+        expect(sent).toEqual([null]);
     });
     it('차단 목록은 저장된 채팅을 바꾸지 않고, 막대 미리보기에서는 본문을 지운다', async () => {
-        const previews: { text: string }[] = [];
-        const onPreview = (e: Event) => previews.push((e as CustomEvent).detail);
-        window.addEventListener('tbc-filtered-chat', onPreview);
-        const { result } = renderHook(() => usePaneChats(list, adapter));
+        const { sent: previews, onLatest } = latest();
+        const { result } = renderHook(() => usePaneChats(list, adapter, undefined, undefined, false, onLatest));
         act(() => list.add({ clone: document.createElement('div'), key: 'u9_900', time: 900, prevKey: null, nickname: '영희', text: '글', badges: [] }));
         const before = result.current.savedChats;
         expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '글' });
@@ -93,23 +87,18 @@ describe('막대 미리보기', () => {
         expect(result.current.savedChats).toBe(before);
         await block([]);
         expect(previews.at(-1)).toMatchObject({ nickname: '영희', text: '글' });
-        window.removeEventListener('tbc-filtered-chat', onPreview);
     });
 
     it('탭만 비었다가 목록이 모두 비면 비우는 신호도 보낸다', () => {
-        const cleared = vi.fn();
-        renderHook(() => usePaneChats(list, adapter, undefined, { active: 'd', first: 'd' }));
+        const { sent, onLatest } = latest();
+        renderHook(() => usePaneChats(list, adapter, undefined, { active: 'd', first: 'd' }, false, onLatest));
         act(() => list.add(passed({ key: 'don', time: 1, tabs: ['don'] })));
-        window.addEventListener('tbc-chats-cleared', cleared);
         act(() => list.clear());
-        expect(cleared).toHaveBeenCalledTimes(1);
-        window.removeEventListener('tbc-chats-cleared', cleared);
+        expect(sent).toEqual([null, TAB_EMPTY, null]);
     });
     it('차단한 사용자라도 원본이 그려 준 채팅은 접지 않고, 접은 채팅은 새 채팅이 아니라고 적는다', async () => {
-        const previews: object[] = [];
-        const onPreview = (e: Event) => previews.push((e as CustomEvent).detail);
-        window.addEventListener('tbc-filtered-chat', onPreview);
-        const { result } = renderHook(() => usePaneChats(list, adapter));
+        const { sent: previews, onLatest } = latest();
+        const { result } = renderHook(() => usePaneChats(list, adapter, undefined, undefined, false, onLatest));
         act(() => list.add(passed({ key: 'u9_1', time: 1, text: '글', allowed: true })));
         const block = (uids: string[]) => act(async () => {
             window.dispatchEvent(new MessageEvent('message', { source: window, data: { action: 'tbc-socket-chat', kind: 'block-list', uids } } as MessageEventInit));
@@ -122,7 +111,6 @@ describe('막대 미리보기', () => {
         expect(previews.at(-1)).not.toHaveProperty('again');
         await block(['u8']);
         expect(previews.at(-1)).toMatchObject({ text: '', covered: true, again: true });
-        window.removeEventListener('tbc-filtered-chat', onPreview);
     });
 });
 
@@ -130,7 +118,7 @@ describe('클린봇이 가린 채팅', () => {
     const FOLDED = '<div class="tbc-chat tbc-chat--cleanbot"><span class="tbc-chat-text"><details class="tbc-chat-cleanbot"><summary>가림</summary><i>원문</i></details></span></div>';
     const clone = (html: string) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild as HTMLElement; };
     const shown = (el: React.ReactNode) => renderToStaticMarkup(el as React.ReactElement);
-    const pane = (show = false) => renderHook(({ show }) => usePaneChats(list, adapter, undefined, undefined, show), { initialProps: { show } });
+    const pane = (show = false, onLatest?: (p: BarPreview) => void) => renderHook(({ show }) => usePaneChats(list, adapter, undefined, undefined, show, onLatest), { initialProps: { show } });
 
     it('설정을 바꾸면 이미 수집한 채팅도 펴지고, 되돌리면 접힌다. 목록은 그대로다', () => {
         const { result, rerender } = pane();
@@ -150,13 +138,10 @@ describe('클린봇이 가린 채팅', () => {
         expect(shown(result.current.chats[0])).not.toContain('원문');
     });
     it('막대 미리보기도 설정을 따른다', () => {
-        const sent: string[] = [];
-        const on = (e: Event) => sent.push((e as CustomEvent).detail.text);
-        window.addEventListener('tbc-filtered-chat', on);
-        const { rerender } = pane();
+        const { sent, onLatest } = latest();
+        const { rerender } = pane(false, onLatest);
         act(() => { list.add(passed({ clone: clone(FOLDED), key: 'u_1', time: 1 })); });
         rerender({ show: true });
-        window.removeEventListener('tbc-filtered-chat', on);
-        expect(sent).toEqual(['', '원문']);
+        expect(sent.map(textOf)).toEqual([null, '', '원문']);
     });
 });

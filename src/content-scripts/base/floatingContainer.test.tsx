@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
+import { TAB_EMPTY, type BarPreview } from '@/hooks/usePaneChats';
 import type { PlatformAdapter } from '@/platform';
 import type { CollectedList } from '@/collect/collected-list';
 
 vi.stubGlobal('browser', { runtime: { id: 't' }, i18n: { getMessage: (k: string) => k }, storage: { local: { get: async () => ({}) } } });
-vi.mock('@/components/Extension/App', () => ({ default: () => null }));
+let latest: (p: BarPreview) => void;
+vi.mock('@/components/Extension/App', () => ({ default: ({ onLatest }: { onLatest: typeof latest }) => { latest = onLatest; return null; } }));
 const { FloatingContainer } = await import('./floatingContainer');
 
 const roots = () => document.querySelectorAll('#tbc-floating-chzzk').length;
@@ -32,12 +34,12 @@ it('보이는 탭이 비면 막대의 이전 채팅은 지우고 막대는 남�
     const bar = () => document.querySelector<HTMLElement>('.tbcv2-float-bar')!;
     await vi.waitFor(() => expect(bar()).toBeTruthy());
     await tick();
-    window.dispatchEvent(new CustomEvent('tbc-filtered-chat', { detail: { nickname: '닉', text: '이전 탭 채팅', time: 1 } }));
+    latest({ nickname: '닉', text: '이전 탭 채팅', badges: [], time: 1 });
     await vi.waitFor(() => expect(bar().textContent).toContain('이전 탭 채팅'));
-    window.dispatchEvent(new CustomEvent('tbc-tab-empty'));
+    latest(TAB_EMPTY);
     await vi.waitFor(() => expect(bar().textContent).toBe(''));
     expect(bar().style.display).toBe('flex');
-    window.dispatchEvent(new CustomEvent('tbc-chats-cleared'));
+    latest(null);
     await vi.waitFor(() => expect(bar().style.display).toBe('none'));
     c.destroy();
 });
@@ -49,7 +51,7 @@ it('가려진 채팅은 이모티콘으로 표시하지 않고, 같은 채팅을
     const bar = () => document.querySelector<HTMLElement>('.tbcv2-float-bar')!;
     await vi.waitFor(() => expect(bar()).toBeTruthy());
     await tick();
-    const send = (detail: object) => window.dispatchEvent(new CustomEvent('tbc-filtered-chat', { detail: { nickname: '닉', time: 1, ...detail } }));
+    const send = (detail: object) => latest({ nickname: '닉', text: '', badges: [], time: 1, ...detail });
     send({ text: '본문' });
     await vi.waitFor(() => expect(bar().textContent).toContain('본문'));
     const before = bar().textContent!;

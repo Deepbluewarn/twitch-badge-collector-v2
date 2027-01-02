@@ -34,28 +34,29 @@ export interface TabView {
     first: string;
 }
 
-/**
- * 막대 미리보기에 보일 최신 채팅을 보낸다.
- * covered는 본문이 가려진 채팅. 같은 채팅을 다시 보내 앞서 보낸 본문을 지운다.
- */
-function emitPreview(detail: { nickname: string; text: string; badges: string[]; time: number; covered?: boolean; again?: boolean }) {
-    window.dispatchEvent(new CustomEvent('tbc-filtered-chat', { detail }));
+/** 막대 미리보기에 보일 최신 채팅 */
+export interface LatestChat {
+    nickname: string;
+    text: string;
+    badges: string[];
+    time: number;
+    /** 본문이 가려진 채팅 */
+    covered?: boolean;
+    /** 앞서 보낸 채팅을 지금 모양으로 다시 보낸 것. 새 채팅으로 세지 않는다 */
+    again?: boolean;
 }
-function emitPreviewCleared() {
-    window.dispatchEvent(new CustomEvent('tbc-chats-cleared'));
-}
-/** 보이는 탭에만 채팅이 없다. 막대는 내용만 비우고 남긴다(숨기면 팝오버를 열어 다른 탭을 고를 수 없다) */
-function emitPreviewTabEmpty() {
-    window.dispatchEvent(new CustomEvent('tbc-tab-empty'));
-}
+/** 다른 탭에는 채팅이 있고 보이는 탭만 비었다. 막대는 내용만 비우고 남긴다(숨기면 팝오버를 열어 다른 탭을 고를 수 없다) */
+export const TAB_EMPTY = 'tab-empty';
+/** null이면 채팅이 하나도 없다 */
+export type BarPreview = LatestChat | typeof TAB_EMPTY | null;
 
 interface CaptureViewState {
     captureMode: boolean;
     selectedKeys: Set<string>;
 }
 
-/** 수집 목록(src/collect/)을 구독해 수집 창에 그릴 모양으로 만든다. 목록을 바꾸지 않는다. showCleanbot은 클린봇이 접은 원문을 펴서 그릴지 */
-export default function usePaneChats(list: CollectedList, adapter: PlatformAdapter, capture?: CaptureViewState, tabView?: TabView, showCleanbot = false) {
+/** 수집 목록(src/collect/)을 구독해 수집 창에 그릴 모양으로 만든다. 목록을 바꾸지 않는다. showCleanbot은 클린봇이 접은 원문을 펴서 그릴지. onLatest는 막대가 있는 표시 방식(팝오버)만 준다 */
+export default function usePaneChats(list: CollectedList, adapter: PlatformAdapter, capture?: CaptureViewState, tabView?: TabView, showCleanbot = false, onLatest?: (latest: BarPreview) => void) {
     const savedChats = useSyncExternalStore(list.subscribe, list.chats);
     const firstTab = tabView?.first ?? '';
     /** 로그인한 시청자가 차단한 사용자. null = 아직 모름(접지도 펴지도 않는다). 저장된 채팅은 그대로 두고 그릴 때만 접는다 */
@@ -86,15 +87,18 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
         ? savedChats
         : savedChats.filter(c => tabsOf(c, firstTab).includes(activeTab)), [savedChats, activeTab, firstTab]);
     const hasChats = savedChats.length > 0;
+    // 부르는 쪽이 새로 그릴 때마다 다시 보내지 않게, 의존성에 넣지 않고 최신 것을 부른다
+    const onLatestRef = useRef(onLatest);
+    onLatestRef.current = onLatest;
     const prevLatestKeyRef = useRef<string | null | undefined>(undefined);
     useEffect(() => {
         const latest = adapter.chatOrder === 'newest-top'
             ? viewChats[0]
             : viewChats[viewChats.length - 1];
         if (!latest) {
-            // 앞서 보낸 채팅이 막대에 남지 않게 비운다. 앞 창이 보낸 것일 수 있어 처음 뜰 때도 보낸다
-            if (hasChats) emitPreviewTabEmpty();
-            else if (prevLatestKeyRef.current !== null) emitPreviewCleared();
+            // 앞서 보낸 채팅이 막대에 남지 않게 비운다
+            if (hasChats) onLatestRef.current?.(TAB_EMPTY);
+            else if (prevLatestKeyRef.current !== null) onLatestRef.current?.(null);
             // 보이는 탭만 비었으면 '모두 비움'을 아직 보내지 않은 것이다. 다음에 모두 비면 보낸다
             prevLatestKeyRef.current = hasChats ? undefined : null;
             return;
@@ -107,7 +111,7 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
         // 같은 채팅을 가려진 모양으로 다시 보내는 것이다. 막대가 새 채팅으로 세지 않게 적는다
         const again = !!prevLatestKeyRef.current?.startsWith(`${latest.key}|`);
         prevLatestKeyRef.current = shown;
-        emitPreview({ nickname: latest.nickname, text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}), ...(again ? { again } : {}) });
+        onLatestRef.current?.({ nickname: latest.nickname, text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}), ...(again ? { again } : {}) });
     }, [viewChats, hasChats, adapter.chatOrder, blockedUids, showCleanbot]);
 
     // 수집 목록의 html은 걸러 내기 전의 것이다. 목록을 화면에 그리는 곳은 여기뿐이고, 다른 곳에서 그리려면 똑같이 DOMPurify를 거친다.

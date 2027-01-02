@@ -10,15 +10,19 @@ import { AlertContext } from "@/context/Alert";
 import Local from "./Local";
 import { PlatformAdapter } from "@/platform";
 import type { CollectedList } from "@/collect/collected-list";
+import type { BarPreview } from "@/hooks/usePaneChats";
 
 export default function App({
     type,
     adapter,
     list,
+    onLatest,
 } : {
     type: SettingInterface['platform'],
     adapter: PlatformAdapter,
     list: CollectedList,
+    /** 막대에 보일 최신 채팅. 막대가 있는 표시 방식(팝오버)만 준다 */
+    onLatest?: (latest: BarPreview) => void,
 }) {
     const { globalSetting, dispatchGlobalSetting, settingLoaded } = useExtensionGlobalSetting();
     const { alerts, setAlerts, addAlert } = useAlert();
@@ -45,6 +49,7 @@ export default function App({
                     type={type}
                     adapter={adapter}
                     list={list}
+                    onLatest={onLatest}
                 />
             </AlertContext.Provider>
         </GlobalSettingContext.Provider>

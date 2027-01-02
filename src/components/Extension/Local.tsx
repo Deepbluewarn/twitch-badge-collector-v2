@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useGlobalSettingContext } from "@/context/GlobalSetting";
 import useFilterGroup from "@/hooks/useFilterGroup";
 import { ensureStyleFont, styleCss, useStoredStyleState } from "@/render/chzzk-style";
-import usePaneChats from "@/hooks/usePaneChats";
+import usePaneChats, { type BarPreview } from "@/hooks/usePaneChats";
 import type { CollectedList } from "@/collect/collected-list";
 import { addStorageUpdateListener } from "@/utils/utils-browser";
 import { SettingInterface } from "@/interfaces/setting";
@@ -29,11 +29,12 @@ import "./Local.css";
 
 // 수집 창. 채팅을 받고 판정하는 일은 창 밖(src/collect/)에서 하고, 여기서는 수집 목록을 그린다.
 export default function Local({
-    type, adapter, list,
+    type, adapter, list, onLatest,
 }: {
     type: SettingInterface['platform'],
     adapter: PlatformAdapter,
     list: CollectedList,
+    onLatest?: (latest: BarPreview) => void,
 }) {
     const { globalSetting } = useGlobalSettingContext();
     const { filterGroup, tabs } = useFilterGroup(type);
@@ -58,7 +59,7 @@ export default function Local({
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
-    const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView, globalSetting.chzzkCleanbot === 'show');
+    const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView, globalSetting.chzzkCleanbot === 'show', onLatest);
     // 고르는 동안에는 목록을 자르지 않는다. 창이 내려가면 고르기도 끝난다
     useEffect(() => {
         list.hold(captureMode);
