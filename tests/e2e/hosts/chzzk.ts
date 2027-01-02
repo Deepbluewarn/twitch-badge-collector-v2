@@ -46,12 +46,13 @@ function client() {
         const name = `<span class="_container_a6uv5_2 _is_message_a6uv5_5"><span class="_wrapper_a6uv5_31">${
             c.badges.map((b: string) => `<span class="_icon_a6uv5_15"><span class="_container_14814_2"><img src="${b}" alt="" width="18" height="18"></span></span>`).join('')
         }</span><span class="_nickname_a6uv5_43" style="color: rgb(141, 122, 184)"><span class="_ellipsis_1rqx1_6"><span class="_text_1rqx1_2">${esc(c.nick)}</span></span></span></span>`;
-        const text = esc(c.text).replace(/\{:(\w+):\}/g, (m, k) => c.emojis[k] ? `<img class="_emoticon_1" src="${c.emojis[k]}" alt="{:${k}:}">` : m);
+        // 클린봇을 켠 시청자의 줄에는 안내 문구만 있고 원문은 props에 있다(2027-01-02)
+        const text = c.status === 'CBOTBLIND' ? '클린봇이 부적절한 표현을 감지했습니다.' : esc(c.text).replace(/\{:(\w+):\}/g, (m, k) => c.emojis[k] ? `<img class="_emoticon_1" src="${c.emojis[k]}" alt="{:${k}:}">` : m);
         el.innerHTML = c.type === 10
             ? `<div class="_container_dn_1"><div class="_header_dn_2"><button type="button" class="_profile_button_dn_3" aria-haspopup="true">${name}</button></div><p class="_text_dn_4">${text}</p><strong class="_money_dn_5">${c.amount}</strong></div>`
             : `<div class="_container_jbnq0_1"><div class="_chatting_message_jbnq0_21"><button type="button" class="_nickname_jbnq0_33" aria-haspopup="true" aria-expanded="false">${name}</button><span class="_text_jbnq0_1">${text}</span></div></div>`;
         (el as any)[PROPS] = { children: { props: { isReplayChat: vod, chatMessage: {
-            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, originalContent: c.text, extras: { emojis: c.emojis, ...(vod ? {} : { streamingChannelId: c.from ?? room }), ...(c.type === 10 ? { payAmount: c.amount } : {}) }, profile: { nickname: c.nick, ...subOf(c) },
+            key: c.key, time: c.time, playerMessageTime: c.playerTime ?? 1000, type: c.type, status: c.status ?? 'NORMAL', originalContent: c.text, extras: { emojis: c.emojis, ...(vod ? {} : { streamingChannelId: c.from ?? room }), ...(c.type === 10 ? { payAmount: c.amount } : {}) }, profile: { nickname: c.nick, ...subOf(c) },
             displayBadgeList: c.badges.map((imageSource: string) => ({ imageSource })),
         } } } };
         // 닉네임을 누르면 그 채팅 안에 프로필 창이 열린다
@@ -64,7 +65,7 @@ function client() {
     // 라이브와 다시보기 모두 최신 줄이 앞이다(2027-01-01 실제 다시보기)
     const draw = (c: any) => list().querySelector('[class*="_list_bottom_"]')!.after(row(c));
     const body = (c: any) => ({
-        uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: 'NORMAL', cid: cid(),
+        uid: c.uid, msgTime: c.time, msg: c.text, msgTypeCode: c.type, msgStatusType: c.status ?? 'NORMAL', cid: cid(),
         profile: JSON.stringify({ userIdHash: c.uid, nickname: c.nick, userRoleCode: 'common_user', ...subOf(c), viewerBadges: c.badges.map((imageUrl: string, i: number) => ({ order: i, badge: { scope: 'COMMON', imageUrl } })) }),
         extras: JSON.stringify({ emojis: c.emojis, ...(c.type === 10 ? { payAmount: c.amount, donationType: 'CHAT', isAnonymous: false } : {}) }),
     });

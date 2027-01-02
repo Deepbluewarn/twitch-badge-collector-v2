@@ -245,6 +245,15 @@
   "slimChatEvent": {
     "message": "Події"
   },
+  "chzzkCleanbot": {
+    "message": "Повідомлення, приховані Cleanbot CHZZK"
+  },
+  "chzzkCleanbotFold": {
+    "message": "Показати за натисканням"
+  },
+  "chzzkCleanbotShow": {
+    "message": "Показувати оригінал"
+  },
   "jumpToOriginal": {
     "message": "Перехід до вихідного повідомлення за натисканням"
   },

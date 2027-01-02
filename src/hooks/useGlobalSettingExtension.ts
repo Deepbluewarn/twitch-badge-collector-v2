@@ -25,6 +25,7 @@ const SETTING_KEYS = [
     "chzzkCustomTemplate",
     "anonymousStats",
     "collectTabPicker",
+    "chzzkCleanbot",
     "jumpToOriginal",
     "captureChatsPerImage",
 ] as const;

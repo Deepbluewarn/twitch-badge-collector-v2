@@ -98,7 +98,7 @@ test('꺼진 채널 목록에서 다시 켠다', covers('settings:off-channels')
 test('익명 통계의 보낼 기록을 보여 주고, 끄면 모아 둔 기록을 지운다', covers('stats'), async ({ ext }) => {
     const page = await ext.settings();
     await ext.used('settingOpen');
-    await page.getByRole('button', { name: '보기' }).click();
+    await page.getByRole('button', { name: '보기', exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('settingOpen');
     await page.keyboard.press('Escape');
     await switchOf(page, '익명 사용 통계').click();

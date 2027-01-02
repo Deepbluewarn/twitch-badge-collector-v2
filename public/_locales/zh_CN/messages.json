@@ -245,6 +245,15 @@
   "slimChatEvent": {
     "message": "活动"
   },
+  "chzzkCleanbot": {
+    "message": "被清洁机器人屏蔽的聊天"
+  },
+  "chzzkCleanbotFold": {
+    "message": "点击查看"
+  },
+  "chzzkCleanbotShow": {
+    "message": "显示原文"
+  },
   "jumpToOriginal": {
     "message": "点击聊天跳转到原聊天"
   },

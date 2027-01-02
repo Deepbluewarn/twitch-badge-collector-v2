@@ -85,6 +85,26 @@ test('치지직: 운영자가 가린 채팅은 수집 창에서도 가린다', c
     await expect(host.row('나쁜 말')).toHaveCount(0);
     await expect(host.rows).toHaveCount(1);
 });
+for (const [name, init] of [['소켓', undefined], ['HTML 경로', `try { localStorage.setItem('tbc:socket-render','0') } catch {}`]] as const)
+    test(`치지직 ${name}: 클린봇이 가린 채팅은 누르면 원문이 보이고, 원문 표시로 바꾸면 보는 중에도, 새로고침 뒤에도 바로 보인다`, covers('collect:cleanbot'), async ({ ext, open }) => {
+        await ext.set({ filter: [everything()], chatPersistence: 'on' });
+        const host = await open('chzzk', undefined, { init });
+        await host.page.evaluate(() => { const f = (window as any).fake; f.chat({ text: '나쁜 말', status: 'CBOTBLIND' }); f.chat({ text: '보통 말' }); });
+        const body = host.pane.getByText('나쁜 말');
+        await expect(host.rows).toHaveCount(2);
+        await expect(body).toBeHidden();
+        await host.pane.getByText('클린봇이 부적절한 표현을 감지했습니다').click();
+        await expect(body).toBeVisible();
+        await ext.set({ chzzkCleanbot: 'show' });
+        await expect(host.pane.locator('details')).toHaveCount(0);
+        await expect(body).toBeVisible();
+        await host.page.waitForTimeout(2500); // 저장 간격(2초)
+        await host.page.reload();
+        await expect(body).toBeVisible();
+        await ext.set({ chzzkCleanbot: 'fold' });
+        await expect(body).toBeHidden();
+        await expect(host.rows).toHaveCount(2);
+    });
 test('치지직: 새로고침 전에 수집한 채팅도 나중에 가려지면 가린다', covers('collect:blind'), async ({ ext, open }) => {
     await ext.set({ filter: [everything()] });
     const host = await open();

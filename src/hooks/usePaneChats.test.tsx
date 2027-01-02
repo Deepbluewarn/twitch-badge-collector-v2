@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { act, renderHook } from '@testing-library/react';
 import usePaneChats from './usePaneChats';
 import { createCollectedList, type CollectedList } from '@/collect/collected-list';
@@ -122,5 +123,40 @@ describe('막대 미리보기', () => {
         await block(['u8']);
         expect(previews.at(-1)).toMatchObject({ text: '', covered: true, again: true });
         window.removeEventListener('tbc-filtered-chat', onPreview);
+    });
+});
+
+describe('클린봇이 가린 채팅', () => {
+    const FOLDED = '<div class="tbc-chat tbc-chat--cleanbot"><span class="tbc-chat-text"><details class="tbc-chat-cleanbot"><summary>가림</summary><i>원문</i></details></span></div>';
+    const clone = (html: string) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild as HTMLElement; };
+    const shown = (el: React.ReactNode) => renderToStaticMarkup(el as React.ReactElement);
+    const pane = (show = false) => renderHook(({ show }) => usePaneChats(list, adapter, undefined, undefined, show), { initialProps: { show } });
+
+    it('설정을 바꾸면 이미 수집한 채팅도 펴지고, 되돌리면 접힌다. 목록은 그대로다', () => {
+        const { result, rerender } = pane();
+        act(() => { list.add(passed({ clone: clone(FOLDED), key: 'u_1', time: 1 })); });
+        expect(shown(result.current.chats[0])).toContain('<details');
+        rerender({ show: true });
+        expect(shown(result.current.chats[0])).toContain('원문');
+        expect(shown(result.current.chats[0])).not.toContain('<details');
+        expect(list.chats()[0].html).toContain('<details');
+        rerender({ show: false });
+        expect(shown(result.current.chats[0])).toContain('<details');
+    });
+    it('원문 표시여도 운영자가 가린 채팅은 가린다', () => {
+        const { result } = pane(true);
+        act(() => { list.add(passed({ clone: clone(FOLDED), key: 'u_1', time: 1 })); });
+        act(() => { list.update({ key: 'u_1', blind: { id: 'u_1', blindType: 'HIDDEN' } }); });
+        expect(shown(result.current.chats[0])).not.toContain('원문');
+    });
+    it('막대 미리보기도 설정을 따른다', () => {
+        const sent: string[] = [];
+        const on = (e: Event) => sent.push((e as CustomEvent).detail.text);
+        window.addEventListener('tbc-filtered-chat', on);
+        const { rerender } = pane();
+        act(() => { list.add(passed({ clone: clone(FOLDED), key: 'u_1', time: 1 })); });
+        rerender({ show: true });
+        window.removeEventListener('tbc-filtered-chat', on);
+        expect(sent).toEqual(['', '원문']);
     });
 });

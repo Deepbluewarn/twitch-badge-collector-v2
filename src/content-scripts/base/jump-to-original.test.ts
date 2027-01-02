@@ -123,3 +123,9 @@ describe('jump-to-original', () => {
         expect(jumpRowOf(b)).toBeNull();
     });
 });
+
+it('가려진 채팅의 안내 문구를 누르면 원문만 펴고 원본으로 옮기지 않는다', () => {
+    document.body.innerHTML = '<div data-tbc-chat-key="k"><b>닉</b><details class="tbc-chat-cleanbot"><summary>가림</summary><i>원문</i></details></div>';
+    expect(jumpRowOf(document.querySelector('summary')!)).toBeNull();
+    expect(jumpRowOf(document.querySelector('b')!)).not.toBeNull();
+});

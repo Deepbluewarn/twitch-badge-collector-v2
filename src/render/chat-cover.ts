@@ -72,6 +72,50 @@ const isBlinded = (html: string) => html.includes('class="tbc-chat-blinded"');
 /** 운영자나 클린봇이 가린 채팅인지 */
 export const isCovered = (html: string) => isBlinded(html) || html.includes('class="tbc-chat-cleanbot"');
 
+/** 화면에서 편 본문. 창을 다시 읽을 때(salvage.ts) 접힌 모양으로 되돌릴 자리 */
+const REVEALED_ATTR = 'data-tbc-cleanbot';
+/** 클린봇이 접은 채팅의 줄에 붙는 class (chzzk-render.ts) */
+const CLEANBOT_ROW = 'tbc-chat--cleanbot';
+
+/** 클린봇이 접은 본문을 편다. 수집 창이 그릴 때만 쓰고 저장하지 않는다. 운영자가 가린 채팅과 차단한 사용자는 그대로 둔다 */
+export function revealCleanbot(html: string): string {
+    if (!html.includes('tbc-chat-cleanbot')) return html;
+    return edit(html, root => {
+        root.querySelectorAll(`.tbc-chat-cleanbot:not([${BLOCKED_ATTR}])`).forEach(d => {
+            const original = document.createElement('span');
+            original.setAttribute(REVEALED_ATTR, '');
+            original.append(...d.querySelector(':scope > i')?.childNodes ?? []);
+            d.replaceWith(original);
+        });
+        root.classList.remove(CLEANBOT_ROW);
+    });
+}
+
+/** 화면에 그린 줄을 저장할 모양으로 되돌린다. revealCleanbot이 편 것과 시청자가 눌러 편 것을 접는다 */
+export function foldRevealed(root: HTMLElement) {
+    root.querySelectorAll('.tbc-chat-cleanbot[open]').forEach(d => d.removeAttribute('open'));
+    root.querySelectorAll(`[${REVEALED_ATTR}]`).forEach(el => {
+        el.replaceWith(fold(el, DEFAULT_LABELS.cleanbot));
+        if (root.classList.contains('tbc-chat')) root.classList.add(CLEANBOT_ROW);
+    });
+}
+
+/** 클린봇이 접은 원문의 글자. 클린봇이 접은 채팅이 아니면 빈 값 */
+export function cleanbotText(html: string): string {
+    if (!html.includes('tbc-chat-cleanbot')) return '';
+    const tmpl = document.createElement('template');
+    tmpl.innerHTML = html;
+    return tmpl.content.querySelector(`.tbc-chat-cleanbot:not([${BLOCKED_ATTR}]) > i`)?.textContent?.trim() ?? '';
+}
+
+/** 안내 문구만 있는 치지직의 줄에 원문을 접어 넣는다 */
+export function coverCleanbot(root: HTMLElement, nickname: string, original: { message: string; emojis: Record<string, string> }) {
+    eachBody(root, nickname, body => {
+        body.innerHTML = messageToHtml(original.message, original.emojis);
+        fold(body, DEFAULT_LABELS.cleanbot);
+    });
+}
+
 /** 나중에 가려지거나 풀린 채팅(94008)을 저장된 HTML에 적용한다. 규칙은 직접 그릴 때(chzzk-chat-view)와 같다 */
 export function applyBlindToHtml(html: string, nickname: string, ev: Pick<ChzzkBlindEvent, 'blindType' | 'message'>): string {
     return edit(html, root => {

@@ -34,6 +34,12 @@ describe('salvage — 업데이트 때 옛 창의 채팅 넘기기', () => {
         expect(takeLeftoverChats('ch1').map(c => c.key)).toEqual(['a', 'b']);
     });
 
+    it('원문으로 펴 둔 클린봇 채팅은 접힌 모양으로 넘긴다 (펴진 채로 남으면 설정을 바꿔도 접히지 않는다)', () => {
+        document.body.innerHTML = pane('chzzk-container', `<div class="tbc-chat" data-tbc-chat-key="a" data-tbc-chat-time="1" data-tbc-chat-from="ch1"><span class="tbc-chat-text"><span data-tbc-cleanbot="">원문</span></span></div>`);
+        snapshotLeftoverChats('chzzk', 'ch1');
+        expect(takeLeftoverChats('ch1')[0].html).toMatch(/<details class="tbc-chat-cleanbot"><summary>.+<\/summary><i>원문<\/i><\/details>/);
+    });
+
     it('걸린 수집 창 탭을 함께 넘기고 html에서는 뺀다', () => {
         document.body.innerHTML = pane('chzzk-container',
             chat('a', 1).replace('<div class="_item"', `<div class="_item" data-tbc-chat-tabs='["don"]'`), chat('b', 2));

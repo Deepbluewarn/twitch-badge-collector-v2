@@ -16,6 +16,8 @@ export interface SettingInterface {
     displayMode: 'inline' | 'floating';
     /** floating 모드 팝오버 배경색. 빈 문자열이면 자동 감지(다크/라이트). hex/rgba. */
     floatingBgColor?: string;
+    /** 클린봇이 가린 채팅을 수집 창에서 접어 두고 누르면 펼지(fold), 바로 원문으로 보일지(show). 치지직의 클린봇 설정과 관계없다. default 'fold'. */
+    chzzkCleanbot: 'fold' | 'show';
     /** 치지직 전용 — 호스트 채팅 사이드바를 비디오 좌/우 어느 쪽에 둘지. default 'right'(치지직 기본). */
     chzzkChatSide: 'right' | 'left';
     /** 치지직 채팅창 가장자리를 끌어 폭을 바꾼다(content-scripts/chzzk/chat-width.ts). default 'off' */
@@ -66,6 +68,7 @@ export interface SettingReducerActionTypes {
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE";
     SET_ANONYMOUS_STATS: "SET_ANONYMOUS_STATS";
     SET_COLLECT_TAB_PICKER: "SET_COLLECT_TAB_PICKER";
+    SET_CHZZK_CLEANBOT: "SET_CHZZK_CLEANBOT";
     SET_JUMP_TO_ORIGINAL: "SET_JUMP_TO_ORIGINAL";
     SET_CAPTURE_CHATS_PER_IMAGE: "SET_CAPTURE_CHATS_PER_IMAGE";
     SET_MULTIPLE: "SET_MULTIPLE";

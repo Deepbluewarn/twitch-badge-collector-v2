@@ -3,7 +3,7 @@ import DOMPurify from "dompurify";
 import type { PlatformAdapter } from "@/platform";
 import { convertToJSX } from "@/utils/converter";
 import { tabsOf, type CollectedList, type SavedChat } from "@/collect/collected-list";
-import { coverBlocked, isCovered } from "@/render/chat-cover";
+import { cleanbotText, coverBlocked, isCovered, revealCleanbot } from "@/render/chat-cover";
 import { contextAlive, uiMessage } from "@/utils/extension-api";
 import { CHAT_ATTR, TBC_BLOCK_LIST_REQUEST, TBC_SOCKET_CHAT_ACTION, type TbcSocketChatMessage } from "@/interfaces/chat-attributes";
 import { socketIdFromHostKey } from "@/content-scripts/chzzk/socket-shadow";
@@ -54,8 +54,8 @@ interface CaptureViewState {
     selectedKeys: Set<string>;
 }
 
-/** 수집 목록(src/collect/)을 구독해 수집 창에 그릴 모양으로 만든다. 목록을 바꾸지 않는다 */
-export default function usePaneChats(list: CollectedList, adapter: PlatformAdapter, capture?: CaptureViewState, tabView?: TabView) {
+/** 수집 목록(src/collect/)을 구독해 수집 창에 그릴 모양으로 만든다. 목록을 바꾸지 않는다. showCleanbot은 클린봇이 접은 원문을 펴서 그릴지 */
+export default function usePaneChats(list: CollectedList, adapter: PlatformAdapter, capture?: CaptureViewState, tabView?: TabView, showCleanbot = false) {
     const savedChats = useSyncExternalStore(list.subscribe, list.chats);
     const firstTab = tabView?.first ?? '';
     /** 로그인한 시청자가 차단한 사용자. null = 아직 모름(접지도 펴지도 않는다). 저장된 채팅은 그대로 두고 그릴 때만 접는다 */
@@ -71,6 +71,8 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
         if (adapter.type === 'chzzk') window.postMessage({ action: TBC_BLOCK_LIST_REQUEST }, '*');
         return () => window.removeEventListener('message', onMessage);
     }, []);
+    /** 지금 설정대로 보일 HTML */
+    const htmlOf = (c: SavedChat) => showCleanbot ? revealCleanbot(c.html) : c.html;
     const isBlocked = ({ key, allowed }: SavedChat) => {
         // 호스트가 그려 준 채팅은 시청자가 볼 권한이 있는 것이다(매니저, 스트리머)
         const id = blockedUids?.size && !allowed ? socketIdFromHostKey(key) : null;
@@ -98,14 +100,15 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
             return;
         }
         // 나중에 가려진 채팅은 막대에서도 본문을 지운다
-        const covered = isBlocked(latest) || isCovered(latest.html);
-        const shown = `${latest.key}|${covered}|${latest.text}`;
+        const covered = isBlocked(latest) || isCovered(htmlOf(latest));
+        const text = covered ? '' : latest.text || cleanbotText(latest.html);
+        const shown = `${latest.key}|${covered}|${text}`;
         if (prevLatestKeyRef.current === shown) return;
         // 같은 채팅을 가려진 모양으로 다시 보내는 것이다. 막대가 새 채팅으로 세지 않게 적는다
         const again = !!prevLatestKeyRef.current?.startsWith(`${latest.key}|`);
         prevLatestKeyRef.current = shown;
-        emitPreview({ nickname: latest.nickname, text: covered ? '' : latest.text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}), ...(again ? { again } : {}) });
-    }, [viewChats, hasChats, adapter.chatOrder, blockedUids]);
+        emitPreview({ nickname: latest.nickname, text, badges: latest.badges ?? [], time: latest.time, ...(covered ? { covered } : {}), ...(again ? { again } : {}) });
+    }, [viewChats, hasChats, adapter.chatOrder, blockedUids, showCleanbot]);
 
     // 수집 목록의 html은 걸러 내기 전의 것이다. 목록을 화면에 그리는 곳은 여기뿐이고, 다른 곳에서 그리려면 똑같이 DOMPurify를 거친다.
     // 렌더용 ReactElement 매핑. 다른 탭 채팅도 숨긴 채로 그린다 — 확장 업데이트 때 새 창은 화면의 옛 창에서
@@ -114,10 +117,10 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
     // DOM Element로 환원 → 캡쳐 클래스 부여 → convertToJSX.
     // 채팅 하나가 들어올 때마다 전부 다시 만들면 1000개 창에서 초당 수만 번 파싱한다 — 같은 SavedChat
     // (updateChat은 새 객체로 바꾼다)과 같은 캡쳐 상태면 지난번 결과를 그대로 쓴다.
-    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; el: React.ReactElement }>());
+    const renderCacheRef = useRef(new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; show: boolean; el: React.ReactElement }>());
     const chats = useMemo(() => {
         const prevCache = renderCacheRef.current;
-        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; el: React.ReactElement }>();
+        const nextCache = new Map<string, { chat: SavedChat; mode: boolean; selected: boolean; hidden: boolean; blocked: boolean; known: boolean; show: boolean; el: React.ReactElement }>();
         const mode = !!capture?.captureMode;
         const known = blockedUids !== null;
         const out = savedChats.map(c => {
@@ -126,11 +129,11 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
             // 차단 목록을 아직 모르면 저장된 모양 그대로
             const blocked = isBlocked(c);
             const hit = prevCache.get(c.key);
-            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected && hit.hidden === hidden && hit.blocked === blocked && hit.known === known) {
+            if (hit && hit.chat === c && hit.mode === mode && hit.selected === selected && hit.hidden === hidden && hit.blocked === blocked && hit.known === known && hit.show === showCleanbot) {
                 nextCache.set(c.key, hit);
                 return hit.el;
             }
-            const sanitized = DOMPurify.sanitize(known ? coverBlocked(c.html, c.nickname, blocked) : c.html);
+            const sanitized = DOMPurify.sanitize(known ? coverBlocked(htmlOf(c), c.nickname, blocked) : htmlOf(c));
             const wrapper = document.createElement('div');
             wrapper.innerHTML = sanitized;
             const node = wrapper.firstElementChild as HTMLElement | null;
@@ -154,12 +157,12 @@ export default function usePaneChats(list: CollectedList, adapter: PlatformAdapt
                 { key: c.key, time: c.time, restored: c.restored },
                 content,
             );
-            nextCache.set(c.key, { chat: c, mode, selected, hidden, blocked, known, el });
+            nextCache.set(c.key, { chat: c, mode, selected, hidden, blocked, known, show: showCleanbot, el });
             return el;
         });
         renderCacheRef.current = nextCache;
         return out;
-    }, [savedChats, blockedUids, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
+    }, [savedChats, blockedUids, showCleanbot, activeTab, firstTab, capture?.captureMode, capture?.selectedKeys]);
 
     // 밖(캡처 선택 등)에는 보이는 채팅만 준다. 다른 탭 채팅이 '전체 선택'에 끼지 않게
     return { chats, savedChats: viewChats };

@@ -58,7 +58,7 @@ export default function Local({
     const activeTab = useMemo(() => activeTabOf(shownTabs, active, tabs, filterGroup), [shownTabs, active, tabs, filterGroup]);
     const tabView = useMemo(() => tabs.length > 1 ? { active: activeTab.id, first: tabs[0].id } : undefined, [tabs, activeTab.id]);
 
-    const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView);
+    const { chats, savedChats } = usePaneChats(list, adapter, captureView, tabView, globalSetting.chzzkCleanbot === 'show');
     // 고르는 동안에는 목록을 자르지 않는다. 창이 내려가면 고르기도 끝난다
     useEffect(() => {
         list.hold(captureMode);

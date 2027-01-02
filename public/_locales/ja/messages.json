@@ -245,6 +245,15 @@
   "slimChatEvent": {
     "message": "イベント"
   },
+  "chzzkCleanbot": {
+    "message": "クリーンボットが隠したチャット"
+  },
+  "chzzkCleanbotFold": {
+    "message": "押して表示"
+  },
+  "chzzkCleanbotShow": {
+    "message": "原文を表示"
+  },
   "jumpToOriginal": {
     "message": "チャットを押すと元のチャットへ移動"
   },

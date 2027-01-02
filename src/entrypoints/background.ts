@@ -81,6 +81,7 @@ export default defineBackground(() => {
       chzzkCustomTemplate: "off",
       anonymousStats: "on",
       collectTabPicker: "off",
+      chzzkCleanbot: "fold",
       jumpToOriginal: "off",
       captureChatsPerImage: DEFAULT_CAPTURE_CHATS,
     };

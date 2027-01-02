@@ -10,6 +10,7 @@
  */
 import type { SettingInterface } from '@/interfaces/setting';
 import { CHAT_ATTR } from '@/interfaces/chat-attributes';
+import { foldRevealed } from '@/render/chat-cover';
 import { sameChannel } from '@/platform/chat-channel';
 
 type Platform = SettingInterface['platform'];
@@ -50,6 +51,7 @@ export function snapshotLeftoverChats(type: Platform, channel: string | null) {
             seen.add(key);
             const clone = el.cloneNode(true) as HTMLElement;
             const tabs = tabsAttr(clone);
+            foldRevealed(clone);
             clone.removeAttribute('title');
             clone.removeAttribute(CHAT_ATTR.TABS);
             clone.removeAttribute(CHAT_ATTR.TAB_HIDDEN);

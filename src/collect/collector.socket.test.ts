@@ -678,3 +678,76 @@ describe('수집기: 원본을 기다리는 사이 필터가 바뀌면 넣기 �
         expect(passed).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('수집기: 클린봇이 가린 채팅은 어느 길로 와도 원문이 접힌 모양으로 들어간다', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => { unmounts.splice(0).forEach(f => f()); vi.useRealTimers(); });
+    const row = (key: string, over = {}) => send({
+        action: TBC_CHAT_PASSED_ACTION, key, time: 1000, prevKey: null, channel: 'a',
+        html: `<div data-tbc-chat-key="${key}"><span class="host">클린봇 안내</span></div>`, ...over,
+    });
+    const folded = (m: ReturnType<typeof vi.fn>, i = 0) => m.mock.calls[i][0].clone.querySelector('details.tbc-chat-cleanbot > i')?.textContent;
+    const blind = () => sock({ kind: 'blind', event: { id: 'u1_1000', blindType: 'CBOTBLIND' } } as never);
+
+    it('원본 줄에는 안내 문구만 있으므로 기다리지 않고 직접 그린다', () => {
+        const { passed } = setup();
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'CBOTBLIND' })] });
+        expect(folded(passed)).toBe('원문');
+        row('u1_1000_rand');
+        vi.advanceTimersByTime(20_000);
+        expect(passed).toHaveBeenCalledTimes(1);
+    });
+    it('원본 줄이 먼저 와 있어도 같다', () => {
+        const { passed } = setup();
+        sock({ kind: 'connected' } as never);
+        sock({ kind: 'chats', recent: false, chats: [] });
+        row('u1_1000_rand');
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'CBOTBLIND' })] });
+        expect(folded(passed)).toBe('원문');
+    });
+    it('가림 신호가 채팅보다 먼저 오든 뒤에 오든 결과가 같다', () => {
+        const a = setup();
+        blind();
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'CBOTBLIND' })] });
+        expect(folded(a.passed)).toBe('원문');
+        unmounts.splice(0).forEach(f => f());
+        const b = setup();
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'CBOTBLIND' })] });
+        blind();
+        expect(b.passed).toHaveBeenCalledTimes(1);
+        expect(folded(b.passed)).toBe('원문');
+        for (const [u] of b.updated.mock.calls) expect(u.clone.querySelector('details.tbc-chat-cleanbot > i')?.textContent).toBe('원문');
+    });
+    it('차단한 사용자의 클린봇 채팅은 치지직이 그릴 때만 넣는다', () => {
+        const { passed } = setup();
+        sock({ kind: 'block-list', uids: ['u1'] });
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'CBOTBLIND' })] });
+        expect(passed).not.toHaveBeenCalled();
+        row('u1_1000_rand');
+        expect(folded(passed)).toBe('원문');
+        expect(passed.mock.calls[0][0].allowed).toBe(true);
+    });
+    it('운영자가 가린 채팅은 원문을 넣지 않는다', () => {
+        const { passed } = setup();
+        sock({ kind: 'chats', recent: false, chats: [chat({ status: 'HIDDEN' })] });
+        vi.advanceTimersByTime(1200);
+        expect(passed.mock.calls[0][0].clone.outerHTML).not.toContain('원문');
+    });
+    it('다시보기도 원문을 접어 넣는다', () => {
+        const { passed } = setup();
+        sock({ kind: 'vod-chats', chats: [chat({ status: 'CBOTBLIND' })] });
+        send({ action: TBC_CHAT_PASSED_ACTION, key: 'u1_1000', time: 5, prevKey: null, channel: null, html: '<div data-tbc-chat-key="u1_1000" data-tbc-chat-replay-chat="true"><span>클린봇 안내</span></div>' });
+        expect(folded(passed)).toBe('원문');
+    });
+    it('화면 경로: 줄과 함께 온 원문으로 판정하고 접어 넣는다', () => {
+        const seen: string[][] = [];
+        const { passed } = setup(c => { seen.push(c.textContents); return { pass: true }; });
+        vi.mocked(adapter.extract).mockReturnValueOnce({ badges: [], textContents: ['클린봇 안내'], loginName: '가', nickName: '가' } as ChatInfo);
+        row('u1_1000_rand', { html: '<div><span class="tbc-chat-text">클린봇 안내</span></div>', cleanbot: { message: '나쁜 {:a:}말', emojis: { a: 'https://x/a.png' } } });
+        expect(seen[0].join('')).toBe('나쁜 말');
+        const d = passed.mock.calls[0][0].clone.querySelector('details.tbc-chat-cleanbot');
+        expect(d.querySelector('i').innerHTML).toContain('<img class="tbc-chat-emoji"');
+        expect(d.querySelector('i').textContent).toBe('나쁜 말');
+        expect(passed.mock.calls[0][0].text).toBe('');
+    });
+});

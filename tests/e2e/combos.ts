@@ -32,6 +32,7 @@ export const ALONE: Record<string, string> = {
     captureChatsPerImage: '값이 여럿이라 따로 시험한다',
     floatingBgColor: '팝오버의 색만 바꾼다',
     chzzkChatResize: '끌어서 폭을 바꿔야 차이가 난다. 켜기만 하면 손잡이만 더한다',
+    chzzkCleanbot: '클린봇이 가린 채팅이 있어야 차이가 난다. 따로 시험한다',
     chzzkProfileCopyId: '원본의 프로필 창에 버튼만 더한다',
     anonymousStats: '화면에 나타나지 않는다',
 };

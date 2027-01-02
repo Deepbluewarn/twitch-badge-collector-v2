@@ -64,6 +64,7 @@ export const initialState: SettingInterface = {
     chzzkCustomTemplate: 'off',
     anonymousStats: 'on',
     collectTabPicker: 'off',
+    chzzkCleanbot: 'fold',
     jumpToOriginal: 'off',
     captureChatsPerImage: DEFAULT_CAPTURE_CHATS,
 }
@@ -86,6 +87,7 @@ const actionTypes: SettingReducerActionTypes = {
     SET_CHZZK_PROFILE_COPY_ID: "SET_CHZZK_PROFILE_COPY_ID",
     SET_CHZZK_CHAT_RESIZE: "SET_CHZZK_CHAT_RESIZE",
     SET_CHZZK_CLEAR_FIXED_OVERLAY: "SET_CHZZK_CLEAR_FIXED_OVERLAY",
+    SET_CHZZK_CLEANBOT: "SET_CHZZK_CLEANBOT",
     SET_CHZZK_SCRAMBLE: "SET_CHZZK_SCRAMBLE",
     SET_SLIM_CHAT: "SET_SLIM_CHAT",
     SET_CHZZK_CUSTOM_TEMPLATE: "SET_CHZZK_CUSTOM_TEMPLATE",
@@ -150,6 +152,9 @@ function settingsReducer(state: SettingInterface = initialState, action: Setting
             return { ...state, collectTabPicker: action.payload === 'on' ? 'on' : 'off' };
         case actionTypes.SET_CAPTURE_CHATS_PER_IMAGE:
             return { ...state, captureChatsPerImage: captureChatsOf(action.payload) };
+        case actionTypes.SET_CHZZK_CLEANBOT:
+            // 'show'만 명시적으로 받는다. 고른 사람에게만 바로 보인다.
+            return { ...state, chzzkCleanbot: action.payload === 'show' ? 'show' : 'fold' };
         case actionTypes.SET_JUMP_TO_ORIGINAL:
             // 'on'만 명시적으로 받는다. 켠 사람만 채팅을 눌러 옮긴다.
             return { ...state, jumpToOriginal: action.payload === 'on' ? 'on' : 'off' };
@@ -182,6 +187,7 @@ const setSlimChat = (v: SettingInterface['slimChat']) => ({ type: actionTypes.SE
 const setChzzkCustomTemplate = (v: SettingInterface['chzzkCustomTemplate']) => ({ type: actionTypes.SET_CHZZK_CUSTOM_TEMPLATE, payload: v });
 const setAnonymousStats = (v: SettingInterface['anonymousStats']) => ({ type: actionTypes.SET_ANONYMOUS_STATS, payload: v });
 const setCaptureChatsPerImage = (n: number) => ({ type: actionTypes.SET_CAPTURE_CHATS_PER_IMAGE, payload: n });
+const setChzzkCleanbot = (v: SettingInterface['chzzkCleanbot']) => ({ type: actionTypes.SET_CHZZK_CLEANBOT, payload: v });
 const setJumpToOriginal = (v: SettingInterface['jumpToOriginal']) => ({ type: actionTypes.SET_JUMP_TO_ORIGINAL, payload: v });
 const setCollectTabPicker = (v: SettingInterface['collectTabPicker']) => ({ type: actionTypes.SET_COLLECT_TAB_PICKER, payload: v });
 const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes.SET_MULTIPLE, payload: settings });
@@ -189,6 +195,7 @@ const setMultipleSettings = (settings: SettingInterface) => ({ type: actionTypes
 export {
     settingsReducer,
     setCollectTabPicker,
+    setChzzkCleanbot,
     setJumpToOriginal,
     setCaptureChatsPerImage,
     setChzzkChatResize,

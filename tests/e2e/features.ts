@@ -46,6 +46,7 @@ export const FEATURES = define({
     'collect:arrival-order': { name: '원본 채팅창과 같은 순서로 수집(치지직)', live: true },
     'collect:on-screen': { name: '페이지를 열 때 이미 화면에 있던 채팅 수집', live: '실제 방송은 언제 그려졌는지 정할 수 없어 가짜 페이지로만 본다' },
     'collect:blind': { name: '가려진 채팅을 따라 가림', live: CONTENT },
+    'collect:cleanbot': { name: '클린봇이 가린 채팅 표시', settings: ['chzzkCleanbot'], choice: { key: 'chzzkCleanbot', label: '클린봇이 가린 채팅', options: [['원문 표시', 'show'], ['눌러서 보기', 'fold']] }, live: '클린봇이 가리는 채팅이 언제 올라올지 정할 수 없어 가짜 페이지로만 본다' },
     'collect:block-list': { name: '차단한 사람 제외', live: LOGIN },
     'collect:vod-channel': { name: '채널용 필터를 그 채널의 다시보기에 적용', live: '영상 정보 응답이 필요해 가짜 페이지로만 본다' },
     'collect:channel-move': { name: '채널 이동', live: CONTENT },

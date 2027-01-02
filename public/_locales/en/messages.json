@@ -254,6 +254,15 @@
   "slimChatEvent": {
     "message": "Events"
   },
+  "chzzkCleanbot": {
+    "message": "Messages hidden by CHZZK CleanBot"
+  },
+  "chzzkCleanbotFold": {
+    "message": "Click to view"
+  },
+  "chzzkCleanbotShow": {
+    "message": "Show original"
+  },
   "jumpToOriginal": {
     "message": "Click a chat to jump to the original"
   },

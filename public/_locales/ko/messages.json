@@ -251,6 +251,15 @@
   "slimChatEvent": {
     "message": "이벤트"
   },
+  "chzzkCleanbot": {
+    "message": "클린봇이 가린 채팅"
+  },
+  "chzzkCleanbotFold": {
+    "message": "눌러서 보기"
+  },
+  "chzzkCleanbotShow": {
+    "message": "원문 표시"
+  },
   "jumpToOriginal": {
     "message": "채팅을 누르면 원본 채팅으로 이동"
   },

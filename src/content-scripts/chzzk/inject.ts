@@ -16,6 +16,8 @@ const KIND_PATHS = {
     messagePayAmount: "children.props.chatMessage.extras.payAmount",
     messageProfile: "children.props.chatMessage.profile",
 };
+// 올 때부터 가려진 채팅만 CBOTBLIND다. 나중에 가려지면 NORMAL로 남아 운영자가 가린 것과 구분되지 않는다(2027-01-02 번들과 실제 줄)
+const STATUS_PATH = "children.props.chatMessage.status";
 
 const STREAMING_CHANNEL_PATH = "children.props.chatMessage.extras.streamingChannelId";
 const channelOf = createChatChannel(() => broadcastIdOf(location.pathname, getPlatformConfig('chzzk')));
@@ -47,10 +49,12 @@ function pass(node: Element, initial = false): boolean {
     if (isReplayChat) el.setAttribute(CHAT_ATTR.REPLAY_CHAT, String(isReplayChat));
     // 채팅 종류: 소켓과 같은 원본(type, originalContent, extras.emojis). type은 모든 채팅에 있어
     // 못 읽으면 props 경로가 깨진 것이다 — 속성을 달지 않아 extract가 kind를 모름으로 둔다.
+    let cleanbot: TbcChatPassedMessage['cleanbot'];
     const type = getAtPath<number>(_props, propPaths.messageType ?? KIND_PATHS.messageType);
     if (typeof type === 'number') {
         const content = getAtPath<string>(_props, propPaths.messageContent ?? KIND_PATHS.messageContent);
         const emojis = getAtPath<Record<string, string>>(_props, propPaths.messageEmojis ?? KIND_PATHS.messageEmojis);
+        if (content && typeof content === 'string' && getAtPath<string>(_props, STATUS_PATH) === 'CBOTBLIND') cleanbot = { message: content, emojis: emojis ?? {} };
         setKindAttrs(el, chzzkKindInfo({
             type,
             message: typeof content === 'string' ? content : '',
@@ -77,6 +81,7 @@ function pass(node: Element, initial = false): boolean {
         channel,
         html: (el as HTMLElement).outerHTML,
         ...(initial ? { initial } : {}),
+        ...(cleanbot ? { cleanbot } : {}),
     };
     window.postMessage(msg, '*');
     return true;

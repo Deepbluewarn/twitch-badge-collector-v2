@@ -191,9 +191,9 @@ export async function jumpFrom(type: string, row: HTMLElement): Promise<void> {
     row.animate?.(still ? { opacity: [1, 0.4, 1] } : { transform: [0, -4, 4, -3, 3, 0].map(x => `translateX(${x}px)`) }, { duration: 300 });
 }
 
-/** 누른 곳이 원본으로 옮길 채팅이면 그 줄. 링크를 눌렀거나 글자를 선택했으면 null */
+/** 누른 곳이 원본으로 옮길 채팅이면 그 줄. 링크나 가려진 채팅의 안내 문구를 눌렀거나 글자를 선택했으면 null */
 export function jumpRowOf(target: Element): HTMLElement | null {
-    if (target.closest('a[href]')) return null;
+    if (target.closest('a[href], summary')) return null;
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed) return null;
     const row = target.closest<HTMLElement>(`[${CHAT_ATTR.KEY}]`);

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { useGlobalSettingContext } from '@/context/GlobalSetting';
-import { CAPTURE_CHATS_LIMIT, setAnonymousStats, setCaptureChatsPerImage, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkChatResize, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
+import { CAPTURE_CHATS_LIMIT, setAnonymousStats, setCaptureChatsPerImage, setChatPersistence, setChatTime, setCollectedChatMarker, setDarkTheme, setDisplayMode, setFloatingBgColor, setJumpToBottomButton, setJumpToOriginal, setChzzkCleanbot, setMaximumNumberChats, setPosition, setChzzkChatSide, setChzzkProfileCopyId, setCollectTabPicker, setChzzkChatResize, setChzzkClearFixedOverlay, setChzzkScramble, setSlimChat } from '@/reducer/setting';
 import { SettingInterface } from '@/interfaces/setting';
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, IconButton, LinkButton, Segmented, Stack, Switch, Tag, TextInput } from '@/ui';
@@ -304,6 +304,14 @@ export function generalGroups(): GeneralGroup[] {
           ),
         },
         { key: 'chatTime', label: msg('chatTime'), platform: 'chzzk', render: sw(s => s.chatTime === 'on', on => setChatTime(on ? 'on' : 'off')) },
+        {
+          key: 'chzzkCleanbot', label: msg('chzzkCleanbot'), platform: 'chzzk',
+          render: (s, dispatch) => (
+            <Segmented<SettingInterface['chzzkCleanbot']> size='sm' label={msg('chzzkCleanbot')} value={s.chzzkCleanbot ?? 'fold'}
+              onChange={v => dispatch(setChzzkCleanbot(v))}
+              options={[{ value: 'fold', label: msg('chzzkCleanbotFold') }, { value: 'show', label: msg('chzzkCleanbotShow') }]} />
+          ),
+        },
         { key: 'jumpToBottomButton', label: msg('jumpToBottomButton'), render: sw(s => onOff(s.jumpToBottomButton), on => setJumpToBottomButton(on ? 'on' : 'off')) },
         { key: 'jumpToOriginal', label: msg('jumpToOriginal'), render: sw(s => s.jumpToOriginal === 'on', on => setJumpToOriginal(on ? 'on' : 'off')) },
         {

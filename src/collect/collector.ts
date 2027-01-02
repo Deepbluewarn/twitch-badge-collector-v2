@@ -16,9 +16,10 @@ import {
 } from '@/interfaces/chat-attributes';
 import { isSocketShadowEnabled, socketIdFromHostKey, startChzzkSocketShadow } from '@/content-scripts/chzzk/socket-shadow';
 import { isSocketRenderEnabled } from '@/content-scripts/chzzk/socket-mode';
-import { applyBlindEvent, toChatInfo, type ChzzkBlindEvent, type ChzzkSocketChat } from '@/platform/chzzk-socket';
+import { applyBlindEvent, stripEmojiTokens, toChatInfo, type ChzzkBlindEvent, type ChzzkSocketChat } from '@/platform/chzzk-socket';
 import { VERIFIED_MARK_URL } from '@/platform/chzzk-verified';
 import { renderChzzkChat, type ChzzkTemplates } from '@/render/chzzk-render';
+import { coverCleanbot } from '@/render/chat-cover';
 import { getPlatformConfig } from '@/platform/host-selectors';
 import { selectElement } from '@/utils/utils-common';
 import type { ArchiveKind } from '@/archive/chat-archive';
@@ -149,7 +150,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     }
 
     /** 화면 경로. 원본 줄의 복제에서 읽어 판정한다 */
-    function processElement(element: HTMLElement, { key, time, prevKey, channel, initial }: TbcChatPassedMessage) {
+    function processElement(element: HTMLElement, { key, time, prevKey, channel, initial, cleanbot }: TbcChatPassedMessage) {
         const id = idOf(key);
         if (verdicts.has(id)) {
             // 가상 스크롤로 다시 나타났다. 표시만 다시 붙인다
@@ -162,16 +163,19 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         wrapper.append(element);
         const chat = adapter.extract(element);
         if (!chat) return; // 채팅으로 읽지 못했다. 다시 오면 다시 읽어 본다
+        // 줄에는 안내 문구만 있다. 소켓 경로처럼 원문으로 판정한다
+        if (cleanbot) chat.textContents = [stripEmojiTokens(cleanbot.message, cleanbot.emojis)];
         const from = channel ?? element.getAttribute(CHAT_ATTR.FROM);
         const verdict = decide(id, chat, from);
         if (!verdict) return;
         adapter.prepareChatClone(element);
+        if (cleanbot) coverCleanbot(element, chat.nickName, cleanbot);
         applyHighlight(key, verdict.color);
         const badges = archiveBadgesOf(adapter.type, element, chat);
         sink.add({
             clone: element, key, time, prevKey, channel: from,
             ...(isBlockedKey(id) ? { allowed: true } : {}),
-            nickname: chat.nickName, text: chat.textContents.filter(Boolean).join(' ').trim(), badges: previewBadgesOf(badges), tabs: verdict.tabs,
+            nickname: chat.nickName, text: cleanbot ? '' : chat.textContents.filter(Boolean).join(' ').trim(), badges: previewBadgesOf(badges), tabs: verdict.tabs,
             // 처음부터 화면에 있던 채팅은 올라온 시각을 몰라(트위치) 보관하지 않는다
             ...(initial ? {} : { archive: { badges, kind: 'chat' as const, marker: verdict.color } }),
         });
@@ -277,12 +281,18 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
     }
 
     /**
+     * 원본을 복제하지 않고 직접 그릴 채팅. 클린봇이 가린 채팅의 원본에는 안내 문구만 있거나(클린봇 켬) 원문만 있다(끔).
+     * 원문이 접힌 모양으로 넣어야 눌러서 볼 수 있고, 펼지 접을지는 수집 창이 설정(chzzkCleanbot)대로 정한다.
+     */
+    const drawsOwn = (chat: ChzzkSocketChat) => templateMode().custom || chat.status === 'CBOTBLIND';
+
+    /**
      * 원본을 기다리던 채팅의 결말. html이 있으면 host가 그린 것, 없으면 기다리다 끝난 것.
      */
     function settle(chat: ReceivedChat, blocked: boolean, html: string | null) {
         if (html) {
-            // 사용자 템플릿이 켜진 상태에서 기다린 건 차단 사용자뿐 — host가 그렸으니 템플릿으로 넣는다.
-            if (templateMode().custom) { emitBuilt(chat, blocked); return; }
+            // 직접 그릴 채팅인데 기다린 건 차단 사용자뿐이다. host가 그렸으니 우리 모양으로 넣는다.
+            if (drawsOwn(chat)) { emitBuilt(chat, blocked); return; }
             if (emitNative(chat, html, blocked)) return;
         }
         // 차단한 사용자는 host가 안 그리면 우리도 안 넣는다.
@@ -368,7 +378,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         if (!verdict) return;
 
         let clone: HTMLElement | null = null;
-        if (!templateMode().custom) {
+        if (!drawsOwn(chat)) {
             const tmpl = document.createElement('template');
             tmpl.innerHTML = msg.html;
             clone = tmpl.content.firstElementChild as HTMLElement | null;
@@ -441,8 +451,8 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             if (verdicts.has(chat.id) || pendingNative.has(chat.id)) continue;
             const blocked = blockedUids.has(chat.uid);
             const p: PendingChat = { chat, blocked, info: toChatInfo(chat) };
-            // 사용자 템플릿이 켜져 있으면 원본을 기다리지 않는다 (차단 사용자만 예외).
-            if (templateMode().custom && !blocked) { if (judge(p)) emitBuilt(chat); continue; }
+            // 직접 그릴 채팅은 원본을 기다리지 않는다 (차단 사용자만 예외).
+            if (drawsOwn(chat) && !blocked) { if (judge(p)) emitBuilt(chat); continue; }
             const id = chat.id;
             const early = recentHostHtml.get(id);
             if (early !== undefined) { if (judge(p)) settle(chat, blocked, early); continue; }
