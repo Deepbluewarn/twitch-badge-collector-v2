@@ -400,3 +400,11 @@ describe('다시보기의 채널을 늦게 안 경우', () => {
         stop();
     });
 });
+
+it('트위치도 켤 때 영상의 채널을 다시 묻는다. 꺼 둔 동안 알려 준 것은 오지 않았다', async () => {
+    const asked = vi.spyOn(window, 'postMessage').mockImplementation((() => {}) as typeof window.postMessage);
+    session = createSession({ ...adapter, type: 'twitch', supportsChatPersistence: false } as PlatformAdapter);
+    session.start();
+    expect(asked.mock.calls.map(([m]) => m.action)).toContain('tbc-block-list-request');
+    asked.mockRestore();
+});
