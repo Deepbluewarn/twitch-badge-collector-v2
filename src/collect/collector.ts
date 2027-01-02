@@ -438,6 +438,20 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         sink.update({ key: next.id, clone: renderBuilt(next), text: previewText(next) });
     }
 
+    /**
+     * 채널을 몰라 버린 지난 채팅의 id. 우리가 뜨기 직전에 소켓으로 온 채팅은 줄이 그 뒤에 그려진다. 소켓으로는 다시 오지
+     * 않으므로 줄이 오면 그것으로 수집한다. 채팅방이 바뀌면 그 앞의 것은 떠난 방송의 채팅이라 잊는다
+     */
+    const unplaced = new Set<string>();
+    let unplacedRoom: string | undefined;
+    function rememberUnplaced(chats: ChzzkSocketChat[]) {
+        for (const { id, chatChannelId } of chats) {
+            if (chatChannelId !== unplacedRoom) unplaced.clear();
+            unplacedRoom = chatChannelId;
+            unplaced.add(id);
+        }
+    }
+
     function processSocketMessage(msg: TbcSocketChatMessage) {
         if (msg.kind === 'vod-chats') { rememberVodChats(msg.chats, msg.videoNo); return; }
         if (msg.kind === 'block-list') {
@@ -454,7 +468,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         if (msg.kind === 'blind') { applyBlind(msg.event); return; }
         if (msg.kind !== 'chats') return;
         // 채널을 적지 않던 버전(2.37.1까지)이 기억한 지난 채팅. 앞 방송의 것이 섞여 있어도 알 수 없다
-        if ((msg.action as string) === TBC_SOCKET_REPLAY_ACTION && !msg.channelId) return;
+        if ((msg.action as string) === TBC_SOCKET_REPLAY_ACTION && !msg.channelId) { rememberUnplaced(msg.chats); return; }
         // 연결됐다는 신호만으로는 켜지 않는다. 채팅을 읽지 못하는데 켜면 화면의 줄까지 버려 아무것도 수집되지 않는다
         socketActive = true;
         // 확장 업데이트 전부터 열려 있던 페이지는 채널을 적지 않는다. 받은 때 보던 채널로 본다
@@ -533,8 +547,8 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
                 resolvePending(id, msg.html);
             } else if (swapToNative(id, msg.html)) {
                 // 직접 그렸던 채팅을 원본으로 교체함
-            } else if (!verdicts.has(id) && msg.initial) {
-                // 우리가 뜨기 전부터 화면에 있었는데 소켓으로 받지 못한 줄. 기다려도 소켓으로는 오지 않는다
+            } else if (!verdicts.has(id) && (msg.initial || unplaced.has(id))) {
+                // 우리가 뜨기 전부터 화면에 있었거나 소켓으로 받은 것을 버린 줄. 기다려도 소켓으로는 오지 않는다
                 const tmpl = document.createElement('template');
                 tmpl.innerHTML = msg.html;
                 const row = tmpl.content.firstElementChild as HTMLElement | null;
@@ -597,7 +611,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
         /** 판정 기록을 지운다. 목록을 버릴 때(방송 이동, 되감기) 함께 부른다. 따로 지우면 창은 비었는데 채팅은 버려진다 */
         forget() {
             pendingNative.forEach(p => clearTimeout(p.timer));
-            for (const m of [pendingNative, verdicts, covered, passedSocketChats, builtAwaitingNative, recentHostHtml, altById]) m.clear();
+            for (const m of [pendingNative, verdicts, covered, passedSocketChats, builtAwaitingNative, recentHostHtml, altById, unplaced]) m.clear();
         },
         /** 넘긴 채팅을 지금 템플릿으로 다시 그린다. 소켓 원본이 없으면(새로고침 전 채팅, 화면 경로) null */
         draw(key: string): HTMLElement | null {

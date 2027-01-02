@@ -794,3 +794,53 @@ describe('수집기: 클린봇이 가린 채팅은 어느 길로 와도 원문�
         });
     });
 });
+
+// 확장을 2.37.1에서 업데이트한 탭. 옛 소켓 탭이 기억한 채팅에는 채널이 없어 버린다. 수집기가 뜨기 직전에 소켓으로 온 채팅은
+// 줄이 그 뒤에 그려지므로, 버린 채팅의 줄이 늦게 오면 그 줄로 수집한다.
+describe('수집기: 채널을 몰라 버린 지난 채팅의 줄이 늦게 그려질 때', () => {
+    beforeEach(() => {
+        localStorage.setItem('tbc:socket-render', '1');
+        vi.useFakeTimers();
+        vi.mocked(adapter.extract).mockReturnValue({ badges: ['b1'], textContents: ['글'], loginName: '가', nickName: '가' } as ChatInfo);
+    });
+    afterEach(() => {
+        unmounts.splice(0).forEach(u => u());
+        vi.mocked(adapter.extract).mockReset();
+        vi.useRealTimers();
+        localStorage.clear();
+    });
+    const replay = (c: ChzzkSocketChat) => send({ action: TBC_SOCKET_REPLAY_ACTION, kind: 'chats', recent: false, chats: [c] });
+    const other = chat({ id: 'u9_1100', uid: 'u9', time: 1100, badges: [] });
+    const row = (key: string) => send({ action: TBC_CHAT_PASSED_ACTION, key, time: 1000, prevKey: null, html: `<div data-tbc-chat-key="${key}">글</div>` });
+
+    it('그사이 다른 소켓 채팅이 와도 그 줄로 한 번만 수집한다', () => {
+        const { passed } = setup();
+        replay(chat({ chatChannelId: 'R' }));
+        sock({ kind: 'chats', recent: false, chats: [other] });
+        row('u1_1000_r');
+        row('u1_1000_r');
+        vi.advanceTimersByTime(20_000);
+        expect(passed.mock.calls.map(([c]) => c.key)).toEqual(['u1_1000_r']);
+    });
+    it('앞 방송의 채팅이면 줄이 와도 넣지 않는다', () => {
+        const { passed } = setup();
+        replay(chat({ chatChannelId: 'A' }));
+        replay(chat({ id: 'u2_1050', uid: 'u2', time: 1050, chatChannelId: 'B' }));
+        sock({ kind: 'chats', recent: false, chats: [other] });
+        row('u1_1000_r');
+        row('u2_1050_r');
+        vi.advanceTimersByTime(20_000);
+        expect(passed.mock.calls.map(([c]) => c.key)).toEqual(['u2_1050_r']);
+    });
+    it('방송을 옮기면 잊는다', () => {
+        const passed = vi.fn();
+        const { result, unmount } = start(c => ({ pass: c.badges.includes('b1') }), passed, vi.fn());
+        unmounts.push(unmount);
+        replay(chat({ chatChannelId: 'A' }));
+        result.current.forget();
+        sock({ kind: 'chats', recent: false, chats: [other] });
+        row('u1_1000_r');
+        vi.advanceTimersByTime(20_000);
+        expect(passed).not.toHaveBeenCalled();
+    });
+});
