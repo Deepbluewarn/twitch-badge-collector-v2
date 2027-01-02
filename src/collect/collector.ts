@@ -414,6 +414,7 @@ export function createCollector({ adapter, sink, predicate, templateMode = () =>
             text: previewText(chat),
             badges: chat.badges,
             tabs: verdict.tabs,
+            ...(isBlockedKey(chat.id) ? { allowed: true } : {}),
         });
         applyHighlight(msg.key, verdict.color);
     }

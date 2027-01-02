@@ -490,6 +490,16 @@ describe('수집기 — 다시보기 (REST로 미리 받은 채팅)', () => {
         expect(clone.getAttribute('data-tbc-chat-time')).toBe('61000');
     });
 
+    it('차단한 사용자라도 치지직이 그린 채팅이면 접지 않게 적는다 (스트리머, 매니저)', () => {
+        const { passed } = setup();
+        sock({ kind: 'block-list', uids: ['u1'] });
+        sock({ kind: 'vod-chats', chats: [vodChat(), vodChat({ id: 'u2_2000', uid: 'u2', time: 2000 })] });
+        replayHtml('u1_1000');
+        replayHtml('u2_2000');
+        expect(passed.mock.calls[0][0].allowed).toBe(true);
+        expect(passed.mock.calls[1][0].allowed).toBeUndefined();
+    });
+
     it('다시보기 응답은 라이브 소켓 모드를 켜지 않는다 (라이브 HTML 채팅은 그대로 수집)', () => {
         setup(() => ({ pass: true }));
         sock({ kind: 'vod-chats', chats: [vodChat()] });
