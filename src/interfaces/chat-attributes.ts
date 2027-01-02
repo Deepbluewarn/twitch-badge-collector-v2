@@ -2,7 +2,7 @@
  * Inject 스크립트가 host page 채팅 DOM 노드에 박는 data-* 속성들의 정식 이름.
  *
  * 두 쪽이 같이 읽고 써야 동작:
- *   - 쓰는 쪽: src/content-scripts/{twitch,chzzk}/inject.ts
+ *   - 쓰는 쪽: src/content-scripts/{twitch,chzzk}/inject.ts, base/pass-row.ts
  *   - 읽는 쪽: src/platform/{twitch,chzzk}.ts (Adapter.extract / prepareChatClone),
  *             src/collect/collector.ts (key, time)
  *
