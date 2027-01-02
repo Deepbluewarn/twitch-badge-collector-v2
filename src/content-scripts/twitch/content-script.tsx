@@ -1,5 +1,6 @@
 import { BaseContainer } from "../base/container";
 import { Handle } from "../base/handler";
+import { watchVodChannel } from "../base/filter-channel";
 import { addHistoryStateListener } from "../base/historyStateListener";
 import { Observer } from "../base/observer";
 import { Logger } from "@/utils/logger";
@@ -67,6 +68,9 @@ async function bootstrap() {
             init();
         }
     });
+
+    // 다시보기의 채널. 채널을 지정한 필터가 쓴다
+    onTeardown(watchVodChannel());
 
     // 입력창, 후원 순위 접기
     onTeardown(setupSlimChat(twitchSlimChat(SEL)));

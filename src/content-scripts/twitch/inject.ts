@@ -8,11 +8,14 @@ import { twitchKindInfo, twitchVodKindInfo } from "@/platform/twitch-kinds";
 import { setKindAttrs } from "@/platform/kind-detail";
 import { createChatChannel } from "@/platform/chat-channel";
 import { twitchPageId } from "@/platform/twitch";
+import { createVodInfo } from "./vod-info";
 
 // 채팅 종류를 읽는 props 경로(라이브만). OTA manifest에 없으면 이 값을 쓴다. 다시보기는 배지로 구독자인지만 읽는다(twitchVodKindInfo)
 const MESSAGE_PATH = "children.props.message";
 
-const channelOf = createChatChannel(() => twitchPageId(location.pathname, getPlatformConfig('twitch')));
+const pageId = () => twitchPageId(location.pathname, getPlatformConfig('twitch'));
+const channelOf = createChatChannel(pageId);
+const tellVodInfo = createVodInfo();
 
 let path = window.location.pathname.split('/')[1];
 
@@ -59,6 +62,8 @@ function pass(node: Element, initial = false): boolean {
 
     // key 없으면 ISOLATED에서 querySelector로 못 찾으므로 skip.
     if (!message_id) return false;
+    // 채팅보다 먼저 알린다. 채널을 지정한 필터가 첫 채팅부터 적용된다
+    if (!isLive()) tellVodInfo(el, pageId());
 
     // 같은 MAIN 동기 컨텍스트에서 prevSibling key 추출 — race 없음.
     let prev = el.previousElementSibling;
